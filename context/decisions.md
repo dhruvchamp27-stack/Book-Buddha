@@ -5,6 +5,22 @@ DEC = plan/Decisions — the 15 questions, FD = Feature Design V1, H13 = 13 Nov 
 These pre-date this harness, so they keep their original IDs. **Future** decisions made
 in a session use the harness convention `S<session>-<n>` (e.g. S1-1), newest at the top.*
 
+## UI / design track (15 Nov 2026 — newest first)
+- **UI-0 — Tracks split into two folders.** This folder (`Book-Buddha-Prototype`, branch
+  `Prototype`) = UI/design; `C:\Users\Admin\Desktop\Book Buddha` (branch `autonomous`) =
+  backend. Separate clones of one GitHub repo; they meet only on an intentional merge.
+- **UI-1 — Quality benchmark = QuickBooks Online, "Option B".** Match QBO's polish /
+  completeness / consistency as the *benchmark*; keep Book Buddha's own **modern-premium**
+  identity — NOT QBO's green/utilitarian look. *(ChatGPT design convo; handoff §1; PRODUCT.md §1)*
+- **UI-2 — Component & motion stack = shadcn/ui + 21st.dev (⇒ Tailwind CSS).** All
+  components, blocks, motions and animations come from shadcn/ui + 21st.dev. Supersedes the
+  earlier bespoke-CSS / no-Tailwind proposal (`WORKFLOW.md §4`). Our design tokens still
+  govern the look (shadcn themes via CSS variables), so it is not default generic-shadcn —
+  the "generic AI SaaS dashboard" look stays an explicit anti-pattern.
+- **UI-3 — Install the handoff's 6-skill stack** (Impeccable, Vercel Web Interface
+  Guidelines, UI-UX Pro Max, Taste, Unslop, Cube Motion), Prototype-only. Supersedes
+  `WORKFLOW.md §5` ("install nothing"). **Not yet installed — gated on owner approval.**
+
 ## Foundational / scope (DD)
 - **One company per install**, one DB file. Phase 1 = single-user **Admin**; Phase 2 =
   invoicing-only users (create & cancel, never delete, scoped data). (DD §1.4, §2.3–2.4)

@@ -5,6 +5,25 @@ handoffs, BP = Build phase plan, DD = Design Document, FD = Feature Design V1,
 ANTI = Prompt - Antigravity (14 Nov), AF = APP_FLOW. Nothing here is invented — where
 the docs disagree it is listed as an open question, not resolved.*
 
+## UI / design track — open now (15 Nov 2026)
+*This folder's active work. Decisions already settled live in `decisions.md` (UI-0..UI-3).*
+- **Revise the 3 design drafts** in `context/design/` for the two 15-Nov decisions:
+  `WORKFLOW.md §4` → shadcn/ui + 21st.dev + Tailwind (was bespoke CSS); `§5` → install the
+  6-skill stack (was "install nothing"); reconcile `DESIGN.md` colour/components/motion to
+  the same stack. Then take all three to the owner for approval.
+- **Four one-liners for the owner to settle:**
+  1. **Rounding display** — already resolved in PRD (12 Nov): whole-rupee shown as
+     amount-before-rounding + round-off line + final total; receipts keep paise. HOT/todos
+     carry a stale "pending" flag (see conflict #1 below) → needs a one-line reconfirm only.
+  2. **Build pace** — one-small-step-+-confirm (CLAUDE.md) vs don't-stop-for-tweaks
+     (handoff §7). Need the rule for *this* UI work.
+  3. **Doc precedence** — if `context/design/DESIGN.md` and `context/design-system.md`
+     disagree, which wins? (Proposal: DESIGN.md is source of truth; design-system.md is prior art.)
+  4. **Light / dark mode** — handoff leaves it open; tokens assume both. One or both for v1?
+- **Gated (brainstorming HARD GATE + ask-before-install):** approve the 3 docs → then
+  installs, Prototype-only: Tailwind + shadcn/ui + 21st.dev; the 6 skills. `node_modules`
+  is NOT in this clone — running the prototype app here needs `npm install` first (ask).
+
 ## Technology decisions still officially pending (H12 §4, BP §2.0)
 1. **Stack** — language / framework / database. *De facto* already TS + Fastify +
    SQLite + React in the prototype, but never formally confirmed.
