@@ -10,6 +10,7 @@ import type {
   JournalSourceType,
   PurchasePaymentAccount,
 } from "./types.js";
+import { rateTagOf, withRateTag } from "./types.js";
 
 export class AccountingError extends Error {
   public constructor(message: string) {
@@ -18,20 +19,147 @@ export class AccountingError extends Error {
   }
 }
 
-function totalInvoicePaise(invoice: Invoice): number {
+// ---------------------------------------------------------------- I-2: GST per line, per rate group
+
+export interface RateLineInput {
+  readonly quantity: number;
+  readonly unitPricePaise: number;
+  /** I-Q1: null / absent = the line states no rate, so the document rate is the fallback. */
+  readonly taxRateBasisPoints?: number | null;
+}
+
+export interface RateGroup {
+  readonly rateBasisPoints: number;
+  /** Line value plus this group's pro-rata share of the header discount / extra charge (I-Q4). */
+  readonly taxablePaise: number;
+  /** I-Q3: ONE rounding per rate group, never per line. */
+  readonly taxPaise: number;
+}
+
+export interface TaxBreakdown {
+  readonly subtotalPaise: number;
+  readonly taxablePaise: number;
+  /** Ascending by rate. A rate with no taxable value has no group. */
+  readonly groups: readonly RateGroup[];
+  readonly taxPaise: number;
+  /** taxable + tax, before any round-off. */
+  readonly preRoundTotalPaise: number;
+}
+
+export const NO_GST_TYPE_MESSAGE = "This document has no GST type. Choose CGST+SGST or IGST to charge GST on a line.";
+
+/**
+ * I-Q4 + orchestrator call (a): the header discount / extra charge (net = extra - discount) is
+ * spread over the lines pro rata to their value, in whole paise (rounded toward zero); the leftover
+ * paise go to the line with the largest value (the first on a tie). Returns each line's share.
+ */
+export function spreadHeaderAdjustment(valuesPaise: readonly number[], netAdjustmentPaise: number): number[] {
+  const shares = valuesPaise.map(() => 0);
+  if (netAdjustmentPaise === 0 || valuesPaise.length === 0) return shares;
+  const subtotal = valuesPaise.reduce((total, value) => total + value, 0);
+  let largest = 0;
+  valuesPaise.forEach((value, index) => { if (value > (valuesPaise[largest] as number)) largest = index; });
+  if (subtotal > 0) {
+    const magnitude = BigInt(Math.abs(netAdjustmentPaise));
+    const sign = netAdjustmentPaise < 0 ? -1 : 1;
+    valuesPaise.forEach((value, index) => {
+      shares[index] = sign * Number((magnitude * BigInt(value)) / BigInt(subtotal)) + 0; // + 0: never -0
+    });
+  }
+  const assigned = shares.reduce((total, share) => total + share, 0);
+  shares[largest] = (shares[largest] as number) + (netAdjustmentPaise - assigned);
+  return shares;
+}
+
+/** The rate a line is charged at: NONE-type documents charge nothing; else the line's rate, else the document's. */
+export function effectiveLineRate(taxType: InvoiceTaxType, documentRate: number, lineRate: number | null | undefined): number {
+  if (taxType === "NONE") return 0;
+  return lineRate ?? documentRate;
+}
+
+/**
+ * The one place a document's tax is worked out (invoices, credit notes, bills, templates). Per rate
+ * group: group taxable = sum of (line value + its pro-rata share of the header adjustment); tax =
+ * round(group taxable x rate). A single-rate document reduces to today's round(taxable x rate), so
+ * its figures are unchanged. Does NOT check the document-level rate rules; callers do.
+ */
+export function computeTaxBreakdown(input: {
+  readonly lines: readonly RateLineInput[];
+  readonly discountPaise: number;
+  readonly extraChargePaise: number;
+  readonly taxType: InvoiceTaxType;
+  readonly documentRateBasisPoints: number;
+}): TaxBreakdown {
+  const values = input.lines.map((line) => line.quantity * line.unitPricePaise);
+  const subtotalPaise = values.reduce((total, value) => total + value, 0);
+  const shares = spreadHeaderAdjustment(values, input.extraChargePaise - input.discountPaise);
+  const byRate = new Map<number, number>();
+  input.lines.forEach((line, index) => {
+    const lineRate = line.taxRateBasisPoints ?? null;
+    if (lineRate !== null && (!Number.isInteger(lineRate) || lineRate < 0 || lineRate > 10000)) {
+      throw new AccountingError("Tax rate must be a whole number between 0% and 100%.");
+    }
+    if (input.taxType === "NONE" && lineRate !== null && lineRate !== 0) throw new AccountingError(NO_GST_TYPE_MESSAGE);
+    const rate = effectiveLineRate(input.taxType, input.documentRateBasisPoints, lineRate);
+    byRate.set(rate, (byRate.get(rate) ?? 0) + (values[index] as number) + (shares[index] as number));
+  });
+  const groups = [...byRate.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([rateBasisPoints, taxablePaise]): RateGroup => ({
+      rateBasisPoints, taxablePaise, taxPaise: Math.round(taxablePaise * rateBasisPoints / 10000),
+    }));
+  const taxablePaise = subtotalPaise - input.discountPaise + input.extraChargePaise;
+  const taxPaise = groups.reduce((total, group) => total + group.taxPaise, 0);
+  return { subtotalPaise, taxablePaise, groups, taxPaise, preRoundTotalPaise: taxablePaise + taxPaise };
+}
+
+/**
+ * I-Q5: the signed paise added to an invoice's pre-round total to reach the nearest rupee (50 paise
+ * and over rounds up). Never rounds a total to Rs 0 (the ledger refuses a zero settlement line), so
+ * a sale under 50 paise keeps its exact value.
+ */
+export function invoiceRoundOffPaise(preRoundTotalPaise: number): number {
+  const rounded = Math.floor((preRoundTotalPaise + 50) / 100) * 100;
+  if (rounded === 0) return 0;
+  return rounded - preRoundTotalPaise;
+}
+
+/** Output / input GST lines for one rate group; CGST gets floor(tax/2), SGST the rest (the engine's one halving rule). */
+function groupTaxLines(
+  taxType: InvoiceTaxType,
+  group: RateGroup,
+  side: "OUTPUT" | "INPUT",
+): readonly JournalLine[] {
+  if (taxType === "NONE" || group.taxPaise === 0) return [];
+  const post = (account: string, amount: number): JournalLine => withRateTag(
+    side === "OUTPUT"
+      ? { account, debitPaise: 0, creditPaise: amount }
+      : { account, debitPaise: amount, creditPaise: 0 },
+    group.rateBasisPoints,
+  );
+  if (taxType === "IGST") return [post(`${side}_IGST`, group.taxPaise)];
+  const cgst = Math.floor(group.taxPaise / 2);
+  return [
+    // A zero line is rejected by the ledger (tiny sales: 1 paisa of tax leaves CGST at 0).
+    ...(cgst > 0 ? [post(`${side}_CGST`, cgst)] : []),
+    post(`${side}_SGST`, group.taxPaise - cgst),
+  ];
+}
+
+/** Validates an invoice and works out its figures (the round-off is whatever the invoice already carries). */
+function invoiceFigures(invoice: Invoice): { breakdown: TaxBreakdown; totalPaise: number } {
   if (invoice.lines.length === 0) {
     throw new AccountingError("An invoice must contain at least one line.");
   }
-
-  const subtotal = invoice.lines.reduce((total, line) => {
+  for (const line of invoice.lines) {
     if (!Number.isInteger(line.quantity) || line.quantity <= 0) {
       throw new AccountingError("Invoice quantities must be positive whole numbers.");
     }
     if (!Number.isInteger(line.unitPricePaise) || line.unitPricePaise < 0) {
       throw new AccountingError("Unit prices must be non-negative whole paise.");
     }
-    return total + line.quantity * line.unitPricePaise;
-  }, 0);
+  }
+  const subtotal = invoice.lines.reduce((total, line) => total + line.quantity * line.unitPricePaise, 0);
   const discountPaise = invoice.discountPaise ?? 0;
   const extraChargePaise = invoice.extraChargePaise ?? 0;
   const taxRateBasisPoints = invoice.taxRateBasisPoints ?? 0;
@@ -51,27 +179,19 @@ function totalInvoicePaise(invoice: Invoice): number {
   if (taxType === "NONE" && taxRateBasisPoints !== 0) {
     throw new AccountingError("A tax rate requires a tax type.");
   }
-  if (taxType !== "NONE" && taxRateBasisPoints === 0) {
+  const breakdown = computeTaxBreakdown({ lines: invoice.lines, discountPaise, extraChargePaise, taxType, documentRateBasisPoints: taxRateBasisPoints });
+  // A taxed invoice must charge some GST: at least one line has to carry a positive rate.
+  if (taxType !== "NONE" && !breakdown.groups.some((group) => group.rateBasisPoints > 0)) {
     throw new AccountingError("A taxable invoice requires a positive tax rate.");
   }
-  const taxablePaise = subtotal - discountPaise + extraChargePaise;
-  return taxablePaise + Math.round(taxablePaise * taxRateBasisPoints / 10000);
+  return { breakdown, totalPaise: breakdown.preRoundTotalPaise + (invoice.roundOffPaise ?? 0) };
 }
 
-function taxLines(invoice: Invoice, taxablePaise: number): readonly JournalLine[] {
-  const taxType = invoice.taxType ?? "NONE";
-  const rate = invoice.taxRateBasisPoints ?? 0;
-  if (taxType === "NONE" || rate === 0) return [];
-  const taxPaise = Math.round(taxablePaise * rate / 10000);
-  if (taxType === "IGST") {
-    return [{ account: "OUTPUT_IGST", debitPaise: 0, creditPaise: taxPaise }];
-  }
-  const cgst = Math.floor(taxPaise / 2);
-  return [
-    // A zero line is rejected by the ledger (tiny sales: 1 paisa of tax leaves CGST at 0).
-    ...(cgst > 0 ? [{ account: "OUTPUT_CGST" as const, debitPaise: 0, creditPaise: cgst }] : []),
-    { account: "OUTPUT_SGST", debitPaise: 0, creditPaise: taxPaise - cgst },
-  ];
+/** Pre-round total and the round-off a finalize would store, for a draft or quotation to show. */
+export function invoiceTotalsFor(invoice: Invoice): { preRoundTotalPaise: number; roundOffPaise: number; totalPaise: number } {
+  const { breakdown } = invoiceFigures({ ...invoice, roundOffPaise: 0 });
+  const roundOffPaise = invoiceRoundOffPaise(breakdown.preRoundTotalPaise);
+  return { preRoundTotalPaise: breakdown.preRoundTotalPaise, roundOffPaise, totalPaise: breakdown.preRoundTotalPaise + roundOffPaise };
 }
 
 function balancedLines(lines: readonly JournalLine[]): readonly JournalLine[] {
@@ -96,21 +216,24 @@ export function finalizeInvoice(invoice: Invoice): FinalizedInvoice {
     throw new AccountingError("Only draft invoices can be finalized.");
   }
 
-  const amountPaise = totalInvoicePaise(invoice);
-  const subtotal = invoice.lines.reduce((total, line) => total + line.quantity * line.unitPricePaise, 0);
-  const taxablePaise = subtotal - (invoice.discountPaise ?? 0) + (invoice.extraChargePaise ?? 0);
+  const { breakdown, totalPaise: amountPaise } = invoiceFigures(invoice);
+  const taxType = invoice.taxType ?? "NONE";
+  const roundOffPaise = invoice.roundOffPaise ?? 0;
   const lines: readonly JournalLine[] = [
     {
       account: invoice.paymentAccount,
       debitPaise: amountPaise,
       creditPaise: 0,
     },
-    {
-      account: "SALES",
-      debitPaise: 0,
-      creditPaise: taxablePaise,
-    },
-    ...taxLines(invoice, taxablePaise),
+    // One SALES line per rate group (I-Q3), tagged with its rate. A single-rate invoice is the one
+    // line it always was.
+    ...breakdown.groups
+      .filter((group) => group.taxablePaise > 0)
+      .map((group) => withRateTag({ account: "SALES", debitPaise: 0, creditPaise: group.taxablePaise }, group.rateBasisPoints)),
+    ...breakdown.groups.flatMap((group) => groupTaxLines(taxType, group, "OUTPUT")),
+    // I-Q7: the rupee round-off posts signed to ROUND_OFF (income): +44 is Cr 0.44, -40 is Dr 0.40.
+    ...(roundOffPaise > 0 ? [{ account: "ROUND_OFF", debitPaise: 0, creditPaise: roundOffPaise }] : []),
+    ...(roundOffPaise < 0 ? [{ account: "ROUND_OFF", debitPaise: -roundOffPaise, creditPaise: 0 }] : []),
   ];
 
   const journalEntry: JournalEntry = {
@@ -136,11 +259,11 @@ export function cancelInvoice(invoice: Invoice, originalEntry: JournalEntry): Ca
     throw new AccountingError("The journal entry does not belong to this invoice.");
   }
 
-  const reversalLines: readonly JournalLine[] = originalEntry.lines.map((line) => ({
+  const reversalLines: readonly JournalLine[] = originalEntry.lines.map((line) => withRateTag({
     account: line.account as AccountCode,
     debitPaise: line.creditPaise,
     creditPaise: line.debitPaise,
-  }));
+  }, rateTagOf(line)));
   const reversalEntry: JournalEntry = {
     id: `je-${invoice.id}-reversal`,
     sourceId: invoice.id,
@@ -179,6 +302,15 @@ export function inputTaxPaise(taxType: InvoiceTaxType, taxRateBasisPoints: numbe
 }
 
 /** Debit lines for recoverable input tax. CGST gets floor(tax/2); SGST takes the remainder. */
+export const ROUND_OFF_UNDER_A_RUPEE_MESSAGE = "A round-off must be under Rs 1 (up to 99 paise, up or down).";
+
+/** I-Q6: a typed round-off on a bill or expense: whole paise, signed, strictly under Rs 1. */
+export function assertTypedRoundOff(roundOffPaise: number): void {
+  if (!Number.isInteger(roundOffPaise) || roundOffPaise <= -100 || roundOffPaise >= 100) {
+    throw new AccountingError(ROUND_OFF_UNDER_A_RUPEE_MESSAGE);
+  }
+}
+
 export function inputTaxLines(taxType: InvoiceTaxType, taxPaise: number): readonly JournalLine[] {
   if (taxType === "NONE" || taxPaise === 0) return [];
   if (taxType === "IGST") {
@@ -218,7 +350,15 @@ export interface PurchaseEntryInput {
   /** R8. Freight, packing and the like added by the supplier. DEBITS PURCHASE_EXTRA_CHARGES. */
   readonly extraChargePaise?: number;
   readonly taxType: InvoiceTaxType;
+  /** The document's rate: the fallback for a line that states none (and the only rate of an expense). */
   readonly taxRateBasisPoints: number;
+  /**
+   * I-Q1: the bill's lines, for per-rate-group input tax (I-Q3, I-Q4). Absent (an expense) = one
+   * group at the document rate on the whole taxable amount.
+   */
+  readonly lines?: readonly RateLineInput[];
+  /** I-Q6: typed round-off, signed, under Rs 1. Added to the payable; Dr ROUND_OFF when positive. Default 0. */
+  readonly roundOffPaise?: number;
   readonly paymentAccount: PurchasePaymentAccount;
 }
 
@@ -229,6 +369,7 @@ export interface PurchaseEntryResult {
   /** subtotal - discount + extra charge. This is what input GST is charged on. */
   readonly taxablePaise: number;
   readonly taxPaise: number;
+  readonly roundOffPaise: number;
   readonly totalPaise: number;
 }
 
@@ -269,14 +410,28 @@ export function purchaseEntry(input: PurchaseEntryInput): PurchaseEntryResult {
     throw new AccountingError("A bill discount cannot exceed the bill subtotal.");
   }
   const taxablePaise = subtotalPaise - discountPaise + extraChargePaise;
-  const taxPaise = inputTaxPaise(input.taxType, input.taxRateBasisPoints, taxablePaise);
-  const totalPaise = taxablePaise + taxPaise;
+  const roundOffPaise = input.roundOffPaise ?? 0;
+  assertTypedRoundOff(roundOffPaise);
+  if (input.lines === undefined) validatePurchaseTax(input.taxType, input.taxRateBasisPoints);
+  const groups: readonly RateGroup[] = input.lines === undefined
+    ? [{ rateBasisPoints: input.taxRateBasisPoints, taxablePaise, taxPaise: inputTaxPaise(input.taxType, input.taxRateBasisPoints, taxablePaise) }]
+    : computeTaxBreakdown({
+      lines: input.lines, discountPaise, extraChargePaise, taxType: input.taxType, documentRateBasisPoints: input.taxRateBasisPoints,
+    }).groups;
+  if (input.lines !== undefined && input.taxType !== "NONE" && !groups.some((group) => group.rateBasisPoints > 0)) {
+    throw new AccountingError("A taxable purchase requires a positive tax rate.");
+  }
+  const taxPaise = groups.reduce((total, group) => total + group.taxPaise, 0);
+  const totalPaise = taxablePaise + taxPaise + roundOffPaise;
   const lines: readonly JournalLine[] = [
     ...(input.inventoryPaise > 0 ? [{ account: "INVENTORY" as const, debitPaise: input.inventoryPaise, creditPaise: 0 }] : []),
     ...(input.expensePaise > 0 ? [{ account: "EXPENSE" as const, debitPaise: input.expensePaise, creditPaise: 0 }] : []),
     ...(extraChargePaise > 0 ? [{ account: "PURCHASE_EXTRA_CHARGES" as const, debitPaise: extraChargePaise, creditPaise: 0 }] : []),
     ...(discountPaise - spreadDiscountPaise > 0 ? [{ account: "PURCHASE_DISCOUNT" as const, debitPaise: 0, creditPaise: discountPaise - spreadDiscountPaise }] : []),
-    ...inputTaxLines(input.taxType, taxPaise),
+    ...groups.flatMap((group) => groupTaxLines(input.taxType, group, "INPUT")),
+    // I-Q6 / call (b): +r raises the payable and is a debit to ROUND_OFF; -r lowers it (a credit).
+    ...(roundOffPaise > 0 ? [{ account: "ROUND_OFF", debitPaise: roundOffPaise, creditPaise: 0 }] : []),
+    ...(roundOffPaise < 0 ? [{ account: "ROUND_OFF", debitPaise: 0, creditPaise: -roundOffPaise }] : []),
     { account: input.paymentAccount, debitPaise: 0, creditPaise: totalPaise },
   ];
   return {
@@ -291,6 +446,7 @@ export function purchaseEntry(input: PurchaseEntryInput): PurchaseEntryResult {
     subtotalPaise,
     taxablePaise,
     taxPaise,
+    roundOffPaise,
     totalPaise,
   };
 }
@@ -371,11 +527,11 @@ export function reverseEntry(original: JournalEntry, entryId: string, descriptio
   if (original.isReversal) {
     throw new AccountingError("A reversal entry cannot be reversed.");
   }
-  const lines: readonly JournalLine[] = original.lines.map((line) => ({
+  const lines: readonly JournalLine[] = original.lines.map((line) => withRateTag({
     account: line.account,
     debitPaise: line.creditPaise,
     creditPaise: line.debitPaise,
-  }));
+  }, rateTagOf(line)));
   return {
     id: entryId,
     sourceId: original.sourceId,

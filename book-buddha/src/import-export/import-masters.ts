@@ -36,7 +36,7 @@ import {
   type ItemPatch,
 } from "../database/repository.js";
 import type { SupplierInput } from "../database/purchasing-types.js";
-import { normaliseName, parseDate, parseQuantity, parseRupeesToPaise, parseYesNo } from "./codec.js";
+import { normaliseName, parseDate, parseQuantity, parseRupeesToPaise, parseTaxRateToBasisPoints, parseYesNo } from "./codec.js";
 import {
   ImportRowError,
   type ImportContext,
@@ -230,6 +230,8 @@ const itemsKind: ImportKindDefinition = {
     field("mrp", "MRP", false, "maximum retail price"),
     field("reorderLevel", "Reorder level", false, "reorder threshold", "reorder point", "minimum stock"),
     ACTIVE_FIELD,
+    // I-Q2: optional default GST rate for the item (18, 18% or 2.5). Pre-fills a new line only.
+    field("defaultTaxRate", "Default tax rate", false, "default gst rate", "default gst", "default tax"),
     field("openingQuantity", "Opening quantity", false, "opening qty", "opening stock"),
     field("openingUnitCost", "Opening unit cost", false, "opening cost", "opening rate"),
   ],
@@ -243,6 +245,7 @@ const itemsKind: ImportKindDefinition = {
     const reorderThreshold = cell(row, "reorderLevel") === "" ? undefined : parseField(row, "reorderLevel", "Reorder level", parseReorder);
     const trackStock = cell(row, "trackStock") === "" ? undefined : parseField(row, "trackStock", "Track stock", parseYesNo);
     const active = cell(row, "active") === "" ? undefined : parseField(row, "active", "Active", parseYesNo);
+    const defaultTaxRateBasisPoints = cell(row, "defaultTaxRate") === "" ? undefined : parseField(row, "defaultTaxRate", "Default tax rate", parseTaxRateToBasisPoints);
     const description = optionalText(row, "description");
     const unit = optionalText(row, "unit");
     const hasOpening = cell(row, "openingQuantity") !== "" || cell(row, "openingUnitCost") !== "";
@@ -262,13 +265,16 @@ const itemsKind: ImportKindDefinition = {
       if (costPricePaise !== undefined && costPricePaise !== existing.costPricePaise) patch.costPricePaise = costPricePaise;
       if (mrpPaise !== undefined && mrpPaise !== existing.mrpPaise) patch.mrpPaise = mrpPaise;
       if (reorderThreshold !== undefined && reorderThreshold !== existing.reorderThreshold) patch.reorderThreshold = reorderThreshold;
+      if (defaultTaxRateBasisPoints !== undefined && defaultTaxRateBasisPoints !== existing.defaultTaxRateBasisPoints) patch.defaultTaxRateBasisPoints = defaultTaxRateBasisPoints;
       const activeChanged = active !== undefined && active !== existing.active;
       const notes = hasOpening ? "opening quantity and cost ignored: the item already exists" : undefined;
       if (Object.keys(patch).length === 0 && !activeChanged) {
         return { status: "SKIPPED", reference: name, message: notes === undefined ? "no changes" : `no changes; ${notes}` };
       }
+      // R14-2: reactivate BEFORE the field patch (an inactive item cannot be edited); deactivate AFTER it.
+      if (activeChanged && active === true) repo.setItemActive(existing.id, true);
       if (Object.keys(patch).length > 0) repo.updateItem(existing.id, patch);
-      if (activeChanged) repo.setItemActive(existing.id, active);
+      if (activeChanged && active === false) repo.setItemActive(existing.id, false);
       return { status: "UPDATED", reference: name, ...(notes === undefined ? {} : { message: notes }) };
     }
 
@@ -298,8 +304,8 @@ const itemsKind: ImportKindDefinition = {
       ...(costPricePaise === undefined ? {} : { costPricePaise }),
       ...(mrpPaise === undefined ? {} : { mrpPaise }),
       ...(reorderThreshold === undefined ? {} : { reorderThreshold }),
+      ...(defaultTaxRateBasisPoints === undefined ? {} : { defaultTaxRateBasisPoints }),
     });
-    if (active === false) repo.setItemActive(id, false);
     if (opening !== undefined) {
       repo.addStockMovement({
         itemId: id,
@@ -309,6 +315,8 @@ const itemsKind: ImportKindDefinition = {
         businessId: businessOf(context),
       });
     }
+    // After the opening stock: an item holding stock is refused here, which is the ruling.
+    if (active === false) repo.setItemActive(id, false);
     return { status: "CREATED", reference: name };
   },
 };

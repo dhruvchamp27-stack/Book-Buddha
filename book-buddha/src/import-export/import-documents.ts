@@ -132,6 +132,14 @@ function isHistoryDate(context: ImportContext, businessId: string, date: string)
   return opening !== undefined && date <= opening;
 }
 
+/**
+ * R14-2 (Q6): a master that is inactive refuses new work, but a HISTORY row (dated on or before the
+ * opening date) may still name it. The bypass is the repository's own single, explicit one.
+ */
+function writing<T>(context: ImportContext, history: boolean, fn: () => T): T {
+  return history ? context.repository.runAllowingInactive(fn) : fn();
+}
+
 /** Not blank / Finalized / Active means "do not post this row as a live document". */
 function inactiveStatus(text: string): boolean {
   const s = text.trim().toUpperCase();
@@ -270,7 +278,7 @@ function lookups(context: ImportContext): Lookups {
   };
 }
 
-interface ParsedLine { itemId?: string; description: string; quantity: number; unitPricePaise: number }
+interface ParsedLine { itemId?: string; description: string; quantity: number; unitPricePaise: number; taxRateBasisPoints?: number }
 
 function readLines(rows: readonly MappedRow[], look: Lookups): ParsedLine[] {
   return rows.map((row) => {
@@ -278,11 +286,15 @@ function readLines(rows: readonly MappedRow[], look: Lookups): ParsedLine[] {
     const item = itemName === "" ? undefined : look.item(itemName);
     const description = val(row, "description") !== "" ? val(row, "description") : item?.name ?? "";
     if (description === "") throw new ImportRowError(`Row ${row.rowNumber}: give a Description or an Item for this line.`);
+    // I-Q1: an optional per-line GST rate, in the same format as the document's Tax rate column
+    // (18, 18% or 2.5). Left empty, the line takes the document's rate.
+    const lineRate = val(row, "lineTaxRate");
     return {
       ...(item === undefined ? {} : { itemId: item.id }),
       description,
       quantity: parsed(row, "Quantity", requireValue(row, "quantity", "Quantity"), parseQuantity),
       unitPricePaise: parsed(row, "Unit price", requireValue(row, "unitPrice", "Unit price"), (t) => parseRupeesToPaise(t)),
+      ...(lineRate === "" ? {} : { taxRateBasisPoints: parsed(row, "Line tax rate", lineRate, parseTaxRateToBasisPoints) }),
     };
   });
 }
@@ -316,6 +328,9 @@ const INVOICE_FIELDS: readonly ImportField[] = [
   field("extraCharge", "Extra charge", false, ["Extra charges", "Freight"]),
   field("taxType", "Tax type", false, ["GST type"]),
   field("taxRate", "Tax rate", false, ["GST rate", "GST %", "Tax %"]),
+  field("lineTaxRate", "Line tax rate", false, ["Line GST rate", "Line GST %", "Line tax %"]),
+  // I-Q5: the invoice's rupee round-off is computed when it is finalized, so an exported value is accepted and ignored.
+  field("roundOff", "Round-off", false, ["Round off"]),
   field("fair", "Fair", false, ["Project"]),
   field("notes", "Notes", false, ["Remarks"]),
   BEFORE_OPENING_FIELD,
@@ -368,8 +383,10 @@ const invoicesKind: ImportKindDefinition = {
       status: "DRAFT",
       lines,
     };
-    repo.saveDraft(invoice);
-    repo.finalizeInvoice(id, { confirmBeforeOpening: true, confirmBackdatedMonth: true });
+    writing(context, history, () => {
+      repo.saveDraft(invoice);
+      repo.finalizeInvoice(id, { confirmBeforeOpening: true, confirmBackdatedMonth: true });
+    });
     invoices.set(wanted, { id, number }); // last step, nothing below can throw: a rolled-back unit leaves no entry
     return created(number, postedNote(context, invoiceDate, history));
   },
@@ -391,6 +408,9 @@ const BILL_FIELDS: readonly ImportField[] = [
   field("extraCharge", "Extra charge", false, ["Extra charges", "Freight"]),
   field("taxType", "Tax type", false, ["GST type"]),
   field("taxRate", "Tax rate", false, ["GST rate", "GST %", "Tax %"]),
+  field("lineTaxRate", "Line tax rate", false, ["Line GST rate", "Line GST %", "Line tax %"]),
+  // I-Q6: a bill's optional typed round-off (signed, under Rs 1).
+  field("roundOff", "Round-off", false, ["Round off"]),
   field("paymentAccount", "Payment account", false),
   // R12b. Only meaningful on a bill paid at once (Payment account CASH): which cash/bank account.
   field("moneyAccount", "Money account", false, ["Paid from", "Bank account"]),
@@ -401,7 +421,7 @@ const BILL_FIELDS: readonly ImportField[] = [
   BEFORE_OPENING_FIELD,
 ];
 const BILL_HEADER_KEYS = [
-  "supplier", "billDate", "dueDate", "supplierInvoiceNumber", "discount", "extraCharge", "taxType", "taxRate", "paymentAccount",
+  "supplier", "billDate", "dueDate", "supplierInvoiceNumber", "discount", "extraCharge", "taxType", "taxRate", "roundOff", "paymentAccount",
   "moneyAccount", "paymentMode", "paymentReference", "fair",
 ];
 
@@ -442,7 +462,7 @@ const purchaseBillsKind: ImportKindDefinition = {
     const paymentReference = val(first, "paymentReference");
     const lines = readLines(rows, look);
 
-    const bill = repo.createPurchaseBill({
+    const bill = writing(context, history, () => repo.createPurchaseBill({
       ...(moneyAccount === "" ? {} : { moneyAccount }),
       ...(paymentMode === "" ? {} : { paymentMode }),
       ...(paymentReference === "" ? {} : { paymentReference }),
@@ -457,11 +477,12 @@ const purchaseBillsKind: ImportKindDefinition = {
       taxRateBasisPoints: optionalRate(first),
       discountPaise: optionalMoney(first, "discount", "Discount"),
       extraChargePaise: optionalMoney(first, "extraCharge", "Extra charge"),
+      roundOffPaise: val(first, "roundOff") === "" ? 0 : parsed(first, "Round-off", val(first, "roundOff"), (t) => parseRupeesToPaise(t, { allowNegative: true })),
       paymentAccount,
       ...(fair === undefined ? {} : { fairId: fair.id }),
       lines,
-    });
-    repo.finalizePurchaseBill(bill.id, { confirmBeforeOpening: true, confirmBackdatedMonth: true });
+    }));
+    writing(context, history, () => repo.finalizePurchaseBill(bill.id, { confirmBeforeOpening: true, confirmBackdatedMonth: true }));
     bills.set(wanted, { id: bill.id, number }); // last step: see the header note on indexes
     return created(number, postedNote(context, billDate, history));
   },
@@ -537,7 +558,7 @@ const expensesKind: ImportKindDefinition = {
       amountPaise += parsed(r, "Amount", requireValue(r, "amount", "Amount"), (t) => parseRupeesToPaise(t));
     }
 
-    const expense = repo.createExpense({
+    const expense = writing(context, history, () => repo.createExpense({
       ...(moneyAccount === "" ? {} : { moneyAccount }),
       ...(paymentMode === "" ? {} : { paymentMode }),
       ...(paymentReference === "" ? {} : { paymentReference }),
@@ -552,8 +573,8 @@ const expensesKind: ImportKindDefinition = {
       taxType,
       taxRateBasisPoints: optionalRate(first),
       paymentAccount,
-    });
-    repo.finalizeExpense(expense.id, { confirmBeforeOpening: true, confirmBackdatedMonth: true });
+    }));
+    writing(context, history, () => repo.finalizeExpense(expense.id, { confirmBeforeOpening: true, confirmBackdatedMonth: true }));
     expenses.set(wanted, { id: expense.id, number }); // last step: see the header note on indexes
     return created(number, postedNote(context, expenseDate, history));
   },
@@ -570,6 +591,9 @@ const CREDIT_NOTE_FIELDS: readonly ImportField[] = [
   field("description", "Description", false, ["Particulars"]),
   field("quantity", "Quantity", true, ["Qty"]),
   field("unitPrice", "Unit price", true, ["Price", "Rate"]),
+  field("lineTaxRate", "Line tax rate", false, ["Line GST rate", "Line GST %", "Line tax %"]),
+  // The note's round-off follows from its invoice (only the completing note carries it), so an exported value is ignored.
+  field("roundOff", "Round-off", false, ["Round off"]),
   BEFORE_OPENING_FIELD,
 ];
 const CREDIT_NOTE_HEADER_KEYS = ["invoiceNumber", "noteDate", "reason"];
@@ -608,9 +632,9 @@ const creditNotesKind: ImportKindDefinition = {
       status: "DRAFT",
       lines,
     };
-    repo.saveCreditNote(note);
+    writing(context, history, () => repo.saveCreditNote(note));
     // The preview is the user's confirmation that a date in an earlier month is what they mean (R10 rule).
-    repo.finalizeCreditNote(id, { confirmBackdatedMonth: true, confirmBeforeOpening: true });
+    writing(context, history, () => repo.finalizeCreditNote(id, { confirmBackdatedMonth: true, confirmBeforeOpening: true }));
     notes.add(wanted); // last step: see the header note on indexes
     return created(number, postedNote(context, noteDate, history));
   },
@@ -680,7 +704,7 @@ const paymentsKind: ImportKindDefinition = {
       return skipped(reference, "already exists");
     }
     const history = isHistoryDate(context, businessId, paidOn);
-    repo.recordPayment(invoice.id, amountPaise, paidOn, {}, { confirmBeforeOpening: true, confirmBackdatedMonth: true });
+    writing(context, history, () => repo.recordPayment(invoice.id, amountPaise, paidOn, {}, { confirmBeforeOpening: true, confirmBackdatedMonth: true }));
     return created(reference, postedNote(context, paidOn, history));
   },
 };
@@ -712,7 +736,7 @@ const supplierPaymentsKind: ImportKindDefinition = {
       return skipped(reference, "already exists");
     }
     const history = isHistoryDate(context, businessId, paidOn);
-    repo.recordSupplierPayment({ billId: bill.id, amountPaise, paidOn, confirmBeforeOpening: true, confirmBackdatedMonth: true });
+    writing(context, history, () => repo.recordSupplierPayment({ billId: bill.id, amountPaise, paidOn, confirmBeforeOpening: true, confirmBackdatedMonth: true }));
     return created(reference, postedNote(context, paidOn, history));
   },
 };

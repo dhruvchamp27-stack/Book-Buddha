@@ -70,8 +70,17 @@ describe("customers / items / inventory API", () => {
       expect(low[0]).toMatchObject({ itemId, quantity: 4, reorderThreshold: 10 });
       expect((await app.inject({ method: "GET", url: "/reports/sales-by-item" })).json<unknown[]>()).toEqual([]);
 
-      expect((await app.inject({ method: "POST", url: `/items/${itemId}/active`, payload: { active: false } })).statusCode).toBe(200);
-      expect((await app.inject({ method: "GET", url: `/items?companyId=${companyId}&activeOnly=true` })).json<unknown[]>()).toHaveLength(0);
+      // R14-2: an item with stock on hand cannot be made inactive.
+      expect((await app.inject({ method: "POST", url: `/items/${itemId}/active`, payload: { active: false } })).statusCode).toBe(400);
+      // A clear item can; once inactive it cannot be edited until reactivated.
+      const spareId = (await app.inject({ method: "POST", url: "/items", payload: { companyId, name: "Spare", unit: "each" } })).json<{ id: string }>().id;
+      expect((await app.inject({ method: "POST", url: `/items/${spareId}/active`, payload: { active: false } })).statusCode).toBe(200);
+      expect((await app.inject({ method: "GET", url: `/items?companyId=${companyId}&activeOnly=true` })).json<unknown[]>()).toHaveLength(1);
+      const edit = await app.inject({ method: "PATCH", url: `/items/${spareId}`, payload: { costPricePaise: 1 } });
+      expect(edit.statusCode).toBe(400);
+      expect(edit.json<{ error?: string }>().error).toMatch(/is inactive\. Reactivate it first/);
+      expect((await app.inject({ method: "POST", url: `/items/${spareId}/active`, payload: { active: true } })).statusCode).toBe(200);
+      expect((await app.inject({ method: "PATCH", url: `/items/${spareId}`, payload: { costPricePaise: 1 } })).statusCode).toBe(200);
     } finally {
       await app.close();
       repository.close();

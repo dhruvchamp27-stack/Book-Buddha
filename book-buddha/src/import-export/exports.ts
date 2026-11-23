@@ -158,12 +158,13 @@ function suppliersTable(repository: AccountingRepository, scope: ExportScope): E
 }
 
 function itemsTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
-  const columns = ["Name", "Unit", "Track stock", "Description", "Selling price", "Cost price", "MRP", "Reorder level", "Active"];
+  const columns = ["Name", "Unit", "Track stock", "Description", "Selling price", "Cost price", "MRP", "Reorder level", "Active", "Default tax rate"];
   const rows = repository.listItems(scope.companyId).map((i) => [
     i.name, i.unit, yesNo(i.trackStock), text(i.description), money(i.sellingPricePaise), money(i.costPricePaise),
     money(i.mrpPaise), int(i.reorderThreshold), yesNo(i.active),
+    i.defaultTaxRateBasisPoints === null ? "" : formatBasisPoints(i.defaultTaxRateBasisPoints),
   ]);
-  return table(columns, rows, ["Track stock", "Selling price", "Cost price", "MRP", "Reorder level", "Active"]);
+  return table(columns, rows, ["Track stock", "Selling price", "Cost price", "MRP", "Reorder level", "Active", "Default tax rate"]);
 }
 
 interface Lookups {
@@ -187,7 +188,7 @@ const itemName = (l: Lookups, itemId: string | undefined | null): string => (ite
 function invoicesTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
   const columns = [
     "Number", "Invoice date", "Due date", "Customer", "Status", "Item", "Description", "Quantity", "Unit price",
-    "Discount", "Extra charge", "Tax type", "Tax rate", "Fair", "Notes", "Before opening",
+    "Discount", "Extra charge", "Tax type", "Tax rate", "Fair", "Notes", "Before opening", "Line tax rate", "Round-off",
   ];
   const l = lookups(repository);
   const businesses = businessIdsInScope(repository, scope);
@@ -206,16 +207,19 @@ function invoicesTable(repository: AccountingRepository, scope: ExportScope): Ex
       invoice.fairId === undefined ? "" : l.fairs.get(invoice.fairId) ?? "", text(invoice.notes),
       beforeOpeningCell(invoice.beforeOpening),
     ];
-    if (invoice.lines.length === 0) rows.push([...head(), "", "", "", "", ...tail()]);
+    // I-2: the line's own rate (blank = the document's) and the invoice's stored rupee round-off.
+    const lineRate = (rate: number | null | undefined): string => (rate === null || rate === undefined ? "" : formatBasisPoints(rate));
+    const roundOff = (): string => money(invoice.roundOffPaise ?? 0);
+    if (invoice.lines.length === 0) rows.push([...head(), "", "", "", "", ...tail(), "", roundOff()]);
     for (const line of invoice.lines) {
-      rows.push([...head(), itemName(l, line.itemId), line.description, int(line.quantity), money(line.unitPricePaise), ...tail()]);
+      rows.push([...head(), itemName(l, line.itemId), line.description, int(line.quantity), money(line.unitPricePaise), ...tail(), lineRate(line.taxRateBasisPoints), roundOff()]);
     }
   }
-  return table(columns, rows, ["Invoice date", "Due date", "Quantity", "Unit price", "Discount", "Extra charge", "Tax rate"]);
+  return table(columns, rows, ["Invoice date", "Due date", "Quantity", "Unit price", "Discount", "Extra charge", "Tax rate", "Line tax rate", "Round-off"]);
 }
 
 function creditNotesTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
-  const columns = ["Number", "Credit note date", "Invoice number", "Customer", "Status", "Reason", "Item", "Description", "Quantity", "Unit price", "Before opening"];
+  const columns = ["Number", "Credit note date", "Invoice number", "Customer", "Status", "Reason", "Item", "Description", "Quantity", "Unit price", "Before opening", "Line tax rate", "Round-off"];
   const l = lookups(repository);
   const businesses = businessIdsInScope(repository, scope);
   const invoices = new Map(repository.listInvoices().filter((s) => businesses.has(s.businessId)).map((s) => [s.id, s]));
@@ -229,10 +233,14 @@ function creditNotesTable(repository: AccountingRepository, scope: ExportScope):
       note.status, note.reason,
     ];
     for (const line of note.lines) {
-      rows.push([...head(), itemName(l, line.itemId), line.description, int(line.quantity), money(line.unitPricePaise), beforeOpeningCell(note.beforeOpening)]);
+      rows.push([
+        ...head(), itemName(l, line.itemId), line.description, int(line.quantity), money(line.unitPricePaise), beforeOpeningCell(note.beforeOpening),
+        line.taxRateBasisPoints === undefined || line.taxRateBasisPoints === null ? "" : formatBasisPoints(line.taxRateBasisPoints),
+        money(note.roundOffPaise ?? 0),
+      ]);
     }
   }
-  return table(columns, rows, ["Credit note date", "Quantity", "Unit price"]);
+  return table(columns, rows, ["Credit note date", "Quantity", "Unit price", "Line tax rate", "Round-off"]);
 }
 
 function paymentsTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
@@ -256,7 +264,7 @@ function paymentsTable(repository: AccountingRepository, scope: ExportScope): Ex
 function purchaseBillsTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
   const columns = [
     "Number", "Supplier invoice number", "Bill date", "Due date", "Supplier", "Status", "Item", "Description", "Quantity",
-    "Unit price", "Discount", "Extra charge", "Tax type", "Tax rate", "Payment account", "Fair", "Notes", "Before opening",
+    "Unit price", "Discount", "Extra charge", "Tax type", "Tax rate", "Payment account", "Fair", "Notes", "Before opening", "Line tax rate", "Round-off",
   ];
   const l = lookups(repository);
   const businesses = businessIdsInScope(repository, scope);
@@ -272,12 +280,13 @@ function purchaseBillsTable(repository: AccountingRepository, scope: ExportScope
       text(bill.paymentAccount), bill.fairId === undefined ? "" : l.fairs.get(bill.fairId) ?? "", text(bill.notes),
       beforeOpeningCell(bill.beforeOpening),
     ];
-    if (bill.lines.length === 0) rows.push([...head(), "", "", "", "", ...tail()]);
+    const lineRate = (rate: number | null | undefined): string => (rate === null || rate === undefined ? "" : formatBasisPoints(rate));
+    if (bill.lines.length === 0) rows.push([...head(), "", "", "", "", ...tail(), "", money(bill.roundOffPaise)]);
     for (const line of bill.lines) {
-      rows.push([...head(), itemName(l, line.itemId), line.description, int(line.quantity), money(line.unitPricePaise), ...tail()]);
+      rows.push([...head(), itemName(l, line.itemId), line.description, int(line.quantity), money(line.unitPricePaise), ...tail(), lineRate(line.taxRateBasisPoints), money(bill.roundOffPaise)]);
     }
   }
-  return table(columns, rows, ["Bill date", "Due date", "Quantity", "Unit price", "Discount", "Extra charge", "Tax rate"]);
+  return table(columns, rows, ["Bill date", "Due date", "Quantity", "Unit price", "Discount", "Extra charge", "Tax rate", "Line tax rate", "Round-off"]);
 }
 
 function supplierPaymentsTable(repository: AccountingRepository, scope: ExportScope): ExportTable {

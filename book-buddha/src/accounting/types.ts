@@ -15,10 +15,14 @@ export type AccountingBasis = "CASH" | "ACCRUAL";
 export type InvoiceStatus = "DRAFT" | "QUOTATION" | "FINALIZED" | "CANCELLED";
 
 export interface InvoiceLine {
+  /** I-2: the stored line id; set on what the repository reads back, ignored on save. */
+  readonly id?: number;
   readonly itemId?: string;
   readonly description: string;
   readonly quantity: number;
   readonly unitPricePaise: number;
+  /** I-Q1: this line's GST rate. Absent / null = the line states none, so the document rate applies. */
+  readonly taxRateBasisPoints?: number | null;
 }
 
 export interface Invoice {
@@ -34,6 +38,11 @@ export interface Invoice {
   readonly paymentTerms?: string;
   readonly taxType?: InvoiceTaxType;
   readonly taxRateBasisPoints?: number;
+  /**
+   * I-Q5 (invoices only): the signed paise ADDED to the pre-round total to give the document total.
+   * Stored at finalize and never recomputed; a draft or quotation shows it computed. Never from a client.
+   */
+  readonly roundOffPaise?: number;
   readonly fairId?: string;
   readonly buyerName?: string;
   readonly buyerContact?: string;
@@ -66,6 +75,10 @@ export interface CreditNoteLine {
   readonly description: string;
   readonly quantity: number;
   readonly unitPricePaise: number;
+  /** I-Q1: absent / null = take the rate of `invoiceLineId`'s invoice line, else the invoice's own rate. */
+  readonly taxRateBasisPoints?: number | null;
+  /** I-2: the invoice line this line gives back (must be a line of the note's own invoice). */
+  readonly invoiceLineId?: number;
 }
 
 export interface CreditNote {
@@ -82,6 +95,8 @@ export interface CreditNote {
   readonly lines: readonly CreditNoteLine[];
   /** F: kept as history (dated on or before the opening date); never journalled. */
   readonly beforeOpening?: boolean;
+  /** I-Q8: the invoice's round-off, carried only by the note that completes the invoice; stored at finalize. */
+  readonly roundOffPaise?: number;
 }
 
 /** S17-4: a credit note to create; the number is the app's unless the import path supplies one. */
@@ -99,6 +114,21 @@ export interface JournalLine {
   readonly account: string;
   readonly debitPaise: number;
   readonly creditPaise: number;
+}
+
+/**
+ * I-2: the GST rate a tax or sales journal line is tagged with (journal_lines.tax_rate_basis_points).
+ * Kept OUTSIDE the line objects (a WeakMap keyed by the line) so every returned `lines` array stays
+ * exactly the account / debit / credit it always was; only the posting door reads it, and
+ * `withRateTag` / `rateTagOf` carry it through reversals. An untagged line posts NULL.
+ */
+const rateTags = new WeakMap<object, number>();
+export function withRateTag<T extends object>(line: T, rateBasisPoints: number | null | undefined): T {
+  if (rateBasisPoints !== null && rateBasisPoints !== undefined) rateTags.set(line, rateBasisPoints);
+  return line;
+}
+export function rateTagOf(line: object): number | null {
+  return rateTags.get(line) ?? null;
 }
 
 /**
@@ -181,6 +211,8 @@ export interface PurchaseBillLine {
   readonly description: string;
   readonly quantity: number;
   readonly unitPricePaise: number;
+  /** I-Q1: absent / null = the bill's own rate applies. */
+  readonly taxRateBasisPoints?: number | null;
 }
 
 export interface SupplierPayment {

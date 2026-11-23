@@ -202,7 +202,8 @@ function aggregate(
   const extras: Array<{ sql: string; param?: string }> = [{ sql: "je.source_type = 'INVOICE'" }];
   if (filter.customerId !== undefined) extras.push({ sql: "i.customer_id = ?", param: filter.customerId });
   const { where, params } = withConditions(db, filter, extras);
-  const accountTest = shape.includeTax ? "(ca.type = 'INCOME' OR ca.role = 'OUTPUT_GST')" : "ca.type = 'INCOME'";
+  // I-Q7: the rupee round-off (ROUND_OFF) is income on the books but not a sale, so no sales figure counts it.
+  const accountTest = shape.includeTax ? "((ca.type = 'INCOME' AND ca.code <> 'ROUND_OFF') OR ca.role = 'OUTPUT_GST')" : "(ca.type = 'INCOME' AND ca.code <> 'ROUND_OFF')";
   const sql = `
     SELECT ${shape.select},
            COALESCE(SUM(CASE WHEN ca.type = 'INCOME' AND NOT (${IS_NOTE}) THEN jl.credit_paise - jl.debit_paise ELSE 0 END), 0) AS invoiced,
@@ -269,11 +270,14 @@ export function salesByFair(db: Database.Database, filter: SalesReportFilter = {
 export function salesByTax(db: Database.Database, filter: SalesReportFilter = {}): SalesReport<SalesByTaxRow> {
   refuseItemFilter("Sales by tax", filter);
   const rows = aggregate(db, filter, {
+    // I-2: grouped by the RATE TAG on the journal line (each rate group posts its own sales and tax
+    // lines); a line posted before rates were tagged (NULL) falls back to its invoice's rate. A 0% line
+    // on a taxed invoice is its own (type, 0) row, separate from invoices with no GST type.
     select: `CASE WHEN i.id IS NULL THEN 'UNATTRIBUTED'
-                  WHEN i.tax_type = 'NONE' OR i.tax_rate_basis_points = 0 THEN 'NONE'
+                  WHEN i.tax_type = 'NONE' THEN 'NONE'
                   ELSE i.tax_type END AS tax_kind,
-             CASE WHEN i.id IS NULL OR i.tax_type = 'NONE' OR i.tax_rate_basis_points = 0 THEN 0
-                  ELSE i.tax_rate_basis_points END AS tax_rate_bp,
+             CASE WHEN i.id IS NULL OR i.tax_type = 'NONE' THEN 0
+                  ELSE COALESCE(jl.tax_rate_basis_points, i.tax_rate_basis_points) END AS tax_rate_bp,
              NULL AS group_id, NULL AS group_name`,
     joins: "",
     groupBy: "tax_kind, tax_rate_bp",
@@ -287,7 +291,13 @@ export function salesByTax(db: Database.Database, filter: SalesReportFilter = {}
     taxCreditNotesPaise: row.tax_credited,
     taxPaise: row.tax_invoiced - row.tax_credited,
   }));
-  return { rows, totals: sumTotals(rows) };
+  // An invoice with lines at several rates sits in one row per rate, so the counts are taken over the whole
+  // filter (each invoice and note once), never by adding the rows up.
+  const overall = aggregate(db, filter, {
+    select: "NULL AS group_id, NULL AS group_name", joins: "", groupBy: "group_id", orderBy: "group_id", includeTax: true,
+  })[0];
+  const summed = sumTotals(rows);
+  return { rows, totals: overall === undefined ? summed : { ...summed, invoiceCount: overall.invoice_count, creditNoteCount: overall.note_count } };
 }
 
 interface NoteRow {
@@ -332,8 +342,10 @@ export function creditNoteReport(db: Database.Database, filter: CreditNoteReport
     `SELECT cn.id, cn.number, cn.status, cn.reason, cn.refundable_paise,
             je.entry_date, je.business_id, je.fair_id,
             i.id AS invoice_id, i.number AS invoice_number, i.customer_id, c.name AS customer_name,
-            (SELECT COALESCE(SUM(jl.debit_paise), 0) FROM journal_lines jl WHERE jl.journal_entry_id = je.id) AS value_paise,
-            ${lineSum("jl.debit_paise - jl.credit_paise", "ca.type = 'INCOME'")} AS taxable_paise,
+            -- what was credited back: the debits, less any round-off the note CREDITED (a negative invoice round-off)
+            (SELECT COALESCE(SUM(jl.debit_paise), 0) - COALESCE(SUM(CASE WHEN jl.account = 'ROUND_OFF' THEN jl.credit_paise ELSE 0 END), 0)
+               FROM journal_lines jl WHERE jl.journal_entry_id = je.id) AS value_paise,
+            ${lineSum("jl.debit_paise - jl.credit_paise", "ca.type = 'INCOME' AND ca.code <> 'ROUND_OFF'")} AS taxable_paise,
             ${lineSum("jl.debit_paise - jl.credit_paise", "ca.role = 'OUTPUT_GST'")} AS tax_paise,
             (SELECT COALESCE(SUM(r.amount_paise), 0) FROM credit_note_refunds r WHERE r.credit_note_id = cn.id) AS refunded,
             (SELECT COALESCE(SUM(a.amount_paise), 0) FROM credit_note_applications a WHERE a.credit_note_id = cn.id) AS applied

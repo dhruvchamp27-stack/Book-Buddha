@@ -106,7 +106,7 @@ const THREE_LINES = (number: string, first = 2): MappedRow[] => {
     row(first + 2, { ...head(number, tax), description: "Binding", quantity: "3", unitPrice: "100" }),
   ];
 };
-const THREE_LINE_TOTAL = 330_459; // subtotal 280,050 + 18% (50,409), in paise
+const THREE_LINE_TOTAL = 330_500; // subtotal 280,050 + 18% (50,409) = 330,459, rounded to the rupee (+41 round-off, I-Q5), in paise
 
 const invoiceCount = (w: World): number => w.repository.listInvoices(w.businessId).length;
 
@@ -125,10 +125,10 @@ describe("document import kinds: shape", () => {
     const labels = kindOf("invoices").fields.map((f) => f.label);
     expect(labels).toEqual([
       "Number", "Invoice date", "Due date", "Customer", "Status", "Item", "Description", "Quantity", "Unit price",
-      "Discount", "Extra charge", "Tax type", "Tax rate", "Fair", "Notes", "Before opening", // F: accepted, ignored
+      "Discount", "Extra charge", "Tax type", "Tax rate", "Line tax rate", "Round-off", "Fair", "Notes", "Before opening", // F: accepted, ignored
     ]);
     expect(kindOf("credit-notes").fields.map((f) => f.label)).toEqual([
-      "Number", "Invoice number", "Note date", "Reason", "Status", "Item", "Description", "Quantity", "Unit price", "Before opening",
+      "Number", "Invoice number", "Note date", "Reason", "Status", "Item", "Description", "Quantity", "Unit price", "Line tax rate", "Round-off", "Before opening",
     ]);
     expect(kindOf("payments").fields.filter((f) => f.required).map((f) => f.label)).toEqual(["Invoice number", "Amount", "Paid on"]);
   });
@@ -144,7 +144,7 @@ describe("invoices", () => {
     expect(rest).toHaveLength(0);
     expect(only).toMatchObject({ number: "INV-1", status: "FINALIZED", paymentAccount: "RECEIVABLES", taxType: "CGST_SGST", taxRateBasisPoints: 1800 });
     const invoice = w.repository.getInvoice(only?.id ?? "");
-    expect(invoice.lines).toEqual([
+    expect(invoice.lines.map(({ id: _id, ...rest }) => rest)).toEqual([
       { itemId: w.atlasId, description: "Atlas", quantity: 2, unitPricePaise: 100_000 },
       { itemId: w.freightId, description: "Freight", quantity: 1, unitPricePaise: 50_050 },
       { description: "Binding", quantity: 3, unitPricePaise: 10_000 },
@@ -175,7 +175,7 @@ describe("invoices", () => {
     ]);
     const byNumber = new Map(w.repository.listInvoices(w.businessId).map((i) => [i.number, w.repository.getInvoice(i.id)]));
     expect(byNumber.get("INV-A")?.lines).toHaveLength(3);
-    expect(byNumber.get("INV-B")?.lines).toEqual([
+    expect(byNumber.get("INV-B")?.lines.map(({ id: _id, ...rest }) => rest)).toEqual([
       { description: "Poster", quantity: 1, unitPricePaise: 20_000 },
       { description: "Frame", quantity: 2, unitPricePaise: 5_000 },
     ]);

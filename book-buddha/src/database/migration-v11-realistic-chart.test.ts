@@ -157,7 +157,12 @@ describe("v11 rebuild over a realistic chart", () => {
     expect(fk("journal_lines")).toContain("account->chart_accounts");
 
     // The ledger is untouched and still joins to the chart.
-    expect(ledger()).toEqual(ledgerBefore);
+    // v34 adds one nullable rate tag to journal_lines (an ALTER, so every old row reads NULL); every
+    // other byte of the ledger must be exactly what it was.
+    const ledgerAfter = ledger();
+    const lineRows = ledgerAfter.lines as Array<Record<string, unknown>>;
+    expect(lineRows.every((l) => l.tax_rate_basis_points === null)).toBe(true);
+    expect({ ...ledgerAfter, lines: lineRows.map(({ tax_rate_basis_points: _v34, ...rest }) => rest) }).toEqual(ledgerBefore);
     const joined = db
       .prepare(
         `SELECT jl.account, ca.name, ca.active, ca.parent_code FROM journal_lines jl

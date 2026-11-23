@@ -80,6 +80,8 @@ export interface PurchaseBillInput {
   readonly discountPaise?: number;
   /** R8. Freight, packing and the like added by the supplier. Debits PURCHASE_EXTRA_CHARGES. */
   readonly extraChargePaise?: number;
+  /** I-Q6: optional typed round-off, signed, under Rs 1 (default 0). Added to the payable; Dr ROUND_OFF when positive. */
+  readonly roundOffPaise?: number;
   readonly paymentAccount: PurchasePaymentAccount;
   readonly lines: readonly PurchaseBillLine[];
 }
@@ -107,7 +109,9 @@ export interface PurchaseBillRecord {
   /** subtotal - discount + extra charge. What input GST is charged on. */
   readonly taxablePaise: number;
   readonly taxPaise: number;
-  /** taxable + tax: what the supplier is actually owed. */
+  /** I-Q6: the typed round-off (0 when none). */
+  readonly roundOffPaise: number;
+  /** taxable + tax + round-off: what the supplier is actually owed. */
   readonly totalPaise: number;
   readonly paidPaise: number;
   /** F: kept as history (dated on or before the opening date); never journalled. */
@@ -128,6 +132,8 @@ export interface ExpenseInput {
   readonly amountPaise: number;
   readonly taxType?: InvoiceTaxType;
   readonly taxRateBasisPoints?: number;
+  /** I-Q6: optional typed round-off, signed, under Rs 1 (default 0). */
+  readonly roundOffPaise?: number;
   readonly paymentAccount: PurchasePaymentAccount;
 }
 
@@ -147,6 +153,8 @@ export interface ExpenseRecord {
   /** Present only when the expense is tagged to a project (fair). */
   readonly fairId?: string;
   readonly taxPaise: number;
+  /** I-Q6: the typed round-off (0 when none). */
+  readonly roundOffPaise: number;
   readonly totalPaise: number;
   readonly paidPaise: number;
   /** F: kept as history (dated on or before the opening date); never journalled. */
@@ -213,6 +221,8 @@ export interface PurchaseReturnLine {
   readonly quantity: number;
   /** Must be the price the BILL charged for this item: that is what the stock layer holds. */
   readonly unitPricePaise: number;
+  /** I-Q1: absent / null = the rate of the bill line it returns (matched on item and price), else the bill's rate. */
+  readonly taxRateBasisPoints?: number | null;
 }
 
 export interface PurchaseReturnInput {

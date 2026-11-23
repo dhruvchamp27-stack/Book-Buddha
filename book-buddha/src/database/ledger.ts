@@ -1,5 +1,5 @@
 import type Database from "better-sqlite3";
-import type { JournalEntry } from "../accounting/types.js";
+import { rateTagOf, type JournalEntry } from "../accounting/types.js";
 import { isValidIsoDate } from "../accounting/recurrence.js";
 import { AccountingError } from "../accounting/engine.js";
 import { RepositoryValidationError } from "./errors.js";
@@ -26,6 +26,20 @@ function hasFinancialYears(db: Database.Database): boolean {
     .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'financial_years'")
     .get() !== undefined;
   if (present) financialYearsReady.add(db);
+  return present;
+}
+
+/**
+ * I-2 (migration v34): journal_lines.tax_rate_basis_points. A database part-migrated below v34 (a
+ * migration test posting through the door) has no such column, so it is only written when present.
+ * Same positive-only cache as above.
+ */
+const rateTagColumnReady = new WeakSet<Database.Database>();
+function hasRateTagColumn(db: Database.Database): boolean {
+  if (rateTagColumnReady.has(db)) return true;
+  const present = (db.prepare("PRAGMA table_info(journal_lines)").all() as Array<{ name: string }>)
+    .some((column) => column.name === "tax_rate_basis_points");
+  if (present) rateTagColumnReady.add(db);
   return present;
 }
 
@@ -152,6 +166,15 @@ export function postJournalEntry(
   db.prepare(
     "INSERT INTO journal_entries (id, source_id, description, is_reversal, created_at, source_type, business_id, entry_date, fair_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
   ).run(entry.id, entry.sourceId, entry.description, entry.isReversal ? 1 : 0, now, entry.sourceType ?? "INVOICE", dims.businessId, dims.entryDate, dims.fairId ?? null);
+  if (hasRateTagColumn(db)) {
+    const statement = db.prepare(
+      "INSERT INTO journal_lines (journal_entry_id, account, debit_paise, credit_paise, tax_rate_basis_points) VALUES (?, ?, ?, ?, ?)",
+    );
+    for (const line of entry.lines) {
+      statement.run(entry.id, line.account, line.debitPaise, line.creditPaise, rateTagOf(line));
+    }
+    return;
+  }
   const statement = db.prepare(
     "INSERT INTO journal_lines (journal_entry_id, account, debit_paise, credit_paise) VALUES (?, ?, ?, ?)",
   );

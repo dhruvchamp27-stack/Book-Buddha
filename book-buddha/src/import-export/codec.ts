@@ -26,6 +26,8 @@
  *    naming the spreadsheet row where there is one (header = row 1).
  */
 
+import * as XLSX from "xlsx";
+
 export class CodecError extends Error {
   public constructor(message: string) {
     super(message);
@@ -49,6 +51,7 @@ export interface TabularRow {
 }
 
 export interface ParsedTabular {
+  /** A .xlsx file reads as "CSV": it yields the same table shape (statement-import.ts types this as CSV | JSON). */
   readonly format: "CSV" | "JSON";
   readonly encoding: Encoding;
   /** The separator used; null for JSON files. */
@@ -202,6 +205,7 @@ export function parseCsv(text: string, delimiter: string): string[][] {
 // ---------------------------------------------------------- whole-file read
 
 export function parseTabular(input: { fileName: string; bytes: Uint8Array }): ParsedTabular {
+  if (looksLikeXlsx(input.fileName, input.bytes)) return parseXlsxTable(input.bytes);
   const { text, encoding } = decodeBytes(input.bytes);
   const trimmedStart = text.trimStart();
   const isJson =
@@ -231,7 +235,13 @@ function checkHeaders(rawHeaders: readonly string[]): string[] {
 
 function parseCsvTable(text: string, encoding: Encoding): ParsedTabular {
   const delimiter = detectDelimiter(text);
-  const records = parseCsv(text, delimiter);
+  return tableFromRecords(parseCsv(text, delimiter), "CSV", encoding, delimiter);
+}
+
+/** The shared row rules for CSV and .xlsx: row 1 is the heading, blank rows are skipped, row numbers kept. */
+function tableFromRecords(
+  records: readonly (readonly string[])[], format: "CSV", encoding: Encoding, delimiter: Delimiter | null,
+): ParsedTabular {
   if (records.length === 0) {
     throw new CodecError("The file is empty: there is no heading row.");
   }
@@ -248,7 +258,7 @@ function parseCsvTable(text: string, encoding: Encoding): ParsedTabular {
     const cells = headers.map((_, col) => record[col] ?? "");
     rows.push({ rowNumber: i + 1, cells });
   }
-  return { format: "CSV", encoding, delimiter, headers, rows };
+  return { format, encoding, delimiter, headers, rows };
 }
 
 function parseJsonTable(text: string, encoding: Encoding): ParsedTabular {
@@ -301,6 +311,97 @@ function parseJsonTable(text: string, encoding: Encoding): ParsedTabular {
     rows.push({ rowNumber: index + 2, cells });
   });
   return { format: "JSON", encoding, delimiter: null, headers: headerList, rows };
+}
+
+// ------------------------------------------------------------------- .xlsx
+
+export const XLSX_CONTENT_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+/** A .xlsx file is a zip: it starts "PK". A file NAMED .xlsx that is not one is refused, not read as text. */
+function looksLikeXlsx(fileName: string, bytes: Uint8Array): boolean {
+  const zip = bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04;
+  return zip || fileName.trim().toLowerCase().endsWith(".xlsx");
+}
+
+function xlsxCellText(cell: XLSX.CellObject | undefined): string {
+  if (cell === undefined || cell.v === undefined || cell.v === null) return "";
+  if (cell.t === "e") throw new CodecError("A cell holds a spreadsheet error value (such as #REF!). Fix or clear it and save the file again.");
+  if (cell.t === "n" && typeof cell.v === "number") {
+    // A date-formatted cell is stored as a serial number; hand on ISO text so the date rules apply as for CSV.
+    if (cell.z !== undefined && XLSX.SSF.is_date(String(cell.z))) {
+      const d = XLSX.SSF.parse_date_code(cell.v);
+      if (d !== null && d !== undefined) return `${String(d.y).padStart(4, "0")}-${String(d.m).padStart(2, "0")}-${String(d.d).padStart(2, "0")}`;
+    }
+    return cell.w ?? String(cell.v);
+  }
+  if (cell.t === "d" && cell.v instanceof Date) return cell.v.toISOString().slice(0, 10);
+  if (cell.t === "b") return cell.v ? "TRUE" : "FALSE";
+  return String(cell.w ?? cell.v);
+}
+
+/** Reads the FIRST sheet into the same shape the CSV reader yields, so every import rule applies unchanged. */
+function parseXlsxTable(bytes: Uint8Array): ParsedTabular {
+  const zip = bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04;
+  const unreadable = "This .xlsx file could not be read. It may be damaged or not a real Excel workbook; save it again as .xlsx or .csv.";
+  if (!zip) throw new CodecError(unreadable); // SheetJS would otherwise read stray text as CSV
+  let workbook: XLSX.WorkBook;
+  try {
+    workbook = XLSX.read(bytes, { type: "array", cellDates: false, cellNF: true });
+  } catch {
+    throw new CodecError(unreadable);
+  }
+  const firstName = workbook.SheetNames[0];
+  const sheet = firstName === undefined ? undefined : workbook.Sheets[firstName];
+  if (sheet === undefined || sheet["!ref"] === undefined) {
+    throw new CodecError("The file is empty: there is no heading row.");
+  }
+  const range = XLSX.utils.decode_range(sheet["!ref"]);
+  const records: string[][] = [];
+  for (let r = 0; r <= range.e.r; r += 1) {
+    const record: string[] = [];
+    for (let c = 0; c <= range.e.c; c += 1) {
+      record.push(xlsxCellText(sheet[XLSX.utils.encode_cell({ r, c })]));
+    }
+    records.push(record);
+  }
+  // Drop trailing columns that are empty on every row (a sheet's range often runs past the data).
+  let width = range.e.c + 1;
+  while (width > 0 && records.every((rec) => (rec[width - 1] ?? "").trim() === "")) width -= 1;
+  const trimmed = records.map((rec) => rec.slice(0, width));
+  // Leading empty rows above the heading are not skipped: row numbers must match what the user sees,
+  // so a heading that is not on row 1 gets the same "no heading" refusal as in CSV.
+  return tableFromRecords(trimmed.length > 0 && width === 0 ? [] : trimmed, "CSV", "UTF-8", null);
+}
+
+export interface XlsxTable {
+  readonly columns: readonly string[];
+  readonly rows: readonly (readonly string[])[];
+  /** Indexes of columns that hold numbers or dates; a plain-number cell in one of these is written as a number. */
+  readonly nonTextColumns: readonly number[];
+}
+
+const PLAIN_NUMBER = /^-?(0|[1-9]\d*)(\.\d+)?$/;
+
+/** One sheet: the heading row then the rows, the same strings as the CSV. Plain numbers in number columns are numbers. */
+export function encodeXlsx(exported: XlsxTable, sheetName: string): Uint8Array {
+  const nonText = new Set(exported.nonTextColumns);
+  const sheet: XLSX.WorkSheet = {};
+  const put = (r: number, c: number, value: string): void => {
+    const address = XLSX.utils.encode_cell({ r, c });
+    if (value === "") return;
+    if (r > 0 && nonText.has(c) && PLAIN_NUMBER.test(value) && Number.isSafeInteger(Math.round(Number(value) * 100))) {
+      const decimals = value.includes(".") ? value.length - value.indexOf(".") - 1 : 0;
+      sheet[address] = { t: "n", v: Number(value), z: decimals === 0 ? "0" : `0.${"0".repeat(decimals)}` };
+    } else {
+      sheet[address] = { t: "s", v: value };
+    }
+  };
+  exported.columns.forEach((name, c) => put(0, c, name));
+  exported.rows.forEach((row, r) => row.forEach((cell, c) => put(r + 1, c, cell)));
+  sheet["!ref"] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: exported.rows.length, c: Math.max(exported.columns.length - 1, 0) } });
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook, sheet, sheetName.replace(/[\\/?*[\]:]/g, " ").slice(0, 31) || "Sheet1");
+  return new Uint8Array(XLSX.write(workbook, { type: "buffer", bookType: "xlsx" }) as Buffer);
 }
 
 // ------------------------------------------------------------ cell parsers

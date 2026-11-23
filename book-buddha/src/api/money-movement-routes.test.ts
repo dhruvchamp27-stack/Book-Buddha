@@ -98,4 +98,41 @@ describe("money movement routes (R12c)", () => {
     expect((await app.inject({ method: "POST", url: `/vouchers/${voucher.id}/cancel`, payload: { reason: "again" } })).statusCode).toBe(400);
     expect((await app.inject({ method: "POST", url: `/vouchers/${voucher.id}/cancel`, payload: {} })).statusCode).toBe(400);
   });
+
+  // N1 / Q12: today is pinned at 2025-10-01, so 2025-09-10 is a month that has already passed.
+  const backdatedMessage = (noun: string): string =>
+    `This ${noun} is dated 10 September 2025, in a month that has already passed. Posting it will change the figures already reported for September 2025. If that is what you want, confirm and post it again.`;
+
+  it("POST /internal-transfers dated in a past month needs confirmBackdatedMonth", async () => {
+    const base = { businessId, date: "2025-09-10", fromAccount: "CASH", toAccount: "HDFC", amountPaise: 100_000 };
+    const refused = await app.inject({ method: "POST", url: "/internal-transfers", payload: base });
+    expect(refused.statusCode).toBe(400);
+    expect(refused.json<{ error: string }>().error).toBe(backdatedMessage("internal transfer"));
+
+    const posted = await app.inject({ method: "POST", url: "/internal-transfers", payload: { ...base, confirmBackdatedMonth: true } });
+    expect(posted.statusCode).toBe(201);
+    expect(posted.json<{ status: string }>().status).toBe("POSTED");
+
+    const current = await app.inject({ method: "POST", url: "/internal-transfers", payload: { ...base, date: "2025-10-10" } });
+    expect(current.statusCode).toBe(201);
+  });
+
+  it("POST /vouchers dated in a past month needs confirmBackdatedMonth", async () => {
+    const base = { kind: "RECEIPT", businessId, date: "2025-09-10", moneyAccount: "HDFC", lines: [{ account: "OTHER_INCOME", amountPaise: 41_200 }] };
+    const refused = await app.inject({ method: "POST", url: "/vouchers", payload: base });
+    expect(refused.statusCode).toBe(400);
+    expect(refused.json<{ error: string }>().error).toBe(backdatedMessage("receipt voucher"));
+
+    const posted = await app.inject({ method: "POST", url: "/vouchers", payload: { ...base, confirmBackdatedMonth: true } });
+    expect(posted.statusCode).toBe(201);
+    expect(posted.json<{ totalPaise: number }>().totalPaise).toBe(41_200);
+
+    const current = await app.inject({ method: "POST", url: "/vouchers", payload: { ...base, date: "2025-10-10" } });
+    expect(current.statusCode).toBe(201);
+
+    const payment = { ...base, kind: "PAYMENT", lines: [{ account: "EXPENSE", amountPaise: 100 }] };
+    const refusedPayment = await app.inject({ method: "POST", url: "/vouchers", payload: payment });
+    expect(refusedPayment.statusCode).toBe(400);
+    expect(refusedPayment.json<{ error: string }>().error).toBe(backdatedMessage("payment voucher"));
+  });
 });

@@ -221,9 +221,21 @@ export const V21_ADDED_ACCOUNTS: readonly SeedAccount[] = [
   { code: "ROUNDING", name: "Rounding", type: "INCOME" },
 ];
 
+/**
+ * FROZEN AT v34 - the account v34 (`applyLineTaxSchema`) seeds, and ONLY that.
+ *
+ * - ROUND_OFF - the rupee round-off on invoices (nearest rupee, 50 paise and over rounds up) and the
+ *   optional typed round-off on bills and expenses (rulings Q23, S19-3 I-Q5..I-Q7). INCOME, SIGNED:
+ *   a negative amount is correct and is never split into an income and an expense side. Unlike
+ *   ROUNDING (cash view only), journal entries DO post to it.
+ */
+export const V34_ADDED_ACCOUNTS: readonly SeedAccount[] = [
+  { code: "ROUND_OFF", name: "Round off", type: "INCOME" },
+];
+
 export const SEED_ACCOUNTS: readonly SeedAccount[] = [
   ...V11_SEED_ACCOUNTS, ...V13_ADDED_ACCOUNTS, ...V15_ADDED_ACCOUNTS, ...V18_ADDED_ACCOUNTS,
-  ...V19_ADDED_ACCOUNTS, ...V21_ADDED_ACCOUNTS,
+  ...V19_ADDED_ACCOUNTS, ...V21_ADDED_ACCOUNTS, ...V34_ADDED_ACCOUNTS,
 ];
 
 export const CHART_ACCOUNTS_TRIGGER_NAMES = [

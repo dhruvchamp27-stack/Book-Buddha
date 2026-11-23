@@ -87,8 +87,16 @@ export function openCustomerItemRows(
               COALESCE(i.invoice_date, je.entry_date, date(i.created_at, '+330 minutes'))
                 AS invoice_date,
               i.tax_rate_basis_points,
-              (SUM(il.quantity * il.unit_price_paise) - i.discount_paise + i.extra_charge_paise)
-                + ROUND((SUM(il.quantity * il.unit_price_paise) - i.discount_paise + i.extra_charge_paise) * i.tax_rate_basis_points / 10000.0) AS total_paise,
+              -- I-2: tax is rounded per rate group and the invoice carries a stored rupee round-off, so
+              -- the total is read off the invoice's own POSTED entry (what the customer was billed).
+              -- The old single-rate formula plus the stored round-off is only the fallback for an
+              -- invoice with no entry.
+              COALESCE(
+                (SELECT SUM(jl.debit_paise) FROM journal_lines jl
+                  WHERE jl.journal_entry_id = 'je-' || i.id AND jl.account = i.payment_account),
+                (SUM(il.quantity * il.unit_price_paise) - i.discount_paise + i.extra_charge_paise)
+                  + ROUND((SUM(il.quantity * il.unit_price_paise) - i.discount_paise + i.extra_charge_paise) * i.tax_rate_basis_points / 10000.0)
+                  + i.round_off_paise) AS total_paise,
               COALESCE((SELECT SUM(p.amount_paise) FROM payments p WHERE p.invoice_id = i.id AND p.cancelled_at IS NULL AND p.before_opening = 0), 0)
                 + COALESCE((SELECT SUM(a.amount_paise) FROM credit_note_applications a WHERE a.invoice_id = i.id), 0) AS paid_paise
          FROM invoices i

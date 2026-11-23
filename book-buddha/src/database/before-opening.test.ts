@@ -476,15 +476,18 @@ describe("F: exports", () => {
     w.repository.finalizePurchaseBill(billId, CONFIRM);
     w.repository.recordSupplierPayment({ billId, amountPaise: 1_000, paidOn: "2025-03-20", ...CONFIRM });
 
+    // I-2: invoices, bills and credit notes gained trailing "Line tax rate" and "Round-off" columns, so
+    // "Before opening" is now found by name rather than as the last column.
     for (const dataset of ["invoices", "payments", "purchase-bills", "supplier-payments", "credit-notes"] as const) {
-      expect(buildExport(w.repository, dataset).columns.at(-1), dataset).toBe("Before opening");
+      expect(buildExport(w.repository, dataset).columns, dataset).toContain("Before opening");
     }
+    const at = (dataset: "invoices" | "purchase-bills") => buildExport(w.repository, dataset).columns.indexOf("Before opening");
     const invoices = buildExport(w.repository, "invoices");
-    const byNumber = new Map(invoices.rows.map((r) => [r[0], r.at(-1)]));
+    const byNumber = new Map(invoices.rows.map((r) => [r[0], r[at("invoices")]]));
     expect(byNumber.get(history)).toBe("Yes");
     expect(byNumber.get(posted)).toBe("");
     expect(buildExport(w.repository, "payments").rows.map((r) => r.at(-1))).toEqual(["Yes"]);
-    expect(buildExport(w.repository, "purchase-bills").rows.map((r) => r.at(-1))).toEqual(["Yes"]);
+    expect(buildExport(w.repository, "purchase-bills").rows.map((r) => r[at("purchase-bills")])).toEqual(["Yes"]);
     expect(buildExport(w.repository, "supplier-payments").rows.map((r) => r.at(-1))).toEqual(["Yes"]);
   });
 });

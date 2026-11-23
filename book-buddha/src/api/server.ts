@@ -29,12 +29,24 @@ import {
 
 const id = z.string().trim().min(1);
 const name = z.string().trim().min(1);
+// The 0-100% range of a rate and the under-Rs-1 size of a round-off are checked in the repository, which owns
+// the plain-English messages and answers 400 { error } through the same path as every other refusal.
+/** I-Q1: a line's own GST rate in basis points (1800 = 18%); null / absent = the document's rate applies. */
+const lineRate = z.number().int().nullable().optional();
+/** I-Q6: a typed round-off on a bill or expense: whole paise, signed, under Rs 1 (default 0). */
+const typedRoundOff = z.number().int().default(0);
 const invoiceLine = z.object({
   itemId: id.optional(),
   description: name,
   quantity: z.number().int().positive(),
   unitPricePaise: z.number().int().nonnegative(),
+  taxRateBasisPoints: lineRate,
 });
+/** I-2: a credit-note line may also name the invoice line it gives back. */
+const creditNoteLine = invoiceLine.extend({ invoiceLineId: z.number().int().positive().optional() });
+/** Maps a parsed line to what the repository takes, dropping what the client left out. */
+const lineRateOf = (line: { taxRateBasisPoints?: number | null | undefined }): { taxRateBasisPoints?: number | null } =>
+  line.taxRateBasisPoints === undefined ? {} : { taxRateBasisPoints: line.taxRateBasisPoints };
 
 const companyInput = z.object({
   name,
@@ -89,6 +101,7 @@ const itemInput = z.object({
   costPricePaise: z.number().int().nonnegative().optional(),
   mrpPaise: z.number().int().nonnegative().optional(),
   reorderThreshold: z.number().int().nonnegative().optional(),
+  defaultTaxRateBasisPoints: z.number().int().optional(),
 });
 const itemPatchInput = z.object({
   name: name.optional(),
@@ -98,6 +111,7 @@ const itemPatchInput = z.object({
   costPricePaise: z.number().int().nonnegative().nullable().optional(),
   mrpPaise: z.number().int().nonnegative().nullable().optional(),
   reorderThreshold: z.number().int().nonnegative().nullable().optional(),
+  defaultTaxRateBasisPoints: z.number().int().nullable().optional(),
 });
 const activeInput = z.object({ active: z.boolean() });
 // Chart of accounts (S2-1). No role, no normal side, no cash-view flag: control accounts are the
@@ -179,7 +193,9 @@ const invoiceInput = z.object({
   if (input.taxType === "NONE" && input.taxRateBasisPoints !== 0) {
     context.addIssue({ code: z.ZodIssueCode.custom, path: ["taxType"], message: "A tax rate requires a tax type." });
   }
-  if (input.taxType !== "NONE" && input.taxRateBasisPoints === 0) {
+  // I-Q1: the document rate is only the fallback, so a taxed invoice is fine at document rate 0 as long
+  // as some line states a positive rate of its own.
+  if (input.taxType !== "NONE" && input.taxRateBasisPoints === 0 && !input.lines.some((line) => (line.taxRateBasisPoints ?? 0) > 0)) {
     context.addIssue({ code: z.ZodIssueCode.custom, path: ["taxRateBasisPoints"], message: "Tax rate must be positive for a taxable invoice." });
   }
 });
@@ -229,6 +245,7 @@ const purchaseBillInput = z.object({
   discountPaise: z.number().int().nonnegative().default(0),
   extraChargePaise: z.number().int().nonnegative().default(0),
   ...purchaseTaxFields,
+  roundOffPaise: typedRoundOff,
   lines: z.array(invoiceLine).min(1),
 });
 // S17-10: the bill-discount rules (not more than the stock value, none without stock lines) live in
@@ -247,6 +264,7 @@ const expenseInput = z.object({
   paymentAccount: z.enum(["CASH", "PAYABLES"]),
   ...moneyFields,
   ...purchaseTaxFields,
+  roundOffPaise: typedRoundOff,
 });
 const paidOn = z.string().date("Use a real date written as YYYY-MM-DD.").optional();
 const supplierPaymentInput = z.object({
@@ -324,7 +342,7 @@ const creditNoteInput = z.object({
   invoiceId: id,
   reason: name,
   noteDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date written as YYYY-MM-DD.").optional(),
-  lines: z.array(invoiceLine).min(1),
+  lines: z.array(creditNoteLine).min(1),
 });
 
 /**
@@ -843,10 +861,17 @@ export function buildApi(
     async (request) => repository.listBusinesses(request.query.companyId),
   );
 
-  app.get<{ Querystring: { companyId?: string } }>(
+  app.get<{ Querystring: { companyId?: string; activeOnly?: string } }>(
     "/fairs",
-    async (request) => repository.listFairs(request.query.companyId),
+    async (request) =>
+      repository.listFairs(request.query.companyId, { activeOnly: activeOnlyQuery(request.query.activeOnly) }),
   );
+
+  app.post<{ Params: { id: string } }>("/fairs/:id/active", async (request) => {
+    const input = parseBody(activeInput, request.body);
+    repository.setFairActive(request.params.id, input.active);
+    return { ok: true };
+  });
 
   app.get<{ Querystring: { companyId?: string; activeOnly?: string } }>(
     "/customers",
@@ -1066,6 +1091,7 @@ export function buildApi(
       ...(input.costPricePaise === undefined ? {} : { costPricePaise: input.costPricePaise }),
       ...(input.mrpPaise === undefined ? {} : { mrpPaise: input.mrpPaise }),
       ...(input.reorderThreshold === undefined ? {} : { reorderThreshold: input.reorderThreshold }),
+      ...(input.defaultTaxRateBasisPoints === undefined ? {} : { defaultTaxRateBasisPoints: input.defaultTaxRateBasisPoints }),
     });
 
     return reply.code(201).send({ id: itemId });
@@ -1176,11 +1202,12 @@ export function buildApi(
         description: line.description,
         quantity: line.quantity,
         unitPricePaise: line.unitPricePaise,
+        ...lineRateOf(line),
       })),
     };
     const number = repository.saveDraft(invoice);
     const saved = repository.getInvoice(invoice.id);
-    return reply.code(201).send({ ...invoice, number, moneyAccount: saved.moneyAccount, paymentMode: saved.paymentMode, paymentReference: saved.paymentReference });
+    return reply.code(201).send({ ...invoice, number, roundOffPaise: saved.roundOffPaise, moneyAccount: saved.moneyAccount, paymentMode: saved.paymentMode, paymentReference: saved.paymentReference });
   });
 
   app.post("/credit-notes", async (request, reply) => {
@@ -1197,6 +1224,8 @@ export function buildApi(
         description: line.description,
         quantity: line.quantity,
         unitPricePaise: line.unitPricePaise,
+        ...lineRateOf(line),
+        ...(line.invoiceLineId === undefined ? {} : { invoiceLineId: line.invoiceLineId }),
       })),
     };
     const number = repository.saveCreditNote(note);
@@ -1290,6 +1319,7 @@ export function buildApi(
         description: line.description,
         quantity: line.quantity,
         unitPricePaise: line.unitPricePaise,
+        ...lineRateOf(line),
       })),
     };
     const number = repository.saveDraft(quotation);
@@ -1330,6 +1360,7 @@ export function buildApi(
           description: line.description,
           quantity: line.quantity,
           unitPricePaise: line.unitPricePaise,
+          ...lineRateOf(line),
         })),
       };
       repository.updateDraft(invoice);
@@ -1424,6 +1455,7 @@ export function buildApi(
         description: line.description,
         quantity: line.quantity,
         unitPricePaise: line.unitPricePaise,
+        ...lineRateOf(line),
       })),
     });
     return reply.code(201).send(template);
@@ -1509,6 +1541,7 @@ export function buildApi(
         description: line.description,
         quantity: line.quantity,
         unitPricePaise: line.unitPricePaise,
+        ...lineRateOf(line),
       })),
     });
     return reply.code(201).send(bill);
@@ -1528,6 +1561,7 @@ export function buildApi(
         description: line.description,
         quantity: line.quantity,
         unitPricePaise: line.unitPricePaise,
+        ...lineRateOf(line),
       })),
     }));
   });

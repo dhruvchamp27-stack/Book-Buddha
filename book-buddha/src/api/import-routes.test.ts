@@ -1,3 +1,4 @@
+import * as XLSX from "xlsx";
 import { describe, expect, it } from "vitest";
 import { AccountingRepository } from "../database/repository.js";
 import { buildApi } from "./server.js";
@@ -313,6 +314,33 @@ describe("import routes", () => {
       const failedMessage = result.json<{ outcomes: Array<{ status: string; message?: string }> }>().outcomes.find((o) => o.status === "FAILED")?.message;
       expect(failedMessage).toContain("Postage");
       expect(repository.listExpenses({ businessId }).map((e) => e.number)).toEqual(["EXP-1", "EXP-2", "EXP-3"]);
+    } finally {
+      await app.close();
+      repository.close();
+    }
+  });
+  it("imports an .xlsx file (base64 in the JSON body) exactly like the same CSV, and refuses a bad one with 400", async () => {
+    const { app, repository, token, companyId } = await setUp();
+    try {
+      const rows = [["Name", "Phone"], ["Greenfield School", "999"], ["Hill College", "888"]];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), "customers");
+      const xlsx = (XLSX.write(wb, { type: "buffer", bookType: "xlsx" }) as Buffer).toString("base64");
+      const payload = { kind: "customers", fileName: "c.xlsx", companyId, dateFormat: "YYYY-MM-DD", columnMap: { name: "Name", phone: "Phone" }, contentBase64: xlsx };
+
+      const inspect = await app.inject({ method: "POST", url: "/imports/inspect", headers: auth(token), payload: { kind: "customers", fileName: "c.xlsx", contentBase64: xlsx } });
+      expect(inspect.statusCode).toBe(200);
+      expect(inspect.json()).toMatchObject({ headers: ["Name", "Phone"], rowCount: 2 });
+
+      const commit = await app.inject({ method: "POST", url: "/imports/commit", headers: auth(token), payload });
+      expect(commit.statusCode).toBe(200);
+      expect(commit.json()).toMatchObject({ mode: "COMMIT", created: 2, failed: 0 });
+      expect(repository.listCustomers(companyId).map((c) => c.name).sort()).toEqual(["Greenfield School", "Hill College"]);
+
+      const bad = await app.inject({ method: "POST", url: "/imports/commit", headers: auth(token), payload: { ...payload, contentBase64: b64("not a workbook") } });
+      expect(bad.statusCode).toBe(400);
+      const corrupt = await app.inject({ method: "POST", url: "/imports/inspect", headers: auth(token), payload: { kind: "customers", fileName: "c.xlsx", contentBase64: Buffer.from([0x50, 0x4b, 3, 4, 9, 9, 9]).toString("base64") } });
+      expect(corrupt.statusCode).toBe(400);
     } finally {
       await app.close();
       repository.close();

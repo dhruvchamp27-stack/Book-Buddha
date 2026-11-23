@@ -29,6 +29,9 @@ import { applyCashFlowSectionSchema } from "./cash-flow-section-schema.js";
 import { applyQuotationLinkSchema } from "./quotation-link-schema.js";
 import { applyInvoiceNumberIndexSchema } from "./invoice-number-index-schema.js";
 import { applyBeforeOpeningSchema } from "./before-opening-schema.js";
+import { applyLineTaxSchema } from "./line-tax-schema.js";
+import { applyMasterStatusSchema } from "./master-status-schema.js";
+import { applyAppSettingsSchema } from "./app-settings-schema.js";
 
 export interface Migration {
   version: number;
@@ -380,6 +383,29 @@ export const migrations: readonly Migration[] = [
     // purchase_returns, payments, supplier_payments. Items dated on/before the opening date are kept
     // as HISTORY, never posted (rulings S16-2(c), Q13, S17-12). ALTER TABLE ADD COLUMN, no rebuild.
     up: applyBeforeOpeningSchema,
+  },
+  {
+    version: 34,
+    name: "line_tax",
+    // Additive: tax_rate_basis_points per document line (backfilled from the document rate),
+    // credit_note_lines.invoice_line_id, items.default_tax_rate_basis_points, signed round_off_paise on
+    // invoices / credit_notes / purchase_bills / expenses, a rate tag on journal_lines, and the global
+    // ROUND_OFF income account (rulings Q24, Q23, S19-3). ALTER TABLE ADD COLUMN, no rebuild.
+    up: applyLineTaxSchema,
+  },
+  {
+    version: 35,
+    name: "master_status",
+    // Additive: fairs.active (NOT NULL DEFAULT 1), so all five masters carry Active / Inactive
+    // (R14, rulings S18-2, S19-3). Two states only; the meaning is enforced in code.
+    up: applyMasterStatusSchema,
+  },
+  {
+    version: 36,
+    name: "app_settings",
+    // Additive: app_settings key/value table (N2 stored settable "today") and a nullable
+    // cancellation_reason on purchase_bills and expenses (N4). Ruling S19-3.
+    up: applyAppSettingsSchema,
   },
 ];
 

@@ -102,7 +102,7 @@ describe("recurring invoice templates", () => {
         status: "DRAFT", invoiceDate: "2026-01-31", number: "INV-001/25-26",
         taxType: "CGST_SGST", taxRateBasisPoints: 1200, discountPaise: 1000, paymentAccount: "RECEIVABLES",
       });
-      expect(draft.lines).toEqual(created.lines);
+      expect(draft.lines.map(({ id: _id, ...rest }) => rest)).toEqual(created.lines);
       expect(repository.getRecurringInvoiceTemplate(created.id).nextRunDate).toBe("2026-02-28");
       expect(repository.listInvoices()).toHaveLength(1);
       // Re-running for the same date must not double-generate.

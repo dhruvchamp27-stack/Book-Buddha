@@ -188,7 +188,8 @@ describe("DEFECT 1: a credit note must reduce what the customer can still pay", 
       // was ever charged - leaving RECEIVABLES at -1 and output SGST with a DEBIT balance, i.e. a
       // negative liability. The second note's tax is clamped to the 4 paise of headroom instead.
       const invoice = finalizedInvoice(w, { unitPricePaise: 25, quantity: 2, taxRateBasisPoints: 1800 });
-      const total = 50 + 9;
+      // I-Q5: 59 paise (50 + 9 GST) rounds to the nearest rupee, so the invoice is Rs 1.00 (+41 round-off).
+      const total = 100;
       expect(receivablesPaise(w.repository, invoice.id)).toBe(total);
 
       w.repository.saveCreditNote(creditNote(w, invoice, "cn1", 25));

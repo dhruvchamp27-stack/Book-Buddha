@@ -162,7 +162,10 @@ describe("items", () => {
       expect(() => repository.createItem({ companyId, name: "Bad", unit: "each", sellingPricePaise: -1 })).toThrow("non-negative");
       expect(() => repository.createItem({ companyId, name: "Bad", unit: "each", costPricePaise: 1.5 })).toThrow("non-negative");
       expect(() => repository.createItem({ companyId, name: "Bad", unit: "each", reorderThreshold: -2 })).toThrow("non-negative");
-      expect(() => repository.updateItem(id, { mrpPaise: -5 })).toThrow("non-negative");
+    // R14-2: an inactive item cannot be edited until reactivated.
+    expect(() => repository.updateItem(id, { mrpPaise: -5 })).toThrow("is inactive. Reactivate it first");
+    repository.setItemActive(id, true);
+    expect(() => repository.updateItem(id, { mrpPaise: -5 })).toThrow("non-negative");
     } finally {
       repository.close();
     }

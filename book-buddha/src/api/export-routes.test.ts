@@ -2,6 +2,7 @@ import Fastify, { type FastifyInstance } from "fastify";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AccountingRepository, RepositoryValidationError } from "../database/repository.js";
 import type { Invoice } from "../accounting/types.js";
+import { parseTabular } from "../import-export/codec.js";
 import { registerExportRoutes } from "./export-routes.js";
 import { buildApi } from "./server.js";
 import { todayAt } from "../database/test-clock.js";
@@ -44,8 +45,8 @@ describe("export routes", () => {
     expect(String(res.headers["content-disposition"])).toMatch(/^attachment; filename="items-\d{4}-\d{2}-\d{2}\.csv"$/);
     expect([...res.rawPayload.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
     const lines = res.body.replace(/^﻿/, "").split("\r\n");
-    expect(lines[0]).toBe("Name,Unit,Track stock,Description,Selling price,Cost price,MRP,Reorder level,Active");
-    expect(lines[1]).toBe("Atlas,each,No,,1234.50,,,,Yes");
+    expect(lines[0]).toBe("Name,Unit,Track stock,Description,Selling price,Cost price,MRP,Reorder level,Active,Default tax rate");
+    expect(lines[1]).toBe("Atlas,each,No,,1234.50,,,,Yes,");
   });
 
   it("neutralises a formula-looking name in the CSV", async () => {
@@ -78,7 +79,7 @@ describe("export routes", () => {
   });
 
   it("an unknown format or an empty id is 400", async () => {
-    expect((await app.inject({ method: "GET", url: "/exports/items?format=xlsx" })).statusCode).toBe(400);
+    expect((await app.inject({ method: "GET", url: "/exports/items?format=docx" })).statusCode).toBe(400);
     expect((await app.inject({ method: "GET", url: "/exports/items?companyId=" })).statusCode).toBe(400);
   });
 
@@ -268,5 +269,63 @@ describe("report exports (Q18)", () => {
     const before = await jsonOf("/exports/trial-balance?asAtDate=2026-03-01");
     const after = await jsonOf("/exports/trial-balance?asAtDate=2026-04-30");
     expect(before.rows.length).toBeLessThan(after.rows.length);
+  });
+});
+
+describe("xlsx and pdf exports (Q16)", () => {
+  let repo: AccountingRepository;
+  let server: FastifyInstance;
+  beforeEach(async () => {
+    repo = new AccountingRepository(":memory:", todayAt("2026-01-01"));
+    server = Fastify();
+    server.setErrorHandler((error, _request, reply) => {
+      if (error instanceof RepositoryValidationError) return reply.code(400).send({ error: error.message });
+      return reply.code(500).send({ error: "Internal server error." });
+    });
+    registerExportRoutes(server, { repository: repo });
+    await server.ready();
+    const company = repo.createCompany({ name: "Acme Books Ltd", accountingBasis: "ACCRUAL" });
+    repo.createBusiness({ companyId: company, name: "Biz" });
+    repo.createItem({ companyId: company, name: "Atlas", unit: "each", sellingPricePaise: 123450 });
+  });
+  afterEach(async () => {
+    await server.close();
+    repo.close();
+  });
+
+  it("serves a list as .xlsx with the same header and values as the CSV", async () => {
+    const res = await server.inject({ method: "GET", url: "/exports/items?format=xlsx" });
+    expect(res.statusCode).toBe(200);
+    expect(String(res.headers["content-type"])).toContain("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    expect(String(res.headers["content-disposition"])).toMatch(/^attachment; filename="items-\d{4}-\d{2}-\d{2}\.xlsx"$/);
+    const xlsx = parseTabular({ fileName: "items.xlsx", bytes: new Uint8Array(res.rawPayload) });
+    const csv = parseTabular({ fileName: "items.csv", bytes: new Uint8Array((await server.inject({ method: "GET", url: "/exports/items" })).rawPayload) });
+    expect(xlsx.headers).toEqual(csv.headers);
+    expect(xlsx.rows).toEqual(csv.rows);
+  });
+
+  it("serves each of the nine reports as a PDF", async () => {
+    const reports = ["trial-balance", "profit-and-loss", "balance-sheet", "customer-balance-detail", "collections", "stock-ageing", "inventory-valuation-detail", "item-profitability"];
+    for (const dataset of reports) {
+      const res = await server.inject({ method: "GET", url: `/exports/${dataset}?format=pdf` });
+      expect(res.statusCode, dataset).toBe(200);
+      expect(String(res.headers["content-type"])).toContain("application/pdf");
+      expect(String(res.headers["content-disposition"])).toMatch(/^attachment; filename="[a-z-]+-\d{4}-\d{2}-\d{2}\.pdf"$/);
+      expect(String(res.headers["content-disposition"])).toContain(`"${dataset}-`);
+      expect(res.rawPayload.subarray(0, 4).toString("latin1")).toBe("%PDF");
+      expect(res.rawPayload.toString("latin1").trimEnd().endsWith("%%EOF")).toBe(true);
+    }
+    const customerId = repo.createCustomer({ companyId: repo.listCompanies()[0]!.id, name: "Greenfield" });
+    const statement = await server.inject({ method: "GET", url: `/exports/customer-statement?format=pdf&customerId=${customerId}` });
+    expect(statement.statusCode).toBe(200);
+    expect(statement.rawPayload.subarray(0, 4).toString("latin1")).toBe("%PDF");
+  });
+
+  it("refuses a PDF of anything that is not a report, with the exact message", async () => {
+    for (const dataset of ["customers", "suppliers", "items", "invoices", "journal-entries", "stock-movements"]) {
+      const res = await server.inject({ method: "GET", url: `/exports/${dataset}?format=pdf` });
+      expect(res.statusCode, dataset).toBe(400);
+      expect(res.json<{ error: string }>().error).toBe("PDF is available for reports only. Download this list as .xlsx or .csv.");
+    }
   });
 });
