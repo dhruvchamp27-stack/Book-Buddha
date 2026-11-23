@@ -2296,10 +2296,16 @@ export class AccountingRepository {
       const row = this.db.prepare(`SELECT money_account FROM ${table} WHERE id = ?`).get(docId) as { money_account: string } | undefined;
       return row?.money_account ?? DEFAULT_MONEY_ACCOUNT;
     }
-    const last = this.db
-      .prepare(`SELECT money_account FROM ${paymentsTable} WHERE ${fkColumn} = ? AND cancelled_at IS NULL ORDER BY paid_at DESC, rowid DESC LIMIT 1`)
-      .get(docId) as { money_account: string } | undefined;
-    return last?.money_account ?? DEFAULT_MONEY_ACCOUNT;
+    // S20-1 (5): the refund goes back through the account of the payment BEING refunded. A refund
+    // is not linked to one payment, so "identifiable" = every live payment on this document went
+    // through the SAME account. Payments through several accounts: not identifiable, so fall back
+    // to the account of the latest live payment. No live payment at all: the default account.
+    const accounts = this.db
+      .prepare(`SELECT money_account FROM ${paymentsTable} WHERE ${fkColumn} = ? AND cancelled_at IS NULL ORDER BY paid_at DESC, rowid DESC`)
+      .all(docId) as Array<{ money_account: string }>;
+    const distinct = new Set(accounts.map((row) => row.money_account));
+    if (distinct.size === 1) return (accounts[0] as { money_account: string }).money_account;
+    return accounts[0]?.money_account ?? DEFAULT_MONEY_ACCOUNT;
   }
 
   /**
