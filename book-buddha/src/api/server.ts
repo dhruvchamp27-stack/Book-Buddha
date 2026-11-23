@@ -134,11 +134,12 @@ const openingBalanceInput = z.object({
   businessId: id,
   asAt: isoDate,
   confirmBackdatedMonth: z.boolean().optional(),
+  confirmOpeningOverlap: z.boolean().optional(),
   lines: z
     .array(z.object({ account: id, debitPaise: z.number().int().nonnegative(), creditPaise: z.number().int().nonnegative() }))
     .min(1),
 });
-const openingBalanceReverseInput = z.object({ reversedOn: isoDate, confirmBackdatedMonth: z.boolean().optional() });
+const openingBalanceReverseInput = z.object({ reversedOn: isoDate, confirmBackdatedMonth: z.boolean().optional(), confirmOpeningOverlap: z.boolean().optional() });
 const openingCustomerBalanceInput = z.object({
   businessId: id,
   customerId: id,
@@ -147,8 +148,9 @@ const openingCustomerBalanceInput = z.object({
   incomePaise: z.number().int().nonnegative().default(0),
   incomeAccount: id.optional(),
   confirmBackdatedMonth: z.boolean().optional(),
+  confirmOpeningOverlap: z.boolean().optional(),
 });
-const openingSupplierBalanceInput = z.object({ businessId: id, supplierId: id, asAt: isoDate, amountPaise: z.number().int().positive(), confirmBackdatedMonth: z.boolean().optional() });
+const openingSupplierBalanceInput = z.object({ businessId: id, supplierId: id, asAt: isoDate, amountPaise: z.number().int().positive(), confirmBackdatedMonth: z.boolean().optional(), confirmOpeningOverlap: z.boolean().optional() });
 const openingReceiptInput = z.object({ amountPaise: z.number().int().positive(), receivedOn: isoDate, confirmBackdatedMonth: z.boolean().optional(), paymentAccount: z.enum(["CASH", "BANK"]).optional(), ...moneyFields });
 const openingSettlementInput = z.object({ amountPaise: z.number().int().positive(), paidOn: isoDate, confirmBackdatedMonth: z.boolean().optional(), paymentAccount: z.enum(["CASH", "BANK"]).optional(), ...moneyFields });
 const activeOnlyQuery = (value: string | undefined): boolean => value === "true" || value === "1";
@@ -1000,7 +1002,7 @@ export function buildApi(
   /** Correction is by reversal only: the original set and its journal entry are never edited or deleted. */
   app.post<{ Params: { id: string } }>("/opening-balances/:id/reverse", async (request) => {
     const input = parseBody(openingBalanceReverseInput, request.body);
-    return { journalEntry: repository.reverseOpeningBalances({ id: request.params.id, reversedOn: input.reversedOn, confirmBackdatedMonth: input.confirmBackdatedMonth }) };
+    return { journalEntry: repository.reverseOpeningBalances({ id: request.params.id, reversedOn: input.reversedOn, confirmBackdatedMonth: input.confirmBackdatedMonth, confirmOpeningOverlap: input.confirmOpeningOverlap }) };
   });
 
   /**
@@ -1019,6 +1021,7 @@ export function buildApi(
       incomePaise: input.incomePaise,
       ...(input.incomeAccount === undefined ? {} : { incomeAccount: input.incomeAccount }),
       confirmBackdatedMonth: input.confirmBackdatedMonth,
+      confirmOpeningOverlap: input.confirmOpeningOverlap,
     });
     return reply.code(201).send({ id: balanceId });
   });
@@ -1038,7 +1041,7 @@ export function buildApi(
   /** Correction is by reversal only; refused once any money has been collected against the balance. */
   app.post<{ Params: { id: string } }>("/opening-customer-balances/:id/reverse", async (request) => {
     const input = parseBody(openingBalanceReverseInput, request.body);
-    return { journalEntry: repository.reverseOpeningCustomerBalance({ id: request.params.id, reversedOn: input.reversedOn, confirmBackdatedMonth: input.confirmBackdatedMonth }) };
+    return { journalEntry: repository.reverseOpeningCustomerBalance({ id: request.params.id, reversedOn: input.reversedOn, confirmBackdatedMonth: input.confirmBackdatedMonth, confirmOpeningOverlap: input.confirmOpeningOverlap }) };
   });
 
   app.post("/opening-supplier-balances", async (request, reply) => {
@@ -1060,7 +1063,7 @@ export function buildApi(
 
   app.post<{ Params: { id: string } }>("/opening-supplier-balances/:id/reverse", async (request) => {
     const input = parseBody(openingBalanceReverseInput, request.body);
-    return { journalEntry: repository.reverseOpeningSupplierBalance({ id: request.params.id, reversedOn: input.reversedOn, confirmBackdatedMonth: input.confirmBackdatedMonth }) };
+    return { journalEntry: repository.reverseOpeningSupplierBalance({ id: request.params.id, reversedOn: input.reversedOn, confirmBackdatedMonth: input.confirmBackdatedMonth, confirmOpeningOverlap: input.confirmOpeningOverlap }) };
   });
 
   app.get<{ Querystring: { companyId?: string; includeInactive?: string } }>("/accounts", async (request) => {

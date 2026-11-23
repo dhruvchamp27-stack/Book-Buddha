@@ -384,7 +384,7 @@ describe("credit notes and customer payments", () => {
     const w = world();
     post(w, "invoices", THREE_LINES("INV-1"));
     w.repository.saveOpeningBalances({
-      id: "ob1", businessId: w.businessId, asAt: "2026-11-03",
+      id: "ob1", businessId: w.businessId, asAt: "2026-11-03", confirmOpeningOverlap: true,
       lines: [{ account: "CASH", debitPaise: 1_000_000, creditPaise: 0 }, { account: "CAPITAL", debitPaise: 0, creditPaise: 1_000_000 }],
     });
     const base = { reason: "Return", description: "Binding", quantity: "1", unitPrice: "100" };
@@ -471,7 +471,7 @@ describe("credit notes and customer payments", () => {
     expect(failureOf(() => post(w, "payments", [row(2, { invoiceNumber: "INV-1", amount: "99999", paidOn: "2026-11-10" })]))).toMatch(/exceed/i);
     expect(failureOf(() => post(w, "payments", [row(2, { invoiceNumber: "INV-404", amount: "1", paidOn: "2026-11-10" })]))).toContain("INV-404");
     w.repository.saveOpeningBalances({
-      id: "ob1", businessId: w.businessId, asAt: "2026-11-10",
+      id: "ob1", businessId: w.businessId, asAt: "2026-11-10", confirmOpeningOverlap: true,
       lines: [{ account: "CASH", debitPaise: 1_000_000, creditPaise: 0 }, { account: "CAPITAL", debitPaise: 0, creditPaise: 1_000_000 }],
     });
     expect(failureOf(() => post(w, "payments", [row(2, { invoiceNumber: "INV-1", amount: "10", paidOn: "2026-11-10" })]))).toContain("on or before your opening date (2026-11-10)");

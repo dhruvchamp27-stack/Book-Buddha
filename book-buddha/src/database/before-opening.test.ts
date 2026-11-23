@@ -45,10 +45,10 @@ function world() {
     return bill.id;
   };
   const openCustomer = (paise: number): void => {
-    repository.saveOpeningCustomerBalance({ id: "OCB-1", businessId, customerId, asAt: OPENING, amountPaise: paise, incomePaise: 0 });
+    repository.saveOpeningCustomerBalance({ id: "OCB-1", businessId, customerId, asAt: OPENING, amountPaise: paise, incomePaise: 0, confirmOpeningOverlap: true });
   };
   const openSupplier = (paise: number): void => {
-    repository.saveOpeningSupplierBalance({ id: "OSB-1", businessId, supplierId, asAt: OPENING, amountPaise: paise });
+    repository.saveOpeningSupplierBalance({ id: "OSB-1", businessId, supplierId, asAt: OPENING, amountPaise: paise, confirmOpeningOverlap: true });
   };
   const trial = (account: string): number => {
     const found = repository.getTrialBalance({ businessId }).find((r) => r.account === account);

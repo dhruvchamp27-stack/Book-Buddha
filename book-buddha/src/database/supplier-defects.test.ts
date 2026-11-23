@@ -111,7 +111,7 @@ describe("supplier defects", () => {
   it("D3: on the same date the opening row sorts before the bill", async () => {
     const w = await world();
     await serviceBill(w, "PB-3", "2025-04-10", 5000);
-    await must("POST", "/opening-supplier-balances", { businessId: w.businessId, supplierId: w.supplierId, asAt: "2025-04-10", amountPaise: 20000 });
+    await must("POST", "/opening-supplier-balances", { businessId: w.businessId, supplierId: w.supplierId, asAt: "2025-04-10", amountPaise: 20000, confirmOpeningOverlap: true });
     const stmt = await must("GET", `/reports/supplier-statement?supplierId=${w.supplierId}`);
     expect((stmt.rows as any[]).map((r) => r.type)).toEqual(["OPENING", "BILL"]);
     expect(stmt.closingBalancePaise).toBe(0 - ledger("PAYABLES"));

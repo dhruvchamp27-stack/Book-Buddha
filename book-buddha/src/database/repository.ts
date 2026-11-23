@@ -40,7 +40,7 @@ import type {
 } from "../accounting/types.js";
 import { ACCOUNT_CODES, rateTagOf, withRateTag, type AccountingBasis } from "../accounting/types.js";
 import { AGEING_BANDS } from "./ageing-bands.js";
-import { assertBackdatedConfirmed, isBackdatedMonth, istDateOf, registerToday, todayOf } from "./ist-date.js";
+import { assertBackdatedConfirmed, isBackdatedMonth, istDateOf, readableDate, registerToday, todayOf } from "./ist-date.js";
 import { openCustomerItemRows, type OpenCustomerItem, type OpenCustomerItemRow } from "./open-items.js";
 
 export type { OpenCustomerItem };
@@ -7785,12 +7785,110 @@ export class AccountingRepository {
   // with OPENING_BALANCE_EQUITY as the plug. Corrected by reversal only.
   // ---------------------------------------------------------------------------
 
+  // ---------------------------------------------------------------------------
+  // F2 (ruling S19-3): opening-set overlap and orphaned history. Warn with a count, require a confirm
+  // (`confirmOpeningOverlap`), leave the documents alone, keep the history flag frozen.
+  // ---------------------------------------------------------------------------
+
+  /** The business's latest live opening date ignoring one set (the one being reversed), or undefined. */
+  private openingDateExcluding(businessId: string, excludeId: string): string | undefined {
+    const dates = [
+      ...this.getOpeningBalances(businessId).filter((s) => s.reversedAt === null && s.id !== excludeId).map((s) => s.asAt),
+      ...this.listOpeningCustomerBalances(businessId).filter((s) => s.reversedAt === null && s.id !== excludeId).map((s) => s.asAt),
+      ...this.listOpeningSupplierBalances(businessId).filter((s) => s.reversedAt === null && s.id !== excludeId).map((s) => s.asAt),
+    ];
+    return dates.reduce<string | undefined>((latest, d) => (latest === undefined || d > latest ? d : latest), undefined);
+  }
+
+  /**
+   * Counts documents in an opening set's scope. `posted` (before_opening = 0, live) dated ON OR BEFORE
+   * `date`: they would be counted twice beside an opening set dated `date`. `history` (before_opening = 1)
+   * dated AFTER `date` (or all of them when `date` is undefined): they would sit with no opening behind them.
+   * Scope: no party = the whole business; customerId = that customer's invoices, credit notes and payments;
+   * supplierId = that supplier's bills, returns, payments and expenses. Cancelled documents never count.
+   */
+  private countOpeningScope(
+    businessId: string,
+    scope: { customerId?: string; supplierId?: string },
+    mode: { kind: "posted"; onOrBefore: string } | { kind: "history"; after: string | undefined },
+  ): number {
+    const flag = mode.kind === "posted" ? 0 : 1;
+    const cmp = (expr: string): { sql: string; params: string[] } =>
+      mode.kind === "posted"
+        ? { sql: `${expr} <= ?`, params: [mode.onOrBefore] }
+        : mode.after === undefined ? { sql: "1 = 1", params: [] } : { sql: `${expr} > ?`, params: [mode.after] };
+    const parts: Array<{ sql: string; params: string[] }> = [];
+    const add = (from: string, where: string, dateExpr: string, extra: string[] = []): void => {
+      const c = cmp(dateExpr);
+      parts.push({ sql: `SELECT COUNT(*) AS n FROM ${from} WHERE ${where} AND ${c.sql}`, params: [...extra, ...c.params] });
+    };
+    const inv = "COALESCE(i.invoice_date, substr(i.created_at, 1, 10))";
+    const noteDate = "COALESCE(cn.note_date, substr(cn.created_at, 1, 10))";
+    const payDate = "date(p.paid_at, '+330 minutes')";
+    const supPayDate = "date(sp.paid_at, '+330 minutes')";
+    const isGeneral = scope.customerId === undefined && scope.supplierId === undefined;
+    if (isGeneral || scope.customerId !== undefined) {
+      const party = scope.customerId === undefined ? "" : " AND i.customer_id = ?";
+      const pp = scope.customerId === undefined ? [] : [scope.customerId];
+      add("invoices i", `i.business_id = ? AND i.status = 'FINALIZED' AND i.before_opening = ${flag}${party}`, inv, [businessId, ...pp]);
+      add("credit_notes cn JOIN invoices i ON i.id = cn.invoice_id", `i.business_id = ? AND cn.status = 'FINALIZED' AND cn.before_opening = ${flag}${party}`, noteDate, [businessId, ...pp]);
+      add("payments p JOIN invoices i ON i.id = p.invoice_id", `i.business_id = ? AND p.cancelled_at IS NULL AND p.before_opening = ${flag}${party}`, payDate, [businessId, ...pp]);
+    }
+    if (isGeneral || scope.supplierId !== undefined) {
+      const sid = scope.supplierId;
+      const pp = sid === undefined ? [] : [sid];
+      add("purchase_bills b", `b.business_id = ? AND b.status = 'FINALIZED' AND b.before_opening = ${flag}${sid === undefined ? "" : " AND b.supplier_id = ?"}`, "b.bill_date", [businessId, ...pp]);
+      add("purchase_returns pr JOIN purchase_bills b ON b.id = pr.bill_id", `b.business_id = ? AND pr.status = 'FINALIZED' AND pr.before_opening = ${flag}${sid === undefined ? "" : " AND b.supplier_id = ?"}`, "pr.return_date", [businessId, ...pp]);
+      add("expenses e", `e.business_id = ? AND e.status = 'FINALIZED' AND e.before_opening = ${flag}${sid === undefined ? "" : " AND e.supplier_id = ?"}`, "e.expense_date", [businessId, ...pp]);
+      add(
+        "supplier_payments sp LEFT JOIN purchase_bills b ON b.id = sp.bill_id LEFT JOIN expenses e ON e.id = sp.expense_id",
+        `COALESCE(b.business_id, e.business_id) = ? AND sp.cancelled_at IS NULL AND sp.before_opening = ${flag}${sid === undefined ? "" : " AND sp.supplier_id = ?"}`,
+        supPayDate,
+        [businessId, ...pp],
+      );
+    }
+    if (isGeneral && mode.kind === "posted") {
+      // Vouchers and internal transfers are never history (no before_opening column): posted ones only.
+      add("vouchers v", "v.business_id = ? AND v.status = 'POSTED'", "v.voucher_date", [businessId]);
+      add("internal_transfers t", "t.business_id = ? AND t.status = 'POSTED'", "t.transfer_date", [businessId]);
+    }
+    let total = 0;
+    for (const part of parts) total += (this.db.prepare(part.sql).get(...part.params) as { n: number }).n;
+    return total;
+  }
+
+  /** Case 1: refuse (with a plain-English count) unless confirmed, when posted documents sit on/before `asAt`. */
+  private assertNoOpeningOverlap(
+    businessId: string, asAt: string, scope: { customerId?: string; supplierId?: string }, confirmed: boolean | undefined,
+  ): void {
+    if (confirmed === true) return;
+    const count = this.countOpeningScope(businessId, scope, { kind: "posted", onOrBefore: asAt });
+    if (count === 0) return;
+    throw new RepositoryValidationError(
+      `${count} posted ${count === 1 ? "document is" : "documents are"} dated on or before ${readableDate(asAt)} and would be counted twice with this opening set. Confirm to save anyway.`,
+    );
+  }
+
+  /** Case 2: refuse unless confirmed, when reversing leaves history items with no opening figure behind them. */
+  private assertNoHistoryOrphans(
+    businessId: string, setId: string, scope: { customerId?: string; supplierId?: string }, confirmed: boolean | undefined,
+  ): void {
+    if (confirmed === true) return;
+    const count = this.countOpeningScope(businessId, scope, { kind: "history", after: this.openingDateExcluding(businessId, setId) });
+    if (count === 0) return;
+    throw new RepositoryValidationError(
+      `${count} earlier ${count === 1 ? "document is" : "documents are"} kept as history (dated before the opening date) and would be left with no opening balance behind ${count === 1 ? "it" : "them"}. Confirm to reverse anyway.`,
+    );
+  }
+
   public saveOpeningBalances(input: {
     id: string;
     businessId: string;
     asAt: string;
     /** Q12: confirm a date in an earlier month than today changes figures already reported. */
     confirmBackdatedMonth?: boolean | undefined;
+    /** F2 (S19-3): confirm posted documents dated on or before `asAt` will be counted twice. */
+    confirmOpeningOverlap?: boolean | undefined;
     lines: readonly OpeningBalanceLineInput[];
   }): string {
     const { companyId } = this.requireBusinessCompany(input.businessId);
@@ -7843,6 +7941,7 @@ export class AccountingRepository {
     }
 
     this.assertPostable(input.businessId, input.asAt, input.confirmBackdatedMonth, "opening balance", "save");
+    this.assertNoOpeningOverlap(input.businessId, input.asAt, {}, input.confirmOpeningOverlap);
     const debitTotal = input.lines.reduce((total, line) => total + line.debitPaise, 0);
     const creditTotal = input.lines.reduce((total, line) => total + line.creditPaise, 0);
     const gap = debitTotal - creditTotal; // > 0: debits exceed credits, so the plug is a credit
@@ -7897,7 +7996,7 @@ export class AccountingRepository {
   }
 
   /** Posts the negation of the set's entry, dated `reversedOn`. The original is never touched. */
-  public reverseOpeningBalances(input: { id: string; reversedOn: string; confirmBackdatedMonth?: boolean | undefined }): JournalEntry {
+  public reverseOpeningBalances(input: { id: string; reversedOn: string; confirmBackdatedMonth?: boolean | undefined; confirmOpeningOverlap?: boolean | undefined }): JournalEntry {
     const header = this.db
       .prepare("SELECT id, business_id, as_at, journal_entry_id, reversed_at FROM opening_balances WHERE id = ?")
       .get(input.id) as
@@ -7912,6 +8011,7 @@ export class AccountingRepository {
       throw new RepositoryValidationError(`The reversal date cannot be before the opening balance date ${header.as_at}.`);
     }
     this.assertPostable(header.business_id, input.reversedOn, input.confirmBackdatedMonth, "reversal", "record");
+    this.assertNoHistoryOrphans(header.business_id, header.id, {}, input.confirmOpeningOverlap);
     return this.db.transaction(() => {
       const lines = this.db
         .prepare("SELECT account, debit_paise, credit_paise FROM journal_lines WHERE journal_entry_id = ? ORDER BY id")
@@ -8002,6 +8102,8 @@ export class AccountingRepository {
     incomeAccount?: string;
     /** Q12: confirm a date in an earlier month than today changes figures already reported. */
     confirmBackdatedMonth?: boolean | undefined;
+    /** F2 (S19-3): confirm this customer's posted documents dated on or before `asAt` will be counted twice. */
+    confirmOpeningOverlap?: boolean | undefined;
   }): string {
     const { companyId } = this.requireBusinessCompany(input.businessId);
     this.assertIsoDate("The opening balance date", input.asAt);
@@ -8029,6 +8131,7 @@ export class AccountingRepository {
     }
     if (input.incomeAccount !== undefined) this.requireOpeningIncomeAccount(input.incomeAccount, companyId);
     this.assertPostable(input.businessId, input.asAt, input.confirmBackdatedMonth, "opening balance", "save");
+    this.assertNoOpeningOverlap(input.businessId, input.asAt, { customerId: input.customerId }, input.confirmOpeningOverlap);
     if (this.db.prepare("SELECT 1 FROM opening_customer_balances WHERE id = ?").get(input.id) !== undefined) {
       throw new RepositoryValidationError(`Opening customer balance ${input.id} already exists.`);
     }
@@ -8086,10 +8189,10 @@ export class AccountingRepository {
     return input.id;
   }
 
-  public reverseOpeningCustomerBalance(input: { id: string; reversedOn: string; confirmBackdatedMonth?: boolean | undefined }): JournalEntry {
+  public reverseOpeningCustomerBalance(input: { id: string; reversedOn: string; confirmBackdatedMonth?: boolean | undefined; confirmOpeningOverlap?: boolean | undefined }): JournalEntry {
     const header = this.db
-      .prepare("SELECT id, business_id, as_at, journal_entry_id, reversed_at FROM opening_customer_balances WHERE id = ?")
-      .get(input.id) as { id: string; business_id: string; as_at: string; journal_entry_id: string; reversed_at: string | null } | undefined;
+      .prepare("SELECT id, business_id, customer_id, as_at, journal_entry_id, reversed_at FROM opening_customer_balances WHERE id = ?")
+      .get(input.id) as { id: string; business_id: string; customer_id: string; as_at: string; journal_entry_id: string; reversed_at: string | null } | undefined;
     if (header === undefined) throw new RepositoryValidationError(`Opening customer balance ${input.id} was not found.`);
     if (header.reversed_at !== null) {
       throw new RepositoryValidationError(`Opening customer balance ${input.id} has already been reversed on ${header.reversed_at}.`);
@@ -8099,6 +8202,7 @@ export class AccountingRepository {
       throw new RepositoryValidationError(`The reversal date cannot be before the opening balance date ${header.as_at}.`);
     }
     this.assertPostable(header.business_id, input.reversedOn, input.confirmBackdatedMonth, "reversal", "record");
+    this.assertNoHistoryOrphans(header.business_id, header.id, { customerId: header.customer_id }, input.confirmOpeningOverlap);
     // Once money has been collected, reversing the balance would leave the receipts with nothing to
     // settle and the cash view with income it had already recognised. Nothing is edited or deleted:
     // the way to correct it is to reverse the receipts' effect first, which this slice does not offer.
@@ -8237,6 +8341,8 @@ export class AccountingRepository {
     amountPaise: number;
     /** Q12: confirm a date in an earlier month than today changes figures already reported. */
     confirmBackdatedMonth?: boolean | undefined;
+    /** F2 (S19-3): confirm this supplier's posted documents dated on or before `asAt` will be counted twice. */
+    confirmOpeningOverlap?: boolean | undefined;
   }): string {
     const { companyId } = this.requireBusinessCompany(input.businessId);
     this.assertIsoDate("The opening balance date", input.asAt);
@@ -8258,6 +8364,7 @@ export class AccountingRepository {
       );
     }
     this.assertPostable(input.businessId, input.asAt, input.confirmBackdatedMonth, "opening balance", "save");
+    this.assertNoOpeningOverlap(input.businessId, input.asAt, { supplierId: input.supplierId }, input.confirmOpeningOverlap);
     const journalEntryId = `je-opening-supplier-${input.id}`;
     const now = new Date().toISOString();
     this.db.transaction(() => {
@@ -8291,10 +8398,10 @@ export class AccountingRepository {
     return input.id;
   }
 
-  public reverseOpeningSupplierBalance(input: { id: string; reversedOn: string; confirmBackdatedMonth?: boolean | undefined }): JournalEntry {
+  public reverseOpeningSupplierBalance(input: { id: string; reversedOn: string; confirmBackdatedMonth?: boolean | undefined; confirmOpeningOverlap?: boolean | undefined }): JournalEntry {
     const header = this.db
-      .prepare("SELECT id, business_id, as_at, journal_entry_id, reversed_at FROM opening_supplier_balances WHERE id = ?")
-      .get(input.id) as { id: string; business_id: string; as_at: string; journal_entry_id: string; reversed_at: string | null } | undefined;
+      .prepare("SELECT id, business_id, supplier_id, as_at, journal_entry_id, reversed_at FROM opening_supplier_balances WHERE id = ?")
+      .get(input.id) as { id: string; business_id: string; supplier_id: string; as_at: string; journal_entry_id: string; reversed_at: string | null } | undefined;
     if (header === undefined) throw new RepositoryValidationError(`Opening supplier balance ${input.id} was not found.`);
     if (header.reversed_at !== null) {
       throw new RepositoryValidationError(`Opening supplier balance ${input.id} has already been reversed on ${header.reversed_at}.`);
@@ -8304,6 +8411,7 @@ export class AccountingRepository {
       throw new RepositoryValidationError(`The reversal date cannot be before the opening balance date ${header.as_at}.`);
     }
     this.assertPostable(header.business_id, input.reversedOn, input.confirmBackdatedMonth, "reversal", "record");
+    this.assertNoHistoryOrphans(header.business_id, header.id, { supplierId: header.supplier_id }, input.confirmOpeningOverlap);
     if (this.db.prepare("SELECT 1 FROM opening_balance_settlements WHERE opening_supplier_balance_id = ?").get(input.id) !== undefined) {
       throw new RepositoryValidationError(`Opening supplier balance ${input.id} has settlements recorded against it, so it can no longer be reversed.`);
     }

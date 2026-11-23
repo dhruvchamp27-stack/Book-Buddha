@@ -84,7 +84,7 @@ function handExample(w: World): { cancelledPaymentId: string } {
   at("2026-04-01");
   w.invoice("inv0", 500000, "2026-03-31");
   r.recordPayment("inv0", 500000, "2026-03-31", {}, { confirmBackdatedMonth: true });
-  r.saveOpeningCustomerBalance({ id: "ocb1", businessId: w.businessId, customerId: w.customerId, asAt: "2026-04-01", amountPaise: 1000000, incomePaise: 0 });
+  r.saveOpeningCustomerBalance({ id: "ocb1", businessId: w.businessId, customerId: w.customerId, asAt: "2026-04-01", amountPaise: 1000000, incomePaise: 0, confirmOpeningOverlap: true });
   at("2026-04-05");
   w.invoice("inv1", 2500000, "2026-04-05");
   at("2026-04-06");
@@ -350,7 +350,7 @@ describe("fair filter", () => {
     const w = world();
     const fairId = w.repository.createFair({ companyId: w.companyId, hostCustomerId: w.customerId, name: "Kochi Fair" });
     at("2026-04-01");
-    w.repository.saveOpeningCustomerBalance({ id: "ocb1", businessId: w.businessId, customerId: w.customerId, asAt: "2026-04-01", amountPaise: 1000000, incomePaise: 0 });
+    w.repository.saveOpeningCustomerBalance({ id: "ocb1", businessId: w.businessId, customerId: w.customerId, asAt: "2026-04-01", amountPaise: 1000000, incomePaise: 0, confirmOpeningOverlap: true });
     w.invoice("fairinv", 500000, "2026-04-05", { fairId });
     w.invoice("plain", 300000, "2026-04-06");
     return { w, fairId };

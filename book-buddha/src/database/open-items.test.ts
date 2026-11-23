@@ -49,7 +49,7 @@ function books(w: World): void {
   w.bill("INV-N", 40_000, { invoiceDate: AS_AT });
   w.repository.saveOpeningCustomerBalance({
     id: "OCB-1", businessId: w.businessId, customerId: w.customerId, asAt: AS_AT,
-    amountPaise: 25_000, incomePaise: 0,
+    amountPaise: 25_000, incomePaise: 0, confirmOpeningOverlap: true,
   });
 }
 
