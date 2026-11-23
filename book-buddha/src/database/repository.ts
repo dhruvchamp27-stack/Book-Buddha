@@ -59,7 +59,7 @@ import { advanceRunDate, isValidIsoDate, type RecurrenceFrequency } from "../acc
 import { runMigrations } from "./migrations.js";
 import { RepositoryValidationError } from "./errors.js";
 import { assertPeriodOpen, postJournalEntry } from "./ledger.js";
-import { appendAuditEvent } from "./audit-log.js";
+import { appendAuditEvent, verifyAuditChain, type AuditChainReport, type AuditEventInput } from "./audit-log.js";
 import {
   assertMasterActive as assertMasterActiveRow, fairEndDateReason, fairOpenReasons, inactivationRefusal, readMaster,
   withInactiveAllowed, MASTER_LABEL, type MasterKind,
@@ -1003,8 +1003,52 @@ export class AccountingRepository {
    */
   public constructor(databasePath = ":memory:", options: { readonly today?: () => string } = {}) {
     this.db = new Database(databasePath);
-    registerToday(this.db, options.today);
+    // N2: no pinned clock (tests/server option) -> the stored settable "today" (app_settings), else the real IST date.
+    registerToday(this.db, options.today ?? (() => this.storedToday() ?? istDateOf()));
     runMigrations(this.db);
+  }
+
+  /** N2: the stored "today" override (YYYY-MM-DD), or undefined. Never throws (table may not exist before v36). */
+  private storedToday(): string | undefined {
+    try {
+      const row = this.db.prepare("SELECT value FROM app_settings WHERE key = 'today_override'").get() as { value: string } | undefined;
+      return row?.value;
+    } catch {
+      return undefined;
+    }
+  }
+
+  /** N2: today as the app sees it, and whether a stored override is in force ("set") or it is the system date. */
+  public getTodaySetting(): { today: string; source: "system" | "set" } {
+    return { today: this.today(), source: this.storedToday() === undefined ? "system" : "set" };
+  }
+
+  /** N2: store (or clear with null) the settable "today". Audit-logged; survives restart. */
+  public setTodaySetting(value: string | null, options: { readonly reason?: string | undefined; readonly actor?: string | undefined } = {}): { today: string; source: "system" | "set" } {
+    if (value !== null) {
+      const valid = /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`))
+        && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
+      if (!valid) throw new RepositoryValidationError("Today must be a real date written as YYYY-MM-DD.");
+    }
+    const before = this.storedToday() ?? null;
+    const now = new Date().toISOString();
+    const reason = options.reason?.trim() === "" ? undefined : options.reason?.trim();
+    this.db.transaction(() => {
+      if (value === null) this.db.prepare("DELETE FROM app_settings WHERE key = 'today_override'").run();
+      else this.db.prepare("INSERT INTO app_settings (key, value, updated_at) VALUES ('today_override', ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at").run(value, now);
+      this.insertAuditEvent({
+        action: "settings.today_changed", entityId: "today_override", entityType: "app_setting", occurredAt: now,
+        ...(options.actor === undefined ? {} : { actorId: options.actor }),
+        ...(reason === undefined ? {} : { reason }),
+        beforeValues: { today: before }, afterValues: { today: value },
+      });
+    })();
+    return this.getTodaySetting();
+  }
+
+  /** N3: walks the whole audit hash chain (read-only). */
+  public verifyAuditChain(): AuditChainReport {
+    return verifyAuditChain(this.db);
   }
 
   /** Today (IST, YYYY-MM-DD) as this app sees it: the one clock. */
@@ -1189,7 +1233,82 @@ export class AccountingRepository {
     return found;
   }
 
-  /** Read-only; the fair screen's edit and the all-fairs views are N5 and not built here. */
+  /**
+   * N5. Edit a fair's name, dates or host customer. Refused when the fair is inactive, when the new host is
+   * inactive or from another company, and when the end falls before the start. A null date clears it.
+   */
+  public updateFair(
+    fairId: string,
+    patch: { readonly name?: string; readonly hostCustomerId?: string; readonly startsAt?: string | null; readonly endsAt?: string | null },
+  ): void {
+    const fair = this.getFair(fairId);
+    this.assertMasterActive("fair", fairId, "edit it");
+    if (patch.name !== undefined && patch.name.trim() === "") throw new RepositoryValidationError("Fair name cannot be empty.");
+    const startsAt = patch.startsAt === undefined ? fair.startsAt : patch.startsAt;
+    const endsAt = patch.endsAt === undefined ? fair.endsAt : patch.endsAt;
+    if (startsAt !== null && endsAt !== null && endsAt < startsAt) {
+      throw new RepositoryValidationError("A fair cannot end before it starts.");
+    }
+    if (patch.hostCustomerId !== undefined && patch.hostCustomerId !== fair.hostCustomerId) {
+      const customer = this.db.prepare("SELECT company_id FROM customers WHERE id = ?").get(patch.hostCustomerId) as { company_id: string } | undefined;
+      if (customer === undefined) throw new RepositoryValidationError(`Customer ${patch.hostCustomerId} was not found.`);
+      if (customer.company_id !== fair.companyId) throw new RepositoryValidationError("Fair host customer must belong to the fair's company.");
+      this.assertMasterActive("customer", patch.hostCustomerId, "host a fair");
+    }
+    const columns: Array<[string, string | null | undefined]> = [
+      ["name", patch.name], ["host_customer_id", patch.hostCustomerId], ["starts_at", patch.startsAt], ["ends_at", patch.endsAt],
+    ];
+    const changed = columns.filter(([, value]) => value !== undefined);
+    if (changed.length === 0) return;
+    this.db.transaction(() => {
+      this.db.prepare(`UPDATE fairs SET ${changed.map(([column]) => `${column} = ?`).join(", ")} WHERE id = ?`)
+        .run(...changed.map(([, value]) => value as string | null), fairId);
+      this.insertAuditEvent({
+        action: "fair.updated", entityId: fairId, entityType: "fair", companyId: fair.companyId, occurredAt: new Date().toISOString(),
+        beforeValues: { name: fair.name, hostCustomerId: fair.hostCustomerId, startsAt: fair.startsAt, endsAt: fair.endsAt },
+        afterValues: { name: patch.name ?? fair.name, hostCustomerId: patch.hostCustomerId ?? fair.hostCustomerId, startsAt, endsAt },
+      });
+    })();
+  }
+
+  /**
+   * N5. Every customer payment (or supplier payment) of a company, newest first, cancelled ones included and
+   * flagged. Read-only. Money is integer paise.
+   */
+  public listAllPayments(companyId: string, kind: "customer" | "supplier" = "customer"): ReadonlyArray<{
+    readonly id: string; readonly kind: "customer" | "supplier"; readonly documentId: string; readonly documentNumber: string;
+    readonly partyId: string | null; readonly partyName: string | null; readonly amountPaise: number; readonly moneyAccount: string;
+    readonly paidAt: string; readonly cancelled: boolean; readonly cancelledAt: string | null; readonly cancellationReason: string | null;
+  }> {
+    if (kind === "customer") {
+      const rows = this.db.prepare(
+        `SELECT p.id, p.invoice_id, i.number, c.id AS party_id, c.name AS party_name, p.amount_paise, p.money_account, p.paid_at, p.cancelled_at, p.cancellation_reason
+           FROM payments p JOIN invoices i ON i.id = p.invoice_id JOIN businesses b ON b.id = i.business_id JOIN customers c ON c.id = i.customer_id
+          WHERE b.company_id = ? ORDER BY p.paid_at DESC, p.rowid DESC`,
+      ).all(companyId) as Array<{ id: string; invoice_id: string; number: string; party_id: string; party_name: string; amount_paise: number; money_account: string; paid_at: string; cancelled_at: string | null; cancellation_reason: string | null }>;
+      return rows.map((r) => ({
+        id: r.id, kind: "customer" as const, documentId: r.invoice_id, documentNumber: r.number, partyId: r.party_id, partyName: r.party_name,
+        amountPaise: r.amount_paise, moneyAccount: r.money_account, paidAt: r.paid_at, cancelled: r.cancelled_at !== null,
+        cancelledAt: r.cancelled_at, cancellationReason: r.cancellation_reason,
+      }));
+    }
+    const rows = this.db.prepare(
+      `SELECT sp.id, COALESCE(sp.bill_id, sp.expense_id) AS document_id, COALESCE(pb.number, e.number) AS number, s.id AS party_id, s.name AS party_name,
+              sp.amount_paise, sp.money_account, sp.paid_at, sp.cancelled_at, sp.cancellation_reason
+         FROM supplier_payments sp
+         LEFT JOIN purchase_bills pb ON pb.id = sp.bill_id
+         LEFT JOIN expenses e ON e.id = sp.expense_id
+         JOIN businesses b ON b.id = COALESCE(pb.business_id, e.business_id)
+         LEFT JOIN suppliers s ON s.id = sp.supplier_id
+        WHERE b.company_id = ? ORDER BY sp.paid_at DESC, sp.rowid DESC`,
+    ).all(companyId) as Array<{ id: string; document_id: string; number: string; party_id: string | null; party_name: string | null; amount_paise: number; money_account: string; paid_at: string; cancelled_at: string | null; cancellation_reason: string | null }>;
+    return rows.map((r) => ({
+      id: r.id, kind: "supplier" as const, documentId: r.document_id, documentNumber: r.number, partyId: r.party_id, partyName: r.party_name,
+      amountPaise: r.amount_paise, moneyAccount: r.money_account, paidAt: r.paid_at, cancelled: r.cancelled_at !== null,
+      cancelledAt: r.cancelled_at, cancellationReason: r.cancellation_reason,
+    }));
+  }
+
   public getFair(fairId: string): FairRecord {
     const found = this.listFairs().find((fair) => fair.id === fairId);
     if (found === undefined) throw new RepositoryValidationError(`Fair ${fairId} was not found.`);
@@ -3596,7 +3715,7 @@ export class AccountingRepository {
       if (row.before_opening === 1) {
         this.db.prepare("UPDATE payments SET cancelled_at = ?, cancellation_reason = ? WHERE id = ?")
           .run(new Date().toISOString(), reason ?? null, row.id);
-        this.insertAuditEvent({ action: "invoice.payment_cancelled", entityId: row.invoice_id, occurredAt: new Date().toISOString() });
+        this.insertAuditEvent({ action: "invoice.payment_cancelled", entityId: row.invoice_id, occurredAt: new Date().toISOString(), ...(reason === undefined || reason.trim() === "" ? {} : { reason: reason.trim() }) });
         return this.historyNoEntry(row.id, "Cancellation of a payment kept as history", true);
       }
       assertNotOnBankLine(this.db, `je-payment-${row.id}`, "This payment");
@@ -3622,6 +3741,7 @@ export class AccountingRepository {
         action: "invoice.payment_cancelled",
         entityId: invoice.id,
         occurredAt: new Date().toISOString(),
+        ...(reason === undefined || reason.trim() === "" ? {} : { reason: reason.trim() }),
       });
       return reversal;
     })();
@@ -3647,7 +3767,7 @@ export class AccountingRepository {
       if (this.isHistoryRow("supplier_payments", row.id)) {
         this.db.prepare("UPDATE supplier_payments SET cancelled_at = ?, cancellation_reason = ? WHERE id = ?")
           .run(new Date().toISOString(), reason ?? null, row.id);
-        this.insertAuditEvent({ action: "supplier.payment_cancelled", entityId: (row.bill_id ?? row.expense_id) as string, occurredAt: new Date().toISOString() });
+        this.insertAuditEvent({ action: "supplier.payment_cancelled", entityId: (row.bill_id ?? row.expense_id) as string, occurredAt: new Date().toISOString(), ...(reason === undefined || reason.trim() === "" ? {} : { reason: reason.trim() }) });
         return this.historyNoEntry(row.id, "Cancellation of a supplier payment kept as history", true);
       }
       assertNotOnBankLine(this.db, `je-supplier-payment-${row.id}`, "This supplier payment");
@@ -3675,6 +3795,7 @@ export class AccountingRepository {
         action: "supplier.payment_cancelled",
         entityId: document.id,
         occurredAt: new Date().toISOString(),
+        ...(reason === undefined || reason.trim() === "" ? {} : { reason: reason.trim() }),
       });
       return reversal;
     })();
@@ -6074,7 +6195,7 @@ export class AccountingRepository {
       tax_rate_basis_points: number; payment_account: PurchasePaymentAccount; status: PurchaseDocumentStatus;
       fair_id: string | null; discount_paise: number; extra_charge_paise: number;
       money_account: string; payment_mode: string | null; payment_reference: string | null; before_opening: number;
-      round_off_paise: number;
+      round_off_paise: number; cancellation_reason: string | null;
     } | undefined;
     if (row === undefined) throw new RepositoryValidationError(`Purchase bill ${billId} was not found.`);
     const lineRows = this.db
@@ -6113,7 +6234,7 @@ export class AccountingRepository {
       roundOffPaise: row.round_off_paise,
       totalPaise: taxablePaise + taxPaise + row.round_off_paise, paidPaise: paid.paid,
       moneyAccount: row.money_account, paymentMode: row.payment_mode, paymentReference: row.payment_reference,
-      beforeOpening: row.before_opening === 1,
+      beforeOpening: row.before_opening === 1, cancellationReason: row.cancellation_reason,
     };
   }
 
@@ -6192,7 +6313,8 @@ export class AccountingRepository {
     })();
   }
 
-  public cancelPurchaseBill(billId: string): JournalEntry {
+  public cancelPurchaseBill(billId: string, reason?: string): JournalEntry {
+    const why = reason?.trim() === "" ? undefined : reason?.trim();
     return this.db.transaction(() => {
       const bill = this.getPurchaseBill(billId);
       if (bill.status !== "FINALIZED") throw new RepositoryValidationError("Only finalized purchase bills can be cancelled.");
@@ -6202,8 +6324,8 @@ export class AccountingRepository {
       }
       // F / S17-12: a history bill was never journalled and moved no stock, so nothing is reversed.
       if (bill.beforeOpening) {
-        this.db.prepare("UPDATE purchase_bills SET status = 'CANCELLED' WHERE id = ?").run(bill.id);
-        this.insertAuditEvent({ action: "purchase_bill.cancelled", entityId: bill.id, occurredAt: new Date().toISOString() });
+        this.db.prepare("UPDATE purchase_bills SET status = 'CANCELLED', cancellation_reason = ? WHERE id = ?").run(why ?? null, bill.id);
+        this.insertAuditEvent({ action: "purchase_bill.cancelled", entityId: bill.id, occurredAt: new Date().toISOString(), ...(why === undefined ? {} : { reason: why }) });
         return this.historyNoEntry(bill.id, `Cancellation of purchase bill ${bill.number} (history)`, true);
       }
       // A finalized bill always has its accrual finalize entry to reverse.
@@ -6239,8 +6361,8 @@ export class AccountingRepository {
       }
       const reversal = this.guard(() => reverseEntry(original, `je-bill-${bill.id}-reversal`, `Cancellation of purchase bill ${bill.number}`));
       this.insertJournalEntry(reversal, { businessId: bill.businessId, entryDate: this.today(), ...fairDim(bill.fairId) });
-      this.db.prepare("UPDATE purchase_bills SET status = 'CANCELLED' WHERE id = ?").run(bill.id);
-      this.insertAuditEvent({ action: "purchase_bill.cancelled", entityId: bill.id, occurredAt: new Date().toISOString() });
+      this.db.prepare("UPDATE purchase_bills SET status = 'CANCELLED', cancellation_reason = ? WHERE id = ?").run(why ?? null, bill.id);
+      this.insertAuditEvent({ action: "purchase_bill.cancelled", entityId: bill.id, occurredAt: new Date().toISOString(), ...(why === undefined ? {} : { reason: why }) });
       return reversal;
     })();
   }
@@ -6972,7 +7094,7 @@ export class AccountingRepository {
       expense_date: string; description: string; amount_paise: number; tax_type: InvoiceTaxType;
       tax_rate_basis_points: number; payment_account: PurchasePaymentAccount; status: PurchaseDocumentStatus;
       fair_id: string | null; money_account: string; payment_mode: string | null; payment_reference: string | null;
-      before_opening: number; round_off_paise: number;
+      before_opening: number; round_off_paise: number; cancellation_reason: string | null;
     } | undefined;
     if (row === undefined) throw new RepositoryValidationError(`Expense ${expenseId} was not found.`);
     const taxPaise = row.tax_type === "NONE" ? 0 : Math.round(row.amount_paise * row.tax_rate_basis_points / 10000);
@@ -6988,7 +7110,7 @@ export class AccountingRepository {
       totalPaise: row.amount_paise + taxPaise + row.round_off_paise, paidPaise: paid.paid,
       ...(row.fair_id === null ? {} : { fairId: row.fair_id }),
       moneyAccount: row.money_account, paymentMode: row.payment_mode, paymentReference: row.payment_reference,
-      beforeOpening: row.before_opening === 1,
+      beforeOpening: row.before_opening === 1, cancellationReason: row.cancellation_reason,
     };
   }
 
@@ -7036,7 +7158,8 @@ export class AccountingRepository {
     })();
   }
 
-  public cancelExpense(expenseId: string): JournalEntry {
+  public cancelExpense(expenseId: string, reason?: string): JournalEntry {
+    const why = reason?.trim() === "" ? undefined : reason?.trim();
     return this.db.transaction(() => {
       const expense = this.getExpense(expenseId);
       if (expense.status !== "FINALIZED") throw new RepositoryValidationError("Only finalized expenses can be cancelled.");
@@ -7046,15 +7169,15 @@ export class AccountingRepository {
       }
       // F / S17-12: a history expense was never journalled, so nothing is reversed.
       if (expense.beforeOpening) {
-        this.db.prepare("UPDATE expenses SET status = 'CANCELLED' WHERE id = ?").run(expense.id);
-        this.insertAuditEvent({ action: "expense.cancelled", entityId: expense.id, occurredAt: new Date().toISOString() });
+        this.db.prepare("UPDATE expenses SET status = 'CANCELLED', cancellation_reason = ? WHERE id = ?").run(why ?? null, expense.id);
+        this.insertAuditEvent({ action: "expense.cancelled", entityId: expense.id, occurredAt: new Date().toISOString(), ...(why === undefined ? {} : { reason: why }) });
         return this.historyNoEntry(expense.id, `Cancellation of expense ${expense.number} (history)`, true);
       }
       const original = this.getSourceJournalEntry(expense.id, "EXPENSE");
       const reversal = this.guard(() => reverseEntry(original, `je-expense-${expense.id}-reversal`, `Cancellation of expense ${expense.number}`));
       this.insertJournalEntry(reversal, { businessId: expense.businessId, entryDate: this.today(), ...fairDim(expense.fairId) });
-      this.db.prepare("UPDATE expenses SET status = 'CANCELLED' WHERE id = ?").run(expense.id);
-      this.insertAuditEvent({ action: "expense.cancelled", entityId: expense.id, occurredAt: new Date().toISOString() });
+      this.db.prepare("UPDATE expenses SET status = 'CANCELLED', cancellation_reason = ? WHERE id = ?").run(why ?? null, expense.id);
+      this.insertAuditEvent({ action: "expense.cancelled", entityId: expense.id, occurredAt: new Date().toISOString(), ...(why === undefined ? {} : { reason: why }) });
       return reversal;
     })();
   }
@@ -7548,7 +7671,7 @@ export class AccountingRepository {
     if (problem !== null) throw new RepositoryValidationError(problem);
   }
 
-  private insertAuditEvent(event: AuditEvent): void {
+  private insertAuditEvent(event: AuditEventInput): void {
     appendAuditEvent(this.db, event);
   }
 

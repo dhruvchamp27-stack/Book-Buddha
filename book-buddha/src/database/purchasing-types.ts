@@ -116,6 +116,8 @@ export interface PurchaseBillRecord {
   readonly paidPaise: number;
   /** F: kept as history (dated on or before the opening date); never journalled. */
   readonly beforeOpening: boolean;
+  /** N4: why it was cancelled (optional); null when live or cancelled without a reason. */
+  readonly cancellationReason: string | null;
 }
 
 export interface ExpenseInput {
@@ -159,6 +161,8 @@ export interface ExpenseRecord {
   readonly paidPaise: number;
   /** F: kept as history (dated on or before the opening date); never journalled. */
   readonly beforeOpening: boolean;
+  /** N4: why it was cancelled (optional); null when live or cancelled without a reason. */
+  readonly cancellationReason: string | null;
 }
 
 export interface SupplierPaymentInput {

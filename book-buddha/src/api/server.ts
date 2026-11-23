@@ -306,6 +306,14 @@ const fairInput = z.object({
   startsAt: z.string().date().optional(),
   endsAt: z.string().date().optional(),
 });
+const fairPatchInput = z.object({
+  name: name.optional(),
+  hostCustomerId: id.optional(),
+  startsAt: z.string().date().nullable().optional(),
+  endsAt: z.string().date().nullable().optional(),
+}).strict();
+/** N2: `today: null` clears the stored date and goes back to the system date. */
+const todaySettingInput = z.object({ today: isoDate.nullable(), reason: z.string().trim().min(1).optional() }).strict();
 const stockMovementInput = z.object({
   itemId: id,
   quantity: z.number().int().positive(),
@@ -866,6 +874,14 @@ export function buildApi(
     async (request) =>
       repository.listFairs(request.query.companyId, { activeOnly: activeOnlyQuery(request.query.activeOnly) }),
   );
+
+  app.get<{ Params: { id: string } }>("/fairs/:id", async (request) => repository.getFair(request.params.id));
+
+  app.patch<{ Params: { id: string } }>("/fairs/:id", async (request) => {
+    const patch = parseBody(fairPatchInput, request.body);
+    repository.updateFair(request.params.id, definedOnly(patch));
+    return { ok: true };
+  });
 
   app.post<{ Params: { id: string } }>("/fairs/:id/active", async (request) => {
     const input = parseBody(activeInput, request.body);
@@ -1609,8 +1625,10 @@ export function buildApi(
   app.post<{ Params: { id: string } }>("/purchase-bills/:id/finalize", async (request) =>
     ({ journalEntry: repository.finalizePurchaseBill(request.params.id, historyOptions(parseBody(finalizeHistoryInput, request.body))) }));
 
-  app.post<{ Params: { id: string } }>("/purchase-bills/:id/cancel", async (request) =>
-    ({ reversalEntry: repository.cancelPurchaseBill(request.params.id) }));
+  app.post<{ Params: { id: string } }>("/purchase-bills/:id/cancel", async (request) => {
+    const input = parseBody(cancellationInput, request.body ?? {});
+    return { reversalEntry: repository.cancelPurchaseBill(request.params.id, input.reason) };
+  });
 
   app.post("/expenses", async (request, reply) => {
     const input = withToday(parseBody(expenseInput, request.body), "expenseDate");
@@ -1639,8 +1657,10 @@ export function buildApi(
   app.post<{ Params: { id: string } }>("/expenses/:id/finalize", async (request) =>
     ({ journalEntry: repository.finalizeExpense(request.params.id, historyOptions(parseBody(finalizeHistoryInput, request.body))) }));
 
-  app.post<{ Params: { id: string } }>("/expenses/:id/cancel", async (request) =>
-    ({ reversalEntry: repository.cancelExpense(request.params.id) }));
+  app.post<{ Params: { id: string } }>("/expenses/:id/cancel", async (request) => {
+    const input = parseBody(cancellationInput, request.body ?? {});
+    return { reversalEntry: repository.cancelExpense(request.params.id, input.reason) };
+  });
 
   app.post("/supplier-payments", async (request, reply) => {
     const input = parseBody(supplierPaymentInput, request.body);
@@ -1677,6 +1697,30 @@ export function buildApi(
     const supplierId = request.query.supplierId;
     if (supplierId === undefined || supplierId.trim() === "") throw new RepositoryValidationError("supplierId is required.");
     return repository.getSupplierStatement(supplierId);
+  });
+
+  /** N3. Walks the whole audit hash chain; read-only. */
+  app.get("/audit/verify", async () => {
+    const report = repository.verifyAuditChain();
+    return report.ok
+      ? { ok: true, checked: report.checked }
+      : { ok: false, checked: report.checked, firstBrokenId: report.brokenAtId, failure: report.failure, message: report.message };
+  });
+
+  /** N2. The app's one settable "today". `source` says whether it is the stored override or the system date. */
+  app.get("/settings/today", async () => repository.getTodaySetting());
+  app.put("/settings/today", async (request) => {
+    const input = parseBody(todaySettingInput, request.body);
+    return repository.setTodaySetting(input.today, definedOnly({ reason: input.reason }));
+  });
+
+  /** N5. All customer payments (or supplier payments with kind=supplier), newest first, cancelled ones flagged. */
+  app.get<{ Querystring: { companyId?: string; kind?: string } }>("/payments", async (request) => {
+    const companyId = request.query.companyId;
+    if (companyId === undefined || companyId.trim() === "") throw new RepositoryValidationError("companyId is required.");
+    const kind = request.query.kind ?? "customer";
+    if (kind !== "customer" && kind !== "supplier") throw new RepositoryValidationError("kind must be 'customer' or 'supplier'.");
+    return repository.listAllPayments(companyId, kind);
   });
 
   app.get<{ Querystring: { entityId?: string } }>(
