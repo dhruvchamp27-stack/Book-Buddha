@@ -76,6 +76,121 @@ in a session use the harness convention `S<session>-<n>` (e.g. S1-1), newest at 
 
 ## Session decisions (harness convention, newest first)
 
+- **S21-3 (2026-11-24) — HISTORY REPLACED BY QUICKBOOKS-STYLE POSTING (his pick, "C: post everything, you
+  adjust"; REPLACES S16-2(c)/Q13/S17-12 history and S21-2 (4)(5)(7)(9)):** every document posts, whatever its
+  date. Nothing is "kept as history". To avoid double counting, the USER moves the opening date back and
+  re-enters the opening balances by hand (QBO's advice); the app never adjusts them itself. Overlap warnings
+  STAY (F2 + a warning when posting a document dated on or before a live opening set). (6) is moot (it posts).
+  **Also ruled ("Yes, apply all"):** (2) no suggested refund account; (5) BUILD customer opening CREDIT
+  balances + refund against them, and check the supplier equivalent; a "discount or still owed" choice on
+  BOTH supplier payments and customer receipts.
+
+- **S21-2 (2026-11-24) — HIS RULINGS ON THE S21-1 "ELABORATE" ITEMS + REV QUESTIONS:**
+  (2) **REPLACES S20-1(5):** NO suggested refund account from payment history — the refund is recorded from
+  the account it actually left (e.g. matched from the SBI bank feed); user picks it (undo commit 63357b5's
+  default). (4) keep: no discount on a history supplier payment (fix the opening balance instead). (5) keep
+  refused + message "already included in the opening balance"; he asked how a customer IN CREDIT at opening
+  is refunded — finding: `saveOpeningCustomerBalance` takes amount > 0 only, so a credit opening balance
+  cannot be entered per customer (GAP, put to him). (6) **REFUSE** a credit note / purchase return dated on or
+  before opening against a posted document: "date it after the opening date" (fixes RB-1). (7) keep: refused
+  at draft save with a "historical document" message. (9) keep for now, BUT he asked whether history can be
+  removed so everything posts like QBO — options put to him, OPEN. (12) Total row in TB PDF, Excel AND CSV.
+  RB-2: ONE business-wide opening date; customer/supplier opening sets must use it. RA-4: approved — the
+  bill discount spreads over the SAME lines for stock cost and GST. S20-1(4): fix — supplier payment entry
+  description shows the settlement discount; AND the user must decide, when paying less than outstanding,
+  whether the rest is a settlement discount or still pending (backend support + UI question).
+
+- **S21-1 (2026-11-24) — HIS ANSWERS TO THE 20 OPEN CALLS (list in chat S21; numbers below are that list):**
+  (1) Cash Flow: opening entries show ONLY as the opening cash balance, never as flows (confirms call C /
+  S20-1(6)). (3) a payment dated on/before opening against a POSTED document is refused: yes. (8) importer decides history
+  from the date, ignores a "Before opening" column: yes. (10) PDFs must print Hindi AND Gujarati: add fonts
+  (needed later for user invoices too). (11) "Rs" in PDFs: works; keep both "Rs" and ₹ available.
+  (13) xlsx import must report its own format, separate from CSV. (14) **CHANGES R14 import:** an imported
+  item is ALWAYS active; the user makes it inactive by hand (no inactive-on-import). (15) unknown fair → error:
+  yes. (16) strict cancel body: yes. (17) **No sign-in = no entry, ever** — no write without a password;
+  an audit actor may never be null. (18) push: yes (ask at push time per S11-17). (19) cleanup and (20)
+  `.claude/CLAUDE.md` edit: WAIT. **To elaborate (with how QuickBooks Online does it + suggested answer, and
+  add each as a user test point in Testing.md):** 2, 4, 5, 6, 7, 9, 12. He also asked: every accounting
+  answer is checked against QuickBooks. Pending from REV for him: RB-1 (#6 now recommended REFUSE),
+  RB-2 global cutoff, RA-4 GST on stock-only bill discount (Puneet/Manish).
+
+- **S20-2 (2026-11-23) — F2 imports:** he said "Yes" to the recommendation: an import row that would save an
+  opening set over posted documents FAILS with the count message; importers never auto-confirm
+  `confirmOpeningOverlap` (auto-confirm would bring back the silent double count).
+- **S20 finding:** S20-1 (5) and (7) were already the code's behaviour. (5) the refund default already looked
+  only at the document's own live payments. (7) the S17-7 bill discount is spread into stock lot costs, so a
+  return at lot cost already reverses its share; separate clawback code would double count.
+
+- **S20-1 (2026-11-23) — HIS RULING ON THE "CALLS MADE WITHOUT HIM" (REVIEW_PACK_S18 Part C + I-2 calls):**
+  **(4) Settlement discount:** stays on the posted entry (no own column), BUT the posted entry must clearly show
+  the discount amount and link to its source transaction — CHECK at REV, FIX if not. **(5) Refund account:**
+  default = the account used for the payment being refunded; only if that payment is not identifiable, the
+  account of the latest live payment — CHANGES orchestrator call A (FIX). **(6)** opening entries never cash
+  flows — not addressed; stays as built, still unconfirmed. **(7) Bill return discount:** a return reverses the portion of the original bill discount
+  allocated to the returned items — REPLACES H's "no clawback" (FIX). **(9) Rounding:** nearest rupee, except a
+  total below Rs 0.50 is kept exact; round-off on P&L, excluded from sales reports (matches what I-2 built;
+  PRD line 66 updated). **(8) F builder calls and (11) Q16-2 calls:** NOT ruled — check against the review pack /
+  REV evidence first, then put to him.
+
+- **I-2 calls (orchestrator, 2026-11-23; mechanics S19-3 left open, for REV):** (a) a pro-rata discount /
+  extra-charge spread gives the leftover paise to the line with the largest taxable value (first on a tie);
+  (b) `round_off_paise` = the signed amount ADDED to the pre-round total to give the document total, so on an
+  invoice +44 is Cr ROUND_OFF 0.44, and on a bill/expense +44 raises the payable and is Dr ROUND_OFF;
+  (c) a credit note "completes" its invoice when the invoice's pre-round total minus all its finalized notes'
+  pre-round totals (this one included) is exactly 0; that note carries the invoice's round-off; (d) a
+  NONZERO line rate on a document whose tax type is NONE is refused; (e) tax and sales post one line per
+  rate group, each tagged with its rate; a single-rate document posts today's journal line for line;
+  (f) the CGST/SGST halving reuses the engine's existing rule; (g) round-off is stored at finalize only.
+  **I-2 builder's own calls (for REV):** engine.ts/types.ts changed (outside brief; accepted); the journal
+  rate tag rides a WeakMap beside line objects, only the ledger door writes it; an invoice under 50 p is not
+  rounded; drafts show computed round-off in get, 0 in list; a taxed doc with rate 0 is allowed if a line
+  has a rate; credit-note line rate = own → linked invoice line → document; return line rate = matched bill
+  line; **GAP: a purchase return never reverses a bill's typed round-off** (fully returned bill still owes
+  it); item default rate is stored only (no repository pre-fill exists); ROUND_OFF in cash flow = "Other
+  income received"; sales reports exclude ROUND_OFF, P&L includes it.
+  **Q16-2 builder's own calls (for REV):** xlsx import = base64 in the existing `contentBase64`, detected
+  by zip header or name; `ParsedTabular.format` reports "CSV" for xlsx; xlsx cells are typed strings, so no
+  CSV-style `'` formula guard; the trial-balance PDF adds its own Total row (the export has none); PDF
+  prints non-Latin-1 text as "?"; production PDFs compressed.
+
+- **S19-3 (2026-11-23) — HIS RULING: "All defaults"** on the S19 decision sheet (from REVIEW_PACK_S18.md):
+  **I-Q1..I-Q10** all defaults (rate per line, tax type per document; item default rate pre-fills only;
+  tax rounded per RATE GROUP; discount/freight spread pro rata over lines — GST treatment to confirm
+  with Puneet/Manish; invoices round to nearest rupee, ≥50 p up; bills/expenses optional typed round-off
+  under Rs 1, default 0; NEW `ROUND_OFF` income account, `ROUNDING` stays cash-view only; only the credit
+  note that completes an invoice reverses its round-off; 0% lines allowed and shown separately; old
+  invoices never re-rounded). **Q16-a..c** yes: install SheetJS 0.20.3 (CDN tgz) + pdfkit 0.21.0 +
+  @types/pdfkit (dev); PDF for the 9 reports, .xlsx for the rest; "Rs" instead of ₹ in PDFs.
+  **R14** (two states per S18-2): Q1 all five masters (customers, suppliers, items, fairs, chart
+  accounts); Q3 open draft/quotation BLOCKS inactivation; Q5 a fair may go inactive only after its end
+  date (set one first); Q6 import row naming an inactive record is rejected "reactivate first"; Q7 any
+  signed-in user, audit-logged. Q4/Q8 moot under S18-2(a). **F2**: warn with a count + require a confirm
+  (both the save-after-posted-documents case and reversing the last live set); documents untouched,
+  history flag frozen. **New from the frontend report:** N1 fix now (transfers/vouchers drop
+  `confirmBackdatedMonth`); N2 stored settable "today" + read/set route; N3 audit events gain actor and
+  reason + a chain-verify route; N4 optional cancel reason on bills and expenses; N5 fair get-by-id +
+  edit, and an all-payments list; N6 (one receipt over several invoices) = its own slice later.
+
+- **S19-2 (2026-11-23) — HIS RULING ON THE FRONTEND REPORT:** "I am considering the full report you make
+  as your recommendations only and will discuss all the changes later, once backend and review completes.
+  Hence, speed and intelligence is what expected." So `context/design/frontend-report/` stays as
+  Claude's recommendations. The screen-by-screen review is **paused after foundations (S19-1)**;
+  component group 1 (G1-1..G1-6) was presented and not ruled. It resumes only after the backend build
+  and REV/FIX/TST are complete. Do not ask design questions until then.
+
+- **S19-1 (2026-11-23) — HIS RULING ON THE DESIGN FOUNDATIONS (frontend report `01-foundations.md`
+  O-F1..O-F10): "Accept all"**, i.e. Claude's recommendations, in full:
+  (1) notifications = **Sonner** (confirm at install); (2) motion = **plain CSS first**, a library only if
+  a list or page transition needs it; (3) **light mode only in v1**, but dark values are defined for every
+  token; (4) "Cube Motion" stays unknown until he sends a link, so the proposed spacing rules apply:
+  scale 4/8/12/16/24/32 only, page padding 24, fields 16 apart, table rows 36 px, dialogs 24 padding;
+  (5) negative amounts in **brackets** (1,250.00), plus the word "Credit" on statements, never shown by
+  colour alone; (6) **WCAG 2.2 AA**; (7) **desktop only**, tested at 1280 and 1024 wide, sidebar collapses
+  when narrow, no phone layouts (tablet = Phase 2); (8) palette and fonts chosen **by eye** from 2–3
+  sample looks of the invoice list; (9) **compact** tables, **Lucide** icons; (10) defaults: **Indian**
+  grouping, **DD/MM/YY**. O-F11 (where installs happen) is deferred to install time. Token sizes, radius
+  and motion durations in `01-foundations.md` (b) are accepted with it.
+
 - **S18-2 (2026-11-22) — HIS RULING ON "INACTIVE" (R14, replaces R14-Q2 default):** "No Inactive shall
   mean user cannot carry out any work on it! They need to be activated - they are not visible only on the
   UI but exists." So INACTIVE = hidden from the screens and frozen: NO work of any kind until it is

@@ -124,6 +124,19 @@ Note: a credit-note refund on a paid-at-once invoice is unreachable (the note se
 | Data in/out | CSV import preview + column map (built); .xlsx / PDF export (Q16, install); challan print; backup and restore for a non-engineer | open |
 | Usability | Plain-English errors, form state survives network error, negative stock blocked with "Add stock" path | open |
 
+**S21-1 user test points** (his "elaborate" items; test on the UI as a user; ruling numbers = S21-1 list in decisions.md)
+| # | As a user, try this | Expect |
+|---|---|---|
+| 1 | Opening set with Cash 50,000 as at 31-Mar; Cash Flow for April | 50,000 shows only as opening cash, not as money received |
+| 2 | Invoice paid into HDFC; refund it, the money leaving SBI (match it from the SBI bank feed) | No account pre-filled from payment history; you must pick SBI; SBI balance falls, HDFC untouched (S21-2) |
+| 4 | Supplier bill dated before opening (history); pay it before opening with a discount | Discount refused; payment kept as history, nothing posted |
+| 5 | History invoice (pre-opening); try to apply a credit note to it, or refund it | Refused, with a message pointing to the customer's opening balance |
+| 6 | Posted invoice dated before opening; raise a credit note dated before opening (also a purchase return on a posted bill) | Refused: "date it after the opening date" (S21-2); after re-dating, the customer owes the reduced amount |
+| 7 | Save a DRAFT credit note against a history invoice | Refused at draft save, not only at finalize |
+| 9 | Finalize, then cancel, a pre-opening invoice | Kept as history; no journal entry; Trial Balance unchanged |
+| 12 | Export Trial Balance as PDF, Excel and CSV | Same figures; all three end with a Total row, Debit = Credit (S21-2) |
+| SD | Pay a supplier bill of 1,000 with 980 | App asks: is the 20 a settlement discount or still pending? Discount → bill shows paid, entry text names the discount; pending → 20 still owed |
+
 # Part C — Go-live
 All Part A rows PASS · all Part B flows PASS and signed off · every acceptance sheet VERIFIED (owner only) · open spec conflicts in decisions.md resolved for shipped features (rounding, tax placement, report count, archive, challan↔invoice).
 

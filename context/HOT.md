@@ -5,25 +5,31 @@
 Aim: full backend done, few or no pending tests. R14 archive is in scope (R13 is built, S17-3).
 
 ## Last session
-Session 18 (22 Nov). **Built:** P1 (old screen number boxes), P2 (`/imports/last?companyId=`), **G**
-(settable "today" + back-dating confirm on 30 doors), S18-1 refusal. Research I-1, Q16-1, R14-1 done.
-Rulings S18-1, S18-2 (Inactive = hidden + frozen, two states only). Uncommitted at time of writing.
+Session 20 (23 Nov): finished R14-2; built S20-1 refund default, N2–N5 and F2; ruled S20-1; **BUILD list complete**, 4 commits (not pushed).
 
 ## State now
-Branch `autonomous/book-buddha-finish`. Gates (22 Nov): tsc 0 · **1,262 tests, 98 files** · vite OK.
-Migration **v33**. Count unpushed with `git log --oneline @{u}..HEAD`. PUSH in the background, and
-ASK HIM EVERY TIME (S11-17). The October ACCEPTANCE test must stay green.
+Branch `autonomous/book-buddha-finish`. Migration **v36**. Commits d956d83 (I-2/N1/Q16-2/R14-2) ·
+63357b5 (S20-1 refund default) · 566a7f3 (N2–N5) · a4d6777 (F2) — **NOT pushed.**
+Gates: tsc 0 · **1,346 / 107 files** · vite OK · October ACCEPTANCE green.
+PUSH only after asking him EVERY TIME (S11-17). The October ACCEPTANCE test must stay green.
 
 ## NEXT STEP — resume here
-**Everything waiting on him: `book-buddha/REVIEW_PACK_S18.md`.** Plan + briefs: `BUILD_PLAN_S18.md`.
-1. On his answers: I-2 (GST per line, v34) → Q16 install + Q16-2 → R14-2 (now two states, `active`
-   made real; v35) → F2 → REV (3 reviewers) → FIX → TST (workings for his hand check).
-2. REV must look at: a bank-feed preview of a past-month line gives 400 without the confirm; test
-   clock pins that come before their documents.
+1. **REV** — 3 reviewers over everything built since S17 (S16 slice, E, F, R13, H, G, I-2, N1, Q16-2,
+   R14-2, S20-1, N2–N5, F2). Must check: S20-1 (4) settlement discount visible + linked on the
+   posted entry; (8) F builder calls; (11) Q16-2 calls; bank-feed past-month preview 400 without
+   confirm; test clock pins before their documents; builders' calls (decisions.md "I-2 calls",
+   S20 calls in Progress.md).
+2. **FIX** — incl. purchase return never reverses a bill's typed round-off (fully returned bill still
+   owes the paise; touches return caps — not trivial). Then **TST** (workings for his hand check).
+
+## TO-DO (his order, S20)
+- Remove unnecessary files (scan done, waiting his yes): `book-buddha/0.3.0`, `book-buddha/0.5`,
+  empty `book-buddha/.claude/` (folder delete = give him the command); old plan files KEPT (linked).
+- Uncommitted: `.claude/CLAUDE.md` local edit (not Claude's — ask him) + S20 context files (his yes).
 
 ## Waiting on him
-1. **Review pack:** B1 GST per line (I-Q1..10) · B2 Q16 installs · B3 R14 remaining questions · F2.
-2. His `run-agent-pair.ps1` failed (PS 5.1 splits quoted prompts, worker lines 30/34); not fixed.
+1. Push of the 4 commits. 2. Ruling S20-1 (6) opening entries never cash flows — still unconfirmed.
+3. `run-agent-pair.ps1` fails (PS 5.1 splits quoted prompts, worker lines 30/34); not fixed.
 **Still NO real database (S11-16)** — never touch his file.
 
 ## Corrections that must not be re-inherited
@@ -32,10 +38,12 @@ ASK HIM EVERY TIME (S11-17). The October ACCEPTANCE test must stay green.
 cancelled payment has NO statement row** (S13-1). **There is NO restore route** — by design. **S8-1 is
 REPLACED by S16-7(3).** **Fair invoices go to the fair's host customer.** **The app numbers every
 document it creates (S17-4):** routes refuse a `number`, imports keep their own, and conversion takes
-NO number. **History items (F) post nothing.**
+NO number. **History items (F) post nothing.** **Line ids are INTEGER** (not TEXT). **S20-1 (5)/(7)
+were already the code's behaviour** — the bill discount lives in stock lot costs; never add a
+separate return clawback (it double counts).
 
 ## Workflow
 Gates from `book-buddha/`: `tsc.cmd` **first** · `vitest.cmd run --root .` · `vite.cmd build`. Never run
 them through a pipe; READ the count. **An `ACCEPTANCE` test going red = STOP.** `repository.ts`
 builders run ONE AT A TIME; others in parallel on DISJOINT files. Only the orchestrator registers
-migrations. Live briefs go in Progress.md, one or two lines each.
+migrations. Live briefs in Progress.md. Commit with `git commit -F <file>` (PS splits here-strings).

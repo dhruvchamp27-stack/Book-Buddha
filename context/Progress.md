@@ -1,14 +1,11 @@
-# Progress — Book Buddha
+﻿# Progress — Book Buddha
 *Whole file ≤ 60 lines (S17-11). Test details → Testing.md; definitions → architecture.md; rules → decisions.md.*
 
 ## Start here next session
-- **Resume straight into development with `book-buddha/BUILD_PLAN_S18.md`.** It lists every remaining part in order, with ready-to-paste builder briefs: §0 baseline gates, §1 order and lanes, §2 hard rules, §3 briefs.
-- **First moves:**
-  1. Run the §0 gates. Expect tsc 0 · **1,134 tests / 97 files** · vite about 1.2s · migration **v33**.
-  2. Dispatch **G** (clock + back-dating confirm everywhere; the serial `repository.ts` builder).
-  3. In parallel: P1 (old screen number boxes) · P2 (`/imports/last` company filter) · research **I-1** (GST per line + round-off mini-spec) · **Q16-1** (.xlsx/PDF packages) · **R14-1** (archive mini-spec).
-- **His order (S17-1):** BUILD → REVIEW → TESTS. Remaining build: G → I-2 → Q16-2 (after install approval) → R14-2. Then REV (3 reviewers) → FIX → TST (gap map + s17-walk e2e + workings for his hand check).
-- **Branch** `autonomous/book-buddha-finish`, never `main`. Push only after asking Dhruv each time. Count unpushed with `git log --oneline @{u}..HEAD`.
+- **BUILD is complete (S20).** Next: **REV** (3 reviewers) → **FIX** → **TST** (gap map + s17-walk e2e +
+  workings for his hand check). REV check-list is in HOT.md "NEXT STEP".
+- Gates first: tsc 0 · **1,346 tests / 107 files** · vite OK · migration **v36**. **Branch** `autonomous/book-buddha-finish`, never `main`. Push only after asking Dhruv each time. Count
+  unpushed with `git log --oneline @{u}..HEAD` (4 at S20 close).
 
 ## Development — by slice
 | Slice | What it does | Built | Tests | Accepted by Dhruv |
@@ -18,7 +15,7 @@
 | R6 | not in plan files | not stated in sources | not stated | not stated |
 | R8 | Purchase returns, refunds, bill discount (S8; S17-7 stock-only spread, S17-10 refusal) | ✅ (H, S17-10) | in gate | ✅ closed (S16-10); S17 parts in review |
 | R9 | Document storage for invoices and bills (S9) | ✅ routes 2–5 | in gate | ✅ closed (S16-10) |
-| R10 | CSV and JSON import/export; expenses import (Q17) and every report export (Q18) | ✅ (.xlsx/PDF = Q16, install pending) | in gate | ✅ closed (S16-10); D in review |
+| R10 | CSV and JSON import/export; expenses import (Q17) and every report export (Q18) | ✅ | in gate | ✅ closed (S16-10); D in review |
 | R11 | Offline backup, restore, integrity check (S11) | ✅ | in gate | ✅ closed (S16-10) |
 | R12 | Banking 12a–12g | ✅ (3562d71) | in gate + 2 e2e | ✅ closed (S16-10) |
 | S16 e2e / defects | October 2025 end to end; D1–D16 fixed | ✅ | 22 + in gate | ✅ (S16-5, S16-9) |
@@ -27,30 +24,37 @@
 | F | Pre-opening items kept as history, never posted (S16-2(c), Q13, S17-12; v33) | ✅ | 20 | review pending |
 | R13 | Cash Flow Statement, direct method (S17-6; v30) | ✅ (C) | 7 | review pending |
 | G | Back-dating confirm on every dated entry + settable "today" (Q12, S17-13) | ✅ (S18) | 122 + in gate | review pending |
-| I | GST per line (Q24) + rupee round-off line (Q23); v34 | ⬜ mini-spec first | — | — |
-| R14 | Archive masters: Active / Inactive / Archived (S11-6, FD §F; v35) | ⬜ mini-spec first | — | — |
+| I | GST per line (Q24) + rupee round-off line (Q23); v34 | ✅ (S19, d956d83) | 22 + 4 migration | review pending |
+| Q16 | .xlsx import/export + PDF for 9 reports | ✅ (S19, d956d83) | 23 | review pending |
+| R14 | Active / Inactive masters, two states (S18-2, S19-3; v35) | ✅ (S20, d956d83) | 5 + 2 updated | review pending |
+| S20-1 | Refund default = refunded document's payment account; return discount reversal locked by tests | ✅ (63357b5) | 7 | review pending |
+| N2–N5 | Stored "today", audit verify route, bill/expense cancel reason, fair get/edit, all-payments list | ✅ (566a7f3) | 8 | review pending |
+| F2 | Confirm before an opening set double counts posted documents or orphans history | ✅ (a4d6777) | 11 + 18 setup | review pending |
 | §13 reports 1–6, S10-4 | Customer, stock and profit reports; stock write-down | ✅ | in gate | ✅ closed (S16-10) |
 | 7d, 8c | Cash-basis invoice, bill and P&L figures | ✅ | in gate | on trust |
 
 ## Known issues / review items
-- **S18-1 ruled "refuse it" and BUILT:** a bill discount that leaves nothing payable is refused at save (and at finalize).
-- **F2 (ask Dhruv):** saving an opening set dated after posted documents is unchecked, so they double count silently. Reversing the last set leaves history items with no opening figure. Proposed: warn with a count + confirm (BUILD_PLAN_S18.md §1).
-- **S18: everything waiting on Dhruv is in `book-buddha/REVIEW_PACK_S18.md`** (I-1, Q16 installs, R14-1, S17-10 edge, F2, REV calls).
-- For REV:
-  - The settlement discount is stored only on the posted entry (no column).
-  - F builder's own calls (decisions.md "F plan").
-  - Orchestrator calls: refund default = account of the latest live payment (A); opening entries are never cash flows (C); mixed-bill return clawback assumed none (H).
-- No real database yet (S11-16); never touch his live file.
+- **Round-off GAP (FIX):** a purchase return never reverses a bill's typed round-off, so a fully returned
+  bill still owes those paise (needs a share line in `finalizePurchaseReturn`/`cancelPurchaseReturn`; caps
+  in `billReturnedPaise`/`outstandingPaise` depend on `bill.totalPaise`).
+- **S20 builders' calls (for REV):** R14 — importing a new inactive item with opening stock is refused;
+  S20-1 — "identifiable payment" = all live payments on the document used one account; N2–N5 — unknown
+  fair gives 400 (app convention), strict cancel body now 400 on extra keys, audit actor null when no
+  sign-in; F2 — one flag `confirmOpeningOverlap` for save and reverse, importers do NOT auto-confirm
+  (row fails; Dhruv agreed S20), customer/supplier overlap counts every document of that party.
+- **S20-1 rulings:** (4) settlement discount must be clearly shown + linked on the posted entry — check
+  at REV; (6) opening entries never cash flows — unconfirmed; (8) F calls, (11) Q16-2 calls — check then ask.
+- Older REV items: call C · bank-feed past-month preview 400 w/o confirm · test clocks before their docs. No real DB (S11-16).
 
 ## Last 3 sessions
-- **Session 17 (22 Nov):**
-  - Built: S16 slice (A, B), R13 cash flow (C), Q17/Q18 + slow tests (D), bill discount (H), app numbering (E), S17-10 refusal, quotation-edit guard, F pre-opening history. Migrations v30–v33.
-  - Rulings S17-1..13. Context restructured (S17-11). Code 451f9ab pushed. Full plan written: `book-buddha/BUILD_PLAN_S18.md`.
-- **Session 16 (21 Nov):** R12 committed; Q1–Q26 and S16-1..8 ruled; October e2e ACCEPTANCE on approved figures; 16 audit defects fixed (fba7cfb, d2120dc). S16-9: taken numbers refused. S16-10: all parked acceptance closed.
-- **Session 15 (21 Nov):** R12 planned (S15-1..4); 12a–12d and 12e–12g built, reviewed, mutation-proved, two e2e acceptance tests.
-<!-- END OF SUMMARY - the session-start hook loads only what is above this line -->
+- **Session 20 (23 Nov):** R14-2 finished; S20-1 ruled (refund account, return discount, rounding
+  exception → PRD); S20-1 refund default, N2–N5, F2 built; 4 commits, not pushed. Cleanup scan (waiting).
+- **Session 19 (23 Nov):** frontend report (recommendations only, S19-2); S19-1/2/3 ruled; xlsx + pdfkit
+  installed; I-2, N1, Q16-2 built; v34–v36; R14-2 stopped half-built.
+- **Session 18 (22 Nov):** G, P1, P2, S18-1 refusal built; rulings S18-1/S18-2; review pack.
 
-## Live briefs (one or two lines each; full text in BUILD_PLAN_S18.md §3)
-- S18 (22 Nov): **P1** done (App.tsx number boxes removed) · **P2** done (`/imports/last?companyId=` required, +1 test) · **I-1, Q16-1, R14-1** research done → REVIEW_PACK_S18.md. Gates: tsc 0 · 1,135 / 97 · vite OK. Uncommitted.
-- **G** BUILT + verified by orchestrator: tsc 0 · 1,257 / 98 · October 22/22 · vite OK. 30 doors, shared `assertPostable` (FY lock first). Orchestrator fixed the opening-import gap (import-masters.ts, +1 test, proven red without it). Open for REV: bank-feed preview of a past-month line returns 400 without the confirm; some test pins precede their documents.
-- **S18-1** BUILT + verified: refused at create and at finalize (no draft-edit door exists for bills). Gates tsc 0 · **1,262 / 98** · October 22/22. The agent-pair run failed in 6 s: PS 5.1 splits a quoted prompt, `agent-pair-worker.ps1:30/34`.
+<!-- END OF SUMMARY: session-start reads only above this line -->
+## Working area (live briefs, one or two lines each)
+- FE-REPORT (S19): `context/design/frontend-report/` awaits his review; PAUSED until REV/TST (S19-2); uncommitted.
+- **REV (S21, live, read-only, range 87fb711..a4d6777):** R-A money core (engine, GST/round-off, discounts,
+  returns/refunds, numbering) · R-B reports/cash flow/history/F2/R14 · R-C routes/import-export/PDF/dates/banking.
