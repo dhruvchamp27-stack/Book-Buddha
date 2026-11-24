@@ -31,6 +31,7 @@ import { applyInvoiceNumberIndexSchema } from "./invoice-number-index-schema.js"
 import { applyBeforeOpeningSchema } from "./before-opening-schema.js";
 import { applyLineTaxSchema } from "./line-tax-schema.js";
 import { applyDiscountAllowedSchema } from "./discount-allowed-schema.js";
+import { applyOpeningCreditsSchema } from "./opening-credits-schema.js";
 import { applyMasterStatusSchema } from "./master-status-schema.js";
 import { applyAppSettingsSchema } from "./app-settings-schema.js";
 
@@ -409,6 +410,8 @@ export const migrations: readonly Migration[] = [
     up: applyAppSettingsSchema,
   },
   { version: 37, name: "discount_allowed", up: applyDiscountAllowedSchema },
+  // Additive: opening customer / supplier CREDIT balances and their refunds / receipts (FIX-3c, S21-2(5)).
+  { version: 38, name: "opening_credits", up: applyOpeningCreditsSchema },
 ];
 
 export function runMigrations(

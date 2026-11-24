@@ -203,10 +203,13 @@ export interface PayableRow {
 
 export interface SupplierStatementRow {
   readonly date: string;
-  readonly type: "BILL" | "EXPENSE" | "PAYMENT" | "RETURN" | "OPENING" | "SETTLEMENT";
+  readonly type: "BILL" | "EXPENSE" | "PAYMENT" | "RETURN" | "OPENING" | "SETTLEMENT" | "OPENING_CREDIT" | "OPENING_CREDIT_RECEIPT";
   readonly documentId: string;
   readonly reference: string;
-  /** Positive = we owe more (bill/expense/opening balance); negative = payment, return or opening settlement. */
+  /**
+   * Positive = we owe more (bill/expense/opening balance); negative = payment, return or opening settlement.
+   * FIX-3c: OPENING_CREDIT is negative (the supplier owes us) and OPENING_CREDIT_RECEIPT positive (they paid it back).
+   */
   readonly amountPaise: number;
   readonly balancePaise: number;
 }

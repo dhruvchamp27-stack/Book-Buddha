@@ -34,7 +34,9 @@ import {
 // ---------------------------------------------------------------- 1. statement
 
 export type CustomerStatementRowType =
-  | "OPENING" | "INVOICE" | "CREDIT_NOTE" | "CREDIT_APPLIED" | "PAYMENT" | "OPENING_RECEIPT";
+  | "OPENING" | "INVOICE" | "CREDIT_NOTE" | "CREDIT_APPLIED" | "PAYMENT" | "OPENING_RECEIPT"
+  // FIX-3c: a customer in credit at the opening date (negative) and a refund of it (positive).
+  | "OPENING_CREDIT" | "OPENING_CREDIT_REFUND";
 
 export interface CustomerStatementRow {
   readonly date: string;
@@ -72,7 +74,10 @@ export interface CustomerStatement {
   readonly rows: readonly CustomerStatementRow[];
   /** Every document on the statement, with the figures the shared open-items query gives it. */
   readonly documents: readonly CustomerStatementDocument[];
-  /** What the customer owes. Equals the sum of `outstandingPaise` from the shared open-items query. */
+  /**
+   * What the customer owes. Equals the sum of `outstandingPaise` from the shared open-items query,
+   * less any opening credit still unrefunded (FIX-3c): negative when we owe them.
+   */
   readonly closingBalancePaise: number;
   /**
    * Credit notes' refundable part that is neither refunded nor applied: money the BUSINESS owes
@@ -160,6 +165,26 @@ export function buildCustomerStatement(db: Database.Database, filter: CustomerSt
     } else {
       for (const r of receipts.all(id) as Array<{ id: string; amount_paise: number; received_on: string }>) {
         pending.push({ date: r.received_on, type: "OPENING_RECEIPT", documentId: id, reference: doc.number, amountPaise: -r.amount_paise, isReversal: false, order: 1 });
+      }
+    }
+  }
+  // FIX-3c: a customer IN CREDIT at the opening date (we owe them) is a negative opening row, and each
+  // refund brings it back towards nil. Opening credits belong to no fair, so a fair filter leaves them
+  // out, like opening balances. They are not open items, so `documents` and the receivables lists
+  // never carry them; the running balance (and so `closingBalancePaise`) does.
+  if (filter.fairId === undefined) {
+    const credits = db.prepare(
+      `SELECT id, as_at, amount_paise FROM opening_customer_credits
+        WHERE customer_id = ? AND reversed_at IS NULL${filter.businessId === undefined ? "" : " AND business_id = ?"}
+        ORDER BY created_at, rowid`,
+    ).all(...(filter.businessId === undefined ? [filter.customerId] : [filter.customerId, filter.businessId])) as Array<{ id: string; as_at: string; amount_paise: number }>;
+    const refunds = db.prepare(
+      "SELECT id, amount_paise, refunded_on FROM opening_customer_credit_refunds WHERE opening_customer_credit_id = ? ORDER BY rowid",
+    );
+    for (const c of credits) {
+      pending.push({ date: c.as_at, type: "OPENING_CREDIT", documentId: c.id, reference: "Opening credit", amountPaise: -c.amount_paise, isReversal: false, order: 0 });
+      for (const r of refunds.all(c.id) as Array<{ id: string; amount_paise: number; refunded_on: string }>) {
+        pending.push({ date: r.refunded_on, type: "OPENING_CREDIT_REFUND", documentId: c.id, reference: "Opening credit", amountPaise: r.amount_paise, isReversal: false, order: 1 });
       }
     }
   }

@@ -153,6 +153,12 @@ const openingCustomerBalanceInput = z.object({
 const openingSupplierBalanceInput = z.object({ businessId: id, supplierId: id, asAt: isoDate, amountPaise: z.number().int().positive(), confirmBackdatedMonth: z.boolean().optional(), confirmOpeningOverlap: z.boolean().optional() });
 const openingReceiptInput = z.object({ amountPaise: z.number().int().positive(), receivedOn: isoDate, confirmBackdatedMonth: z.boolean().optional(), paymentAccount: z.enum(["CASH", "BANK"]).optional(), ...moneyFields });
 const openingSettlementInput = z.object({ amountPaise: z.number().int().positive(), paidOn: isoDate, confirmBackdatedMonth: z.boolean().optional(), paymentAccount: z.enum(["CASH", "BANK"]).optional(), ...moneyFields });
+// FIX-3c: opening CREDIT balances (customer in credit / supplier in debit) and their refunds / receipts.
+const openingCustomerCreditInput = z.object({ businessId: id, customerId: id, asAt: isoDate, amountPaise: z.number().int().positive(), confirmBackdatedMonth: z.boolean().optional(), confirmOpeningOverlap: z.boolean().optional() });
+const openingSupplierCreditInput = z.object({ businessId: id, supplierId: id, asAt: isoDate, amountPaise: z.number().int().positive(), confirmBackdatedMonth: z.boolean().optional(), confirmOpeningOverlap: z.boolean().optional() });
+const openingCreditReverseInput = z.object({ reversedOn: isoDate, confirmBackdatedMonth: z.boolean().optional() });
+const openingCreditRefundInput = z.object({ amountPaise: z.number().int().positive(), refundedOn: isoDate, confirmBackdatedMonth: z.boolean().optional(), paymentAccount: z.enum(["CASH", "BANK"]).optional(), ...moneyFields });
+const openingCreditReceiptInput = z.object({ amountPaise: z.number().int().positive(), receivedOn: isoDate, confirmBackdatedMonth: z.boolean().optional(), paymentAccount: z.enum(["CASH", "BANK"]).optional(), ...moneyFields });
 const activeOnlyQuery = (value: string | undefined): boolean => value === "true" || value === "1";
 const invoiceInput = z.object({
   id: id.optional(),
@@ -1071,6 +1077,53 @@ export function buildApi(
   app.post<{ Params: { id: string } }>("/opening-supplier-balances/:id/reverse", async (request) => {
     const input = parseBody(openingBalanceReverseInput, request.body);
     return { journalEntry: repository.reverseOpeningSupplierBalance({ id: request.params.id, reversedOn: input.reversedOn, confirmBackdatedMonth: input.confirmBackdatedMonth, confirmOpeningOverlap: input.confirmOpeningOverlap }) };
+  });
+
+  // FIX-3c: opening CREDIT balances. A customer we owe (Dr Opening Balance Equity / Cr Customer Credits)
+  // and a supplier who owes us (Dr Supplier Credits / Cr Opening Balance Equity); refunded / received
+  // later into an account the user picks. Correction is by reversal, refused once any money has moved.
+  app.post("/opening-customer-credits", async (request, reply) => {
+    const input = parseBody(openingCustomerCreditInput, request.body);
+    return reply.code(201).send({ id: repository.saveOpeningCustomerCredit({ id: randomUUID(), ...input }) });
+  });
+
+  app.get<{ Querystring: { businessId?: string } }>("/opening-customer-credits", async (request) => {
+    const businessId = request.query.businessId;
+    if (businessId === undefined) throw new RepositoryValidationError("businessId is required.");
+    return repository.listOpeningCustomerCredits(businessId);
+  });
+
+  app.post<{ Params: { id: string } }>("/opening-customer-credits/:id/refunds", async (request, reply) => {
+    const input = parseBody(openingCreditRefundInput, request.body);
+    repository.refundOpeningCustomerCredit({ id: randomUUID(), openingCustomerCreditId: request.params.id, ...input });
+    return reply.code(201).send({ ok: true });
+  });
+
+  app.post<{ Params: { id: string } }>("/opening-customer-credits/:id/reverse", async (request) => {
+    const input = parseBody(openingCreditReverseInput, request.body);
+    return { journalEntry: repository.reverseOpeningCustomerCredit({ id: request.params.id, reversedOn: input.reversedOn, confirmBackdatedMonth: input.confirmBackdatedMonth }) };
+  });
+
+  app.post("/opening-supplier-credits", async (request, reply) => {
+    const input = parseBody(openingSupplierCreditInput, request.body);
+    return reply.code(201).send({ id: repository.saveOpeningSupplierCredit({ id: randomUUID(), ...input }) });
+  });
+
+  app.get<{ Querystring: { businessId?: string } }>("/opening-supplier-credits", async (request) => {
+    const businessId = request.query.businessId;
+    if (businessId === undefined) throw new RepositoryValidationError("businessId is required.");
+    return repository.listOpeningSupplierCredits(businessId);
+  });
+
+  app.post<{ Params: { id: string } }>("/opening-supplier-credits/:id/receipts", async (request, reply) => {
+    const input = parseBody(openingCreditReceiptInput, request.body);
+    repository.receiveOpeningSupplierCredit({ id: randomUUID(), openingSupplierCreditId: request.params.id, ...input });
+    return reply.code(201).send({ ok: true });
+  });
+
+  app.post<{ Params: { id: string } }>("/opening-supplier-credits/:id/reverse", async (request) => {
+    const input = parseBody(openingCreditReverseInput, request.body);
+    return { journalEntry: repository.reverseOpeningSupplierCredit({ id: request.params.id, reversedOn: input.reversedOn, confirmBackdatedMonth: input.confirmBackdatedMonth }) };
   });
 
   app.get<{ Querystring: { companyId?: string; includeInactive?: string } }>("/accounts", async (request) => {

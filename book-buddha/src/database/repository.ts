@@ -647,6 +647,34 @@ export interface OpeningSupplierBalanceRecord {
   readonly paidPaise: number;
 }
 
+/** FIX-3c: a customer IN CREDIT at the opening date (we owe them). `outstandingPaise` is 0 once reversed. */
+export interface OpeningCustomerCreditRecord {
+  readonly id: string;
+  readonly businessId: string;
+  readonly customerId: string;
+  readonly asAt: string;
+  readonly amountPaise: number;
+  readonly journalEntryId: string;
+  readonly reversedAt: string | null;
+  readonly createdAt: string;
+  readonly refundedPaise: number;
+  readonly outstandingPaise: number;
+}
+
+/** FIX-3c: a supplier IN DEBIT at the opening date (they owe us). `outstandingPaise` is 0 once reversed. */
+export interface OpeningSupplierCreditRecord {
+  readonly id: string;
+  readonly businessId: string;
+  readonly supplierId: string;
+  readonly asAt: string;
+  readonly amountPaise: number;
+  readonly journalEntryId: string;
+  readonly reversedAt: string | null;
+  readonly createdAt: string;
+  readonly receivedPaise: number;
+  readonly outstandingPaise: number;
+}
+
 /**
  * R7b. One age band of what is owed. `toDays` null means "and older".
  * Ages are measured from the document's own date to the report's as-at date, INCLUSIVE of
@@ -3337,6 +3365,9 @@ export class AccountingRepository {
       ...this.getOpeningBalances(businessId).filter((s) => s.reversedAt === null).map((s) => s.asAt),
       ...this.listOpeningCustomerBalances(businessId).filter((s) => s.reversedAt === null).map((s) => s.asAt),
       ...this.listOpeningSupplierBalances(businessId).filter((s) => s.reversedAt === null).map((s) => s.asAt),
+      // FIX-3c: a business whose only opening set is a credit (customer in credit / supplier in debit) still has an opening date.
+      ...this.listOpeningCustomerCredits(businessId).filter((s) => s.reversedAt === null).map((s) => s.asAt),
+      ...this.listOpeningSupplierCredits(businessId).filter((s) => s.reversedAt === null).map((s) => s.asAt),
     ];
     // Saving a set refuses a different date, so every live set shares one; the earliest is the safe read.
     return dates.reduce<string | undefined>((first, d) => (first === undefined || d < first ? d : first), undefined);
@@ -7416,6 +7447,20 @@ export class AccountingRepository {
         items.push({ date: s.paid_on, type: "SETTLEMENT", documentId: o.id, reference: "Opening balance", amountPaise: -s.amount_paise, order: 1 });
       }
     }
+    // FIX-3c: a supplier IN DEBIT at the opening date (they owe us) shows as a negative opening row;
+    // each receipt brings it back towards nil.
+    const openingCredits = this.db.prepare(
+      "SELECT id, as_at, amount_paise FROM opening_supplier_credits WHERE supplier_id = ? AND reversed_at IS NULL ORDER BY created_at, rowid",
+    ).all(supplierId) as Array<{ id: string; as_at: string; amount_paise: number }>;
+    for (const c of openingCredits) {
+      items.push({ date: c.as_at, type: "OPENING_CREDIT", documentId: c.id, reference: "Opening credit", amountPaise: -c.amount_paise, order: -1 });
+      const receipts = this.db.prepare(
+        "SELECT id, received_on, amount_paise FROM opening_supplier_credit_receipts WHERE opening_supplier_credit_id = ? ORDER BY received_on, rowid",
+      ).all(c.id) as Array<{ id: string; received_on: string; amount_paise: number }>;
+      for (const r of receipts) {
+        items.push({ date: r.received_on, type: "OPENING_CREDIT_RECEIPT", documentId: c.id, reference: "Opening credit", amountPaise: r.amount_paise, order: 1 });
+      }
+    }
     items.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.order - b.order));
     let balance = 0;
     const rows = items.map(({ order: _order, ...item }) => {
@@ -8125,6 +8170,10 @@ export class AccountingRepository {
         `This customer already has an opening balance (${live.id}). Reverse it first, then enter the corrected one.`,
       );
     }
+    // FIX-3c: a customer is either owing or in credit at the opening date, never both.
+    if (this.db.prepare("SELECT 1 FROM opening_customer_credits WHERE business_id = ? AND customer_id = ? AND reversed_at IS NULL").get(input.businessId, input.customerId) !== undefined) {
+      throw new RepositoryValidationError("This customer already has an opening credit that we owe them; a customer is either owing or in credit at the opening date.");
+    }
 
     const journalEntryId = `je-opening-customer-${input.id}`;
     const equityPaise = input.amountPaise - input.incomePaise;
@@ -8344,6 +8393,10 @@ export class AccountingRepository {
         `This supplier already has an opening balance (${live.id}). Reverse it first, then enter the corrected one.`,
       );
     }
+    // FIX-3c: a supplier is either owed or in debit at the opening date, never both.
+    if (this.db.prepare("SELECT 1 FROM opening_supplier_credits WHERE business_id = ? AND supplier_id = ? AND reversed_at IS NULL").get(input.businessId, input.supplierId) !== undefined) {
+      throw new RepositoryValidationError("This supplier already has an opening credit that they owe us; a supplier is either owed or in debit at the opening date.");
+    }
     this.assertOneOpeningDate(input.businessId, input.asAt);
     this.assertPostable(input.businessId, input.asAt, input.confirmBackdatedMonth, "opening balance", "save");
     this.assertNoOpeningOverlap(input.businessId, input.asAt, { supplierId: input.supplierId }, input.confirmOpeningOverlap);
@@ -8495,6 +8548,390 @@ export class AccountingRepository {
         entityType: "opening_balance_settlements",
         occurredAt: now,
         afterValues: { openingSupplierBalanceId: balance.id, amountPaise: input.amountPaise, paidOn: input.paidOn, paymentAccount: legacyAccountFor(this.db, money.moneyAccount), moneyAccount: money.moneyAccount, paymentMode: money.paymentMode, paymentReference: money.paymentReference },
+      });
+      return entry;
+    })();
+  }
+
+  // ---------------------------------------------------------------------------
+  // FIX-3c (S21-2(5), S21-3): opening CREDIT balances - a customer we OWE at the opening date, a
+  // supplier who OWES US. The mirror image of the documents above, as QuickBooks allows. Same
+  // discipline: one document, one entry dated as-at, corrected by reversal only. A party is either
+  // owing or in credit at the opening date, never both. They are NOT open items (receivables /
+  // payables list what is OWED); they show on the party's statement, which nets them to nil.
+  // ---------------------------------------------------------------------------
+
+  public saveOpeningCustomerCredit(input: {
+    id: string;
+    businessId: string;
+    customerId: string;
+    asAt: string;
+    amountPaise: number;
+    confirmBackdatedMonth?: boolean | undefined;
+    confirmOpeningOverlap?: boolean | undefined;
+  }): string {
+    const { companyId } = this.requireBusinessCompany(input.businessId);
+    this.assertIsoDate("The opening credit date", input.asAt);
+    if (!Number.isInteger(input.amountPaise) || input.amountPaise <= 0) {
+      throw new RepositoryValidationError("An opening customer credit must be a whole number of paise above zero.");
+    }
+    const customer = this.db.prepare("SELECT company_id FROM customers WHERE id = ?").get(input.customerId) as { company_id: string } | undefined;
+    if (customer === undefined) throw new RepositoryValidationError(`Customer ${input.customerId} was not found.`);
+    if (customer.company_id !== companyId) throw new RepositoryValidationError("That customer belongs to another company.");
+    if (this.db.prepare("SELECT 1 FROM opening_customer_credits WHERE id = ?").get(input.id) !== undefined) {
+      throw new RepositoryValidationError(`Opening customer credit ${input.id} already exists.`);
+    }
+    const live = this.db
+      .prepare("SELECT id FROM opening_customer_credits WHERE business_id = ? AND customer_id = ? AND reversed_at IS NULL")
+      .get(input.businessId, input.customerId) as { id: string } | undefined;
+    if (live !== undefined) {
+      throw new RepositoryValidationError(
+        `This customer already has an opening credit (${live.id}). Reverse it first, then enter the corrected one.`,
+      );
+    }
+    if (this.db.prepare("SELECT 1 FROM opening_customer_balances WHERE business_id = ? AND customer_id = ? AND reversed_at IS NULL").get(input.businessId, input.customerId) !== undefined) {
+      throw new RepositoryValidationError("This customer already has an opening balance that they owe; a customer is either owing or in credit at the opening date.");
+    }
+    this.assertOneOpeningDate(input.businessId, input.asAt);
+    this.assertPostable(input.businessId, input.asAt, input.confirmBackdatedMonth, "opening credit", "save");
+    this.assertNoOpeningOverlap(input.businessId, input.asAt, { customerId: input.customerId }, input.confirmOpeningOverlap);
+    const journalEntryId = `je-opening-customer-credit-${input.id}`;
+    const now = new Date().toISOString();
+    this.db.transaction(() => {
+      this.insertJournalEntry(
+        {
+          id: journalEntryId,
+          sourceId: input.id,
+          sourceType: "OPENING_BALANCE",
+          description: `Opening customer credit as at ${input.asAt}`,
+          isReversal: false,
+          lines: [
+            { account: OPENING_BALANCE_EQUITY_CODE, debitPaise: input.amountPaise, creditPaise: 0 },
+            { account: "CUSTOMER_CREDITS", debitPaise: 0, creditPaise: input.amountPaise },
+          ],
+        },
+        { businessId: input.businessId, entryDate: input.asAt },
+      );
+      this.db
+        .prepare(
+          "INSERT INTO opening_customer_credits (id, business_id, customer_id, as_at, amount_paise, journal_entry_id, reversed_at, created_at) VALUES (?, ?, ?, ?, ?, ?, NULL, ?)",
+        )
+        .run(input.id, input.businessId, input.customerId, input.asAt, input.amountPaise, journalEntryId, now);
+      appendAuditEvent(this.db, {
+        action: "OPENING_CUSTOMER_CREDIT_SAVED",
+        entityId: input.id,
+        entityType: "opening_customer_credits",
+        occurredAt: now,
+        afterValues: { businessId: input.businessId, customerId: input.customerId, asAt: input.asAt, amountPaise: input.amountPaise },
+      });
+    })();
+    return input.id;
+  }
+
+  public reverseOpeningCustomerCredit(input: { id: string; reversedOn: string; confirmBackdatedMonth?: boolean | undefined }): JournalEntry {
+    const header = this.db
+      .prepare("SELECT id, business_id, as_at, journal_entry_id, reversed_at FROM opening_customer_credits WHERE id = ?")
+      .get(input.id) as { id: string; business_id: string; as_at: string; journal_entry_id: string; reversed_at: string | null } | undefined;
+    if (header === undefined) throw new RepositoryValidationError(`Opening customer credit ${input.id} was not found.`);
+    if (header.reversed_at !== null) {
+      throw new RepositoryValidationError(`Opening customer credit ${input.id} has already been reversed on ${header.reversed_at}.`);
+    }
+    this.assertIsoDate("The reversal date", input.reversedOn);
+    if (input.reversedOn < header.as_at) {
+      throw new RepositoryValidationError(`The reversal date cannot be before the opening credit date ${header.as_at}.`);
+    }
+    this.assertPostable(header.business_id, input.reversedOn, input.confirmBackdatedMonth, "reversal", "record");
+    if (this.db.prepare("SELECT 1 FROM opening_customer_credit_refunds WHERE opening_customer_credit_id = ?").get(input.id) !== undefined) {
+      throw new RepositoryValidationError(`Opening customer credit ${input.id} has refunds recorded against it, so it can no longer be reversed.`);
+    }
+    return this.db.transaction(() => {
+      const reversal = this.reverseOpeningEntry(header.journal_entry_id, `je-opening-customer-reversal-credit-${header.id}`, header.id, `Reversal of opening customer credit as at ${header.as_at}`, header.business_id, input.reversedOn);
+      this.db.prepare("UPDATE opening_customer_credits SET reversed_at = ? WHERE id = ?").run(input.reversedOn, header.id);
+      appendAuditEvent(this.db, {
+        action: "OPENING_CUSTOMER_CREDIT_REVERSED",
+        entityId: header.id,
+        entityType: "opening_customer_credits",
+        occurredAt: new Date().toISOString(),
+        beforeValues: { reversedAt: null },
+        afterValues: { reversedAt: input.reversedOn },
+      });
+      return reversal;
+    })();
+  }
+
+  public listOpeningCustomerCredits(businessId: string): readonly OpeningCustomerCreditRecord[] {
+    this.requireBusiness(businessId);
+    return (
+      this.db
+        .prepare(
+          `SELECT id, business_id, customer_id, as_at, amount_paise, journal_entry_id, reversed_at, created_at,
+                  COALESCE((SELECT SUM(r.amount_paise) FROM opening_customer_credit_refunds r WHERE r.opening_customer_credit_id = c.id), 0) AS refunded_paise
+             FROM opening_customer_credits c WHERE business_id = ? ORDER BY created_at, rowid`,
+        )
+        .all(businessId) as Array<{
+        id: string; business_id: string; customer_id: string; as_at: string; amount_paise: number;
+        journal_entry_id: string; reversed_at: string | null; created_at: string; refunded_paise: number;
+      }>
+    ).map((r) => ({
+      id: r.id, businessId: r.business_id, customerId: r.customer_id, asAt: r.as_at, amountPaise: r.amount_paise,
+      journalEntryId: r.journal_entry_id, reversedAt: r.reversed_at, createdAt: r.created_at, refundedPaise: r.refunded_paise,
+      outstandingPaise: r.reversed_at === null ? r.amount_paise - r.refunded_paise : 0,
+    }));
+  }
+
+  /** Dr CUSTOMER_CREDITS / Cr the money account the user picked, dated `refundedOn`. Never income or expense. */
+  public refundOpeningCustomerCredit(input: {
+    id: string;
+    openingCustomerCreditId: string;
+    amountPaise: number;
+    refundedOn: string;
+    confirmBackdatedMonth?: boolean | undefined;
+    /** The old CASH | BANK choice; still accepted. Same as `moneyAccount`; the two must agree. */
+    paymentAccount?: "CASH" | "BANK" | undefined;
+  } & MoneyFieldsInput): JournalEntry {
+    return this.db.transaction(() => {
+      const credit = this.db
+        .prepare("SELECT id, business_id, as_at, amount_paise, reversed_at FROM opening_customer_credits WHERE id = ?")
+        .get(input.openingCustomerCreditId) as { id: string; business_id: string; as_at: string; amount_paise: number; reversed_at: string | null } | undefined;
+      if (credit === undefined) throw new RepositoryValidationError(`Opening customer credit ${input.openingCustomerCreditId} was not found.`);
+      if (credit.reversed_at !== null) throw new RepositoryValidationError("A reversed opening credit cannot be refunded.");
+      if (!Number.isInteger(input.amountPaise) || input.amountPaise <= 0) {
+        throw new RepositoryValidationError("A refund must be a whole number of paise above zero.");
+      }
+      // S21-2: no suggested account. The refund is recorded from the account the money really left.
+      if (input.moneyAccount === undefined && input.paymentAccount === undefined) {
+        throw new RepositoryValidationError("Pick the account the refund was paid from.");
+      }
+      const money = resolveMoneyFields(this.db, this.requireBusinessCompany(credit.business_id).companyId, input, input.paymentAccount);
+      this.assertIsoDate("The refund date", input.refundedOn);
+      if (input.refundedOn <= credit.as_at) {
+        throw new RepositoryValidationError(`This refund is dated on or before the opening date (${credit.as_at}), so it is already included in the opening credit.`);
+      }
+      this.assertPostable(credit.business_id, input.refundedOn, input.confirmBackdatedMonth, "refund", "record");
+      if (this.db.prepare("SELECT 1 FROM opening_customer_credit_refunds WHERE id = ?").get(input.id) !== undefined) {
+        throw new RepositoryValidationError(`Refund ${input.id} already exists.`);
+      }
+      const refunded = (this.db
+        .prepare("SELECT COALESCE(SUM(amount_paise), 0) AS total FROM opening_customer_credit_refunds WHERE opening_customer_credit_id = ?")
+        .get(credit.id) as { total: number }).total;
+      const outstanding = credit.amount_paise - refunded;
+      if (input.amountPaise > outstanding) {
+        throw new RepositoryValidationError(
+          `Only ${outstanding} paise is outstanding on this opening credit; a refund of ${input.amountPaise} paise exceeds it.`,
+        );
+      }
+      const entry: JournalEntry = {
+        id: `je-opening-credit-refund-${input.id}`,
+        sourceId: credit.id,
+        sourceType: "OPENING_BALANCE",
+        description: `Refund against opening customer credit ${credit.id}`,
+        isReversal: false,
+        lines: [
+          { account: "CUSTOMER_CREDITS", debitPaise: input.amountPaise, creditPaise: 0 },
+          { account: money.moneyAccount, debitPaise: 0, creditPaise: input.amountPaise },
+        ],
+      };
+      const now = new Date().toISOString();
+      this.insertJournalEntry(entry, { businessId: credit.business_id, entryDate: input.refundedOn });
+      this.db
+        .prepare(
+          "INSERT INTO opening_customer_credit_refunds (id, opening_customer_credit_id, amount_paise, refunded_on, money_account, payment_mode, payment_reference, journal_entry_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        )
+        .run(input.id, credit.id, input.amountPaise, input.refundedOn, money.moneyAccount, money.paymentMode, money.paymentReference, entry.id, now);
+      appendAuditEvent(this.db, {
+        action: "OPENING_CUSTOMER_CREDIT_REFUNDED",
+        entityId: input.id,
+        entityType: "opening_customer_credit_refunds",
+        occurredAt: now,
+        afterValues: { openingCustomerCreditId: credit.id, amountPaise: input.amountPaise, refundedOn: input.refundedOn, moneyAccount: money.moneyAccount, paymentMode: money.paymentMode, paymentReference: money.paymentReference },
+      });
+      return entry;
+    })();
+  }
+
+  public saveOpeningSupplierCredit(input: {
+    id: string;
+    businessId: string;
+    supplierId: string;
+    asAt: string;
+    amountPaise: number;
+    confirmBackdatedMonth?: boolean | undefined;
+    confirmOpeningOverlap?: boolean | undefined;
+  }): string {
+    const { companyId } = this.requireBusinessCompany(input.businessId);
+    this.assertIsoDate("The opening credit date", input.asAt);
+    if (!Number.isInteger(input.amountPaise) || input.amountPaise <= 0) {
+      throw new RepositoryValidationError("An opening supplier credit must be a whole number of paise above zero.");
+    }
+    const supplier = this.db.prepare("SELECT company_id FROM suppliers WHERE id = ?").get(input.supplierId) as { company_id: string } | undefined;
+    if (supplier === undefined) throw new RepositoryValidationError(`Supplier ${input.supplierId} was not found.`);
+    if (supplier.company_id !== companyId) throw new RepositoryValidationError("That supplier belongs to another company.");
+    if (this.db.prepare("SELECT 1 FROM opening_supplier_credits WHERE id = ?").get(input.id) !== undefined) {
+      throw new RepositoryValidationError(`Opening supplier credit ${input.id} already exists.`);
+    }
+    const live = this.db
+      .prepare("SELECT id FROM opening_supplier_credits WHERE business_id = ? AND supplier_id = ? AND reversed_at IS NULL")
+      .get(input.businessId, input.supplierId) as { id: string } | undefined;
+    if (live !== undefined) {
+      throw new RepositoryValidationError(
+        `This supplier already has an opening credit (${live.id}). Reverse it first, then enter the corrected one.`,
+      );
+    }
+    if (this.db.prepare("SELECT 1 FROM opening_supplier_balances WHERE business_id = ? AND supplier_id = ? AND reversed_at IS NULL").get(input.businessId, input.supplierId) !== undefined) {
+      throw new RepositoryValidationError("This supplier already has an opening balance that we owe; a supplier is either owed or in debit at the opening date.");
+    }
+    this.assertOneOpeningDate(input.businessId, input.asAt);
+    this.assertPostable(input.businessId, input.asAt, input.confirmBackdatedMonth, "opening credit", "save");
+    this.assertNoOpeningOverlap(input.businessId, input.asAt, { supplierId: input.supplierId }, input.confirmOpeningOverlap);
+    const journalEntryId = `je-opening-supplier-credit-${input.id}`;
+    const now = new Date().toISOString();
+    this.db.transaction(() => {
+      this.insertJournalEntry(
+        {
+          id: journalEntryId,
+          sourceId: input.id,
+          sourceType: "OPENING_BALANCE",
+          description: `Opening supplier credit as at ${input.asAt}`,
+          isReversal: false,
+          lines: [
+            { account: "SUPPLIER_CREDITS", debitPaise: input.amountPaise, creditPaise: 0 },
+            { account: OPENING_BALANCE_EQUITY_CODE, debitPaise: 0, creditPaise: input.amountPaise },
+          ],
+        },
+        { businessId: input.businessId, entryDate: input.asAt },
+      );
+      this.db
+        .prepare(
+          "INSERT INTO opening_supplier_credits (id, business_id, supplier_id, as_at, amount_paise, journal_entry_id, reversed_at, created_at) VALUES (?, ?, ?, ?, ?, ?, NULL, ?)",
+        )
+        .run(input.id, input.businessId, input.supplierId, input.asAt, input.amountPaise, journalEntryId, now);
+      appendAuditEvent(this.db, {
+        action: "OPENING_SUPPLIER_CREDIT_SAVED",
+        entityId: input.id,
+        entityType: "opening_supplier_credits",
+        occurredAt: now,
+        afterValues: { businessId: input.businessId, supplierId: input.supplierId, asAt: input.asAt, amountPaise: input.amountPaise },
+      });
+    })();
+    return input.id;
+  }
+
+  public reverseOpeningSupplierCredit(input: { id: string; reversedOn: string; confirmBackdatedMonth?: boolean | undefined }): JournalEntry {
+    const header = this.db
+      .prepare("SELECT id, business_id, as_at, journal_entry_id, reversed_at FROM opening_supplier_credits WHERE id = ?")
+      .get(input.id) as { id: string; business_id: string; as_at: string; journal_entry_id: string; reversed_at: string | null } | undefined;
+    if (header === undefined) throw new RepositoryValidationError(`Opening supplier credit ${input.id} was not found.`);
+    if (header.reversed_at !== null) {
+      throw new RepositoryValidationError(`Opening supplier credit ${input.id} has already been reversed on ${header.reversed_at}.`);
+    }
+    this.assertIsoDate("The reversal date", input.reversedOn);
+    if (input.reversedOn < header.as_at) {
+      throw new RepositoryValidationError(`The reversal date cannot be before the opening credit date ${header.as_at}.`);
+    }
+    this.assertPostable(header.business_id, input.reversedOn, input.confirmBackdatedMonth, "reversal", "record");
+    if (this.db.prepare("SELECT 1 FROM opening_supplier_credit_receipts WHERE opening_supplier_credit_id = ?").get(input.id) !== undefined) {
+      throw new RepositoryValidationError(`Opening supplier credit ${input.id} has receipts recorded against it, so it can no longer be reversed.`);
+    }
+    return this.db.transaction(() => {
+      const reversal = this.reverseOpeningEntry(header.journal_entry_id, `je-opening-supplier-reversal-credit-${header.id}`, header.id, `Reversal of opening supplier credit as at ${header.as_at}`, header.business_id, input.reversedOn);
+      this.db.prepare("UPDATE opening_supplier_credits SET reversed_at = ? WHERE id = ?").run(input.reversedOn, header.id);
+      appendAuditEvent(this.db, {
+        action: "OPENING_SUPPLIER_CREDIT_REVERSED",
+        entityId: header.id,
+        entityType: "opening_supplier_credits",
+        occurredAt: new Date().toISOString(),
+        beforeValues: { reversedAt: null },
+        afterValues: { reversedAt: input.reversedOn },
+      });
+      return reversal;
+    })();
+  }
+
+  public listOpeningSupplierCredits(businessId: string): readonly OpeningSupplierCreditRecord[] {
+    this.requireBusiness(businessId);
+    return (
+      this.db
+        .prepare(
+          `SELECT id, business_id, supplier_id, as_at, amount_paise, journal_entry_id, reversed_at, created_at,
+                  COALESCE((SELECT SUM(r.amount_paise) FROM opening_supplier_credit_receipts r WHERE r.opening_supplier_credit_id = c.id), 0) AS received_paise
+             FROM opening_supplier_credits c WHERE business_id = ? ORDER BY created_at, rowid`,
+        )
+        .all(businessId) as Array<{
+        id: string; business_id: string; supplier_id: string; as_at: string; amount_paise: number;
+        journal_entry_id: string; reversed_at: string | null; created_at: string; received_paise: number;
+      }>
+    ).map((r) => ({
+      id: r.id, businessId: r.business_id, supplierId: r.supplier_id, asAt: r.as_at, amountPaise: r.amount_paise,
+      journalEntryId: r.journal_entry_id, reversedAt: r.reversed_at, createdAt: r.created_at, receivedPaise: r.received_paise,
+      outstandingPaise: r.reversed_at === null ? r.amount_paise - r.received_paise : 0,
+    }));
+  }
+
+  /** Dr the money account the user picked / Cr SUPPLIER_CREDITS, dated `receivedOn`. Never income. */
+  public receiveOpeningSupplierCredit(input: {
+    id: string;
+    openingSupplierCreditId: string;
+    amountPaise: number;
+    receivedOn: string;
+    confirmBackdatedMonth?: boolean | undefined;
+    /** The old CASH | BANK choice; still accepted. Same as `moneyAccount`; the two must agree. */
+    paymentAccount?: "CASH" | "BANK" | undefined;
+  } & MoneyFieldsInput): JournalEntry {
+    return this.db.transaction(() => {
+      const credit = this.db
+        .prepare("SELECT id, business_id, as_at, amount_paise, reversed_at FROM opening_supplier_credits WHERE id = ?")
+        .get(input.openingSupplierCreditId) as { id: string; business_id: string; as_at: string; amount_paise: number; reversed_at: string | null } | undefined;
+      if (credit === undefined) throw new RepositoryValidationError(`Opening supplier credit ${input.openingSupplierCreditId} was not found.`);
+      if (credit.reversed_at !== null) throw new RepositoryValidationError("A reversed opening credit cannot be received.");
+      if (!Number.isInteger(input.amountPaise) || input.amountPaise <= 0) {
+        throw new RepositoryValidationError("A receipt must be a whole number of paise above zero.");
+      }
+      // S21-2: no suggested account. The money is recorded into the account it really reached.
+      if (input.moneyAccount === undefined && input.paymentAccount === undefined) {
+        throw new RepositoryValidationError("Pick the account the money was received into.");
+      }
+      const money = resolveMoneyFields(this.db, this.requireBusinessCompany(credit.business_id).companyId, input, input.paymentAccount);
+      this.assertIsoDate("The receipt date", input.receivedOn);
+      if (input.receivedOn <= credit.as_at) {
+        throw new RepositoryValidationError(`This receipt is dated on or before the opening date (${credit.as_at}), so it is already included in the opening credit.`);
+      }
+      this.assertPostable(credit.business_id, input.receivedOn, input.confirmBackdatedMonth, "receipt", "record");
+      if (this.db.prepare("SELECT 1 FROM opening_supplier_credit_receipts WHERE id = ?").get(input.id) !== undefined) {
+        throw new RepositoryValidationError(`Receipt ${input.id} already exists.`);
+      }
+      const received = (this.db
+        .prepare("SELECT COALESCE(SUM(amount_paise), 0) AS total FROM opening_supplier_credit_receipts WHERE opening_supplier_credit_id = ?")
+        .get(credit.id) as { total: number }).total;
+      const outstanding = credit.amount_paise - received;
+      if (input.amountPaise > outstanding) {
+        throw new RepositoryValidationError(
+          `Only ${outstanding} paise is outstanding on this opening credit; a receipt of ${input.amountPaise} paise exceeds it.`,
+        );
+      }
+      const entry: JournalEntry = {
+        id: `je-opening-credit-receipt-${input.id}`,
+        sourceId: credit.id,
+        sourceType: "OPENING_BALANCE",
+        description: `Receipt against opening supplier credit ${credit.id}`,
+        isReversal: false,
+        lines: [
+          { account: money.moneyAccount, debitPaise: input.amountPaise, creditPaise: 0 },
+          { account: "SUPPLIER_CREDITS", debitPaise: 0, creditPaise: input.amountPaise },
+        ],
+      };
+      const now = new Date().toISOString();
+      this.insertJournalEntry(entry, { businessId: credit.business_id, entryDate: input.receivedOn });
+      this.db
+        .prepare(
+          "INSERT INTO opening_supplier_credit_receipts (id, opening_supplier_credit_id, amount_paise, received_on, money_account, payment_mode, payment_reference, journal_entry_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        )
+        .run(input.id, credit.id, input.amountPaise, input.receivedOn, money.moneyAccount, money.paymentMode, money.paymentReference, entry.id, now);
+      appendAuditEvent(this.db, {
+        action: "OPENING_SUPPLIER_CREDIT_RECEIVED",
+        entityId: input.id,
+        entityType: "opening_supplier_credit_receipts",
+        occurredAt: now,
+        afterValues: { openingSupplierCreditId: credit.id, amountPaise: input.amountPaise, receivedOn: input.receivedOn, moneyAccount: money.moneyAccount, paymentMode: money.paymentMode, paymentReference: money.paymentReference },
       });
       return entry;
     })();
