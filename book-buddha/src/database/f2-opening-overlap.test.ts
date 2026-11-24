@@ -142,7 +142,7 @@ describe("F2 (RB-5): the count now includes every posted kind", () => {
     });
     w.repository.finalizeCreditNote("CN-1");
     expect(() => w.general()).toThrow(TWICE(3));
-    w.repository.recordCreditNoteRefund({ id: "R-1", creditNoteId: "CN-1", amountPaise: 40_000, refundedOn: "2025-03-12" });
+    w.repository.recordCreditNoteRefund({ id: "R-1", creditNoteId: "CN-1", amountPaise: 40_000, refundedOn: "2025-03-12", moneyAccount: "CASH" });
     expect(() => w.general()).toThrow(TWICE(4));
     expect(() => w.customerOpening(w.customerId)).toThrow(TWICE(4));
     expect(() => w.customerOpening(w.otherCustomerId)).not.toThrow();

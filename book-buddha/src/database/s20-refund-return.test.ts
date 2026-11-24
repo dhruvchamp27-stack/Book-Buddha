@@ -6,9 +6,8 @@ import { todayAt } from "./test-clock.js";
 /**
  * S20-1 (owner ruling) hand figures. Money is whole PAISE; the rupee figure sits beside it.
  *
- * ITEM 5 - refund default: the refund goes back through the account of the payment BEING refunded
- * (every live payment on the document used the same account); several accounts = not identifiable
- * = account of the latest live payment. A named account always wins.
+ * ITEM 5 - REPLACED by S21-2 (FIX-3a): the app no longer suggests a refund account. A refund with no
+ * account named is refused; the named account is the one used, whatever the document was paid through.
  *
  * ITEM 7 - purchase return reverses its share of the bill discount. The bill discount is spread
  * over the stock lines pro rata (S17-7), so each unit carries its share; a return takes units back
@@ -63,78 +62,58 @@ function creditNote(w: World, id: string, invoiceId: string, paise: number): voi
   w.r.finalizeCreditNote(id);
 }
 
-describe("S20-1 (5): refund default account is the refunded payment's account", () => {
-  it("one payment into Bank X; a LATER payment on another invoice into Cash does not steal the default", () => {
-    // Invoice i1 Rs 10,000 paid in full into BANKX. Invoice i2 Rs 2,000 paid Rs 2,000 into CASH
-    // afterwards. Credit note Rs 5,000 on i1 -> Rs 4,000 refunded with no account named comes out
-    // of BANKX (10,000 - 4,000 = 6,000 left), CASH stays at i2's 2,000.
+describe("S21-2 (replaces S20-1 (5)): no suggested refund account - the user picks", () => {
+  it("customer refund with no account is refused and posts nothing; a named account is the one used", () => {
+    // Invoice i1 Rs 10,000 paid in full into BANKX. Credit note Rs 5,000. A Rs 1,000 refund with no
+    // account is refused (no default to BANKX any more). Named CASH: Rs 1,000 out of CASH only.
     const w = world();
     try {
       creditInvoice(w, "i1", 1_000_000);
       w.r.recordPayment("i1", 1_000_000, "2026-01-01", { moneyAccount: "BANKX" });
-      creditInvoice(w, "i2", 200_000);
-      w.r.recordPayment("i2", 200_000, "2026-01-01");
       creditNote(w, "cn1", "i1", 500_000);
-      w.r.recordCreditNoteRefund({ id: "rf1", creditNoteId: "cn1", amountPaise: 400_000, refundedOn: "2026-01-02" });
-      expect(bal(w.r, "BANKX")).toBe(600_000);
-      expect(bal(w.r, "CASH")).toBe(200_000);
-      // A named account still wins over the default: Rs 1,000 out of CASH.
+      expect(() => w.r.recordCreditNoteRefund({ id: "rf0", creditNoteId: "cn1", amountPaise: 100_000, refundedOn: "2026-01-02" }))
+        .toThrow("Pick the account the refund was paid from.");
+      expect(bal(w.r, "BANKX")).toBe(1_000_000);
+      expect(bal(w.r, "CASH")).toBe(0);
       w.r.recordCreditNoteRefund({ id: "rf2", creditNoteId: "cn1", amountPaise: 100_000, refundedOn: "2026-01-02", moneyAccount: "CASH" });
-      expect(bal(w.r, "CASH")).toBe(100_000);
+      expect(bal(w.r, "CASH")).toBe(-100_000);
+      expect(bal(w.r, "BANKX")).toBe(1_000_000);
+      w.r.recordCreditNoteRefund({ id: "rf3", creditNoteId: "cn1", amountPaise: 100_000, refundedOn: "2026-01-02", moneyAccount: "BANKX" });
+      expect(bal(w.r, "BANKX")).toBe(900_000);
       expect(ledgerBalances(w.r)).toBe(true);
     } finally { w.r.close(); }
   });
 
-  it("two payments into the SAME bank: still that bank", () => {
-    const w = world();
-    try {
-      creditInvoice(w, "i1", 1_000_000);
-      w.r.recordPayment("i1", 300_000, "2026-01-01", { moneyAccount: "BANKX" });
-      w.r.recordPayment("i1", 300_000, "2026-01-01", { moneyAccount: "BANKX" });
-      creditNote(w, "cn1", "i1", 500_000);
-      w.r.recordCreditNoteRefund({ id: "rf1", creditNoteId: "cn1", amountPaise: 100_000, refundedOn: "2026-01-02" });
-      expect(bal(w.r, "BANKX")).toBe(500_000);
-      expect(bal(w.r, "CASH")).toBe(0);
-    } finally { w.r.close(); }
-  });
-
-  it("payments through two accounts (not identifiable): latest live payment; a cancelled latest one is ignored", () => {
-    // Rs 6,000 into CASH (same day) then Rs 4,000 into BANKX (later row): latest = BANKX.
-    // Cancel the BANKX payment: only CASH is live, so CASH.
+  it("payments through several accounts: still no default; the named account wins", () => {
     const w = world();
     try {
       creditInvoice(w, "i1", 1_000_000);
       w.r.recordPayment("i1", 600_000, "2026-01-01");
-      const bank = w.r.recordPayment("i1", 400_000, "2026-01-01", { moneyAccount: "BANKX" });
+      w.r.recordPayment("i1", 400_000, "2026-01-01", { moneyAccount: "BANKX" });
       creditNote(w, "cn1", "i1", 500_000);
-      w.r.recordCreditNoteRefund({ id: "rf1", creditNoteId: "cn1", amountPaise: 100_000, refundedOn: "2026-01-02" });
+      expect(() => w.r.recordCreditNoteRefund({ id: "rf1", creditNoteId: "cn1", amountPaise: 100_000, refundedOn: "2026-01-02" }))
+        .toThrow("Pick the account the refund was paid from.");
+      w.r.recordCreditNoteRefund({ id: "rf2", creditNoteId: "cn1", amountPaise: 100_000, refundedOn: "2026-01-02", moneyAccount: "BANKX" });
       expect(bal(w.r, "BANKX")).toBe(300_000);
-      w.r.cancelPayment(bank.id, "wrong account");
-      const cash = bal(w.r, "CASH");
-      w.r.recordCreditNoteRefund({ id: "rf2", creditNoteId: "cn1", amountPaise: 100_000, refundedOn: "2026-01-02" });
-      expect(bal(w.r, "CASH")).toBe(cash - 100_000);
+      expect(bal(w.r, "CASH")).toBe(600_000);
     } finally { w.r.close(); }
   });
 
-  it("supplier refund goes back into the account the bill was paid from, not a later payment elsewhere", () => {
-    // Bill B1 Rs 1,000 on credit, paid Rs 1,000 from BANKX; bill B2 paid Rs 1,000 from CASH later.
-    // Return 2 of 10 on B1 = Rs 200; refund Rs 200 with no account comes back into BANKX.
+  it("supplier refund with no account is refused; a named account is the one it comes back into", () => {
+    // Bill B1 Rs 1,000 on credit, paid from BANKX. Return 2 of 10 = Rs 200. No default to BANKX.
     const w = world();
     try {
-      const mk = (number: string) => {
-        const b = w.r.createPurchaseBill({ businessId: w.businessId, supplierId: w.supplierId, number, billDate: "2026-01-02", paymentAccount: "PAYABLES", lines: [{ itemId: w.itemA, description: "Novel", quantity: 10, unitPricePaise: 10_000 }] });
-        w.r.finalizePurchaseBill(b.id);
-        return b;
-      };
-      const b1 = mk("B1");
+      const b1 = w.r.createPurchaseBill({ businessId: w.businessId, supplierId: w.supplierId, number: "B1", billDate: "2026-01-02", paymentAccount: "PAYABLES", lines: [{ itemId: w.itemA, description: "Novel", quantity: 10, unitPricePaise: 10_000 }] });
+      w.r.finalizePurchaseBill(b1.id);
       w.r.recordSupplierPayment({ billId: b1.id, amountPaise: 100_000, paidOn: "2026-01-03", moneyAccount: "BANKX" });
-      const b2 = mk("B2");
-      w.r.recordSupplierPayment({ billId: b2.id, amountPaise: 100_000, paidOn: "2026-01-04" });
       const ret = w.r.createPurchaseReturn({ billId: b1.id, number: "PR-1", reason: "x", returnDate: "2026-01-05", lines: [{ itemId: w.itemA, description: "Novel", quantity: 2, unitPricePaise: 10_000 }] });
       w.r.finalizePurchaseReturn(ret.id);
       const bank = bal(w.r, "BANKX");
       const cash = bal(w.r, "CASH");
-      w.r.recordSupplierRefund({ purchaseReturnId: ret.id, amountPaise: 20_000, refundedOn: "2026-01-06" });
+      expect(() => w.r.recordSupplierRefund({ purchaseReturnId: ret.id, amountPaise: 20_000, refundedOn: "2026-01-06" }))
+        .toThrow("Pick the account the refund was received into.");
+      expect(bal(w.r, "BANKX")).toBe(bank);
+      w.r.recordSupplierRefund({ purchaseReturnId: ret.id, amountPaise: 20_000, refundedOn: "2026-01-06", moneyAccount: "BANKX" });
       expect(bal(w.r, "BANKX")).toBe(bank + 20_000);
       expect(bal(w.r, "CASH")).toBe(cash);
     } finally { w.r.close(); }

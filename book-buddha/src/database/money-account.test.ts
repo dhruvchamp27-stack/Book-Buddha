@@ -436,7 +436,7 @@ describe("R12b money through any cash/bank account", () => {
     } finally { w.repository.close(); }
   });
 
-  it("S17 REFUND DEFAULT: with no account named, a refund goes back through the document's original money account; a named one wins", () => {
+  it("S21-2 NO SUGGESTED REFUND ACCOUNT: with no account named, a refund is refused; the named account is the one used", () => {
     const w = world();
     try {
       const r = w.repository;
@@ -450,8 +450,12 @@ describe("R12b money through any cash/bank account", () => {
       r.finalizeCreditNote("cn2");
       const hdfc = balance(r, "HDFC");
       const cash = balance(r, "CASH");
-      r.recordCreditNoteRefund({ id: "rf1", creditNoteId: "cn2", amountPaise: 400_000, refundedOn: "2027-01-01" });
-      expect(balance(r, "HDFC")).toBe(hdfc - 400_000); // the BANK, not CASH
+      expect(() => r.recordCreditNoteRefund({ id: "rf0", creditNoteId: "cn2", amountPaise: 400_000, refundedOn: "2027-01-01" }))
+        .toThrow("Pick the account the refund was paid from.");
+      expect(balance(r, "HDFC")).toBe(hdfc);
+      expect(balance(r, "CASH")).toBe(cash);
+      r.recordCreditNoteRefund({ id: "rf1", creditNoteId: "cn2", amountPaise: 400_000, refundedOn: "2027-01-01", moneyAccount: "HDFC" });
+      expect(balance(r, "HDFC")).toBe(hdfc - 400_000);
       expect(balance(r, "CASH")).toBe(cash);
       r.recordCreditNoteRefund({ id: "rf2", creditNoteId: "cn2", amountPaise: 100_000, refundedOn: "2027-01-01", moneyAccount: "CASH" });
       expect(balance(r, "CASH")).toBe(cash - 100_000); // a named account wins

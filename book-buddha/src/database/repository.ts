@@ -2406,28 +2406,6 @@ export class AccountingRepository {
   }
 
   /**
-   * Owner ruling S17: a refund with no account named goes back through the document's ORIGINAL
-   * money account. Paid at once: the stored one. On credit: the account of its latest live
-   * (not cancelled) payment. None found: CASH.
-   */
-  private defaultRefundAccount(table: "invoices" | "purchase_bills", paymentsTable: "payments" | "supplier_payments", fkColumn: "invoice_id" | "bill_id", docId: string, paymentAccount: string): string {
-    if (paymentAccount === "CASH") {
-      const row = this.db.prepare(`SELECT money_account FROM ${table} WHERE id = ?`).get(docId) as { money_account: string } | undefined;
-      return row?.money_account ?? DEFAULT_MONEY_ACCOUNT;
-    }
-    // S20-1 (5): the refund goes back through the account of the payment BEING refunded. A refund
-    // is not linked to one payment, so "identifiable" = every live payment on this document went
-    // through the SAME account. Payments through several accounts: not identifiable, so fall back
-    // to the account of the latest live payment. No live payment at all: the default account.
-    const accounts = this.db
-      .prepare(`SELECT money_account FROM ${paymentsTable} WHERE ${fkColumn} = ? AND cancelled_at IS NULL ORDER BY paid_at DESC, rowid DESC`)
-      .all(docId) as Array<{ money_account: string }>;
-    const distinct = new Set(accounts.map((row) => row.money_account));
-    if (distinct.size === 1) return (accounts[0] as { money_account: string }).money_account;
-    return accounts[0]?.money_account ?? DEFAULT_MONEY_ACCOUNT;
-  }
-
-  /**
    * D11 (owner ruling S16-7). An invoice number is unique PER BUSINESS and a CANCELLED invoice keeps
    * its number for good. Quotations are a separate series and are neither checked nor counted.
    * Enforced here, not by a DB index; idx_invoices_business keeps the lookup to one business's rows.
@@ -2869,6 +2847,8 @@ export class AccountingRepository {
     refundedOn: string;
     /** Q12: confirm a refund dated in an earlier month than today changes figures already reported. */
     confirmBackdatedMonth?: boolean | undefined;
+    /** S21-3: confirm a refund dated on or before the opening date (it is counted twice unless the opening date moves). */
+    confirmBeforeOpening?: boolean | undefined;
     /** The old CASH | BANK choice; still accepted. Same as `moneyAccount`; the two must agree. */
     paymentAccount?: "CASH" | "BANK" | undefined;
   } & MoneyFieldsInput): JournalEntry {
@@ -2882,13 +2862,11 @@ export class AccountingRepository {
         throw new RepositoryValidationError("A refund must be a whole number of paise above zero.");
       }
       const invoice = this.getInvoice(note.invoiceId);
-      const refundDefault = input.moneyAccount === undefined && input.paymentAccount === undefined
-        ? this.defaultRefundAccount("invoices", "payments", "invoice_id", invoice.id, invoice.paymentAccount)
-        : undefined;
-      const money = resolveMoneyFields(
-        this.db, this.requireBusinessCompany(invoice.businessId).companyId,
-        refundDefault === undefined ? input : { ...input, moneyAccount: refundDefault }, input.paymentAccount,
-      );
+      // S21-2: no suggested account. The refund is recorded from the account the money really left.
+      if (input.moneyAccount === undefined && input.paymentAccount === undefined) {
+        throw new RepositoryValidationError("Pick the account the refund was paid from.");
+      }
+      const money = resolveMoneyFields(this.db, this.requireBusinessCompany(invoice.businessId).companyId, input, input.paymentAccount);
       // Validated as a real date, not merely string-compared: "garbage" sorts after every ISO
       // date, so it would clear the check below and land straight in entryDate.
       this.assertIsoDate("Refund date", input.refundedOn);
@@ -2896,6 +2874,7 @@ export class AccountingRepository {
       if (input.refundedOn < noteDate) {
         throw new RepositoryValidationError(`A refund cannot predate its credit note (${noteDate}).`);
       }
+      this.assertOverlapConfirmed(invoice.businessId, input.refundedOn, input.confirmBeforeOpening);
       this.assertPostable(invoice.businessId, input.refundedOn, input.confirmBackdatedMonth, "refund", "record");
       const balance = this.getCreditNoteBalance(note.id);
       if (input.amountPaise > balance.outstandingPaise) {
@@ -2949,6 +2928,8 @@ export class AccountingRepository {
     appliedOn: string;
     /** Q12: confirm an application dated in an earlier month than today changes figures already reported. */
     confirmBackdatedMonth?: boolean | undefined;
+    /** S21-3: confirm an application dated on or before the opening date. */
+    confirmBeforeOpening?: boolean | undefined;
   }): JournalEntry {
     return this.db.transaction(() => {
       const note = this.getCreditNote(input.creditNoteId);
@@ -2992,6 +2973,7 @@ export class AccountingRepository {
       if (input.appliedOn < targetDate) {
         throw new RepositoryValidationError(`A credit cannot be applied before the invoice it settles (${targetDate}).`);
       }
+      this.assertOverlapConfirmed(target.businessId, input.appliedOn, input.confirmBeforeOpening);
       this.assertPostable(target.businessId, input.appliedOn, input.confirmBackdatedMonth, "credit application", "apply");
       const balance = this.getCreditNoteBalance(note.id);
       if (input.amountPaise > balance.outstandingPaise) {
@@ -6568,6 +6550,8 @@ export class AccountingRepository {
     refundedOn: string;
     /** Q12: confirm a refund dated in an earlier month than today changes figures already reported. */
     confirmBackdatedMonth?: boolean | undefined;
+    /** S21-3: confirm a refund dated on or before the opening date (it is counted twice unless the opening date moves). */
+    confirmBeforeOpening?: boolean | undefined;
     /** The old CASH | BANK choice; still accepted. Same as `moneyAccount`; the two must agree. */
     paymentAccount?: "CASH" | "BANK" | undefined;
   } & MoneyFieldsInput): JournalEntry {
@@ -6594,14 +6578,13 @@ export class AccountingRepository {
       }
       const bill = this.getPurchaseBill(ret.billId);
       if (bill === undefined) throw new RepositoryValidationError(`No purchase bill ${ret.billId}.`);
+      // S21-2: no suggested account. The refund is recorded into the account the money really reached.
+      if (input.moneyAccount === undefined && input.paymentAccount === undefined) {
+        throw new RepositoryValidationError("Pick the account the refund was received into.");
+      }
+      this.assertOverlapConfirmed(bill.businessId, input.refundedOn, input.confirmBeforeOpening);
       this.assertPostable(bill.businessId, input.refundedOn, input.confirmBackdatedMonth, "refund", "record");
-      const refundDefault = input.moneyAccount === undefined && input.paymentAccount === undefined
-        ? this.defaultRefundAccount("purchase_bills", "supplier_payments", "bill_id", bill.id, bill.paymentAccount)
-        : undefined;
-      const money = resolveMoneyFields(
-        this.db, this.requireBusinessCompany(bill.businessId).companyId,
-        refundDefault === undefined ? input : { ...input, moneyAccount: refundDefault }, input.paymentAccount,
-      );
+      const money = resolveMoneyFields(this.db, this.requireBusinessCompany(bill.businessId).companyId, input, input.paymentAccount);
       const id = input.id ?? randomUUID();
       const entry: JournalEntry = {
         // Deliberately NOT the `je-purchase-return-` prefix: that belongs to the return's own

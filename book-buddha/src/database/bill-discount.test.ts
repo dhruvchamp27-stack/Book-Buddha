@@ -580,7 +580,7 @@ describe("S17-7: returning discounted stock goes out at the bill's own lot cost"
       });
       w.repository.finalizePurchaseReturn(ret.id);
       expect(w.repository.getPurchaseReturnBalance(ret.id).outstandingPaise).toBe(15714);
-      w.repository.recordSupplierRefund({ purchaseReturnId: ret.id, amountPaise: 15714, refundedOn: "2026-05-14" });
+      w.repository.recordSupplierRefund({ purchaseReturnId: ret.id, amountPaise: 15714, refundedOn: "2026-05-14", moneyAccount: "CASH" });
       expect(w.repository.getPurchaseReturnBalance(ret.id).outstandingPaise).toBe(0);
       expect(balancePaise(w.repository, "SUPPLIER_CREDITS")).toBe(0);
       expect(balancePaise(w.repository, "INVENTORY")).toBe(55000 - 15714);

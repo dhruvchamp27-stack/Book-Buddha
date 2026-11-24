@@ -208,7 +208,7 @@ const DOORS: readonly Door[] = [
     name: "credit note refund", noun: "refund", verb: "record",
     prepare: (w) => refundableNote(w),
     run: (w, noteId: string, date, confirm) => {
-      w.repository.recordCreditNoteRefund({ id: next("RF"), creditNoteId: noteId, amountPaise: 1_000, refundedOn: date, ...options(confirm) });
+      w.repository.recordCreditNoteRefund({ id: next("RF"), creditNoteId: noteId, amountPaise: 1_000, refundedOn: date, moneyAccount: "CASH", ...options(confirm) });
     },
   },
   {
@@ -227,7 +227,7 @@ const DOORS: readonly Door[] = [
       return returnOn(w, billId, BASE);
     },
     run: (w, returnId: string, date, confirm) => {
-      w.repository.recordSupplierRefund({ purchaseReturnId: returnId, amountPaise: 1_000, refundedOn: date, ...options(confirm) });
+      w.repository.recordSupplierRefund({ purchaseReturnId: returnId, amountPaise: 1_000, refundedOn: date, moneyAccount: "CASH", ...options(confirm) });
     },
   },
   // ---- opening balances

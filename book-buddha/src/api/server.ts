@@ -374,9 +374,10 @@ const supplierRefundInput = z.object({
   amountPaise: z.number().int().positive(),
   refundedOn: z.string().date("Use a real date written as YYYY-MM-DD."),
   // The old CASH | BANK choice is still accepted; `moneyAccount` names ANY cash/bank account. If both
-  // are sent they must agree. Neither sent = CASH.
+  // are sent they must agree. Neither sent = refused (S21-2: the user picks; nothing is suggested).
   paymentAccount: z.enum(["CASH", "BANK"]).optional(),
   confirmBackdatedMonth: z.boolean().optional(),
+  confirmBeforeOpening: z.boolean().optional(),
   ...moneyFields,
 });
 
@@ -384,9 +385,10 @@ const creditNoteRefundInput = z.object({
   amountPaise: z.number().int().positive(),
   refundedOn: z.string().date("Use a real date written as YYYY-MM-DD."),
   // The old CASH | BANK choice is still accepted; `moneyAccount` names ANY cash/bank account. If both
-  // are sent they must agree. Neither sent = CASH.
+  // are sent they must agree. Neither sent = refused (S21-2: the user picks; nothing is suggested).
   paymentAccount: z.enum(["CASH", "BANK"]).optional(),
   confirmBackdatedMonth: z.boolean().optional(),
+  confirmBeforeOpening: z.boolean().optional(),
   ...moneyFields,
 });
 
@@ -395,6 +397,7 @@ const creditNoteApplicationInput = z.object({
   amountPaise: z.number().int().positive(),
   appliedOn: z.string().date("Use a real date written as YYYY-MM-DD."),
   confirmBackdatedMonth: z.boolean().optional(),
+  confirmBeforeOpening: z.boolean().optional(),
 });
 
 const recurringTemplateInput = z.object({
@@ -1304,6 +1307,7 @@ export function buildApi(
       amountPaise: input.amountPaise,
       appliedOn: input.appliedOn,
       ...(input.confirmBackdatedMonth === true ? { confirmBackdatedMonth: true } : {}),
+      ...(input.confirmBeforeOpening === true ? { confirmBeforeOpening: true } : {}),
     });
     return reply.code(201).send({ journalEntry, balance: repository.getCreditNoteBalance(request.params.creditNoteId) });
   });
