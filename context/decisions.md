@@ -76,6 +76,14 @@ in a session use the harness convention `S<session>-<n>` (e.g. S1-1), newest at 
 
 ## Session decisions (harness convention, newest first)
 
+- **S21-4 (2026-11-24) — FIX PLAN APPROVED + 4 answers (all as suggested):** (1) an import row dated on or
+  before the opening date is REJECTED: "move your opening date back first" (matches S20-2). (2) the import
+  preview is NOT the back-dating confirm: commit needs its own confirm when rows are back-dated (RC-5).
+  (3) moving "today" backwards needs a reason; restoring a backup clears any set "today" (RC-8). (4) customer
+  settlement discounts post to a NEW expense account "Discount allowed". Fix groups: FIX-1 purchase returns ·
+  FIX-2 QuickBooks-style posting (S21-3) · FIX-3 payments/refunds/opening credits · FIX-4 masters/sign-in +
+  repository route items · FIX-5 import/export/PDF · FIX-6 routes/dates. 1–4 serial on repository.ts.
+
 - **S21-3 (2026-11-24) — HISTORY REPLACED BY QUICKBOOKS-STYLE POSTING (his pick, "C: post everything, you
   adjust"; REPLACES S16-2(c)/Q13/S17-12 history and S21-2 (4)(5)(7)(9)):** every document posts, whatever its
   date. Nothing is "kept as history". To avoid double counting, the USER moves the opening date back and

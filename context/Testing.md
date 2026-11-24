@@ -13,6 +13,7 @@ Rules: an **ACCEPTANCE** test going red = STOP and look, never edit its figures 
 ## Latest gates
 | Date | tsc | Tests / files | vite | Note |
 |---|---|---|---|---|
+| 24 Nov S21 (after FIX-1..FIX-3c, v38) | 0 | **1,430 / 116** | OK | FIX-3a 11 new (fix3a-refund-account), FIX-3b + v37 migration tests, FIX-3c + v38 migration tests; October 22/22, unedited. Commit 007aff4 |
 | 22 Nov S18 (after G + S18-1) | 0 | **1,262 / 98** | OK | backdating.test.ts 122 new (30 doors × refused/confirmed/same month/FY lock + history, HTTP, import); bill-discount-refusal.test.ts S18-1 block 5 (1 old pin replaced); import-masters +1 (past-month opening import, proven red); import-routes +1 (P2, proven red); ~50 files pinned with `todayAt()` (src/database/test-clock.ts). October 22/22, unedited |
 | 22 Nov (after F, v33) | 0 | **1,134 / 97** | 1.23 s | before-opening.test.ts 20 new (hand figure: opening Rs 10,000 + history invoice Rs 10,000 → receivables, statement, TB Rs 10,000 once); 4 test files adjusted to S17-12 |
 | 22 Nov (after quotation-edit gap) | 0 | 1,114 / 96 | 1.19 s | 1 new test in sales-defects.test.ts (S17-4 block) |
@@ -20,7 +21,7 @@ Rules: an **ACCEPTANCE** test going red = STOP and look, never edit its figures 
 | 22 Nov (after C, D, H, E, v30–v32) | 0 | 1,100 / 95 | 1.36 s | latest measured; October e2e 22/22; R10 2,000-invoice 6.4 s; cash-basis fuzz 11.1 s under load (watch) |
 | 22 Nov (after A + B) | 0 | 1,068 / 93 | 1.46 s | migration v29 then |
 | 22 Nov baseline | 0 | 1,060 / 93 | 1.54 s | before any session-17 change |
-Latest row = state at session 17 close (commit 451f9ab). Wall-clock tests to pin in G: `purchase-returns.test.ts` (`PR-001/26-27`), `server.test.ts` number regexes.
+Latest row = state at session 21 close (commit 007aff4). Wall-clock tests to pin in G: `purchase-returns.test.ts` (`PR-001/26-27`), `server.test.ts` number regexes.
 
 ## Gate history
 | When | Tests / files | vite | What changed |
@@ -129,13 +130,14 @@ Note: a credit-note refund on a paid-at-once invoice is unreachable (the note se
 |---|---|---|
 | 1 | Opening set with Cash 50,000 as at 31-Mar; Cash Flow for April | 50,000 shows only as opening cash, not as money received |
 | 2 | Invoice paid into HDFC; refund it, the money leaving SBI (match it from the SBI bank feed) | No account pre-filled from payment history; you must pick SBI; SBI balance falls, HDFC untouched (S21-2) |
-| 4 | Supplier bill dated before opening (history); pay it before opening with a discount | Discount refused; payment kept as history, nothing posted |
-| 5 | History invoice (pre-opening); try to apply a credit note to it, or refund it | Refused, with a message pointing to the customer's opening balance |
+| 4,5,7,9 | (S21-3 replaced "history") Enter any invoice, bill, payment, credit note or refund dated on/before the opening date | Warning "counted twice … move your opening date back"; posts only after you confirm; then it posts like any entry |
+| 9b | Import a file with a row dated on/before the opening date | That row fails: "move your opening date back first" |
 | 6 | Posted invoice dated before opening; raise a credit note dated before opening (also a purchase return on a posted bill) | Refused: "date it after the opening date" (S21-2); after re-dating, the customer owes the reduced amount |
-| 7 | Save a DRAFT credit note against a history invoice | Refused at draft save, not only at finalize |
-| 9 | Finalize, then cancel, a pre-opening invoice | Kept as history; no journal entry; Trial Balance unchanged |
 | 12 | Export Trial Balance as PDF, Excel and CSV | Same figures; all three end with a Total row, Debit = Credit (S21-2) |
 | SD | Pay a supplier bill of 1,000 with 980 | App asks: is the 20 a settlement discount or still pending? Discount → bill shows paid, entry text names the discount; pending → 20 still owed |
+| SD2 | Customer pays invoice 1,000 with 980, choose "discount" (FIX-3b) | Bank 980 Dr, Discount Allowed 20 Dr, Receivables 1,000 Cr; invoice nil; statement nil; cash flow 980; GST stays on 1,000; cancel → 1,000 owed again |
+| OC1 | Customer in credit 5,000 at opening; refund 3,000 from SBI next month (FIX-3c) | Opening: OBE Dr / Customer Credits Cr 5,000; refund must name SBI; statement −5,000 → −2,000; not on receivables list |
+| OC2 | Supplier owes us 2,000 at opening; receive it into Cash (FIX-3c) | Supplier Credits Dr / OBE Cr 2,000; receipt Cash Dr / Supplier Credits Cr; statement back to nil |
 
 # Part C — Go-live
 All Part A rows PASS · all Part B flows PASS and signed off · every acceptance sheet VERIFIED (owner only) · open spec conflicts in decisions.md resolved for shipped features (rounding, tax placement, report count, archive, challan↔invoice).
