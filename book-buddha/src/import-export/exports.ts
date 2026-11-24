@@ -342,7 +342,10 @@ function journalEntriesTable(repository: AccountingRepository, scope: ExportScop
 
 function trialBalanceTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
   const columns = ["Account", "Debit", "Credit"];
-  const rows = repository.getTrialBalance(reportFilter("trial-balance", scope)).map((r) => [r.account, money(r.debitPaise), money(r.creditPaise)]);
+  const balances = repository.getTrialBalance(reportFilter("trial-balance", scope, repository));
+  const rows = balances.map((r) => [r.account, money(r.debitPaise), money(r.creditPaise)]);
+  // The Total row is part of the dataset so CSV, xlsx and PDF are identical (owner ruling S21-2).
+  rows.push(["Total", money(balances.reduce((s, r) => s + r.debitPaise, 0)), money(balances.reduce((s, r) => s + r.creditPaise, 0))]);
   return table(columns, rows, ["Debit", "Credit"]);
 }
 
@@ -352,8 +355,9 @@ function trialBalanceTable(repository: AccountingRepository, scope: ExportScope)
 // from the same repository method, so a figure in the file is the figure on the screen. Nested
 // report shapes are flattened to one row per line; totals are rows labelled in the first text column.
 // A filter the report does not take is refused (400), exactly as the strict /reports route refuses it,
-// rather than silently ignored. `companyId` is accepted on every dataset and ignored by the reports
-// (a report is read for one business or all of them).
+// rather than silently ignored. `companyId` on a report is refused when it cannot be honoured: with
+// more than one company it must come with the business it belongs to (a report is read for one
+// business or all of them).
 
 type ReportParam = "businessId" | "fairId" | "customerId" | "itemId" | "fromDate" | "toDate" | "asAtDate" | "basis";
 
@@ -370,7 +374,19 @@ const REPORT_PARAMS: Readonly<Record<string, readonly ReportParam[]>> = {
 };
 
 /** The filters the dataset takes, as a plain object with no undefined values. Refuses the ones it does not take. */
-function reportFilter(dataset: string, scope: ExportScope): Record<string, string> {
+function reportFilter(dataset: string, scope: ExportScope, repository: AccountingRepository): Record<string, string> {
+  if (scope.companyId !== undefined) {
+    if (scope.businessId === undefined) {
+      if (repository.listCompanies().length > 1) {
+        throw new RepositoryValidationError("Pick one business: this report is read for one business or for all of them.");
+      }
+    } else {
+      const business = repository.listBusinesses().find((b) => b.id === scope.businessId);
+      if (business !== undefined && business.companyId !== scope.companyId) {
+        throw new RepositoryValidationError("That business does not belong to that company. Pick a business of the company, or leave the company out.");
+      }
+    }
+  }
   const allowed = REPORT_PARAMS[dataset] ?? [];
   const given: Record<ReportParam, string | undefined> = {
     businessId: scope.businessId, fairId: scope.fairId, customerId: scope.customerId, itemId: scope.itemId,
@@ -396,7 +412,7 @@ function accountSection(section: string, rows: readonly ReportAccountRow[]): str
 }
 
 function profitAndLossTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
-  const report = repository.getProfitAndLoss(reportFilter("profit-and-loss", scope));
+  const report = repository.getProfitAndLoss(reportFilter("profit-and-loss", scope, repository));
   const rows: string[][] = [
     ["Basis", report.basis, "", "", ""],
     ...accountSection("Income", report.income),
@@ -411,7 +427,7 @@ function profitAndLossTable(repository: AccountingRepository, scope: ExportScope
 }
 
 function balanceSheetTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
-  const report = repository.getBalanceSheet(reportFilter("balance-sheet", scope));
+  const report = repository.getBalanceSheet(reportFilter("balance-sheet", scope, repository));
   const rows: string[][] = [
     ...accountSection("Assets", report.assets),
     ["Total", "Total assets", "", "", money(report.totalAssetsPaise)],
@@ -430,7 +446,7 @@ function balanceSheetTable(repository: AccountingRepository, scope: ExportScope)
 }
 
 function customerStatementTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
-  const filter = reportFilter("customer-statement", scope);
+  const filter = reportFilter("customer-statement", scope, repository);
   if (filter["customerId"] === undefined) throw new RepositoryValidationError("The customer-statement export needs a customerId.");
   const report = repository.getCustomerStatement({
     customerId: filter["customerId"],
@@ -447,7 +463,7 @@ function customerStatementTable(repository: AccountingRepository, scope: ExportS
 }
 
 function customerBalanceDetailTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
-  const report = repository.getCustomerBalanceDetail(reportFilter("customer-balance-detail", scope));
+  const report = repository.getCustomerBalanceDetail(reportFilter("customer-balance-detail", scope, repository));
   const fairs = lookups(repository).fairs;
   const rows: string[][] = [];
   for (const group of report.groups) {
@@ -468,7 +484,7 @@ function customerBalanceDetailTable(repository: AccountingRepository, scope: Exp
 }
 
 function collectionsTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
-  const report = repository.getCollections(reportFilter("collections", scope));
+  const report = repository.getCollections(reportFilter("collections", scope, repository));
   const fairs = lookups(repository).fairs;
   const rows: string[][] = report.rows.map((r) => [
     report.asAtDate, r.customerName, text(r.email), text(r.phone), text(r.phone2), r.kind, r.number, r.date, r.dueOn,
@@ -482,7 +498,7 @@ function collectionsTable(repository: AccountingRepository, scope: ExportScope):
 }
 
 function stockAgeingTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
-  const report = repository.getStockAgeing(reportFilter("stock-ageing", scope));
+  const report = repository.getStockAgeing(reportFilter("stock-ageing", scope, repository));
   const bands = report.totals.buckets.map((b) => b.label);
   const columns = ["As at", "Item", "Unit", ...bands.flatMap((b) => [`${b} quantity`, `${b} value`]), "Quantity", "Value"];
   const rows: string[][] = report.rows.map((r) => [
@@ -497,7 +513,7 @@ function stockAgeingTable(repository: AccountingRepository, scope: ExportScope):
 }
 
 function inventoryValuationDetailTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
-  const report = repository.getInventoryValuationDetail(reportFilter("inventory-valuation-detail", scope));
+  const report = repository.getInventoryValuationDetail(reportFilter("inventory-valuation-detail", scope, repository));
   const rows: string[][] = report.rows.map((r) => [
     report.asAtDate, r.itemName, r.unit, r.receivedOn, r.dateBasis, int(r.ageDays), int(r.quantity),
     money(r.unitCostPaise), money(r.valuePaise), text(r.sourceId),
@@ -510,7 +526,7 @@ function inventoryValuationDetailTable(repository: AccountingRepository, scope: 
 }
 
 function itemProfitabilityTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
-  const report = repository.getItemProfitability(reportFilter("item-profitability", scope));
+  const report = repository.getItemProfitability(reportFilter("item-profitability", scope, repository));
   const rows: string[][] = report.rows.map((r) => [
     r.itemName, text(r.unit), int(r.netQuantity), money(r.netSalesPaise), money(r.cogsPaise), money(r.grossMarginPaise),
   ]);

@@ -101,6 +101,8 @@ describe("fixed headers", () => {
       expect(t.columns.length).toBeGreaterThan(0);
       if (reportDatasets.has(dataset)) {
         for (const row of t.rows) expect(row, dataset).toHaveLength(t.columns.length);
+      } else if (dataset === "trial-balance") {
+        expect(t.rows).toEqual([["Total", "0.00", "0.00"]]); // S21-2: the export carries its own Total row
       } else {
         expect(t.rows).toEqual([]);
       }

@@ -76,8 +76,9 @@ describe("report PDFs", () => {
       expect(pdf.toString("utf8")).not.toContain("₹");
       const total = keyTotal(dataset, table);
       if (dataset === "trial-balance") {
-        expect(text).toContain("Total"); // the PDF adds the total row the export lacks
-        const debit = table.rows.reduce((sum, r) => sum + Math.round(Number(r[1] || "0") * 100), 0);
+        expect(text).toContain("Total"); // the export itself carries the Total row (S21-2); the PDF must not double it
+        expect(table.rows.filter((r) => r[0] === "Total")).toHaveLength(1);
+        const debit = table.rows.filter((r) => r[0] !== "Total").reduce((sum, r) => sum + Math.round(Number(r[1] || "0") * 100), 0);
         expect(debit).toBeGreaterThan(0);
         expect(text).toContain(formatRs(`${Math.floor(debit / 100)}.${String(debit % 100).padStart(2, "0")}`));
       } else if (total !== "") {

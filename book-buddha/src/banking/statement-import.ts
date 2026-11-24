@@ -49,7 +49,7 @@ const SYNONYMS: Record<StatementField, readonly string[]> = {
 };
 
 export interface StatementInspection {
-  readonly format: "CSV" | "JSON";
+  readonly format: "CSV" | "JSON" | "XLSX";
   readonly encoding: string;
   readonly delimiter: string | null;
   readonly headers: readonly string[];

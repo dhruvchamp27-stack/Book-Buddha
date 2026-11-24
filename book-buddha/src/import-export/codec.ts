@@ -51,8 +51,8 @@ export interface TabularRow {
 }
 
 export interface ParsedTabular {
-  /** A .xlsx file reads as "CSV": it yields the same table shape (statement-import.ts types this as CSV | JSON). */
-  readonly format: "CSV" | "JSON";
+  /** The kind of file read. A .xlsx file yields the same table shape as CSV but reports "XLSX". */
+  readonly format: "CSV" | "JSON" | "XLSX";
   readonly encoding: Encoding;
   /** The separator used; null for JSON files. */
   readonly delimiter: Delimiter | null;
@@ -240,7 +240,7 @@ function parseCsvTable(text: string, encoding: Encoding): ParsedTabular {
 
 /** The shared row rules for CSV and .xlsx: row 1 is the heading, blank rows are skipped, row numbers kept. */
 function tableFromRecords(
-  records: readonly (readonly string[])[], format: "CSV", encoding: Encoding, delimiter: Delimiter | null,
+  records: readonly (readonly string[])[], format: "CSV" | "XLSX", encoding: Encoding, delimiter: Delimiter | null,
 ): ParsedTabular {
   if (records.length === 0) {
     throw new CodecError("The file is empty: there is no heading row.");
@@ -323,7 +323,34 @@ function looksLikeXlsx(fileName: string, bytes: Uint8Array): boolean {
   return zip || fileName.trim().toLowerCase().endsWith(".xlsx");
 }
 
+/**
+ * A finite number as plain decimal text: no exponent, integers without a point. Excel keeps only 15 significant
+ * digits, so the value is first rounded to 15 (formula noise such as 0.30000000000000004 becomes 0.3). A whole number
+ * of 1e15 or more has already lost its digits in the file, so it is refused.
+ */
+function exactNumberText(value: number): string {
+  if (!Number.isFinite(value)) throw new CodecError("A cell holds a number that cannot be read. Fix or clear it and save the file again.");
+  if (Number.isInteger(value) && Math.abs(value) >= 1e15) {
+    throw new CodecError("A number in this file is too long to read exactly. Format that column as Text in Excel and save again.");
+  }
+  const n = Number(value.toPrecision(15));
+  const [mantissa = "0", exponentText = "0"] = n.toExponential().split("e");
+  const negative = mantissa.startsWith("-");
+  const digits = mantissa.replace("-", "").replace(".", "");
+  const exponent = Number(exponentText);
+  let plain: string;
+  if (exponent >= digits.length - 1) plain = digits + "0".repeat(exponent - (digits.length - 1));
+  else if (exponent >= 0) plain = `${digits.slice(0, exponent + 1)}.${digits.slice(exponent + 1)}`;
+  else plain = `0.${"0".repeat(-exponent - 1)}${digits}`;
+  if (plain.includes(".")) plain = plain.replace(/0+$/, "").replace(/\.$/, "");
+  if (/^0+$/.test(plain)) return "0";
+  return `${negative ? "-" : ""}${plain}`;
+}
+
 function xlsxCellText(cell: XLSX.CellObject | undefined): string {
+  if (cell !== undefined && cell.f !== undefined && cell.f !== "" && (cell.v === undefined || cell.v === null)) {
+    throw new CodecError("Recalculate and save the file in Excel before importing.");
+  }
   if (cell === undefined || cell.v === undefined || cell.v === null) return "";
   if (cell.t === "e") throw new CodecError("A cell holds a spreadsheet error value (such as #REF!). Fix or clear it and save the file again.");
   if (cell.t === "n" && typeof cell.v === "number") {
@@ -332,7 +359,11 @@ function xlsxCellText(cell: XLSX.CellObject | undefined): string {
       const d = XLSX.SSF.parse_date_code(cell.v);
       if (d !== null && d !== undefined) return `${String(d.y).padStart(4, "0")}-${String(d.m).padStart(2, "0")}-${String(d.d).padStart(2, "0")}`;
     }
-    return cell.w ?? String(cell.v);
+    // The number itself, never the displayed text ("#,##0" shows 1234.56 as 1,235). The shown text is kept only
+    // when it is the same plain number (so 1234.50 keeps its trailing zero).
+    const exact = exactNumberText(cell.v);
+    const shown = cell.w;
+    return shown !== undefined && /^-?\d+(\.\d+)?$/.test(shown) && Number(shown) === Number(exact) ? shown : exact;
   }
   if (cell.t === "d" && cell.v instanceof Date) return cell.v.toISOString().slice(0, 10);
   if (cell.t === "b") return cell.v ? "TRUE" : "FALSE";
@@ -370,7 +401,7 @@ function parseXlsxTable(bytes: Uint8Array): ParsedTabular {
   const trimmed = records.map((rec) => rec.slice(0, width));
   // Leading empty rows above the heading are not skipped: row numbers must match what the user sees,
   // so a heading that is not on row 1 gets the same "no heading" refusal as in CSV.
-  return tableFromRecords(trimmed.length > 0 && width === 0 ? [] : trimmed, "CSV", "UTF-8", null);
+  return tableFromRecords(trimmed.length > 0 && width === 0 ? [] : trimmed, "XLSX", "UTF-8", null);
 }
 
 export interface XlsxTable {

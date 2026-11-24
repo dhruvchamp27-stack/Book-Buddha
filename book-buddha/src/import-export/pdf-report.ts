@@ -35,7 +35,7 @@ export interface PdfReportInput {
   /** "Period: ..." or "As at ..." line. */
   readonly periodLabel: string;
   readonly table: ExportTable;
-  /** The dataset name; the trial balance gets a computed total row. */
+  /** The dataset name; a trial balance table without a Total row gets one (the export already has it). */
   readonly dataset?: string;
   /** Tests pass false so the page text can be read straight from the bytes. Default true. */
   readonly compress?: boolean;
@@ -58,9 +58,10 @@ export function formatRs(amount: string): string {
   return `${negative ? "-" : ""}Rs ${head}.${fraction}`;
 }
 
-/** The trial balance export has no total row; add one by summing the amounts it already carries. */
+/** The trial balance export now carries its own Total row (S21-2); this only adds one to a table that lacks it, never a second. */
 function withTrialBalanceTotals(table: ExportTable): ExportTable {
-  const hasTotal = table.rows.some((row) => row.some((cell) => TOTAL_WORD.test(cell)));
+  const last = table.rows[table.rows.length - 1];
+  const hasTotal = last !== undefined && TOTAL_WORD.test((last[0] ?? "").trim());
   if (hasTotal) return table;
   const sum = (col: number): string => {
     let paise = 0;
