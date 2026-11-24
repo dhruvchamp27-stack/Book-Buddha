@@ -1,7 +1,7 @@
 import type Database from "better-sqlite3";
 import { isValidIsoDate } from "../accounting/recurrence.js";
 import { RepositoryValidationError } from "./errors.js";
-import { istDateOf } from "./ist-date.js";
+import { todayOf } from "./ist-date.js";
 import { assertReportFairExists } from "./report-filters-sql.js";
 import {
   excludedOpeningBalances, existingOn, openCustomerItemRows,
@@ -346,7 +346,7 @@ export interface CollectionsReport {
 export function buildCollectionsReport(db: Database.Database, filter: CustomerBalanceFilter = {}): CollectionsReport {
   assertReportFairExists(db, filter.fairId);
   assertAsAt(filter.asAtDate);
-  const asAtDate = filter.asAtDate ?? istDateOf();
+  const asAtDate = filter.asAtDate ?? todayOf(db);
   const asAtMs = Date.parse(`${asAtDate}T00:00:00.000Z`);
   const contact = db.prepare("SELECT name, email, phone, phone2 FROM customers WHERE id = ?");
   const contacts = new Map<string, { name: string; email: string | null; phone: string | null; phone2: string | null }>();

@@ -1,6 +1,7 @@
 import type Database from "better-sqlite3";
 import { appendAuditEvent } from "../database/audit-log.js";
 import { RepositoryValidationError } from "../database/errors.js";
+import { isBackdatedMonth, readableDate, readableMonth } from "../database/ist-date.js";
 import type { AccountingRepository } from "../database/repository.js";
 import { normaliseName } from "../import-export/codec.js";
 import { cancelInternalTransfer, createInternalTransfer } from "./internal-transfers.js";
@@ -65,6 +66,9 @@ export interface ConfirmedResult {
 export interface PreviewResult {
   readonly confirmed: false;
   readonly willPost: readonly WillPostEntry[];
+  /** RC-3: true when the line is dated in an earlier month than today; posting it then needs confirmBackdatedMonth. */
+  readonly backdated?: boolean;
+  readonly message?: string;
 }
 export type ReviewResult = ConfirmedResult | PreviewResult;
 
@@ -145,12 +149,19 @@ function repositoryOf(ctx: ReviewContext): AccountingRepository {
   return ctx;
 }
 
+/** The plain back-dating warning a preview shows (same wording as the real refusal). */
+function backdatedMessage(date: string): string {
+  return `This bank line is dated ${readableDate(date)}, in a month that has already passed. Posting it will change the figures already reported for ${readableMonth(date)}. If that is what you want, confirm and post it again.`;
+}
+
 /** Thrown on purpose inside a preview to roll the transaction back; carries what would have posted. */
 class PreviewRollback extends Error {
   public readonly willPost: readonly WillPostEntry[];
-  public constructor(willPost: readonly WillPostEntry[]) {
+  public readonly backdatedDate: string | null;
+  public constructor(willPost: readonly WillPostEntry[], backdatedDate: string | null) {
     super("preview");
     this.willPost = willPost;
+    this.backdatedDate = backdatedDate;
   }
 }
 
@@ -185,19 +196,25 @@ function entriesSince(db: Database.Database, afterRowid: number): WillPostEntry[
  * returning what would have been posted; nothing at all (journal, voucher, payment, link, status,
  * audit) survives.
  */
-function execute(db: Database.Database, lineId: string, preview: boolean, work: () => void): ReviewResult {
+function execute(db: Database.Database, lineId: string, preview: boolean, work: (forceBackdated: boolean) => void): ReviewResult {
   if (!preview) {
-    db.transaction(work)();
+    db.transaction(() => work(false))();
     return { confirmed: true, line: getStatementLine(db, lineId), links: linksOfLine(db, lineId) };
   }
   const before = maxEntryRowid(db);
   try {
     db.transaction(() => {
-      work();
-      throw new PreviewRollback(entriesSince(db, before));
+      // RC-3: a preview posts nothing (it rolls back), so the back-dated-month confirm is passed internally.
+      // The financial-year lock is NOT part of that confirm and still refuses.
+      work(true);
+      const txnDate = getStatementLine(db, lineId).txnDate;
+      throw new PreviewRollback(entriesSince(db, before), isBackdatedMonth(db, txnDate) ? txnDate : null);
     })();
   } catch (error) {
-    if (error instanceof PreviewRollback) return { confirmed: false, willPost: error.willPost };
+    if (error instanceof PreviewRollback) {
+      if (error.backdatedDate === null) return { confirmed: false, willPost: error.willPost };
+      return { confirmed: false, willPost: error.willPost, backdated: true, message: backdatedMessage(error.backdatedDate) };
+    }
     throw error;
   }
   throw new Error("unreachable: a preview always ends in a rollback");
@@ -324,8 +341,8 @@ export function updateLine(
 
 // ---- add / uncategorise ------------------------------------------------------------------------------
 
-function addWork(db: Database.Database, id: string, input: AddLineInput, uncategorised: boolean): () => void {
-  return () => {
+function addWork(db: Database.Database, id: string, input: AddLineInput, uncategorised: boolean): (forceBackdated: boolean) => void {
+  return (forceBackdated) => {
     const line = getStatementLine(db, id);
     requireForReview(line);
     const businessId = requirePostingBusiness(db, line);
@@ -356,7 +373,7 @@ function addWork(db: Database.Database, id: string, input: AddLineInput, uncateg
       partyName: input.partyName,
       narration: input.narration,
       fairId: line.fairId ?? undefined,
-      confirmBackdatedMonth: input.confirmBackdatedMonth,
+      confirmBackdatedMonth: forceBackdated || input.confirmBackdatedMonth === true ? true : input.confirmBackdatedMonth,
     });
     insertLink(db, line, bankJournalLineId(db, voucher.journalEntryId, line.accountCode), voucher.journalEntryId, "VOUCHER", voucher.id, true);
     setStatus(db, id, "ADDED");
@@ -401,7 +418,7 @@ export function transferLine(
   input: { otherAccountCode: string; paymentMode?: string | undefined; confirm: boolean; confirmBackdatedMonth?: boolean | undefined },
 ): ReviewResult {
   const db = dbOf(ctx);
-  return execute(db, id, input.confirm !== true, () => {
+  return execute(db, id, input.confirm !== true, (forceBackdated) => {
     const line = getStatementLine(db, id);
     requireForReview(line);
     const businessId = requirePostingBusiness(db, line);
@@ -416,7 +433,7 @@ export function transferLine(
       paymentReference: line.reference ?? undefined,
       memo: line.description,
       fairId: line.fairId ?? undefined,
-      confirmBackdatedMonth: input.confirmBackdatedMonth,
+      confirmBackdatedMonth: forceBackdated || input.confirmBackdatedMonth === true ? true : input.confirmBackdatedMonth,
     });
     insertLink(db, line, bankJournalLineId(db, transfer.journalEntryId, line.accountCode), transfer.journalEntryId, "INTERNAL_TRANSFER", transfer.id, true);
     setStatus(db, id, "TRANSFERRED");
@@ -587,7 +604,7 @@ export function matchLine(ctx: ReviewContext, id: string, input: MatchLineInput)
     return execute(db, id, false, () => matchPostedLines(db, id, input.journalLineIds as readonly number[]));
   }
   const repository = repositoryOf(ctx);
-  return execute(db, id, input.confirm !== true, () => matchDocuments(repository, id, input.documents as readonly MatchDocumentInput[], input.paymentMode, input.confirmBackdatedMonth));
+  return execute(db, id, input.confirm !== true, (forceBackdated) => matchDocuments(repository, id, input.documents as readonly MatchDocumentInput[], input.paymentMode, forceBackdated || input.confirmBackdatedMonth === true));
 }
 
 function matchDocuments(

@@ -72,6 +72,13 @@ function parse<T>(schema: z.ZodType<T>, value: unknown, what: string): T {
   return parsed.data;
 }
 
+/** S17-4 (same rule and message as server.ts refuseNumber): the app numbers every document; a client `number` is refused, not dropped. */
+function refuseNumber(body: unknown): void {
+  if (typeof body === "object" && body !== null && "number" in body) {
+    throw new RepositoryValidationError("The app numbers this document; leave the number out.");
+  }
+}
+
 /** Drops undefined so optional properties are simply absent (exactOptionalPropertyTypes). */
 function defined<T extends Record<string, unknown>>(value: T): T {
   return Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as T;
@@ -86,6 +93,7 @@ export function registerMoneyMovementRoutes(app: FastifyInstance, context: Money
   });
 
   app.post("/internal-transfers", async (request, reply) => {
+    refuseNumber(request.body);
     const body = parse(transferBody, request.body, "Transfer");
     return reply.code(201).send(createInternalTransfer(db, defined(body)));
   });
@@ -101,6 +109,7 @@ export function registerMoneyMovementRoutes(app: FastifyInstance, context: Money
   });
 
   app.post("/vouchers", async (request, reply) => {
+    refuseNumber(request.body);
     const body = parse(voucherBody, request.body, "Voucher");
     const lines = body.lines.map((l) => defined(l));
     return reply.code(201).send(createVoucher(db, { ...defined(body), lines }));

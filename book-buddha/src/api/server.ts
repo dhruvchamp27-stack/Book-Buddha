@@ -1394,7 +1394,10 @@ export function buildApi(
   // S17-4: the converted invoice gets the app's next INV number; the route takes no number.
   app.post<{ Params: { quotationId: string } }>(
     "/quotations/:quotationId/convert",
-    async (request) => repository.convertQuotation(request.params.quotationId),
+    async (request) => {
+      refuseNumber(request.body);
+      return repository.convertQuotation(request.params.quotationId);
+    },
   );
 
   app.post<{ Params: { invoiceId: string } }>(

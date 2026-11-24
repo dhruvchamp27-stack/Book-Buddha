@@ -2,7 +2,7 @@ import type Database from "better-sqlite3";
 import { isValidIsoDate } from "../accounting/recurrence.js";
 import { AGEING_BANDS, ageingBandIndex } from "./ageing-bands.js";
 import { RepositoryValidationError } from "./errors.js";
-import { istDateOf } from "./ist-date.js";
+import { todayOf } from "./ist-date.js";
 import { datedStockLayers, type StockLayerDateBasis } from "./stock-layers.js";
 
 /**
@@ -86,8 +86,8 @@ export interface InventoryValuationDetailReport {
 }
 
 /** Same rule, same wording as the shared report-filter module's date check. */
-function resolveAsAt(filter: StockReportFilter): string {
-  if (filter.asAtDate === undefined) return istDateOf();
+function resolveAsAt(db: Database.Database, filter: StockReportFilter): string {
+  if (filter.asAtDate === undefined) return todayOf(db);
   if (!isValidIsoDate(filter.asAtDate)) {
     throw new RepositoryValidationError("As-at date must be a real date written as YYYY-MM-DD.");
   }
@@ -109,7 +109,7 @@ function stockItemsWithLayers(db: Database.Database) {
 }
 
 export function stockAgeing(db: Database.Database, filter: StockReportFilter = {}): StockAgeingReport {
-  const asAtDate = resolveAsAt(filter);
+  const asAtDate = resolveAsAt(db, filter);
   let entryInstantLayerCount = 0;
   let futureDatedLayerCount = 0;
   const emptyTotals = (): Array<{ quantity: number; valuePaise: number }> => AGEING_BANDS.map(() => ({ quantity: 0, valuePaise: 0 }));
@@ -163,7 +163,7 @@ export function stockAgeing(db: Database.Database, filter: StockReportFilter = {
 }
 
 export function inventoryValuationDetail(db: Database.Database, filter: StockReportFilter = {}): InventoryValuationDetailReport {
-  const asAtDate = resolveAsAt(filter);
+  const asAtDate = resolveAsAt(db, filter);
   const rows: InventoryValuationDetailRow[] = [];
   for (const item of stockItemsWithLayers(db)) {
     for (const layer of item.layers) {
