@@ -275,10 +275,10 @@ describe("master data import kinds", () => {
       ["As at", "Account", "Debit", "Credit"], ["2026-04-01", "BANK", "100", ""], ["2026-04-01", "CAPITAL", "", "100"],
     ])))).toEqual(["CREATED"]);
     expect(statuses(run(w, "opening-customer-balances", csv([
-      ["Customer", "As at", "Amount"], ["Greenfield School", "2026-03-31", "5000"],
+      ["Customer", "As at", "Amount"], ["Greenfield School", "2026-04-01", "5000"],
     ])))).toEqual(["CREATED"]);
     expect(statuses(run(w, "opening-supplier-balances", csv([
-      ["Supplier", "As at", "Amount"], ["Paper Mill", "2026-03-31", "7500"],
+      ["Supplier", "As at", "Amount"], ["Paper Mill", "2026-04-01", "7500"],
     ])))).toEqual(["CREATED"]);
   });
 

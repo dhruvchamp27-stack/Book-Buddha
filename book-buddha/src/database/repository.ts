@@ -414,7 +414,7 @@ export interface CreditNoteSummary {
   readonly reason: string;
   readonly status: CreditNote["status"];
   readonly createdAt: string;
-  /** F: kept as history (dated on or before the opening date); never journalled. */
+  /** Legacy flag (v33 column). S21-3: new code never sets it; nothing is kept as history any more. */
   readonly beforeOpening: boolean;
   /** Taxable value of the returned lines, in paise. */
   readonly subtotalPaise: number;
@@ -881,7 +881,7 @@ export interface InvoiceSummary {
   readonly paymentMode: string | null;
   readonly paymentReference: string | null;
   readonly status: Invoice["status"];
-  /** F: kept as history (dated on or before the opening date); never journalled. */
+  /** Legacy flag (v33 column). S21-3: new code never sets it; nothing is kept as history any more. */
   readonly beforeOpening: boolean;
   readonly fairId?: string;
   readonly taxType: Invoice["taxType"];
@@ -2686,7 +2686,6 @@ export class AccountingRepository {
     const invoice = this.getInvoice(note.invoiceId);
     this.assertDocumentMastersActive({ customerId: invoice.customerId, fairId: invoice.fairId, lines: note.lines }, "raise a credit note");
     if (invoice.status !== "FINALIZED") throw new RepositoryValidationError("Credit notes require a finalized invoice.");
-    this.assertInvoiceTakesCreditNote(invoice);
     if (note.status !== "DRAFT" || note.lines.length === 0) throw new RepositoryValidationError("Credit notes must start as non-empty drafts.");
     this.validateCreditNoteLines(invoice, note.lines);
     // S11-20: NULL when no date is given. The date is SPECIFIED, never guessed from "today at save".
@@ -2706,15 +2705,6 @@ export class AccountingRepository {
     return transaction();
   }
 
-  /** F / S17-12: a history invoice was never posted, so it cannot take a credit note. */
-  private assertInvoiceTakesCreditNote(invoice: Invoice): void {
-    if (invoice.beforeOpening === true) {
-      throw new RepositoryValidationError(
-        "This invoice is kept as history (dated before your opening date), so it cannot take a credit note. Adjust the customer's opening balance instead.",
-      );
-    }
-  }
-
   public finalizeCreditNote(creditNoteId: string, options: { readonly confirmBackdatedMonth?: boolean | undefined; readonly confirmBeforeOpening?: boolean } = {}): JournalEntry {
     return this.db.transaction(() => {
       const note = this.getCreditNote(creditNoteId);
@@ -2725,15 +2715,8 @@ export class AccountingRepository {
       if (invoice.status !== "FINALIZED") {
         throw new RepositoryValidationError(`Invoice ${invoice.number} is ${invoice.status.toLowerCase()}, so credit note ${note.number} cannot be finalized against it.`);
       }
-      this.assertInvoiceTakesCreditNote(invoice);
-      // F: dated (or, undated, posting today) on or before the opening date: kept as history. The
-      // financial-year lock and the back-dated-month confirm do not apply: nothing is posted.
-      if (this.assertHistoryConfirmed(invoice.businessId, note.noteDate ?? this.today(), options.confirmBeforeOpening)) {
-        this.validateCreditNoteLines(invoice, note.lines);
-        this.db.prepare("UPDATE credit_notes SET status = 'FINALIZED', refundable_paise = 0, before_opening = 1 WHERE id = ?").run(note.id);
-        this.insertAuditEvent({ action: "credit_note.recorded_as_history", entityId: note.id, occurredAt: new Date().toISOString() });
-        return this.historyNoEntry(note.id, `Credit note ${note.number} kept as history`, false);
-      }
+      // S21-3: dated (or, undated, posting today) on or before the opening date: confirm the double count.
+      this.assertOverlapConfirmed(invoice.businessId, note.noteDate ?? this.today(), options.confirmBeforeOpening);
       if (note.noteDate !== undefined) {
         // S11-20/S11-21. The financial-year lock is checked FIRST and is absolute: no confirmation
         // can override it. The month guard only governs an earlier month inside an OPEN year.
@@ -2895,9 +2878,6 @@ export class AccountingRepository {
       if (note.status !== "FINALIZED") {
         throw new RepositoryValidationError("Only a finalized credit note can be refunded.");
       }
-      if (note.beforeOpening === true) {
-        throw new RepositoryValidationError("A credit note kept as history (dated on or before your opening date) cannot be refunded.");
-      }
       if (!Number.isInteger(input.amountPaise) || input.amountPaise <= 0) {
         throw new RepositoryValidationError("A refund must be a whole number of paise above zero.");
       }
@@ -2977,9 +2957,6 @@ export class AccountingRepository {
       if (note.status !== "FINALIZED") {
         throw new RepositoryValidationError("Only a finalized credit note can be applied.");
       }
-      if (note.beforeOpening === true) {
-        throw new RepositoryValidationError("A credit note kept as history (dated on or before your opening date) cannot be applied.");
-      }
       if (!Number.isInteger(input.amountPaise) || input.amountPaise <= 0) {
         throw new RepositoryValidationError("An applied credit must be a whole number of paise above zero.");
       }
@@ -2995,12 +2972,6 @@ export class AccountingRepository {
       }
       if (target.paymentAccount !== "RECEIVABLES") {
         throw new RepositoryValidationError("A credit can only be applied to a receivable invoice.");
-      }
-      // F: a history invoice was never posted; crediting its receivable would create a balance from nothing.
-      if (target.beforeOpening === true) {
-        throw new RepositoryValidationError(
-          "This invoice is kept as history (dated before your opening date), so a credit cannot be applied to it. Adjust the customer's opening balance instead.",
-        );
       }
       // The credit belongs to one customer; applying it to another would move money between two
       // people's accounts with nothing to show for it.
@@ -3122,12 +3093,6 @@ export class AccountingRepository {
       }
       const invoice = this.getInvoice(note.invoiceId);
       this.assertDocumentMastersActive({ customerId: invoice.customerId, fairId: invoice.fairId, lines: note.lines }, "cancel this credit note");
-      // F / S17-12: a history note was never journalled, so there is nothing to reverse.
-      if (note.beforeOpening === true) {
-        this.db.prepare("UPDATE credit_notes SET status = 'CANCELLED' WHERE id = ?").run(note.id);
-        this.insertAuditEvent({ action: "credit_note.cancelled", entityId: note.id, occurredAt: new Date().toISOString() });
-        return this.historyNoEntry(note.id, `Cancellation of credit note ${note.number} (history)`, true);
-      }
       const balance = this.getCreditNoteBalance(note.id);
       if (balance.dischargedPaise > 0) {
         throw new RepositoryValidationError(
@@ -3377,20 +3342,22 @@ export class AccountingRepository {
   }
 
   // ===========================================================================================
-  // F (rulings S16-2(c), Q13, S17-12): HISTORY. A document or payment dated on or before the
-  // business's opening date is kept - visible, linked to its party, flagged "Before opening" - but
-  // NEVER journalled, never moves stock and is left out of every total. The opening balances stay
-  // the books' only figure for that period. `openingDateOf` is the ONE place that decides the date.
+  // S21-3 (QuickBooks-style posting): EVERY document and payment posts, whatever its date. Nothing is
+  // ever "kept as history". When something is dated on or before the business's opening date it would
+  // be counted twice beside the opening balances, so the door asks for `confirmBeforeOpening` first.
+  // The user moves the opening date back and re-enters the opening balances by hand; the app never
+  // adjusts an opening balance itself. `openingDateOf` is the ONE place that decides the date.
   // ===========================================================================================
 
-  /** The latest as-at over the business's live (un-reversed) opening sets: general, customer, supplier. */
+  /** The business's ONE opening date: the as-at of its live (un-reversed) opening sets (S21-2, RB-2). */
   public openingDateOf(businessId: string): string | undefined {
     const dates = [
       ...this.getOpeningBalances(businessId).filter((s) => s.reversedAt === null).map((s) => s.asAt),
       ...this.listOpeningCustomerBalances(businessId).filter((s) => s.reversedAt === null).map((s) => s.asAt),
       ...this.listOpeningSupplierBalances(businessId).filter((s) => s.reversedAt === null).map((s) => s.asAt),
     ];
-    return dates.reduce<string | undefined>((latest, d) => (latest === undefined || d > latest ? d : latest), undefined);
+    // Saving a set refuses a different date, so every live set shares one; the earliest is the safe read.
+    return dates.reduce<string | undefined>((first, d) => (first === undefined || d < first ? d : first), undefined);
   }
 
   /** True when `date` is on or before the business's opening date. No live opening set: no rule applies. */
@@ -3400,40 +3367,25 @@ export class AccountingRepository {
   }
 
   /**
-   * Decides whether something dated `date` is HISTORY. Not history: false. History without the
-   * caller's confirmation: refused with the same wording everywhere. History and confirmed: true.
-   */
-  /**
-   * Q12. Financial-year lock FIRST (absolute), then the back-dated-month confirm. Callers have
-   * already dealt with history items (they post nothing and are never asked).
+   * Q12. Financial-year lock FIRST (absolute), then the back-dated-month confirm.
    */
   private assertPostable(businessId: string, date: string, confirmed: boolean | undefined, noun: string, verb: string): void {
     assertPeriodOpen(this.db, businessId, date);
     assertBackdatedConfirmed(this.db, date, confirmed, noun, verb);
   }
 
-  private assertHistoryConfirmed(businessId: string, date: string, confirmed: boolean | undefined): boolean {
-    const opening = this.openingDateOf(businessId);
-    if (opening === undefined || date.slice(0, 10) > opening) return false;
-    if (confirmed !== true) {
-      throw new RepositoryValidationError(
-        `This is dated on or before your opening date (${opening}). It will be kept as history and not posted. Send it again with confirmBeforeOpening to continue.`,
-      );
-    }
-    return true;
-  }
-
   /**
-   * What a history finalize / cancel hands back where a door normally returns its journal entry:
-   * an entry with NO lines, never stored. There is nothing on the books to show.
+   * S21-3: something dated on or before the opening date still POSTS, but the opening balances already
+   * include everything up to that date, so it is counted twice unless the user moves the opening date
+   * back. Refuse until the caller confirms. No live opening set: no rule applies.
    */
-  private historyNoEntry(documentId: string, description: string, isReversal: boolean): JournalEntry {
-    return { id: `history-${documentId}${isReversal ? "-cancelled" : ""}`, sourceId: documentId, description, isReversal, lines: [] };
-  }
-
-  private isHistoryRow(table: "invoices" | "purchase_bills" | "expenses" | "credit_notes" | "purchase_returns" | "payments" | "supplier_payments", id: string): boolean {
-    const row = this.db.prepare(`SELECT before_opening AS b FROM ${table} WHERE id = ?`).get(id) as { b: number } | undefined;
-    return row?.b === 1;
+  private assertOverlapConfirmed(businessId: string, date: string, confirmed: boolean | undefined): void {
+    const opening = this.openingDateOf(businessId);
+    const day = date.slice(0, 10);
+    if (opening === undefined || day > opening || confirmed === true) return;
+    throw new RepositoryValidationError(
+      `This is dated ${day}, on or before your opening date (${opening}). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway.`,
+    );
   }
 
   public finalizeInvoice(invoiceId: string, options: { readonly confirmBeforeOpening?: boolean; readonly confirmBackdatedMonth?: boolean } = {}): JournalEntry {
@@ -3446,12 +3398,8 @@ export class AccountingRepository {
       const roundOffPaise = drafted.status === "DRAFT" ? invoiceTotalsFor(drafted).roundOffPaise : 0;
       const invoice = { ...drafted, roundOffPaise };
       const result = finalizeInvoice(invoice);
-      // F: dated on or before the opening date, the invoice is kept as history - no entry, no stock.
-      if (this.assertHistoryConfirmed(invoice.businessId, this.invoiceEntryDate(invoiceId), options.confirmBeforeOpening)) {
-        this.db.prepare("UPDATE invoices SET status = ?, before_opening = 1, round_off_paise = ? WHERE id = ?").run(result.invoice.status, roundOffPaise, invoiceId);
-        this.insertAuditEvent({ action: "invoice.recorded_as_history", entityId: invoiceId, occurredAt: new Date().toISOString() });
-        return this.historyNoEntry(invoiceId, `Invoice ${invoice.number} kept as history`, false);
-      }
+      // S21-3: dated on or before the opening date it still posts, once the user confirms the double count.
+      this.assertOverlapConfirmed(invoice.businessId, this.invoiceEntryDate(invoiceId), options.confirmBeforeOpening);
       this.assertPostable(invoice.businessId, this.invoiceEntryDate(invoiceId), options.confirmBackdatedMonth, "invoice", "finalize");
       // R12b. A document paid at once debits the cash/bank account it was paid into. The engine
       // posts the settlement line to `paymentAccount` ('CASH' = paid at once), so that one line is
@@ -3483,15 +3431,6 @@ export class AccountingRepository {
     const cancelled = this.db.transaction(() => {
       const invoice = this.getInvoice(invoiceId);
       this.assertDocumentMastersActive(invoice, "cancel this invoice");
-      // F / S17-12: a history invoice can be cancelled, but there is no entry to reverse.
-      if (invoice.beforeOpening === true) {
-        if (invoice.status !== "FINALIZED") throw new RepositoryValidationError("Only finalized invoices can be cancelled.");
-        const standing = this.db.prepare("SELECT COUNT(*) AS n FROM payments WHERE invoice_id = ? AND cancelled_at IS NULL").get(invoiceId) as { n: number };
-        if (standing.n > 0) throw new RepositoryValidationError("An invoice with recorded payments or applied credits cannot be cancelled.");
-        this.db.prepare("UPDATE invoices SET status = 'CANCELLED' WHERE id = ?").run(invoiceId);
-        this.insertAuditEvent({ action: "invoice.cancelled", entityId: invoiceId, occurredAt: new Date().toISOString() });
-        return this.historyNoEntry(invoiceId, `Cancellation of invoice ${invoice.number} (history)`, true);
-      }
       // Symmetry with bills and expenses: a document with money against it cannot be
       // cancelled. Reversing the whole invoice while the receipt stands would drive
       // RECEIVABLES negative and leave the cash with nowhere to go (there is no refund
@@ -3582,36 +3521,8 @@ export class AccountingRepository {
         throw new RepositoryValidationError("Payment amount must be a positive whole number of paise.");
       }
       const money = resolveMoneyFields(this.db, this.requireBusinessCompany(invoice.businessId).companyId, moneyInput);
-      // F / S17-12: a payment dated on or before the opening date is history; against a history
-      // invoice a LATER payment is refused (the money belongs on the opening balance instead).
-      const paymentIsHistory = this.isBeforeOpening(invoice.businessId, istDateOf(paidAt));
-      if (invoice.beforeOpening === true && !paymentIsHistory) {
-        throw new RepositoryValidationError(
-          "This invoice is dated before your opening date and is kept as history. Record this money as a receipt against the customer's opening balance instead.",
-        );
-      }
-      if (paymentIsHistory && invoice.beforeOpening !== true) {
-        throw new RepositoryValidationError(
-          `This payment is dated on or before your opening date (${this.openingDateOf(invoice.businessId)}), but the invoice it is for was posted to the books. Date the payment after the opening date.`,
-        );
-      }
-      if (paymentIsHistory) {
-        this.assertHistoryConfirmed(invoice.businessId, istDateOf(paidAt), options.confirmBeforeOpening);
-        const standing = this.db.prepare("SELECT COALESCE(SUM(amount_paise), 0) AS total FROM payments WHERE invoice_id = ? AND cancelled_at IS NULL").get(invoiceId) as { total: number };
-        const room = this.invoiceTotal(invoice) - standing.total;
-        if (amountPaise > room) {
-          throw new RepositoryValidationError(`Payment cannot exceed the invoice outstanding balance of ${room} paise.`);
-        }
-        const historyPayment: Payment & MoneyFields = {
-          id: randomUUID(), invoiceId, amountPaise, paymentAccount: "CASH", paidAt,
-          cancelledAt: null, cancellationReason: null, beforeOpening: true, ...money,
-        };
-        this.db
-          .prepare("INSERT INTO payments (id, invoice_id, amount_paise, payment_account, paid_at, money_account, payment_mode, payment_reference, before_opening) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)")
-          .run(historyPayment.id, invoiceId, amountPaise, "CASH", paidAt, money.moneyAccount, money.paymentMode, money.paymentReference);
-        this.insertAuditEvent({ action: "payment.recorded_as_history", entityId: invoiceId, occurredAt: new Date().toISOString() });
-        return historyPayment;
-      }
+      // S21-3: dated on or before the opening date it still posts, once the user confirms the double count.
+      this.assertOverlapConfirmed(invoice.businessId, istDateOf(paidAt), options.confirmBeforeOpening);
       this.assertPostable(invoice.businessId, istDateOf(paidAt), options.confirmBackdatedMonth, "payment", "record");
       // DEFECT FIXED: this capped against the ORIGINAL invoice total and counted only the
       // `payments` table, so a credit note did not reduce what the customer could still pay.
@@ -3711,13 +3622,6 @@ export class AccountingRepository {
         throw new RepositoryValidationError("This payment has already been cancelled.");
       }
       this.assertMasterActive("customer", this.getInvoice(row.invoice_id).customerId, "cancel this payment");
-      // F / S17-12: a history payment was never journalled, so there is nothing to reverse.
-      if (row.before_opening === 1) {
-        this.db.prepare("UPDATE payments SET cancelled_at = ?, cancellation_reason = ? WHERE id = ?")
-          .run(new Date().toISOString(), reason ?? null, row.id);
-        this.insertAuditEvent({ action: "invoice.payment_cancelled", entityId: row.invoice_id, occurredAt: new Date().toISOString(), ...(reason === undefined || reason.trim() === "" ? {} : { reason: reason.trim() }) });
-        return this.historyNoEntry(row.id, "Cancellation of a payment kept as history", true);
-      }
       assertNotOnBankLine(this.db, `je-payment-${row.id}`, "This payment");
       const invoice = this.getInvoice(row.invoice_id);
       // The cancellation is dated today, so TODAY is the period that has to be open. The
@@ -3762,13 +3666,6 @@ export class AccountingRepository {
           ? this.getPurchaseBill(row.bill_id).supplierId
           : this.getExpense(row.expense_id as string).supplierId;
         if (payer !== null) this.assertMasterActive("supplier", payer, "cancel this supplier payment");
-      }
-      // F / S17-12: a history payment was never journalled, so there is nothing to reverse.
-      if (this.isHistoryRow("supplier_payments", row.id)) {
-        this.db.prepare("UPDATE supplier_payments SET cancelled_at = ?, cancellation_reason = ? WHERE id = ?")
-          .run(new Date().toISOString(), reason ?? null, row.id);
-        this.insertAuditEvent({ action: "supplier.payment_cancelled", entityId: (row.bill_id ?? row.expense_id) as string, occurredAt: new Date().toISOString(), ...(reason === undefined || reason.trim() === "" ? {} : { reason: reason.trim() }) });
-        return this.historyNoEntry(row.id, "Cancellation of a supplier payment kept as history", true);
       }
       assertNotOnBankLine(this.db, `je-supplier-payment-${row.id}`, "This supplier payment");
       const document = row.bill_id !== null
@@ -6272,12 +6169,8 @@ export class AccountingRepository {
       if (bill.status !== "DRAFT") throw new RepositoryValidationError("Only draft purchase bills can be finalized.");
       this.assertDocumentMastersActive(bill, "finalize this bill");
       this.requireBusinessCompany(bill.businessId);
-      // F: dated on or before the opening date: kept as history - no entry, no stock lots.
-      if (this.assertHistoryConfirmed(bill.businessId, bill.billDate, options.confirmBeforeOpening)) {
-        this.db.prepare("UPDATE purchase_bills SET status = 'FINALIZED', before_opening = 1 WHERE id = ?").run(bill.id);
-        this.insertAuditEvent({ action: "purchase_bill.recorded_as_history", entityId: bill.id, occurredAt: new Date().toISOString() });
-        return this.historyNoEntry(bill.id, `Purchase bill ${bill.number} kept as history`, false);
-      }
+      // S21-3: dated on or before the opening date it still posts, once the user confirms the double count.
+      this.assertOverlapConfirmed(bill.businessId, bill.billDate, options.confirmBeforeOpening);
       this.assertPostable(bill.businessId, bill.billDate, options.confirmBackdatedMonth, "purchase bill", "finalize");
       this.assertBillDiscountFitsStock(bill.lines, bill.discountPaise, bill.extraChargePaise);
       let expensePaise = 0;
@@ -6347,12 +6240,6 @@ export class AccountingRepository {
       if (standingReturns.n > 0) {
         throw new RepositoryValidationError("Cancel this bill's purchase returns first (newest first).");
       }
-      // F / S17-12: a history bill was never journalled and moved no stock, so nothing is reversed.
-      if (bill.beforeOpening) {
-        this.db.prepare("UPDATE purchase_bills SET status = 'CANCELLED', cancellation_reason = ? WHERE id = ?").run(why ?? null, bill.id);
-        this.insertAuditEvent({ action: "purchase_bill.cancelled", entityId: bill.id, occurredAt: new Date().toISOString(), ...(why === undefined ? {} : { reason: why }) });
-        return this.historyNoEntry(bill.id, `Cancellation of purchase bill ${bill.number} (history)`, true);
-      }
       // A finalized bill always has its accrual finalize entry to reverse.
       const original = this.getSourceJournalEntry(bill.id, "PURCHASE_BILL");
       // Per-lot check: this bill's OWN remaining layers (by source) must still cover what it bought.
@@ -6401,15 +6288,6 @@ export class AccountingRepository {
   // bill stands exactly as posted.
   // ===========================================================================================
 
-  /** F / S17-12: a history bill was never posted, so it cannot take a return. */
-  private assertBillTakesReturn(bill: PurchaseBillRecord): void {
-    if (bill.beforeOpening) {
-      throw new RepositoryValidationError(
-        "This bill is kept as history (dated before your opening date), so it cannot take a return. Adjust the supplier's opening balance instead.",
-      );
-    }
-  }
-
   public createPurchaseReturn(input: PurchaseReturnInput): PurchaseReturnRecord {
     return this.db.transaction(() => {
       const bill = this.getPurchaseBill(input.billId);
@@ -6419,7 +6297,6 @@ export class AccountingRepository {
       if (bill.status !== "FINALIZED") {
         throw new RepositoryValidationError("Only a finalized purchase bill can be returned against.");
       }
-      this.assertBillTakesReturn(bill);
       if (input.lines.length === 0) throw new RepositoryValidationError("A purchase return needs at least one line.");
       const returnDate = input.returnDate ?? this.today();
       this.assertIsoDate("Return date", returnDate);
@@ -6503,14 +6380,9 @@ export class AccountingRepository {
       if (bill.status !== "FINALIZED") {
         throw new RepositoryValidationError(`Purchase bill ${bill.number} is ${bill.status}, so a return cannot be finalized against it.`);
       }
-      this.assertBillTakesReturn(bill);
       this.validatePurchaseReturnLines(bill, ret.lines, ret.id);
-      // F: dated on or before the opening date: kept as history - no entry, no stock leaving.
-      if (this.assertHistoryConfirmed(bill.businessId, ret.returnDate, options.confirmBeforeOpening)) {
-        this.db.prepare("UPDATE purchase_returns SET status = 'FINALIZED', before_opening = 1 WHERE id = ?").run(ret.id);
-        this.insertAuditEvent({ action: "purchase_return.recorded_as_history", entityId: ret.id, occurredAt: new Date().toISOString() });
-        return this.historyNoEntry(ret.id, `Purchase return ${ret.number} kept as history`, false);
-      }
+      // S21-3: dated on or before the opening date it still posts, once the user confirms the double count.
+      this.assertOverlapConfirmed(bill.businessId, ret.returnDate, options.confirmBeforeOpening);
       this.assertPostable(bill.businessId, ret.returnDate, options.confirmBackdatedMonth, "purchase return", "finalize");
 
       // The goods go back first: this both writes the PURCHASE_REVERSAL movements and tells us
@@ -6604,12 +6476,6 @@ export class AccountingRepository {
       ).get(ret.billId, ret.id) as { n: number };
       if (newer.n > 0) {
         throw new RepositoryValidationError("Cancel the newer purchase returns on this bill first.");
-      }
-      // F / S17-12: a history return was never journalled and moved no stock, so nothing is reversed.
-      if (ret.beforeOpening) {
-        this.db.prepare("UPDATE purchase_returns SET status = 'CANCELLED' WHERE id = ?").run(ret.id);
-        this.insertAuditEvent({ action: "purchase_return.cancelled", entityId: ret.id, occurredAt: new Date().toISOString() });
-        return this.historyNoEntry(ret.id, `Cancellation of purchase return ${ret.number} (history)`, true);
       }
       const balance = this.getPurchaseReturnBalance(returnId);
       if (balance.refundedPaise > 0) {
@@ -7251,12 +7117,8 @@ export class AccountingRepository {
       const expense = this.getExpense(expenseId);
       if (expense.status !== "DRAFT") throw new RepositoryValidationError("Only draft expenses can be finalized.");
       this.assertDocumentMastersActive(expense, "finalize this expense");
-      // F: dated on or before the opening date: kept as history - no entry.
-      if (this.assertHistoryConfirmed(expense.businessId, expense.expenseDate, options.confirmBeforeOpening)) {
-        this.db.prepare("UPDATE expenses SET status = 'FINALIZED', before_opening = 1 WHERE id = ?").run(expense.id);
-        this.insertAuditEvent({ action: "expense.recorded_as_history", entityId: expense.id, occurredAt: new Date().toISOString() });
-        return this.historyNoEntry(expense.id, `Expense ${expense.number} kept as history`, false);
-      }
+      // S21-3: dated on or before the opening date it still posts, once the user confirms the double count.
+      this.assertOverlapConfirmed(expense.businessId, expense.expenseDate, options.confirmBeforeOpening);
       this.assertPostable(expense.businessId, expense.expenseDate, options.confirmBackdatedMonth, "expense", "finalize");
       const result = this.guard(() => purchaseEntry({
         entryId: `je-expense-${expense.id}`,
@@ -7286,12 +7148,6 @@ export class AccountingRepository {
       this.assertDocumentMastersActive(expense, "cancel this expense");
       if (expense.paidPaise > 0) {
         throw new RepositoryValidationError("An expense with recorded supplier payments cannot be cancelled.");
-      }
-      // F / S17-12: a history expense was never journalled, so nothing is reversed.
-      if (expense.beforeOpening) {
-        this.db.prepare("UPDATE expenses SET status = 'CANCELLED', cancellation_reason = ? WHERE id = ?").run(why ?? null, expense.id);
-        this.insertAuditEvent({ action: "expense.cancelled", entityId: expense.id, occurredAt: new Date().toISOString(), ...(why === undefined ? {} : { reason: why }) });
-        return this.historyNoEntry(expense.id, `Cancellation of expense ${expense.number} (history)`, true);
       }
       const original = this.getSourceJournalEntry(expense.id, "EXPENSE");
       const reversal = this.guard(() => reverseEntry(original, `je-expense-${expense.id}-reversal`, `Cancellation of expense ${expense.number}`));
@@ -7359,26 +7215,9 @@ export class AccountingRepository {
       }
       const money = resolveMoneyFields(this.db, this.requireBusinessCompany(doc.businessId).companyId, input);
       const sourceId = (input.billId ?? input.expenseId) as string;
-      // F / S17-12: a payment dated on or before the opening date is history; against a history
-      // document a LATER payment is refused (the money belongs on the opening balance instead).
-      const paymentIsHistory = this.isBeforeOpening(doc.businessId, istDateOf(paidAt));
-      if (doc.beforeOpening && !paymentIsHistory) {
-        throw new RepositoryValidationError(
-          `This ${input.billId !== undefined ? "bill" : "expense"} is dated before your opening date and is kept as history. Record this money as a settlement against the supplier's opening balance instead.`,
-        );
-      }
-      if (paymentIsHistory && !doc.beforeOpening) {
-        throw new RepositoryValidationError(
-          `This payment is dated on or before your opening date (${this.openingDateOf(doc.businessId)}), but the document it is for was posted to the books. Date the payment after the opening date.`,
-        );
-      }
-      if (paymentIsHistory) {
-        this.assertHistoryConfirmed(doc.businessId, istDateOf(paidAt), input.confirmBeforeOpening);
-        if (settlementDiscountPaise > 0) {
-          throw new RepositoryValidationError("A payment kept as history (dated on or before your opening date) cannot carry a settlement discount: nothing is posted for it.");
-        }
-      }
-      if (!paymentIsHistory) this.assertPostable(doc.businessId, istDateOf(paidAt), input.confirmBackdatedMonth, "payment", "record");
+      // S21-3: dated on or before the opening date it still posts, once the user confirms the double count.
+      this.assertOverlapConfirmed(doc.businessId, istDateOf(paidAt), input.confirmBeforeOpening);
+      this.assertPostable(doc.businessId, istDateOf(paidAt), input.confirmBackdatedMonth, "payment", "record");
       const payment: SupplierPayment & MoneyFields = {
         id: randomUUID(),
         supplierId: doc.supplierId,
@@ -7390,16 +7229,12 @@ export class AccountingRepository {
         paidAt,
         cancelledAt: null,
         cancellationReason: null,
-        beforeOpening: paymentIsHistory,
+        beforeOpening: false,
         ...money,
       };
       this.db
         .prepare("INSERT INTO supplier_payments (id, supplier_id, bill_id, expense_id, amount_paise, payment_account, paid_at, money_account, payment_mode, payment_reference, before_opening) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-        .run(payment.id, payment.supplierId, payment.billId, payment.expenseId, payment.amountPaise, payment.paymentAccount, payment.paidAt, money.moneyAccount, money.paymentMode, money.paymentReference, paymentIsHistory ? 1 : 0);
-      if (paymentIsHistory) {
-        this.insertAuditEvent({ action: "supplier_payment.recorded_as_history", entityId: sourceId, occurredAt: new Date().toISOString() });
-        return payment;
-      }
+        .run(payment.id, payment.supplierId, payment.billId, payment.expenseId, payment.amountPaise, payment.paymentAccount, payment.paidAt, money.moneyAccount, money.paymentMode, money.paymentReference, 0);
       // Payments only move PAYABLES -> CASH; a finalized document always has its accrual entry.
       this.getSourceJournalEntry(sourceId, input.billId !== undefined ? "PURCHASE_BILL" : "EXPENSE");
       const paymentEntry = this.guard(() => supplierPaymentEntry({
@@ -7906,98 +7741,64 @@ export class AccountingRepository {
   // ---------------------------------------------------------------------------
 
   // ---------------------------------------------------------------------------
-  // F2 (ruling S19-3): opening-set overlap and orphaned history. Warn with a count, require a confirm
-  // (`confirmOpeningOverlap`), leave the documents alone, keep the history flag frozen.
+  // F2 (ruling S19-3, completed by S21-3 / RB-5): opening-set overlap. Warn with a count and require a
+  // confirm (`confirmOpeningOverlap`); the documents are left alone. Plus the ONE business-wide opening
+  // date (S21-2, RB-2). Reversing a set no longer orphans anything: nothing is kept as history.
   // ---------------------------------------------------------------------------
 
-  /** The business's latest live opening date ignoring one set (the one being reversed), or undefined. */
-  private openingDateExcluding(businessId: string, excludeId: string): string | undefined {
-    const dates = [
-      ...this.getOpeningBalances(businessId).filter((s) => s.reversedAt === null && s.id !== excludeId).map((s) => s.asAt),
-      ...this.listOpeningCustomerBalances(businessId).filter((s) => s.reversedAt === null && s.id !== excludeId).map((s) => s.asAt),
-      ...this.listOpeningSupplierBalances(businessId).filter((s) => s.reversedAt === null && s.id !== excludeId).map((s) => s.asAt),
-    ];
-    return dates.reduce<string | undefined>((latest, d) => (latest === undefined || d > latest ? d : latest), undefined);
+  /**
+   * S21-2 (RB-2): every live opening set of a business (general, customer, supplier) shares ONE as-at
+   * date. The first live set fixes it; a set on any other date is refused until the others are reversed.
+   */
+  private assertOneOpeningDate(businessId: string, asAt: string): void {
+    const opening = this.openingDateOf(businessId);
+    if (opening === undefined || opening === asAt) return;
+    throw new RepositoryValidationError(
+      `Your opening date is ${opening}; every opening balance uses that date. To move it, reverse your opening balances and enter them again on the new date.`,
+    );
   }
 
   /**
-   * Counts documents in an opening set's scope. `posted` (before_opening = 0, live) dated ON OR BEFORE
-   * `date`: they would be counted twice beside an opening set dated `date`. `history` (before_opening = 1)
-   * dated AFTER `date` (or all of them when `date` is undefined): they would sit with no opening behind them.
-   * Scope: no party = the whole business; customerId = that customer's invoices, credit notes and payments;
-   * supplierId = that supplier's bills, returns, payments and expenses. Cancelled documents never count.
+   * Counts the posted transactions in an opening set's scope dated ON OR BEFORE `onOrBefore`: they would
+   * be counted twice beside an opening set on that date. It counts JOURNAL entries by their IST business
+   * date (`entry_date`), so every kind that posts is in (invoices, credit notes and their refunds and
+   * applications, bills, returns, expenses, both kinds of payment, supplier refunds, stock adjustments,
+   * write-downs, opening stock, vouchers, transfers). Left out: opening-balance entries, reversal entries,
+   * entries already reversed, and a document's companion stock-value entry (so a sale is ONE).
+   * Scope: no party = the whole business; customerId = entries sourced from that customer's invoices;
+   * supplierId = entries sourced from that supplier's bills and expenses.
    */
-  private countOpeningScope(
-    businessId: string,
-    scope: { customerId?: string; supplierId?: string },
-    mode: { kind: "posted"; onOrBefore: string } | { kind: "history"; after: string | undefined },
-  ): number {
-    const flag = mode.kind === "posted" ? 0 : 1;
-    const cmp = (expr: string): { sql: string; params: string[] } =>
-      mode.kind === "posted"
-        ? { sql: `${expr} <= ?`, params: [mode.onOrBefore] }
-        : mode.after === undefined ? { sql: "1 = 1", params: [] } : { sql: `${expr} > ?`, params: [mode.after] };
-    const parts: Array<{ sql: string; params: string[] }> = [];
-    const add = (from: string, where: string, dateExpr: string, extra: string[] = []): void => {
-      const c = cmp(dateExpr);
-      parts.push({ sql: `SELECT COUNT(*) AS n FROM ${from} WHERE ${where} AND ${c.sql}`, params: [...extra, ...c.params] });
-    };
-    const inv = "COALESCE(i.invoice_date, substr(i.created_at, 1, 10))";
-    const noteDate = "COALESCE(cn.note_date, substr(cn.created_at, 1, 10))";
-    const payDate = "date(p.paid_at, '+330 minutes')";
-    const supPayDate = "date(sp.paid_at, '+330 minutes')";
-    const isGeneral = scope.customerId === undefined && scope.supplierId === undefined;
-    if (isGeneral || scope.customerId !== undefined) {
-      const party = scope.customerId === undefined ? "" : " AND i.customer_id = ?";
-      const pp = scope.customerId === undefined ? [] : [scope.customerId];
-      add("invoices i", `i.business_id = ? AND i.status = 'FINALIZED' AND i.before_opening = ${flag}${party}`, inv, [businessId, ...pp]);
-      add("credit_notes cn JOIN invoices i ON i.id = cn.invoice_id", `i.business_id = ? AND cn.status = 'FINALIZED' AND cn.before_opening = ${flag}${party}`, noteDate, [businessId, ...pp]);
-      add("payments p JOIN invoices i ON i.id = p.invoice_id", `i.business_id = ? AND p.cancelled_at IS NULL AND p.before_opening = ${flag}${party}`, payDate, [businessId, ...pp]);
+  private countOpeningScope(businessId: string, scope: { customerId?: string; supplierId?: string }, onOrBefore: string): number {
+    let party = "";
+    const params: string[] = [businessId, onOrBefore];
+    if (scope.customerId !== undefined) {
+      party = " AND je.source_id IN (SELECT id FROM invoices WHERE business_id = ? AND customer_id = ?)";
+      params.push(businessId, scope.customerId);
+    } else if (scope.supplierId !== undefined) {
+      party = " AND je.source_id IN (SELECT id FROM purchase_bills WHERE business_id = ? AND supplier_id = ? UNION SELECT id FROM expenses WHERE business_id = ? AND supplier_id = ?)";
+      params.push(businessId, scope.supplierId, businessId, scope.supplierId);
     }
-    if (isGeneral || scope.supplierId !== undefined) {
-      const sid = scope.supplierId;
-      const pp = sid === undefined ? [] : [sid];
-      add("purchase_bills b", `b.business_id = ? AND b.status = 'FINALIZED' AND b.before_opening = ${flag}${sid === undefined ? "" : " AND b.supplier_id = ?"}`, "b.bill_date", [businessId, ...pp]);
-      add("purchase_returns pr JOIN purchase_bills b ON b.id = pr.bill_id", `b.business_id = ? AND pr.status = 'FINALIZED' AND pr.before_opening = ${flag}${sid === undefined ? "" : " AND b.supplier_id = ?"}`, "pr.return_date", [businessId, ...pp]);
-      add("expenses e", `e.business_id = ? AND e.status = 'FINALIZED' AND e.before_opening = ${flag}${sid === undefined ? "" : " AND e.supplier_id = ?"}`, "e.expense_date", [businessId, ...pp]);
-      add(
-        "supplier_payments sp LEFT JOIN purchase_bills b ON b.id = sp.bill_id LEFT JOIN expenses e ON e.id = sp.expense_id",
-        `COALESCE(b.business_id, e.business_id) = ? AND sp.cancelled_at IS NULL AND sp.before_opening = ${flag}${sid === undefined ? "" : " AND sp.supplier_id = ?"}`,
-        supPayDate,
-        [businessId, ...pp],
-      );
-    }
-    if (isGeneral && mode.kind === "posted") {
-      // Vouchers and internal transfers are never history (no before_opening column): posted ones only.
-      add("vouchers v", "v.business_id = ? AND v.status = 'POSTED'", "v.voucher_date", [businessId]);
-      add("internal_transfers t", "t.business_id = ? AND t.status = 'POSTED'", "t.transfer_date", [businessId]);
-    }
-    let total = 0;
-    for (const part of parts) total += (this.db.prepare(part.sql).get(...part.params) as { n: number }).n;
-    return total;
+    const row = this.db.prepare(
+      `SELECT COUNT(*) AS n FROM journal_entries je
+        WHERE je.business_id = ? AND je.entry_date <= ? AND je.is_reversal = 0 AND je.source_type <> 'OPENING_BALANCE'
+          AND je.id NOT LIKE 'je-inventory-%' AND je.id NOT LIKE 'je-credit-note-inventory-%'
+          AND NOT EXISTS (
+            SELECT 1 FROM journal_entries r
+             WHERE r.is_reversal = 1 AND r.id IN (je.id || '-reversal', replace(je.id, 'je-credit-note-', 'je-credit-note-cancel-'))
+          )${party}`,
+    ).get(...params) as { n: number };
+    return row.n;
   }
 
-  /** Case 1: refuse (with a plain-English count) unless confirmed, when posted documents sit on/before `asAt`. */
+  /** Refuse (with a plain-English count) unless confirmed, when posted transactions sit on/before `asAt`. */
   private assertNoOpeningOverlap(
     businessId: string, asAt: string, scope: { customerId?: string; supplierId?: string }, confirmed: boolean | undefined,
   ): void {
     if (confirmed === true) return;
-    const count = this.countOpeningScope(businessId, scope, { kind: "posted", onOrBefore: asAt });
+    const count = this.countOpeningScope(businessId, scope, asAt);
     if (count === 0) return;
     throw new RepositoryValidationError(
       `${count} posted ${count === 1 ? "document is" : "documents are"} dated on or before ${readableDate(asAt)} and would be counted twice with this opening set. Confirm to save anyway.`,
-    );
-  }
-
-  /** Case 2: refuse unless confirmed, when reversing leaves history items with no opening figure behind them. */
-  private assertNoHistoryOrphans(
-    businessId: string, setId: string, scope: { customerId?: string; supplierId?: string }, confirmed: boolean | undefined,
-  ): void {
-    if (confirmed === true) return;
-    const count = this.countOpeningScope(businessId, scope, { kind: "history", after: this.openingDateExcluding(businessId, setId) });
-    if (count === 0) return;
-    throw new RepositoryValidationError(
-      `${count} earlier ${count === 1 ? "document is" : "documents are"} kept as history (dated before the opening date) and would be left with no opening balance behind ${count === 1 ? "it" : "them"}. Confirm to reverse anyway.`,
     );
   }
 
@@ -8060,6 +7861,7 @@ export class AccountingRepository {
       );
     }
 
+    this.assertOneOpeningDate(input.businessId, input.asAt);
     this.assertPostable(input.businessId, input.asAt, input.confirmBackdatedMonth, "opening balance", "save");
     this.assertNoOpeningOverlap(input.businessId, input.asAt, {}, input.confirmOpeningOverlap);
     const debitTotal = input.lines.reduce((total, line) => total + line.debitPaise, 0);
@@ -8131,7 +7933,6 @@ export class AccountingRepository {
       throw new RepositoryValidationError(`The reversal date cannot be before the opening balance date ${header.as_at}.`);
     }
     this.assertPostable(header.business_id, input.reversedOn, input.confirmBackdatedMonth, "reversal", "record");
-    this.assertNoHistoryOrphans(header.business_id, header.id, {}, input.confirmOpeningOverlap);
     return this.db.transaction(() => {
       const lines = this.db
         .prepare("SELECT account, debit_paise, credit_paise FROM journal_lines WHERE journal_entry_id = ? ORDER BY id")
@@ -8250,6 +8051,7 @@ export class AccountingRepository {
       throw new RepositoryValidationError("That customer belongs to another company.");
     }
     if (input.incomeAccount !== undefined) this.requireOpeningIncomeAccount(input.incomeAccount, companyId);
+    this.assertOneOpeningDate(input.businessId, input.asAt);
     this.assertPostable(input.businessId, input.asAt, input.confirmBackdatedMonth, "opening balance", "save");
     this.assertNoOpeningOverlap(input.businessId, input.asAt, { customerId: input.customerId }, input.confirmOpeningOverlap);
     if (this.db.prepare("SELECT 1 FROM opening_customer_balances WHERE id = ?").get(input.id) !== undefined) {
@@ -8322,7 +8124,6 @@ export class AccountingRepository {
       throw new RepositoryValidationError(`The reversal date cannot be before the opening balance date ${header.as_at}.`);
     }
     this.assertPostable(header.business_id, input.reversedOn, input.confirmBackdatedMonth, "reversal", "record");
-    this.assertNoHistoryOrphans(header.business_id, header.id, { customerId: header.customer_id }, input.confirmOpeningOverlap);
     // Once money has been collected, reversing the balance would leave the receipts with nothing to
     // settle and the cash view with income it had already recognised. Nothing is edited or deleted:
     // the way to correct it is to reverse the receipts' effect first, which this slice does not offer.
@@ -8483,6 +8284,7 @@ export class AccountingRepository {
         `This supplier already has an opening balance (${live.id}). Reverse it first, then enter the corrected one.`,
       );
     }
+    this.assertOneOpeningDate(input.businessId, input.asAt);
     this.assertPostable(input.businessId, input.asAt, input.confirmBackdatedMonth, "opening balance", "save");
     this.assertNoOpeningOverlap(input.businessId, input.asAt, { supplierId: input.supplierId }, input.confirmOpeningOverlap);
     const journalEntryId = `je-opening-supplier-${input.id}`;
@@ -8531,7 +8333,6 @@ export class AccountingRepository {
       throw new RepositoryValidationError(`The reversal date cannot be before the opening balance date ${header.as_at}.`);
     }
     this.assertPostable(header.business_id, input.reversedOn, input.confirmBackdatedMonth, "reversal", "record");
-    this.assertNoHistoryOrphans(header.business_id, header.id, { supplierId: header.supplier_id }, input.confirmOpeningOverlap);
     if (this.db.prepare("SELECT 1 FROM opening_balance_settlements WHERE opening_supplier_balance_id = ?").get(input.id) !== undefined) {
       throw new RepositoryValidationError(`Opening supplier balance ${input.id} has settlements recorded against it, so it can no longer be reversed.`);
     }

@@ -98,7 +98,7 @@ describe("importing rows that name an inactive master (Q6)", () => {
       invoices!.post({ repository: w.repository, companyId: w.companyId, businessId: w.businessId, dateFormat: "YYYY-MM-DD" }, [r]),
     )();
 
-  it("a normal row is rejected with 'reactivate first'; a pre-opening history row still imports", () => {
+  it("a row naming an inactive customer is rejected with 'reactivate first'; a pre-opening row fails on the opening date, never history", () => {
     const w = setup();
     try {
       w.repository.saveOpeningBalances({
@@ -107,8 +107,9 @@ describe("importing rows that name an inactive master (Q6)", () => {
       });
       w.repository.setCustomerActive(w.customerId, false);
       expect(() => post(w, row("2026-11-01", "INV-NEW"))).toThrow("Reactivate it first");
-      expect(post(w, row("2026-03-01", "INV-OLD"))).toMatchObject({ status: "CREATED", reference: "INV-OLD" });
-      expect(w.repository.listInvoices(w.businessId).map((i) => i.number)).toEqual(["INV-OLD"]);
+      // S21-3: nothing is kept as history now; a pre-opening row fails on the opening date.
+      expect(() => post(w, row("2026-03-01", "INV-OLD"))).toThrow("on or before your opening date (2026-03-31)");
+      expect(w.repository.listInvoices(w.businessId)).toEqual([]);
     } finally {
       w.repository.close();
     }

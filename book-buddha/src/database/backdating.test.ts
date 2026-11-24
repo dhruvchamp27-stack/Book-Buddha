@@ -453,7 +453,7 @@ describe.each(DOORS.map((door) => [door.name, door] as const))("back-dated month
   });
 });
 
-describe("history items are not asked (F posts nothing) and the two confirms are independent", () => {
+describe("S21-3: a document dated before the opening date POSTS, and the two confirms are independent", () => {
   // The opening date is 31 January 2026; "today" is 15 March 2026.
   function opened(): World {
     const w = world();
@@ -464,7 +464,7 @@ describe("history items are not asked (F posts nothing) and the two confirms are
   }
   const HISTORY = "2026-01-20";
 
-  it("an invoice dated before the opening date needs only confirmBeforeOpening, never the back-dated confirm", () => {
+  it("an invoice dated before the opening date needs the overlap confirm AND the back-dated confirm, and then posts", () => {
     const w = opened();
     const id = next("INV");
     w.repository.saveDraft({
@@ -472,14 +472,17 @@ describe("history items are not asked (F posts nothing) and the two confirms are
       paymentAccount: "RECEIVABLES", taxType: "NONE", taxRateBasisPoints: 0, lines: lines(w, 10_000),
     });
     const before = entries(w);
-    // Not confirmed as history: the history wording, NOT the back-dated one.
+    // Neither confirm: the opening-date overlap speaks first.
     expect(() => w.repository.finalizeInvoice(id)).toThrow(/on or before your opening date/);
-    const result = w.repository.finalizeInvoice(id, { confirmBeforeOpening: true });
-    expect(result.lines).toEqual([]);
+    // The overlap confirm does NOT stand in for the back-dated-month confirm (history used to skip it).
+    expect(() => w.repository.finalizeInvoice(id, { confirmBeforeOpening: true })).toThrow(/in a month that has already passed/);
     expect(entries(w)).toBe(before);
+    const result = w.repository.finalizeInvoice(id, { confirmBeforeOpening: true, confirmBackdatedMonth: true });
+    expect(result.lines.length).toBeGreaterThan(0);
+    expect(entries(w)).toBeGreaterThan(before);
   });
 
-  it("a bill and an expense dated before the opening date are kept as history without the back-dated confirm", () => {
+  it("a bill and an expense dated before the opening date post once both confirms are given", () => {
     const w = opened();
     const bill = w.repository.createPurchaseBill({
       businessId: w.businessId, supplierId: w.supplierId, number: next("BILL"), billDate: HISTORY, paymentAccount: "PAYABLES",
@@ -489,9 +492,11 @@ describe("history items are not asked (F posts nothing) and the two confirms are
       businessId: w.businessId, number: next("EXP"), expenseDate: HISTORY, description: "Rent", amountPaise: 5_000, paymentAccount: "CASH",
     });
     const before = entries(w);
-    w.repository.finalizePurchaseBill(bill.id, { confirmBeforeOpening: true });
-    w.repository.finalizeExpense(expense.id, { confirmBeforeOpening: true });
-    expect(entries(w)).toBe(before);
+    expect(() => w.repository.finalizePurchaseBill(bill.id, { confirmBeforeOpening: true })).toThrow(/in a month that has already passed/);
+    expect(() => w.repository.finalizeExpense(expense.id, { confirmBeforeOpening: true })).toThrow(/in a month that has already passed/);
+    w.repository.finalizePurchaseBill(bill.id, { confirmBeforeOpening: true, confirmBackdatedMonth: true });
+    w.repository.finalizeExpense(expense.id, { confirmBeforeOpening: true, confirmBackdatedMonth: true });
+    expect(entries(w)).toBeGreaterThan(before);
   });
 
   it("a document dated AFTER the opening date but in an earlier month still needs the back-dated confirm; the two flags are independent", () => {
@@ -620,15 +625,17 @@ describe("imports", () => {
     );
   });
 
-  it("a history row (on or before the opening date) is flagged as history, not as back-dated", () => {
+  it("a row on or before the opening date FAILS (S21-4(1)): it is never posted and never confirmed", () => {
     const w = world();
     w.repository.saveOpeningCustomerBalance({
       id: "OCB-I", businessId: w.businessId, customerId: w.customerId, asAt: "2026-01-31", amountPaise: 10_000, incomePaise: 0, ...C,
     });
     if (kind === undefined) throw new Error("no invoices kind");
     const context: ImportContext = { repository: w.repository, companyId: w.companyId, businessId: w.businessId, dateFormat: "YYYY-MM-DD" };
-    const outcome = w.repository.db.transaction(() => kind.post(context, [row(2, "IMP-HIST", "2026-01-20")]))();
-    expect(outcome.message).toBe("kept as history (before opening date)");
+    expect(() => w.repository.db.transaction(() => kind.post(context, [row(2, "IMP-HIST", "2026-01-20")]))()).toThrow(
+      "This row is dated on or before your opening date (2026-01-31). Move your opening date back first, then import it.",
+    );
+    expect(w.repository.listInvoices(w.businessId)).toHaveLength(0);
   });
 
   it("POST /imports/commit counts the back-dated rows in its result", async () => {

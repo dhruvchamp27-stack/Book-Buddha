@@ -3,21 +3,25 @@ import { buildApi } from "../api/server.js";
 import { buildExport } from "../import-export/exports.js";
 import { DOCUMENT_IMPORT_KINDS } from "../import-export/import-documents.js";
 import type { ImportContext, MappedRow } from "../import-export/import-engine.js";
-import { AccountingRepository, RepositoryValidationError } from "./repository.js";
-import { todayAt } from "./test-clock.js";
+import { AccountingRepository } from "./repository.js";
+import { moveToday, todayAt } from "./test-clock.js";
 
 /**
- * F (owner rulings S16-2(c), Q13, S17-12): a document or payment dated ON or BEFORE the business's
- * opening date is kept as HISTORY - visible, linked, flagged "Before opening" - but NEVER journalled,
- * never moves stock, and is left out of every total and report. The opening balances stay the books'
- * only figure for that period.
+ * S21-3 (owner ruling, QuickBooks-style posting): EVERY document and payment POSTS, whatever its date.
+ * Nothing is "kept as history" any more. A document dated on or before the business's opening date is
+ * counted twice beside the opening balances, so the door asks for `confirmBeforeOpening` first; with it,
+ * the item posts like any other and goes through the financial-year lock and the back-dated-month
+ * confirm. The user moves the opening date back and re-enters the opening balances by hand; the app
+ * never adjusts an opening balance itself. This file was the F "history" suite; it is rewritten.
+ * Also here: S21-2 (ONE opening date per business) and S21-4(1) (imports never confirm).
  *
  * Figures are PAISE in code, the rupee figure in a comment.
  */
 
 const OPENING = "2025-03-31";
 const CONFIRM = { confirmBeforeOpening: true } as const;
-const NEEDS_CONFIRM = `This is dated on or before your opening date (${OPENING}). It will be kept as history and not posted. Send it again with confirmBeforeOpening to continue.`;
+const NEEDS_CONFIRM = (date: string): string =>
+  `This is dated ${date}, on or before your opening date (${OPENING}). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway.`;
 
 function world() {
   const repository = new AccountingRepository(":memory:", todayAt("2025-03-01"));
@@ -60,16 +64,14 @@ function world() {
     (repository.db.prepare("SELECT COUNT(*) AS n FROM journal_entries").get() as { n: number }).n;
   const stockMovements = (): number =>
     (repository.db.prepare("SELECT COUNT(*) AS n FROM stock_movements").get() as { n: number }).n;
-  const audited = (action: string, entityId: string): boolean =>
-    repository.db.prepare("SELECT 1 FROM audit_events WHERE action = ? AND entity_id = ?").get(action, entityId) !== undefined;
   return {
     repository, companyId, businessId, customerId, supplierId, novel, atlas,
-    draftInvoice, draftBill, openCustomer, openSupplier, trial, entriesFor, entryCount, stockMovements, audited,
+    draftInvoice, draftBill, openCustomer, openSupplier, trial, entriesFor, entryCount, stockMovements,
   };
 }
 
-describe("F: the opening date", () => {
-  it("is the latest live opening as-at over general, customer and supplier sets; none means no rule", () => {
+describe("S21-2: ONE opening date per business", () => {
+  it("is the one as-at of the live opening sets; none means no rule", () => {
     const w = world();
     expect(w.repository.openingDateOf(w.businessId)).toBeUndefined();
     expect(w.repository.isBeforeOpening(w.businessId, "1999-01-01")).toBe(false);
@@ -77,11 +79,32 @@ describe("F: the opening date", () => {
     expect(w.repository.openingDateOf(w.businessId)).toBe(OPENING);
     expect(w.repository.isBeforeOpening(w.businessId, OPENING)).toBe(true);
     expect(w.repository.isBeforeOpening(w.businessId, "2025-04-01")).toBe(false);
-    w.repository.saveOpeningSupplierBalance({ id: "OSB-9", businessId: w.businessId, supplierId: w.supplierId, asAt: "2025-06-30", amountPaise: 1 });
-    expect(w.repository.openingDateOf(w.businessId)).toBe("2025-06-30");
   });
 
-  it("is frozen on a document: an invoice posted before any opening stays posted when one is set later", () => {
+  it("a set on a different date is refused (customer, supplier and general); the same date is fine", () => {
+    const w = world();
+    w.openCustomer(100_000);
+    const message = `Your opening date is ${OPENING}; every opening balance uses that date. To move it, reverse your opening balances and enter them again on the new date.`;
+    expect(() => w.repository.saveOpeningSupplierBalance({ id: "OSB-9", businessId: w.businessId, supplierId: w.supplierId, asAt: "2025-06-30", amountPaise: 1 })).toThrow(message);
+    expect(() => w.repository.saveOpeningBalances({
+      id: "OB-9", businessId: w.businessId, asAt: "2025-04-30",
+      lines: [{ account: "CASH", debitPaise: 100, creditPaise: 0 }, { account: "CAPITAL", debitPaise: 0, creditPaise: 100 }],
+    })).toThrow(message);
+    expect(() => w.repository.saveOpeningCustomerBalance({ id: "OCB-9", businessId: w.businessId, customerId: w.customerId, asAt: "2025-02-28", amountPaise: 1, incomePaise: 0 })).toThrow(message);
+    w.openSupplier(1_000); // same date: allowed
+    expect(w.repository.openingDateOf(w.businessId)).toBe(OPENING);
+  });
+
+  it("after every live set is reversed, a new date can be fixed", () => {
+    const w = world();
+    w.openCustomer(100_000);
+    w.repository.reverseOpeningCustomerBalance({ id: "OCB-1", reversedOn: OPENING });
+    expect(w.repository.openingDateOf(w.businessId)).toBeUndefined();
+    w.repository.saveOpeningSupplierBalance({ id: "OSB-2", businessId: w.businessId, supplierId: w.supplierId, asAt: "2025-03-15", amountPaise: 5 });
+    expect(w.repository.openingDateOf(w.businessId)).toBe("2025-03-15");
+  });
+
+  it("an invoice posted before any opening stays as posted when one is set later", () => {
     const w = world();
     const id = w.draftInvoice(50_000, "2025-03-01");
     w.repository.finalizeInvoice(id);
@@ -91,31 +114,26 @@ describe("F: the opening date", () => {
   });
 });
 
-describe("F: the hand figure - Rs 10,000 opening balance and a Rs 10,000 invoice dated before it", () => {
-  it("is kept once: visible and flagged, never journalled, receivables stay Rs 10,000, sales unchanged", () => {
+describe("S21-3: the hand figure - Rs 10,000 opening balance and a Rs 10,000 invoice dated before it", () => {
+  it("is refused without the confirm; with it, it POSTS and the figure is counted twice (the user's call)", () => {
     const w = world();
     w.openCustomer(1_000_000); // Rs 10,000.00
     const id = w.draftInvoice(1_000_000, "2025-03-15");
     const before = w.entryCount();
-    const entry = w.repository.finalizeInvoice(id, CONFIRM);
-    expect(entry.lines).toEqual([]); // nothing was posted
+    expect(() => w.repository.finalizeInvoice(id)).toThrow(NEEDS_CONFIRM("2025-03-15"));
+    expect(w.repository.getInvoice(id).status).toBe("DRAFT");
     expect(w.entryCount()).toBe(before);
-    expect(w.entriesFor(id)).toBe(0);
 
-    const invoice = w.repository.getInvoice(id);
-    expect(invoice).toMatchObject({ status: "FINALIZED", beforeOpening: true });
-    expect(w.repository.listInvoices(w.businessId).find((i) => i.id === id)).toMatchObject({ beforeOpening: true, status: "FINALIZED" });
-    expect(w.audited("invoice.recorded_as_history", id)).toBe(true);
-
-    const receivables = w.repository.getReceivables({ businessId: w.businessId });
-    expect(receivables.reduce((t, r) => t + r.outstandingPaise, 0)).toBe(1_000_000); // once, not 2,000,000
-    expect(w.repository.getCustomerStatement({ businessId: w.businessId, customerId: w.customerId }).closingBalancePaise).toBe(1_000_000);
-    expect(w.trial("RECEIVABLES")).toBe(1_000_000);
-    expect(w.repository.getProfitAndLoss({ businessId: w.businessId }).totalIncomePaise).toBe(0);
-    expect(w.repository.getSalesByItem({ businessId: w.businessId })).toEqual([]);
+    const entry = w.repository.finalizeInvoice(id, CONFIRM);
+    expect(entry.lines.length).toBeGreaterThan(0); // a real entry
+    expect(w.entryCount()).toBeGreaterThan(before);
+    expect(w.repository.getInvoice(id)).toMatchObject({ status: "FINALIZED", beforeOpening: false });
+    expect(w.trial("RECEIVABLES")).toBe(2_000_000); // opening 10,000 + the invoice 10,000: the double count the warning is about
+    expect(w.repository.getProfitAndLoss({ businessId: w.businessId }).totalIncomePaise).toBe(1_000_000);
+    expect(w.repository.getSalesByItem({ businessId: w.businessId })).not.toEqual([]);
   });
 
-  it("over HTTP: refused with the exact message until confirmBeforeOpening is sent", async () => {
+  it("over HTTP: 400 with the exact message until confirmBeforeOpening is sent; then it posts", async () => {
     const w = world();
     const app = buildApi(w.repository, { __unsafeDisableAuthForTests: true });
     try {
@@ -123,34 +141,29 @@ describe("F: the hand figure - Rs 10,000 opening balance and a Rs 10,000 invoice
       const id = w.draftInvoice(1_000_000, "2025-03-15");
       const refused = await app.inject({ method: "POST", url: `/invoices/${id}/finalize` });
       expect(refused.statusCode).toBe(400);
-      expect(refused.json()).toEqual({ error: NEEDS_CONFIRM });
+      expect(refused.json()).toEqual({ error: NEEDS_CONFIRM("2025-03-15") });
       expect(w.repository.getInvoice(id).status).toBe("DRAFT");
 
-      const kept = await app.inject({ method: "POST", url: `/invoices/${id}/finalize`, payload: { confirmBeforeOpening: true } });
-      expect(kept.statusCode).toBe(200);
-      expect(kept.json().journalEntry.lines).toEqual([]);
-      expect((await app.inject({ method: "GET", url: `/invoices/${id}` })).json()).toMatchObject({ beforeOpening: true });
+      const posted = await app.inject({ method: "POST", url: `/invoices/${id}/finalize`, payload: { confirmBeforeOpening: true } });
+      expect(posted.statusCode).toBe(200);
+      expect(posted.json().journalEntry.lines.length).toBeGreaterThan(0);
 
-      // A customer payment dated before the opening is history too, and needs the same confirmation.
       const pay = { amountPaise: 400_000, paidOn: "2025-03-20" };
       const payRefused = await app.inject({ method: "POST", url: `/invoices/${id}/payments`, payload: pay });
       expect(payRefused.statusCode).toBe(400);
-      expect(payRefused.json()).toEqual({ error: NEEDS_CONFIRM });
+      expect(payRefused.json()).toEqual({ error: NEEDS_CONFIRM("2025-03-20") });
       const paid = await app.inject({ method: "POST", url: `/invoices/${id}/payments`, payload: { ...pay, confirmBeforeOpening: true } });
       expect(paid.statusCode).toBe(201);
-      expect(paid.json()).toMatchObject({ beforeOpening: true });
-      expect((await app.inject({ method: "GET", url: `/invoices/${id}/payments` })).json()).toHaveLength(1);
+      expect(paid.json()).toMatchObject({ beforeOpening: false });
 
-      // Supplier side over HTTP.
       const billId = w.draftBill(300_000, "2025-03-10");
       const billRefused = await app.inject({ method: "POST", url: `/purchase-bills/${billId}/finalize` });
-      expect(billRefused.json()).toEqual({ error: NEEDS_CONFIRM });
+      expect(billRefused.json()).toEqual({ error: NEEDS_CONFIRM("2025-03-10") });
       expect((await app.inject({ method: "POST", url: `/purchase-bills/${billId}/finalize`, payload: { confirmBeforeOpening: true } })).statusCode).toBe(200);
       const sp = { billId, amountPaise: 100_000, paidOn: "2025-03-25" };
-      expect((await app.inject({ method: "POST", url: "/supplier-payments", payload: sp })).json()).toEqual({ error: NEEDS_CONFIRM });
+      expect((await app.inject({ method: "POST", url: "/supplier-payments", payload: sp })).json()).toEqual({ error: NEEDS_CONFIRM("2025-03-25") });
       const spOk = await app.inject({ method: "POST", url: "/supplier-payments", payload: { ...sp, confirmBeforeOpening: true } });
       expect(spOk.statusCode).toBe(201);
-      expect(spOk.json()).toMatchObject({ beforeOpening: true });
     } finally {
       await app.close();
       w.repository.close();
@@ -158,243 +171,170 @@ describe("F: the hand figure - Rs 10,000 opening balance and a Rs 10,000 invoice
   });
 });
 
-describe("F: the boundary and the other documents", () => {
-  it("dated ON the opening date is history; the day after posts normally", () => {
+describe("S21-3: every door posts, whatever its date", () => {
+  it("dated ON the opening date needs the confirm; the day after posts with none", () => {
     const w = world();
     w.openCustomer(100_000);
     const on = w.draftInvoice(10_000, OPENING);
     const after = w.draftInvoice(10_000, "2025-04-01");
-    expect(() => w.repository.finalizeInvoice(on)).toThrow(NEEDS_CONFIRM);
+    expect(() => w.repository.finalizeInvoice(on)).toThrow(NEEDS_CONFIRM(OPENING));
     w.repository.finalizeInvoice(on, CONFIRM);
     w.repository.finalizeInvoice(after); // no confirmation needed, and none asked for
-    expect(w.repository.getInvoice(on).beforeOpening).toBe(true);
-    expect(w.repository.getInvoice(after).beforeOpening).toBe(false);
-    expect(w.entriesFor(`je-${on}`)).toBe(0);
+    expect(w.entriesFor(`je-${on}`)).toBe(1);
     expect(w.entriesFor(`je-${after}`)).toBe(1);
   });
 
-  it("a history bill moves no stock; a history invoice of a stock item needs none and takes none", () => {
+  it("no opening set: nothing dated early is asked for anything", () => {
+    const w = world();
+    const id = w.draftInvoice(10_000, "2020-01-01");
+    expect(() => w.repository.finalizeInvoice(id, { confirmBackdatedMonth: true })).not.toThrow();
+  });
+
+  it("a bill of a stock item posts and moves stock; an invoice of it consumes it", () => {
     const w = world();
     w.openCustomer(100_000);
     const billId = w.draftBill(50_000, "2025-03-10", w.atlas, 4);
-    w.repository.finalizePurchaseBill(billId, CONFIRM);
-    expect(w.repository.getPurchaseBill(billId)).toMatchObject({ status: "FINALIZED", beforeOpening: true });
+    expect(() => w.repository.finalizePurchaseBill(billId)).toThrow(NEEDS_CONFIRM("2025-03-10"));
     expect(w.stockMovements()).toBe(0);
-    expect(w.repository.getInventoryValuation().reduce((t, r) => t + r.valuePaise, 0)).toBe(0);
-    expect(w.entriesFor(billId)).toBe(0);
-    expect(w.audited("purchase_bill.recorded_as_history", billId)).toBe(true);
+    w.repository.finalizePurchaseBill(billId, CONFIRM);
+    expect(w.repository.getPurchaseBill(billId)).toMatchObject({ status: "FINALIZED", beforeOpening: false });
+    expect(w.stockMovements()).toBe(1);
+    expect(w.repository.getInventoryValuation().reduce((t, r) => t + r.valuePaise, 0)).toBe(200_000);
+    expect(w.entriesFor(billId)).toBeGreaterThan(0);
 
-    // Nothing on hand, yet a history invoice of 3 Atlas finalizes - and consumes nothing.
     const invoiceId = w.draftInvoice(90_000, "2025-03-12", w.atlas, 3);
     w.repository.finalizeInvoice(invoiceId, CONFIRM);
-    expect(w.stockMovements()).toBe(0);
-    expect(w.entriesFor(invoiceId)).toBe(0);
-    // The same sale dated after the opening still needs the stock.
-    const live = w.draftInvoice(90_000, "2025-04-12", w.atlas, 3);
-    expect(() => w.repository.finalizeInvoice(live)).toThrow();
+    expect(w.stockMovements()).toBe(2);
+    expect(w.repository.getInventoryValuation().reduce((t, r) => t + r.valuePaise, 0)).toBe(50_000); // one Atlas left, at Rs 500
   });
 
-  it("a history expense posts nothing, and can be cancelled without a reversal", () => {
+  it("an expense: refused, then posts, and cancels with a real reversal", () => {
     const w = world();
     w.openCustomer(100_000);
     const expense = w.repository.createExpense({
       businessId: w.businessId, supplierId: w.supplierId, number: "EXP-1", expenseDate: "2025-03-05",
       description: "Tape", amountPaise: 20_000, paymentAccount: "PAYABLES",
     });
-    expect(() => w.repository.finalizeExpense(expense.id)).toThrow(NEEDS_CONFIRM);
+    expect(() => w.repository.finalizeExpense(expense.id)).toThrow(NEEDS_CONFIRM("2025-03-05"));
     const before = w.entryCount();
     w.repository.finalizeExpense(expense.id, CONFIRM);
-    expect(w.entryCount()).toBe(before);
-    expect(w.repository.getExpense(expense.id)).toMatchObject({ status: "FINALIZED", beforeOpening: true });
-    expect(w.audited("expense.recorded_as_history", expense.id)).toBe(true);
-    w.repository.cancelExpense(expense.id);
-    expect(w.repository.getExpense(expense.id).status).toBe("CANCELLED");
-    expect(w.entryCount()).toBe(before);
-  });
-});
-
-describe("F: reports leave history out", () => {
-  it("payables, the supplier statement, ageing and the cash view show only the opening balance", () => {
-    const w = world();
-    w.openSupplier(500_000); // Rs 5,000
-    const billId = w.draftBill(500_000, "2025-03-10");
-    w.repository.finalizePurchaseBill(billId, CONFIRM);
-    const expense = w.repository.createExpense({
-      businessId: w.businessId, supplierId: w.supplierId, number: "EXP-1", expenseDate: "2025-03-05",
-      description: "Tape", amountPaise: 20_000, paymentAccount: "PAYABLES",
-    });
-    w.repository.finalizeExpense(expense.id, CONFIRM);
-    w.repository.recordSupplierPayment({ billId, amountPaise: 100_000, paidOn: "2025-03-20", ...CONFIRM });
-
-    expect(w.repository.listPurchaseBills({ businessId: w.businessId })).toHaveLength(1); // still listed
-    expect(w.repository.listExpenses({ businessId: w.businessId })).toHaveLength(1);
-    expect(w.repository.listSupplierPayments({ supplierId: w.supplierId })).toHaveLength(1);
-
-    const payables = w.repository.getPayables({ businessId: w.businessId });
-    expect(payables.map((r) => r.documentType)).toEqual(["OPENING"]);
-    expect(payables.reduce((t, r) => t + r.outstandingPaise, 0)).toBe(500_000);
-    const statement = w.repository.getSupplierStatement(w.supplierId);
-    expect(statement.rows.map((r) => r.type)).toEqual(["OPENING"]);
-    expect(statement.closingBalancePaise).toBe(500_000);
-    expect(w.repository.getPayablesAgeing({ businessId: w.businessId }).totalOutstandingPaise).toBe(500_000);
-    expect(w.trial("PAYABLES")).toBe(-500_000);
-
-    const cash = w.repository.deriveCashView({ businessId: w.businessId });
-    expect(cash.recognitions).toEqual([]);
-    expect(cash.invoiceCollections).toEqual([]);
+    expect(w.entryCount()).toBe(before + 1);
+    expect(w.trial("PAYABLES")).toBe(-20_000);
+    expect(w.repository.cancelExpense(expense.id).lines.length).toBeGreaterThan(0);
+    expect(w.entryCount()).toBe(before + 2);
+    expect(w.trial("PAYABLES")).toBe(0);
   });
 
-  it("the cash view and sales-by-item skip a history invoice and its payment", () => {
-    const w = world();
-    w.openCustomer(1_000_000);
-    const id = w.draftInvoice(1_000_000, "2025-03-15");
-    w.repository.finalizeInvoice(id, CONFIRM);
-    w.repository.recordPayment(id, 1_000_000, "2025-03-20", {}, CONFIRM);
-    const cash = w.repository.deriveCashView({ businessId: w.businessId });
-    expect(cash.recognitions).toEqual([]);
-    expect(cash.invoiceCollections).toEqual([]);
-    expect(w.repository.getSalesByItem({})).toEqual([]);
-    expect(w.repository.getCustomerBalanceDetail({ businessId: w.businessId }).groups.flatMap((g) => g.items.map((i) => i.kind))).toEqual(["OPENING"]);
-  });
-
-  it("a credit note kept as history posts nothing and adds nothing to the credit balance or the note reports", () => {
-    const w = world();
-    w.openCustomer(100_000);
-    const id = w.draftInvoice(100_000, "2025-06-01"); // posted: after the opening
-    w.repository.finalizeInvoice(id);
-    const before = { receivables: w.trial("RECEIVABLES"), entries: w.entryCount() };
-    // A note dated ON the opening date (before its own invoice) is history.
-    w.repository.saveCreditNote({
-      id: "CN-H", invoiceId: id, reason: "Return", noteDate: OPENING, status: "DRAFT",
-      lines: [{ description: "Return", quantity: 1, unitPricePaise: 100 }],
-    });
-    expect(() => w.repository.finalizeCreditNote("CN-H", { confirmBackdatedMonth: true })).toThrow(NEEDS_CONFIRM);
-    const entry = w.repository.finalizeCreditNote("CN-H", { confirmBackdatedMonth: true, confirmBeforeOpening: true });
-    expect(entry.lines).toEqual([]);
-    expect(w.repository.getCreditNote("CN-H")).toMatchObject({ status: "FINALIZED", beforeOpening: true });
-    expect(w.repository.listCreditNotes({ invoiceId: id })[0]).toMatchObject({ beforeOpening: true });
-    expect(w.audited("credit_note.recorded_as_history", "CN-H")).toBe(true);
-    expect({ receivables: w.trial("RECEIVABLES"), entries: w.entryCount() }).toEqual(before);
-    expect(w.repository.getCustomerStatement({ businessId: w.businessId, customerId: w.customerId }).unappliedCreditPaise).toBe(0);
-    expect(w.repository.getCreditNoteReport({ businessId: w.businessId }).rows).toEqual([]);
-    expect(w.repository.getSalesReturnReport({ businessId: w.businessId }).rows).toEqual([]);
-    // History cannot be refunded or applied either.
-    expect(() => w.repository.recordCreditNoteRefund({ id: "R1", creditNoteId: "CN-H", amountPaise: 1, refundedOn: "2025-07-01" })).toThrow(RepositoryValidationError);
-    // ...but it can be cancelled, with no reversal.
-    w.repository.cancelCreditNote("CN-H");
-    expect(w.repository.getCreditNote("CN-H").status).toBe("CANCELLED");
-    expect(w.entryCount()).toBe(before.entries);
-  });
-});
-
-describe("F: payments against history", () => {
-  it("a history payment against a history invoice is listed and changes no balance", () => {
-    const w = world();
-    w.openCustomer(1_000_000);
-    const id = w.draftInvoice(1_000_000, "2025-03-15");
-    w.repository.finalizeInvoice(id, CONFIRM);
-    expect(() => w.repository.recordPayment(id, 400_000, "2025-03-20")).toThrow(NEEDS_CONFIRM);
-    const before = { cash: w.trial("CASH"), receivables: w.trial("RECEIVABLES"), entries: w.entryCount() };
-    const payment = w.repository.recordPayment(id, 400_000, "2025-03-20", {}, CONFIRM);
-    expect(payment.beforeOpening).toBe(true);
-    expect(w.repository.listPayments(id)).toMatchObject([{ id: payment.id, beforeOpening: true, cancelledAt: null }]);
-    expect({ cash: w.trial("CASH"), receivables: w.trial("RECEIVABLES"), entries: w.entryCount() }).toEqual(before);
-    expect(w.repository.getReceivables({ businessId: w.businessId }).reduce((t, r) => t + r.outstandingPaise, 0)).toBe(1_000_000);
-    expect(w.audited("payment.recorded_as_history", id)).toBe(true);
-    // The history invoice cannot take more than its own total in history payments.
-    expect(() => w.repository.recordPayment(id, 700_000, "2025-03-21", {}, CONFIRM)).toThrow(/cannot exceed/);
-  });
-
-  it("a payment dated AFTER the opening on a history invoice is refused (customer), bill and expense (supplier)", () => {
-    const w = world();
-    w.openCustomer(1_000_000);
-    const id = w.draftInvoice(1_000_000, "2025-03-15");
-    w.repository.finalizeInvoice(id, CONFIRM);
-    const customerMessage =
-      "This invoice is dated before your opening date and is kept as history. Record this money as a receipt against the customer's opening balance instead.";
-    expect(() => w.repository.recordPayment(id, 100_000, "2025-04-02")).toThrow(customerMessage);
-    expect(() => w.repository.recordPayment(id, 100_000, "2025-04-02", {}, CONFIRM)).toThrow(customerMessage);
-
-    const billId = w.draftBill(300_000, "2025-03-10");
-    w.repository.finalizePurchaseBill(billId, CONFIRM);
-    expect(() => w.repository.recordSupplierPayment({ billId, amountPaise: 100_000, paidOn: "2025-04-02", ...CONFIRM })).toThrow(
-      "This bill is dated before your opening date and is kept as history. Record this money as a settlement against the supplier's opening balance instead.",
-    );
-    const expense = w.repository.createExpense({
-      businessId: w.businessId, supplierId: w.supplierId, number: "EXP-1", expenseDate: "2025-03-05",
-      description: "Tape", amountPaise: 20_000, paymentAccount: "PAYABLES",
-    });
-    w.repository.finalizeExpense(expense.id, CONFIRM);
-    expect(() => w.repository.recordSupplierPayment({ expenseId: expense.id, amountPaise: 1_000, paidOn: "2025-04-02", ...CONFIRM })).toThrow(
-      "This expense is dated before your opening date and is kept as history. Record this money as a settlement against the supplier's opening balance instead.",
-    );
-  });
-
-  it("a credit note on a history invoice and a purchase return on a history bill are refused", () => {
+  it("a credit note (saved, finalized with the confirm) posts, and can be cancelled", () => {
     const w = world();
     w.openCustomer(100_000);
     const id = w.draftInvoice(100_000, "2025-03-15");
     w.repository.finalizeInvoice(id, CONFIRM);
-    expect(() => w.repository.saveCreditNote({
-      id: "CN-X", invoiceId: id, reason: "Return", noteDate: "2025-06-01", status: "DRAFT",
+    const before = w.entryCount();
+    w.repository.saveCreditNote({
+      id: "CN-1", invoiceId: id, reason: "Return", noteDate: "2025-03-20", status: "DRAFT",
       lines: [{ description: "Return", quantity: 1, unitPricePaise: 100 }],
-    })).toThrow(
-      "This invoice is kept as history (dated before your opening date), so it cannot take a credit note. Adjust the customer's opening balance instead.",
-    );
+    }); // saving a draft against an early invoice is no longer refused
+    expect(() => w.repository.finalizeCreditNote("CN-1")).toThrow(NEEDS_CONFIRM("2025-03-20"));
+    const entry = w.repository.finalizeCreditNote("CN-1", CONFIRM);
+    expect(entry.lines.length).toBeGreaterThan(0);
+    expect(w.entryCount()).toBeGreaterThan(before);
+    expect(w.repository.getCreditNote("CN-1")).toMatchObject({ status: "FINALIZED", beforeOpening: false });
+    expect(w.repository.getCreditNoteReport({ businessId: w.businessId }).rows).not.toEqual([]);
+    w.repository.cancelCreditNote("CN-1");
+    expect(w.repository.getCreditNote("CN-1").status).toBe("CANCELLED");
+  });
+
+  it("an undated credit note posts today; with today on or before the opening date it asks too", () => {
+    const w = world(); // today is 2025-03-01
+    w.openCustomer(100_000);
+    const id = w.draftInvoice(100_000, "2025-04-10");
+    w.repository.finalizeInvoice(id);
+    w.repository.saveCreditNote({ id: "CN-U", invoiceId: id, reason: "Return", status: "DRAFT", lines: [{ description: "Return", quantity: 1, unitPricePaise: 100 }] });
+    expect(() => w.repository.finalizeCreditNote("CN-U")).toThrow(NEEDS_CONFIRM("2025-03-01"));
+    expect(() => w.repository.finalizeCreditNote("CN-U", CONFIRM)).not.toThrow();
+  });
+
+  it("a purchase return posts and moves the goods out, after the confirm", () => {
+    const w = world();
+    w.openCustomer(100_000);
     const billId = w.draftBill(100_000, "2025-03-10", w.atlas, 2);
     w.repository.finalizePurchaseBill(billId, CONFIRM);
-    expect(() => w.repository.createPurchaseReturn({
-      billId, reason: "Wrong", returnDate: "2025-06-01", lines: [{ itemId: w.atlas, description: "Atlas", quantity: 1, unitPricePaise: 100_000 }],
-    })).toThrow(
-      "This bill is kept as history (dated before your opening date), so it cannot take a return. Adjust the supplier's opening balance instead.",
-    );
+    const created = w.repository.createPurchaseReturn({
+      billId, reason: "Wrong", returnDate: "2025-03-12", lines: [{ itemId: w.atlas, description: "Atlas", quantity: 1, unitPricePaise: 100_000 }],
+    });
+    const before = { entries: w.entryCount(), moves: w.stockMovements() };
+    expect(() => w.repository.finalizePurchaseReturn(created.id)).toThrow(NEEDS_CONFIRM("2025-03-12"));
+    w.repository.finalizePurchaseReturn(created.id, CONFIRM);
+    expect(w.entryCount()).toBe(before.entries + 1);
+    expect(w.stockMovements()).toBe(before.moves + 1);
+    expect(w.repository.cancelPurchaseReturn(created.id).lines.length).toBeGreaterThan(0);
   });
 
-  it("a payment dated on or before the opening on an invoice that WAS posted is refused (it would count against the books)", () => {
-    const w = world();
-    const id = w.draftInvoice(100_000, "2025-03-01");
-    w.repository.finalizeInvoice(id); // no opening yet: posted
-    w.openCustomer(100_000);
-    expect(() => w.repository.recordPayment(id, 1_000, OPENING, {}, CONFIRM)).toThrow(/was posted to the books/);
-  });
-});
-
-describe("F: cancelling history", () => {
-  it("a history invoice and a history payment cancel with an audit event and NO reversal entry", () => {
+  it("a customer payment and a supplier payment dated before the opening are refused, then post, and cancel with a reversal", () => {
     const w = world();
     w.openCustomer(1_000_000);
     const id = w.draftInvoice(1_000_000, "2025-03-15");
     w.repository.finalizeInvoice(id, CONFIRM);
+    expect(() => w.repository.recordPayment(id, 400_000, "2025-03-20")).toThrow(NEEDS_CONFIRM("2025-03-20"));
+    const cashBefore = w.trial("CASH");
     const payment = w.repository.recordPayment(id, 400_000, "2025-03-20", {}, CONFIRM);
-    const entries = w.entryCount();
+    expect(payment.beforeOpening).toBe(false);
+    expect(w.trial("CASH")).toBe(cashBefore + 400_000);
+    expect(() => w.repository.recordPayment(id, 700_000, "2025-03-21", {}, CONFIRM)).toThrow(/cannot exceed/);
+    expect(w.repository.cancelPayment(payment.id, "keyed twice").lines.length).toBeGreaterThan(0);
+    expect(w.trial("CASH")).toBe(cashBefore);
 
-    expect(() => w.repository.cancelInvoice(id)).toThrow(/payments/); // payment stands: cancel it first
-    const reversal = w.repository.cancelPayment(payment.id, "keyed twice");
-    expect(reversal.lines).toEqual([]);
-    expect(w.repository.listPayments(id)[0]).toMatchObject({ beforeOpening: true, cancellationReason: "keyed twice" });
-    expect(w.repository.listPayments(id)[0]?.cancelledAt).not.toBeNull();
-    expect(w.audited("invoice.payment_cancelled", id)).toBe(true);
-
-    expect(w.repository.cancelInvoice(id).lines).toEqual([]);
-    expect(w.repository.getInvoice(id)).toMatchObject({ status: "CANCELLED", beforeOpening: true });
-    expect(w.audited("invoice.cancelled", id)).toBe(true);
-    expect(w.entryCount()).toBe(entries); // nothing posted, nothing reversed
-    expect(w.trial("RECEIVABLES")).toBe(1_000_000);
-  });
-
-  it("a history bill, its supplier payment and a history purchase return path cancel the same way", () => {
-    const w = world();
-    w.openSupplier(500_000);
     const billId = w.draftBill(300_000, "2025-03-10");
     w.repository.finalizePurchaseBill(billId, CONFIRM);
-    const payment = w.repository.recordSupplierPayment({ billId, amountPaise: 100_000, paidOn: "2025-03-20", ...CONFIRM });
-    const entries = w.entryCount();
-    expect(() => w.repository.cancelPurchaseBill(billId)).toThrow(/supplier payments/);
-    expect(w.repository.cancelSupplierPayment(payment.id).lines).toEqual([]);
-    expect(w.audited("supplier.payment_cancelled", billId)).toBe(true);
-    expect(w.repository.cancelPurchaseBill(billId).lines).toEqual([]);
-    expect(w.repository.getPurchaseBill(billId).status).toBe("CANCELLED");
-    expect(w.entryCount()).toBe(entries);
+    const sp = { billId, amountPaise: 100_000, paidOn: "2025-03-25" };
+    expect(() => w.repository.recordSupplierPayment(sp)).toThrow(NEEDS_CONFIRM("2025-03-25"));
+    const paid = w.repository.recordSupplierPayment({ ...sp, ...CONFIRM });
+    expect(w.trial("PAYABLES")).toBe(-200_000);
+    expect(w.repository.cancelSupplierPayment(paid.id).lines.length).toBeGreaterThan(0);
+    expect(w.trial("PAYABLES")).toBe(-300_000);
+  });
+
+  it("a supplier payment dated before the opening can carry a settlement discount (no history refusal)", () => {
+    const w = world();
+    w.openCustomer(100_000);
+    const billId = w.draftBill(300_000, "2025-03-10");
+    w.repository.finalizePurchaseBill(billId, CONFIRM);
+    expect(() => w.repository.recordSupplierPayment({ billId, amountPaise: 90_000, settlementDiscountPaise: 10_000, paidOn: "2025-03-25", ...CONFIRM })).not.toThrow();
+  });
+
+  it("a payment dated before the opening on an invoice posted earlier is no longer refused outright: confirm and it posts", () => {
+    const w = world();
+    const id = w.draftInvoice(100_000, "2025-03-01");
+    w.repository.finalizeInvoice(id); // no opening yet
+    w.openCustomer(100_000);
+    expect(() => w.repository.recordPayment(id, 1_000, OPENING)).toThrow(NEEDS_CONFIRM(OPENING));
+    expect(() => w.repository.recordPayment(id, 1_000, OPENING, {}, CONFIRM)).not.toThrow();
+  });
+});
+
+describe("S21-3: the guards still apply WITH the confirm", () => {
+  it("a locked financial year refuses even with the confirm; the lock is absolute", () => {
+    const w = world();
+    w.openCustomer(100_000);
+    const id = w.draftInvoice(10_000, "2025-03-15");
+    const year = w.repository.createFinancialYear({ businessId: w.businessId, startsOn: "2025-03-01", endsOn: "2025-03-31" });
+    w.repository.setFinancialYearLocked(year, true);
+    const before = w.entryCount();
+    expect(() => w.repository.finalizeInvoice(id, CONFIRM)).toThrow(/locked/);
+    expect(w.entryCount()).toBe(before);
+    const billId = w.draftBill(10_000, "2025-03-10");
+    expect(() => w.repository.finalizePurchaseBill(billId, CONFIRM)).toThrow(/locked/);
+  });
+
+  it("a month already reported still needs its own confirm, and the two confirms are independent", () => {
+    const w = world();
+    w.openCustomer(100_000);
+    const id = w.draftInvoice(10_000, "2025-03-15");
+    moveToday(w.repository, "2025-05-10"); // March is now an earlier month
+    expect(() => w.repository.finalizeInvoice(id, CONFIRM)).toThrow(/in a month that has already passed/);
+    expect(() => w.repository.finalizeInvoice(id, { confirmBackdatedMonth: true })).toThrow(/on or before your opening date/);
+    expect(() => w.repository.finalizeInvoice(id, { ...CONFIRM, confirmBackdatedMonth: true })).not.toThrow();
   });
 });
 
@@ -427,7 +367,7 @@ describe("F: opening-balance receipts and settlements - ON the as-at date is alr
   });
 });
 
-describe("F: imports keep pre-opening rows as history", () => {
+describe("S21-4(1): imports never confirm - a row on or before the opening date fails", () => {
   const importKind = (name: string) => {
     const kind = DOCUMENT_IMPORT_KINDS.find((k) => k.kind === name);
     if (kind === undefined) throw new Error(`no kind ${name}`);
@@ -438,56 +378,46 @@ describe("F: imports keep pre-opening rows as history", () => {
     const context: ImportContext = { repository: w.repository, companyId: w.companyId, businessId: w.businessId, dateFormat: "YYYY-MM-DD" };
     return w.repository.db.transaction(() => importKind(name).post(context, rows))();
   };
+  const MESSAGE = `This row is dated on or before your opening date (${OPENING}). Move your opening date back first, then import it.`;
 
-  it("a pre-opening invoice row is kept (not refused), and importing the file again changes nothing", () => {
+  it("invoice and payment rows dated on or before the opening date fail with the message; later rows post", () => {
     const w = world();
     w.openCustomer(1_000_000);
-    const invoiceRow = row(2, { number: "OLD-1", invoiceDate: "2025-03-15", customer: "Host School", description: "Books", quantity: "1", unitPrice: "10000" });
-    expect(run(w, "invoices", [invoiceRow])).toEqual({ status: "CREATED", reference: "OLD-1", message: "kept as history (before opening date)" });
-    const [kept] = w.repository.listInvoices(w.businessId);
-    expect(kept).toMatchObject({ number: "OLD-1", beforeOpening: true, status: "FINALIZED" });
+    const early = row(2, { number: "OLD-1", invoiceDate: "2025-03-15", customer: "Host School", description: "Books", quantity: "1", unitPrice: "10000" });
+    expect(() => run(w, "invoices", [early])).toThrow(MESSAGE);
+    expect(() => run(w, "invoices", [row(2, { ...early.values, number: "ON-1", invoiceDate: OPENING })])).toThrow(MESSAGE);
+    expect(w.repository.listInvoices(w.businessId)).toHaveLength(0);
     expect(w.trial("RECEIVABLES")).toBe(1_000_000);
+    const later = row(2, { ...early.values, number: "NEW-1", invoiceDate: "2025-04-05" });
+    expect(run(w, "invoices", [later]).status).toBe("CREATED");
+    expect(() => run(w, "payments", [row(2, { invoiceNumber: "NEW-1", amount: "100", paidOn: "2025-03-20" })])).toThrow(MESSAGE);
+    expect(run(w, "payments", [row(2, { invoiceNumber: "NEW-1", amount: "100", paidOn: "2025-04-06" })]).status).toBe("CREATED");
+  });
 
-    expect(run(w, "invoices", [invoiceRow])).toEqual({ status: "SKIPPED", reference: "OLD-1", message: "already exists" });
-    expect(w.repository.listInvoices(w.businessId)).toHaveLength(1);
-    expect(w.trial("RECEIVABLES")).toBe(1_000_000);
-
-    // Its payment, dated before the opening, is kept the same way - and importing it again is skipped.
-    const payRow = row(2, { invoiceNumber: "OLD-1", amount: "4000", paidOn: "2025-03-20" });
-    expect(run(w, "payments", [payRow]).message).toBe("kept as history (before opening date)");
-    expect(run(w, "payments", [payRow]).status).toBe("SKIPPED");
-    expect(w.repository.listPayments(kept?.id ?? "")).toHaveLength(1);
-    // A payment dated after the opening on that history invoice is refused (S17-12).
-    expect(() => run(w, "payments", [row(3, { invoiceNumber: "OLD-1", amount: "100", paidOn: "2025-04-05" })])).toThrow(/kept as history/);
+  it("the old 'Before opening' column is ignored, not honoured", () => {
+    const w = world();
+    w.openCustomer(1_000_000);
+    const later = row(2, { number: "NEW-2", invoiceDate: "2025-04-05", customer: "Host School", description: "Books", quantity: "1", unitPrice: "10000", beforeOpening: "Yes" });
+    expect(run(w, "invoices", [later]).status).toBe("CREATED");
+    expect(w.repository.getInvoice(w.repository.listInvoices(w.businessId)[0]?.id ?? "").beforeOpening).toBe(false);
   });
 });
 
-describe("F: exports", () => {
-  it("document exports carry a Before opening column: Yes for history, blank otherwise", () => {
+describe("S21-3: exports still carry a 'Before opening' column, always blank now", () => {
+  it("nothing is flagged", () => {
     const w = world();
     w.openCustomer(1_000_000);
-    w.openSupplier(100_000);
-    const history = w.draftInvoice(10_000, "2025-03-15");
-    const posted = w.draftInvoice(10_000, "2025-04-15");
-    w.repository.finalizeInvoice(history, CONFIRM);
-    w.repository.finalizeInvoice(posted);
-    w.repository.recordPayment(history, 5_000, "2025-03-20", {}, CONFIRM);
+    const id = w.draftInvoice(10_000, "2025-03-15");
+    w.repository.finalizeInvoice(id, CONFIRM);
+    w.repository.recordPayment(id, 5_000, "2025-03-20", {}, CONFIRM);
     const billId = w.draftBill(10_000, "2025-03-10");
     w.repository.finalizePurchaseBill(billId, CONFIRM);
     w.repository.recordSupplierPayment({ billId, amountPaise: 1_000, paidOn: "2025-03-20", ...CONFIRM });
-
-    // I-2: invoices, bills and credit notes gained trailing "Line tax rate" and "Round-off" columns, so
-    // "Before opening" is now found by name rather than as the last column.
     for (const dataset of ["invoices", "payments", "purchase-bills", "supplier-payments", "credit-notes"] as const) {
-      expect(buildExport(w.repository, dataset).columns, dataset).toContain("Before opening");
+      const out = buildExport(w.repository, dataset);
+      const at = out.columns.indexOf("Before opening");
+      expect(at, dataset).toBeGreaterThanOrEqual(0);
+      expect(out.rows.map((r) => r[at]), dataset).toEqual(out.rows.map(() => ""));
     }
-    const at = (dataset: "invoices" | "purchase-bills") => buildExport(w.repository, dataset).columns.indexOf("Before opening");
-    const invoices = buildExport(w.repository, "invoices");
-    const byNumber = new Map(invoices.rows.map((r) => [r[0], r[at("invoices")]]));
-    expect(byNumber.get(history)).toBe("Yes");
-    expect(byNumber.get(posted)).toBe("");
-    expect(buildExport(w.repository, "payments").rows.map((r) => r.at(-1))).toEqual(["Yes"]);
-    expect(buildExport(w.repository, "purchase-bills").rows.map((r) => r[at("purchase-bills")])).toEqual(["Yes"]);
-    expect(buildExport(w.repository, "supplier-payments").rows.map((r) => r.at(-1))).toEqual(["Yes"]);
   });
 });

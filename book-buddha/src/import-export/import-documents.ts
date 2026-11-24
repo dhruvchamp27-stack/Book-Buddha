@@ -26,9 +26,9 @@
  *  - Payment account. An imported invoice is a CREDIT invoice ("RECEIVABLES") and an imported bill is
  *    "PAYABLES" unless the bill's Payment account cell says CASH. That is the only way a payment can
  *    be recorded against it later (the repository refuses payments on cash documents).
- *  - Opening date = `repository.openingDateOf` (the latest `asAt` among the business's live general,
- *    customer and supplier opening sets). A row dated on or before it is KEPT AS HISTORY (F): not
- *    refused, not journalled, reported as "kept as history (before opening date)". A reversed
+ *  - Opening date = `repository.openingDateOf` (the business's ONE opening date, shared by its live
+ *    general, customer and supplier opening sets). A row dated on or before it FAILS (S21-3, S21-4(1)):
+ *    "Move your opening date back first, then import it." Nothing is kept as history. A reversed
  *    opening set no longer counts.
  *  - A later row of a document may leave a header cell BLANK (not a disagreement); a different
  *    non-blank value, or a value where the first row was blank, fails the unit naming the field.
@@ -97,47 +97,39 @@ function businessOf(context: ImportContext): string {
 }
 
 /**
- * The exports now carry a "Before opening" column (Yes / blank). It is accepted on import so an
- * exported file maps straight back, and IGNORED: whether a row is history is decided afresh from
- * its date and the business's opening date, never from this cell.
+ * Older exports carry a "Before opening" column (Yes / blank). It is accepted on import so such a file
+ * maps straight back, and IGNORED: nothing is kept as history any more; a row dated on or before the
+ * opening date fails (see assertAfterOpening), whatever this cell says.
  */
 const BEFORE_OPENING_FIELD: ImportField = field("beforeOpening", "Before opening", false);
-
-/** What the preview / commit says of a row that was kept as history instead of being posted. */
-const HISTORY_MESSAGE = "kept as history (before opening date)";
 
 /**
  * G (Q12): a row posted dated in an EARLIER CALENDAR MONTH than today changes figures already
  * reported. The preview flags each such row with this message; committing the previewed file is
  * the confirmation (R10 rule), so the commit posts it with `confirmBackdatedMonth: true` and the
- * commit result counts these rows. History rows post nothing and are never flagged.
+ * commit result counts these rows.
  */
 export const BACKDATED_MESSAGE = "dated in a month already reported";
 
-/** The note a posted row carries: history first (nothing posted), else the back-dated warning. */
-function postedNote(context: ImportContext, date: string, history: boolean): string | undefined {
-  if (history) return HISTORY_MESSAGE;
+/** The note a posted row carries: the back-dated warning, if any. */
+function postedNote(context: ImportContext, date: string): string | undefined {
   return context.repository.isBackdatedMonth(date) ? BACKDATED_MESSAGE : undefined;
 }
 
 /**
- * F (S16-2(c), Q13): a row dated on or before the business's opening date is kept as HISTORY - not
- * refused. The rule itself is the repository's (`openingDateOf`, the one place that decides it);
- * document runs never write opening balances, so the date is read once per run.
+ * S21-3 / S21-4(1): every row posts, so a row dated on or before the business's opening date would be
+ * counted twice beside the opening balances. The importer never confirms that (it never passes
+ * `confirmBeforeOpening`): the row FAILS and the user moves the opening date back first. The rule itself
+ * is the repository's (`openingDateOf`); document runs never write opening balances, so the date is read
+ * once per run.
  */
-function isHistoryDate(context: ImportContext, businessId: string, date: string): boolean {
+function assertAfterOpening(context: ImportContext, businessId: string, date: string): void {
   const cache = cacheOf(context);
   cache.openingDate ??= { value: context.repository.openingDateOf(businessId) };
   const opening = cache.openingDate.value;
-  return opening !== undefined && date <= opening;
-}
-
-/**
- * R14-2 (Q6): a master that is inactive refuses new work, but a HISTORY row (dated on or before the
- * opening date) may still name it. The bypass is the repository's own single, explicit one.
- */
-function writing<T>(context: ImportContext, history: boolean, fn: () => T): T {
-  return history ? context.repository.runAllowingInactive(fn) : fn();
+  if (opening !== undefined && date <= opening) {
+    throw new ImportRowError(`This row is dated on or before your opening date (${opening}). Move your opening date back first, then import it.`);
+  }
 }
 
 /** Not blank / Finalized / Active means "do not post this row as a live document". */
@@ -358,7 +350,7 @@ const invoicesKind: ImportKindDefinition = {
     const invoiceDate = parsed(first, "Invoice date", requireValue(first, "invoiceDate", "Invoice date"), (t) => parseDate(t, context.dateFormat));
     const dueText = val(first, "dueDate");
     const dueDate = dueText === "" ? undefined : parsed(first, "Due date", dueText, (t) => parseDate(t, context.dateFormat));
-    const history = isHistoryDate(context, businessId, invoiceDate);
+    assertAfterOpening(context, businessId, invoiceDate);
     const fairName = val(first, "fair");
     const fair = fairName === "" ? undefined : look.fair(fairName);
     const taxType = parseTaxType(first, val(first, "taxType"));
@@ -383,12 +375,10 @@ const invoicesKind: ImportKindDefinition = {
       status: "DRAFT",
       lines,
     };
-    writing(context, history, () => {
-      repo.saveDraft(invoice);
-      repo.finalizeInvoice(id, { confirmBeforeOpening: true, confirmBackdatedMonth: true });
-    });
+    repo.saveDraft(invoice);
+    repo.finalizeInvoice(id, { confirmBackdatedMonth: true });
     invoices.set(wanted, { id, number }); // last step, nothing below can throw: a rolled-back unit leaves no entry
-    return created(number, postedNote(context, invoiceDate, history));
+    return created(number, postedNote(context, invoiceDate));
   },
 };
 
@@ -446,7 +436,7 @@ const purchaseBillsKind: ImportKindDefinition = {
     const billDate = parsed(first, "Bill date", requireValue(first, "billDate", "Bill date"), (t) => parseDate(t, context.dateFormat));
     const dueText = val(first, "dueDate");
     const dueDate = dueText === "" ? undefined : parsed(first, "Due date", dueText, (t) => parseDate(t, context.dateFormat));
-    const history = isHistoryDate(context, businessId, billDate);
+    assertAfterOpening(context, businessId, billDate);
     const fairName = val(first, "fair");
     const fair = fairName === "" ? undefined : look.fair(fairName);
     const taxType = parseTaxType(first, val(first, "taxType"));
@@ -462,7 +452,7 @@ const purchaseBillsKind: ImportKindDefinition = {
     const paymentReference = val(first, "paymentReference");
     const lines = readLines(rows, look);
 
-    const bill = writing(context, history, () => repo.createPurchaseBill({
+    const bill = repo.createPurchaseBill({
       ...(moneyAccount === "" ? {} : { moneyAccount }),
       ...(paymentMode === "" ? {} : { paymentMode }),
       ...(paymentReference === "" ? {} : { paymentReference }),
@@ -481,10 +471,10 @@ const purchaseBillsKind: ImportKindDefinition = {
       paymentAccount,
       ...(fair === undefined ? {} : { fairId: fair.id }),
       lines,
-    }));
-    writing(context, history, () => repo.finalizePurchaseBill(bill.id, { confirmBeforeOpening: true, confirmBackdatedMonth: true }));
+    });
+    repo.finalizePurchaseBill(bill.id, { confirmBackdatedMonth: true });
     bills.set(wanted, { id: bill.id, number }); // last step: see the header note on indexes
-    return created(number, postedNote(context, billDate, history));
+    return created(number, postedNote(context, billDate));
   },
 };
 
@@ -538,7 +528,7 @@ const expensesKind: ImportKindDefinition = {
     const categoryName = val(first, "category");
     const category = categoryName === "" ? undefined : look.category(categoryName);
     const expenseDate = parsed(first, "Expense date", requireValue(first, "expenseDate", "Expense date"), (t) => parseDate(t, context.dateFormat));
-    const history = isHistoryDate(context, businessId, expenseDate);
+    assertAfterOpening(context, businessId, expenseDate);
     const fairName = val(first, "fair");
     const fair = fairName === "" ? undefined : look.fair(fairName);
     const taxType = parseTaxType(first, val(first, "taxType"));
@@ -558,7 +548,7 @@ const expensesKind: ImportKindDefinition = {
       amountPaise += parsed(r, "Amount", requireValue(r, "amount", "Amount"), (t) => parseRupeesToPaise(t));
     }
 
-    const expense = writing(context, history, () => repo.createExpense({
+    const expense = repo.createExpense({
       ...(moneyAccount === "" ? {} : { moneyAccount }),
       ...(paymentMode === "" ? {} : { paymentMode }),
       ...(paymentReference === "" ? {} : { paymentReference }),
@@ -573,10 +563,10 @@ const expensesKind: ImportKindDefinition = {
       taxType,
       taxRateBasisPoints: optionalRate(first),
       paymentAccount,
-    }));
-    writing(context, history, () => repo.finalizeExpense(expense.id, { confirmBeforeOpening: true, confirmBackdatedMonth: true }));
+    });
+    repo.finalizeExpense(expense.id, { confirmBackdatedMonth: true });
     expenses.set(wanted, { id: expense.id, number }); // last step: see the header note on indexes
-    return created(number, postedNote(context, expenseDate, history));
+    return created(number, postedNote(context, expenseDate));
   },
 };
 
@@ -619,7 +609,7 @@ const creditNotesKind: ImportKindDefinition = {
     const invoice = invoices.get(normaliseName(invoiceNumber));
     if (invoice === undefined) throw new ImportRowError(`Invoice "${invoiceNumber}" was not found in this business.`);
     const noteDate = parsed(first, "Note date", requireValue(first, "noteDate", "Note date"), (t) => parseDate(t, context.dateFormat));
-    const history = isHistoryDate(context, businessId, noteDate);
+    assertAfterOpening(context, businessId, noteDate);
     const lines = readLines(rows, lookups(context));
 
     const id = randomUUID();
@@ -632,11 +622,11 @@ const creditNotesKind: ImportKindDefinition = {
       status: "DRAFT",
       lines,
     };
-    writing(context, history, () => repo.saveCreditNote(note));
+    repo.saveCreditNote(note);
     // The preview is the user's confirmation that a date in an earlier month is what they mean (R10 rule).
-    writing(context, history, () => repo.finalizeCreditNote(id, { confirmBackdatedMonth: true, confirmBeforeOpening: true }));
+    repo.finalizeCreditNote(id, { confirmBackdatedMonth: true });
     notes.add(wanted); // last step: see the header note on indexes
-    return created(number, postedNote(context, noteDate, history));
+    return created(number, postedNote(context, noteDate));
   },
 };
 
@@ -703,9 +693,9 @@ const paymentsKind: ImportKindDefinition = {
     if (isRepeatOfEarlierPayment(context, invoice.id, () => repo.listPayments(invoice.id), amountPaise, paidOn)) {
       return skipped(reference, "already exists");
     }
-    const history = isHistoryDate(context, businessId, paidOn);
-    writing(context, history, () => repo.recordPayment(invoice.id, amountPaise, paidOn, {}, { confirmBeforeOpening: true, confirmBackdatedMonth: true }));
-    return created(reference, postedNote(context, paidOn, history));
+    assertAfterOpening(context, businessId, paidOn);
+    repo.recordPayment(invoice.id, amountPaise, paidOn, {}, { confirmBackdatedMonth: true });
+    return created(reference, postedNote(context, paidOn));
   },
 };
 
@@ -735,9 +725,9 @@ const supplierPaymentsKind: ImportKindDefinition = {
     if (isRepeatOfEarlierPayment(context, bill.id, () => repo.listSupplierPayments({ billId: bill.id }), amountPaise, paidOn)) {
       return skipped(reference, "already exists");
     }
-    const history = isHistoryDate(context, businessId, paidOn);
-    writing(context, history, () => repo.recordSupplierPayment({ billId: bill.id, amountPaise, paidOn, confirmBeforeOpening: true, confirmBackdatedMonth: true }));
-    return created(reference, postedNote(context, paidOn, history));
+    assertAfterOpening(context, businessId, paidOn);
+    repo.recordSupplierPayment({ billId: bill.id, amountPaise, paidOn, confirmBackdatedMonth: true });
+    return created(reference, postedNote(context, paidOn));
   },
 };
 
