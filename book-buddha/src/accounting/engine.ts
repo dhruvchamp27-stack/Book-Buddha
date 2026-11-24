@@ -26,6 +26,11 @@ export interface RateLineInput {
   readonly unitPricePaise: number;
   /** I-Q1: null / absent = the line states no rate, so the document rate is the fallback. */
   readonly taxRateBasisPoints?: number | null;
+  /**
+   * Bills only (RA-4): true when the line is a tracked stock item. Read only when the caller asks
+   * for `discountOnStockOnly`; invoices never set it.
+   */
+  readonly stock?: boolean;
 }
 
 export interface RateGroup {
@@ -89,10 +94,27 @@ export function computeTaxBreakdown(input: {
   readonly extraChargePaise: number;
   readonly taxType: InvoiceTaxType;
   readonly documentRateBasisPoints: number;
+  /**
+   * RA-4 (owner ruling S21-2), bills only. The header discount is spread over the STOCK lines only
+   * (the same lines `spreadBillDiscount` spreads it over for stock cost), so it lowers the taxable
+   * value of those lines alone; the extra charge still spreads over every line. Any part of the
+   * discount beyond the stock value, or a bill with no stock line, falls back to every line.
+   */
+  readonly discountOnStockOnly?: boolean;
 }): TaxBreakdown {
   const values = input.lines.map((line) => line.quantity * line.unitPricePaise);
   const subtotalPaise = values.reduce((total, value) => total + value, 0);
-  const shares = spreadHeaderAdjustment(values, input.extraChargePaise - input.discountPaise);
+  const stockValues = input.lines.map((line, index) => (line.stock === true ? (values[index] as number) : 0));
+  const stockValue = stockValues.reduce((total, value) => total + value, 0);
+  let shares: number[];
+  if (input.discountOnStockOnly === true && input.discountPaise > 0 && stockValue > 0) {
+    const onStock = Math.min(input.discountPaise, stockValue);
+    const extraShares = spreadHeaderAdjustment(values, input.extraChargePaise - (input.discountPaise - onStock));
+    const stockShares = spreadHeaderAdjustment(stockValues, -onStock);
+    shares = extraShares.map((share, index) => share + (stockShares[index] as number));
+  } else {
+    shares = spreadHeaderAdjustment(values, input.extraChargePaise - input.discountPaise);
+  }
   const byRate = new Map<number, number>();
   input.lines.forEach((line, index) => {
     const lineRate = line.taxRateBasisPoints ?? null;
@@ -417,6 +439,7 @@ export function purchaseEntry(input: PurchaseEntryInput): PurchaseEntryResult {
     ? [{ rateBasisPoints: input.taxRateBasisPoints, taxablePaise, taxPaise: inputTaxPaise(input.taxType, input.taxRateBasisPoints, taxablePaise) }]
     : computeTaxBreakdown({
       lines: input.lines, discountPaise, extraChargePaise, taxType: input.taxType, documentRateBasisPoints: input.taxRateBasisPoints,
+      discountOnStockOnly: true,
     }).groups;
   if (input.lines !== undefined && input.taxType !== "NONE" && !groups.some((group) => group.rateBasisPoints > 0)) {
     throw new AccountingError("A taxable purchase requires a positive tax rate.");
