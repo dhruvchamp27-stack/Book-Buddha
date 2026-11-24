@@ -266,16 +266,17 @@ const itemsKind: ImportKindDefinition = {
       if (mrpPaise !== undefined && mrpPaise !== existing.mrpPaise) patch.mrpPaise = mrpPaise;
       if (reorderThreshold !== undefined && reorderThreshold !== existing.reorderThreshold) patch.reorderThreshold = reorderThreshold;
       if (defaultTaxRateBasisPoints !== undefined && defaultTaxRateBasisPoints !== existing.defaultTaxRateBasisPoints) patch.defaultTaxRateBasisPoints = defaultTaxRateBasisPoints;
-      const activeChanged = active !== undefined && active !== existing.active;
-      const notes = hasOpening ? "opening quantity and cost ignored: the item already exists" : undefined;
-      if (Object.keys(patch).length === 0 && !activeChanged) {
-        return { status: "SKIPPED", reference: name, message: notes === undefined ? "no changes" : `no changes; ${notes}` };
+      // FIX-4a (S21-1 #14): the file never changes the Active flag of an existing item, either way.
+      // An inactive item is refused by updateItem ("Reactivate it first"); it is never reactivated silently.
+      const notes = [
+        ...(hasOpening ? ["opening quantity and cost ignored: the item already exists"] : []),
+        ...(active === false && existing.active ? ["Not made inactive. Make it inactive by hand if needed."] : []),
+      ].join("; ");
+      if (Object.keys(patch).length === 0) {
+        return { status: "SKIPPED", reference: name, message: notes === "" ? "no changes" : `no changes; ${notes}` };
       }
-      // R14-2: reactivate BEFORE the field patch (an inactive item cannot be edited); deactivate AFTER it.
-      if (activeChanged && active === true) repo.setItemActive(existing.id, true);
-      if (Object.keys(patch).length > 0) repo.updateItem(existing.id, patch);
-      if (activeChanged && active === false) repo.setItemActive(existing.id, false);
-      return { status: "UPDATED", reference: name, ...(notes === undefined ? {} : { message: notes }) };
+      repo.updateItem(existing.id, patch);
+      return { status: "UPDATED", reference: name, ...(notes === "" ? {} : { message: notes }) };
     }
 
     // A new item.
@@ -315,9 +316,12 @@ const itemsKind: ImportKindDefinition = {
         businessId: businessOf(context),
       });
     }
-    // After the opening stock: an item holding stock is refused here, which is the ruling.
-    if (active === false) repo.setItemActive(id, false);
-    return { status: "CREATED", reference: name };
+    // FIX-4a (S21-1 #14): a new item is always Active; the user makes it inactive by hand.
+    return {
+      status: "CREATED",
+      reference: name,
+      ...(active === false ? { message: "Imported as Active. Make it inactive by hand if needed." } : {}),
+    };
   },
 };
 
