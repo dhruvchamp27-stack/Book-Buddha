@@ -30,6 +30,7 @@ import { applyQuotationLinkSchema } from "./quotation-link-schema.js";
 import { applyInvoiceNumberIndexSchema } from "./invoice-number-index-schema.js";
 import { applyBeforeOpeningSchema } from "./before-opening-schema.js";
 import { applyLineTaxSchema } from "./line-tax-schema.js";
+import { applyDiscountAllowedSchema } from "./discount-allowed-schema.js";
 import { applyMasterStatusSchema } from "./master-status-schema.js";
 import { applyAppSettingsSchema } from "./app-settings-schema.js";
 
@@ -407,6 +408,7 @@ export const migrations: readonly Migration[] = [
     // cancellation_reason on purchase_bills and expenses (N4). Ruling S19-3.
     up: applyAppSettingsSchema,
   },
+  { version: 37, name: "discount_allowed", up: applyDiscountAllowedSchema },
 ];
 
 export function runMigrations(

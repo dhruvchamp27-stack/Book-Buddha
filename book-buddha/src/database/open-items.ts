@@ -98,6 +98,10 @@ export function openCustomerItemRows(
                   + ROUND((SUM(il.quantity * il.unit_price_paise) - i.discount_paise + i.extra_charge_paise) * i.tax_rate_basis_points / 10000.0)
                   + i.round_off_paise) AS total_paise,
               COALESCE((SELECT SUM(p.amount_paise) FROM payments p WHERE p.invoice_id = i.id AND p.cancelled_at IS NULL AND p.before_opening = 0), 0)
+                -- S21-2: a live receipt's settlement discount (Dr DISCOUNT_ALLOWED on its entry) settles the invoice too.
+                + COALESCE((SELECT SUM(jl.debit_paise) FROM payments p
+                              JOIN journal_lines jl ON jl.journal_entry_id = 'je-payment-' || p.id AND jl.account = 'DISCOUNT_ALLOWED'
+                             WHERE p.invoice_id = i.id AND p.cancelled_at IS NULL AND p.before_opening = 0), 0)
                 + COALESCE((SELECT SUM(a.amount_paise) FROM credit_note_applications a WHERE a.invoice_id = i.id), 0) AS paid_paise
          FROM invoices i
          JOIN invoice_lines il ON il.invoice_id = i.id

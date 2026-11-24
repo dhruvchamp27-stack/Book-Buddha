@@ -274,6 +274,7 @@ const supplierPaymentInput = z.object({
   expenseId: id.optional(),
   amountPaise: z.number().int().positive(),
   settlementDiscountPaise: z.number().int().min(0).optional(),
+  remainder: z.enum(["DISCOUNT", "STILL_OWED"]).optional(),
   paidOn,
   confirmBeforeOpening: z.boolean().optional(),
   confirmBackdatedMonth: z.boolean().optional(),
@@ -294,8 +295,11 @@ const documentStatus = (value: string | undefined): "DRAFT" | "FINALIZED" | "CAN
   }
   return value;
 };
+const remainderInput = z.enum(["DISCOUNT", "STILL_OWED"]).optional();
 const paymentInput = z.object({
   amountPaise: z.number().int().positive(),
+  settlementDiscountPaise: z.number().int().min(0).optional(),
+  remainder: remainderInput,
   paidOn,
   confirmBeforeOpening: z.boolean().optional(),
   confirmBackdatedMonth: z.boolean().optional(),
@@ -1418,7 +1422,11 @@ export function buildApi(
       return reply.code(201).send(repository.recordPayment(
         request.params.invoiceId, input.amountPaise, input.paidOn,
         definedOnly({ moneyAccount: input.moneyAccount, paymentMode: input.paymentMode, paymentReference: input.paymentReference }),
-        historyOptions(input),
+        {
+          ...historyOptions(input),
+          ...(input.settlementDiscountPaise === undefined ? {} : { settlementDiscountPaise: input.settlementDiscountPaise }),
+          ...(input.remainder === undefined ? {} : { remainder: input.remainder }),
+        },
       ));
     },
   );
@@ -1677,6 +1685,7 @@ export function buildApi(
     return reply.code(201).send(repository.recordSupplierPayment({
       amountPaise: input.amountPaise,
       ...(input.settlementDiscountPaise === undefined ? {} : { settlementDiscountPaise: input.settlementDiscountPaise }),
+      ...(input.remainder === undefined ? {} : { remainder: input.remainder }),
       ...(input.billId === undefined ? {} : { billId: input.billId }),
       ...(input.expenseId === undefined ? {} : { expenseId: input.expenseId }),
       ...(input.paidOn === undefined ? {} : { paidOn: input.paidOn }),

@@ -3487,7 +3487,14 @@ export class AccountingRepository {
 
   public recordPayment(
     invoiceId: string, amountPaise: number, paidOn?: string, moneyInput: MoneyFieldsInput = {},
-    options: { readonly confirmBeforeOpening?: boolean; readonly confirmBackdatedMonth?: boolean } = {},
+    options: {
+      readonly confirmBeforeOpening?: boolean;
+      readonly confirmBackdatedMonth?: boolean;
+      /** S21-2: a discount allowed at settlement (whole paise, >= 0). Settles the invoice with the cash; only the cash is received. */
+      readonly settlementDiscountPaise?: number;
+      /** S21-4(4): what becomes of what is left: "DISCOUNT" = all of it is settlement discount; "STILL_OWED" (default) = it stays owed. */
+      readonly remainder?: "DISCOUNT" | "STILL_OWED";
+    } = {},
   ): Payment & MoneyFields {
     const payment = this.db.transaction(() => {
       const paidAt = this.paymentInstant(paidOn);
@@ -3516,10 +3523,19 @@ export class AccountingRepository {
           `Payment cannot exceed the invoice outstanding balance of ${outstandingPaise} paise.`,
         );
       }
+      const settlementDiscountPaise = this.resolveSettlementDiscount(
+        options.settlementDiscountPaise, options.remainder, amountPaise, outstandingPaise,
+      );
+      if (amountPaise + settlementDiscountPaise > outstandingPaise) {
+        throw new RepositoryValidationError(
+          `Payment plus settlement discount cannot exceed the invoice outstanding balance of ${outstandingPaise} paise.`,
+        );
+      }
       const result: Payment & MoneyFields = {
         id: randomUUID(),
         invoiceId,
         amountPaise,
+        settlementDiscountPaise,
         paymentAccount: "CASH",
         paidAt,
         cancelledAt: null,
@@ -3532,12 +3548,13 @@ export class AccountingRepository {
         .run(result.id, result.invoiceId, result.amountPaise, result.paymentAccount, result.paidAt, money.moneyAccount, money.paymentMode, money.paymentReference);
       const paymentLines = [
         { account: money.moneyAccount, debitPaise: amountPaise, creditPaise: 0 },
-        { account: "RECEIVABLES" as const, debitPaise: 0, creditPaise: amountPaise },
+        ...(settlementDiscountPaise > 0 ? [{ account: "DISCOUNT_ALLOWED" as const, debitPaise: settlementDiscountPaise, creditPaise: 0 }] : []),
+        { account: "RECEIVABLES" as const, debitPaise: 0, creditPaise: amountPaise + settlementDiscountPaise },
       ];
       this.insertJournalEntry({
         id: `je-payment-${result.id}`,
         sourceId: invoiceId,
-        description: `Payment for invoice ${invoice.number}`,
+        description: `Payment for invoice ${invoice.number}${this.discountNote(settlementDiscountPaise)}`,
         isReversal: false,
         lines: paymentLines,
       }, { businessId: invoice.businessId, entryDate: istDateOf(result.paidAt), ...fairDim(invoice.fairId) });
@@ -3549,6 +3566,47 @@ export class AccountingRepository {
       return result;
     })();
     return payment;
+  }
+
+  /** S21-2: the settlement discount (Dr DISCOUNT_ALLOWED) on one customer receipt's own entry. Not stored anywhere else. */
+  private receiptDiscountOfPayment(paymentId: string): number {
+    const row = this.db.prepare(
+      "SELECT COALESCE(SUM(debit_paise), 0) AS total FROM journal_lines WHERE journal_entry_id = ? AND account = 'DISCOUNT_ALLOWED'",
+    ).get(`je-payment-${paymentId}`) as { total: number };
+    return row.total;
+  }
+
+  /** " (settlement discount Rs 20.00)" for a description, or "" when there is none. */
+  private discountNote(discountPaise: number): string {
+    if (discountPaise <= 0) return "";
+    return ` (settlement discount Rs ${Math.floor(discountPaise / 100)}.${String(discountPaise % 100).padStart(2, "0")})`;
+  }
+
+  /**
+   * S21-2 / S21-4(4): the settlement discount of a payment, shared by the customer and supplier
+   * sides. "DISCOUNT" writes off everything left after the cash (outstanding - amount) and needs
+   * something left and no different explicit figure; "STILL_OWED" (the default) takes the explicit
+   * figure or none. The cap (amount + discount <= outstanding) is the caller's.
+   */
+  private resolveSettlementDiscount(
+    explicit: number | undefined, remainder: "DISCOUNT" | "STILL_OWED" | undefined,
+    amountPaise: number, outstandingPaise: number,
+  ): number {
+    if (explicit !== undefined && (!Number.isInteger(explicit) || explicit < 0)) {
+      throw new RepositoryValidationError("A settlement discount must be a non-negative whole number of paise.");
+    }
+    if (remainder !== undefined && remainder !== "DISCOUNT" && remainder !== "STILL_OWED") {
+      throw new RepositoryValidationError("The remainder must be DISCOUNT or STILL_OWED.");
+    }
+    if (remainder !== "DISCOUNT") return explicit ?? 0;
+    const left = outstandingPaise - amountPaise;
+    if (left <= 0) {
+      throw new RepositoryValidationError("Nothing is left after this payment, so there is no remainder to give as a settlement discount.");
+    }
+    if (explicit !== undefined && explicit !== left) {
+      throw new RepositoryValidationError("The settlement discount given does not match what is left after the payment; give one or the other.");
+    }
+    return left;
   }
 
   /**
@@ -3688,6 +3746,7 @@ export class AccountingRepository {
       id: row.id,
       invoiceId: row.invoice_id,
       amountPaise: row.amount_paise,
+      settlementDiscountPaise: this.receiptDiscountOfPayment(row.id),
       paymentAccount: row.payment_account,
       paidAt: row.paid_at,
       cancelledAt: row.cancelled_at,
@@ -4101,6 +4160,10 @@ export class AccountingRepository {
            JOIN chart_accounts ca ON ca.code = jl.account
           WHERE (ca.role IS NULL OR ca.role NOT IN (${SETTLEMENT_ROLES.map(() => "?").join(",")}))
             AND jl.account <> 'SUPPLIER_CREDITS'
+            -- S21-2: a receipt's settlement discount is recognised on its own, on the receipt date,
+            -- like the supplier side's PURCHASE_DISCOUNT (which lives on a SUPPLIER_PAYMENT entry
+            -- and so never reaches a document). Left in, it would join the invoice's own lines.
+            AND NOT (jl.account = 'DISCOUNT_ALLOWED' AND je.id LIKE 'je-payment-%')
           ORDER BY je.rowid, jl.id`,
       )
       .all(...SETTLEMENT_ROLES) as Array<{
@@ -4134,8 +4197,12 @@ export class AccountingRepository {
       return found?.d ?? istDateOf(cancelledAt);
     };
     for (const p of this.db.prepare("SELECT id, invoice_id, amount_paise, paid_at, cancelled_at FROM payments WHERE before_opening = 0 ORDER BY paid_at, rowid").all() as Array<{ id: string; invoice_id: string; amount_paise: number; paid_at: string; cancelled_at: string | null }>) {
-      addPayment(`INVOICE|${p.invoice_id}`, p.amount_paise, p.paid_at, {
-        id: p.id, ...(p.cancelled_at === null ? {} : { cancelledOn: reversalDate(`je-payment-${p.id}-reversal`, p.cancelled_at) }),
+      // S21-2: the receipt's discount settles the invoice with the cash (so a fully discounted-settled
+      // invoice is closed and fully recognised) but is NOT cash: gross collections count it as settled
+      // income + GST, and the Discount Allowed expense is recognised separately below.
+      const discountPaise = this.receiptDiscountOfPayment(p.id);
+      addPayment(`INVOICE|${p.invoice_id}`, p.amount_paise + discountPaise, p.paid_at, {
+        id: p.id, ...(discountPaise > 0 ? { discountPaise } : {}), ...(p.cancelled_at === null ? {} : { cancelledOn: reversalDate(`je-payment-${p.id}-reversal`, p.cancelled_at) }),
       });
     }
     for (const p of this.db.prepare("SELECT id, bill_id, expense_id, amount_paise, paid_at, cancelled_at FROM supplier_payments WHERE before_opening = 0 ORDER BY paid_at, rowid").all() as Array<{ id: string; bill_id: string | null; expense_id: string | null; amount_paise: number; paid_at: string; cancelled_at: string | null }>) {
@@ -4401,14 +4468,16 @@ export class AccountingRepository {
         events.push({ kind: "PAYMENT", date: paidOn, amountPaise: payment.amountPaise, ...(payment.id === undefined ? {} : { paymentId: payment.id }) });
         // S17-7: "Discount received" is income the day the discount is taken, and is taken back on
         // the day the payment is cancelled (never rewriting the month it was first recognised).
+        // S21-2: "Discount allowed" (customer side) is the same, as an expense.
+        const discountAccount = doc.type === "INVOICE" ? "DISCOUNT_ALLOWED" : "PURCHASE_DISCOUNT";
         if (payment.discountPaise !== undefined && payment.discountPaise > 0) {
           if (inPeriod(paidOn)) {
-            recognitions.push({ date: paidOn, account: "PURCHASE_DISCOUNT", amountPaise: payment.discountPaise, documentType: doc.type, documentId: doc.id });
+            recognitions.push({ date: paidOn, account: discountAccount, amountPaise: payment.discountPaise, documentType: doc.type, documentId: doc.id });
           }
           if (payment.cancelledOn !== undefined) {
             const takenBackOn = payment.cancelledOn < paidOn ? paidOn : payment.cancelledOn;
             if (inPeriod(takenBackOn)) {
-              recognitions.push({ date: takenBackOn, account: "PURCHASE_DISCOUNT", amountPaise: -payment.discountPaise, documentType: doc.type, documentId: doc.id });
+              recognitions.push({ date: takenBackOn, account: discountAccount, amountPaise: -payment.discountPaise, documentType: doc.type, documentId: doc.id });
             }
           }
         }
@@ -5393,10 +5462,18 @@ export class AccountingRepository {
     const paid = this.db
       .prepare("SELECT COALESCE(SUM(amount_paise), 0) AS total FROM payments WHERE invoice_id = ? AND cancelled_at IS NULL AND before_opening = 0")
       .get(invoiceId) as { total: number };
+    // S21-2: a live receipt's settlement discount settles the invoice exactly as its cash does.
+    const discounted = this.db
+      .prepare(
+        `SELECT COALESCE(SUM(jl.debit_paise), 0) AS total
+           FROM payments p JOIN journal_lines jl ON jl.journal_entry_id = 'je-payment-' || p.id AND jl.account = 'DISCOUNT_ALLOWED'
+          WHERE p.invoice_id = ? AND p.cancelled_at IS NULL AND p.before_opening = 0`,
+      )
+      .get(invoiceId) as { total: number };
     const applied = this.db
       .prepare("SELECT COALESCE(SUM(amount_paise), 0) AS total FROM credit_note_applications WHERE invoice_id = ?")
       .get(invoiceId) as { total: number };
-    return paid.total + applied.total;
+    return paid.total + discounted.total + applied.total;
   }
 
   private reportConditions(filter: { businessId?: string; fairId?: string; fromDate?: string; toDate?: string; asAtDate?: string }): { where: string; params: string[] } {
@@ -7174,10 +7251,6 @@ export class AccountingRepository {
       if (!Number.isInteger(input.amountPaise) || input.amountPaise <= 0) {
         throw new RepositoryValidationError("Payment amount must be a positive whole number of paise.");
       }
-      const settlementDiscountPaise = input.settlementDiscountPaise ?? 0;
-      if (!Number.isInteger(settlementDiscountPaise) || settlementDiscountPaise < 0) {
-        throw new RepositoryValidationError("A settlement discount must be a non-negative whole number of paise.");
-      }
       const doc = input.billId !== undefined
         ? (() => {
             const bill = this.getPurchaseBill(input.billId);
@@ -7193,7 +7266,11 @@ export class AccountingRepository {
       this.assertMasterActive("supplier", doc.supplierId, "record a supplier payment");
       // D1: finalized purchase returns took part of the bill off what is owed (billReturnedPaise).
       // S17-7: the cap counts the discount too, as it settles the document just as the cash does.
-      if (input.amountPaise + settlementDiscountPaise > doc.totalPaise - doc.returnedPaise - doc.paidPaise) {
+      const supplierOutstandingPaise = doc.totalPaise - doc.returnedPaise - doc.paidPaise;
+      const settlementDiscountPaise = this.resolveSettlementDiscount(
+        input.settlementDiscountPaise, input.remainder, input.amountPaise, supplierOutstandingPaise,
+      );
+      if (input.amountPaise + settlementDiscountPaise > supplierOutstandingPaise) {
         throw new RepositoryValidationError("Payment cannot exceed the outstanding balance.");
       }
       const money = resolveMoneyFields(this.db, this.requireBusinessCompany(doc.businessId).companyId, input);
@@ -7223,7 +7300,7 @@ export class AccountingRepository {
       const paymentEntry = this.guard(() => supplierPaymentEntry({
         entryId: `je-supplier-payment-${payment.id}`,
         sourceId,
-        description: `Supplier payment for ${doc.number}`,
+        description: `Supplier payment for ${doc.number}${this.discountNote(settlementDiscountPaise)}`,
         amountPaise: payment.amountPaise,
         settlementDiscountPaise,
       }));

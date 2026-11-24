@@ -102,8 +102,12 @@ export function buildCustomerStatement(db: Database.Database, filter: CustomerSt
   const documents = openCustomerItemRows(db, { ...filter, includeSettled: true });
 
   const payments = db.prepare(
-    `SELECT id, amount_paise, date(paid_at, '+330 minutes') AS on_date
-       FROM payments WHERE invoice_id = ? AND cancelled_at IS NULL AND before_opening = 0 ORDER BY rowid`,
+    // S21-2: the row settles amount + settlement discount (as the supplier statement does), so the
+    // running balance reaches nil when the remainder was given as discount.
+    `SELECT p.id, p.amount_paise + COALESCE((SELECT SUM(jl.debit_paise) FROM journal_lines jl
+                                              WHERE jl.journal_entry_id = 'je-payment-' || p.id AND jl.account = 'DISCOUNT_ALLOWED'), 0) AS amount_paise,
+            date(p.paid_at, '+330 minutes') AS on_date
+       FROM payments p WHERE p.invoice_id = ? AND p.cancelled_at IS NULL AND p.before_opening = 0 ORDER BY p.rowid`,
   );
   const applications = db.prepare(
     `SELECT a.id, a.amount_paise, a.applied_on, cn.number

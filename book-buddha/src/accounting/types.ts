@@ -172,6 +172,11 @@ export interface Payment {
   readonly id: string;
   readonly invoiceId: string;
   readonly amountPaise: number;
+  /**
+   * S21-2: the settlement discount given with this receipt (Dr DISCOUNT_ALLOWED on its entry), read
+   * off the posted entry, never stored. Only `amountPaise` is cash; the invoice is settled by both.
+   */
+  readonly settlementDiscountPaise?: number;
   readonly paymentAccount: "CASH";
   readonly paidAt: string;
   /**

@@ -179,6 +179,12 @@ export interface SupplierPaymentInput {
    * income. The document is settled by amount + discount; only `amountPaise` leaves the account.
    */
   readonly settlementDiscountPaise?: number;
+  /**
+   * S21-4: what happens to what is left of the document after this payment. "DISCOUNT" = the whole
+   * remainder is a settlement discount (discount = outstanding - amount; refused if nothing is left or
+   * a different explicit discount was also given). "STILL_OWED" (default) = it stays owed.
+   */
+  readonly remainder?: "DISCOUNT" | "STILL_OWED";
   /** Business date the money moved (YYYY-MM-DD, IST). Defaults to today. */
   readonly paidOn?: string;
 }

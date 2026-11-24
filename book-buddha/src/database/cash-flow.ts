@@ -87,7 +87,8 @@ interface AccountRow {
 const OPENING_POSITION = "je.source_type = 'OPENING_BALANCE' AND je.id LIKE 'je-opening-balance-%'";
 
 const FINANCING_CODES = new Set(["CAPITAL", "OPENING_BALANCE_EQUITY", "LOANS"]);
-const CUSTOMER_CODES = new Set(["SALES", "UNEARNED_REVENUE"]);
+// DISCOUNT_ALLOWED mirrors PURCHASE_DISCOUNT: it is never cash (it sits on the non-cash side of a receipt).
+const CUSTOMER_CODES = new Set(["SALES", "UNEARNED_REVENUE", "DISCOUNT_ALLOWED"]);
 const CUSTOMER_ROLES = new Set(["OUTPUT_GST", "RECEIVABLES", "CUSTOMER_CREDITS"]);
 const SUPPLIER_CODES = new Set(["PURCHASE_DISCOUNT", "PURCHASE_EXTRA_CHARGES", "STOCK_ADJUSTMENT", "SUPPLIER_CREDITS"]);
 const SUPPLIER_ROLES = new Set(["PAYABLES", "INVENTORY", "INPUT_GST"]);

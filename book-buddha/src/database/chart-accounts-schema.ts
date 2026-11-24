@@ -233,9 +233,21 @@ export const V34_ADDED_ACCOUNTS: readonly SeedAccount[] = [
   { code: "ROUND_OFF", name: "Round off", type: "INCOME" },
 ];
 
+/**
+ * FROZEN AT v37 - the account v37 (`applyDiscountAllowedSchema`) seeds, and ONLY that.
+ *
+ * - DISCOUNT_ALLOWED - the settlement discount a CUSTOMER is given when they pay less than the
+ *   invoice and the remainder is written off as discount (S20-1(4), S21-2..4). EXPENSE, the mirror
+ *   of PURCHASE_DISCOUNT ("Discount Received") on the supplier side. The receipt posts
+ *   Dr money, Dr DISCOUNT_ALLOWED, Cr RECEIVABLES.
+ */
+export const V37_ADDED_ACCOUNTS: readonly SeedAccount[] = [
+  { code: "DISCOUNT_ALLOWED", name: "Discount Allowed", type: "EXPENSE" },
+];
+
 export const SEED_ACCOUNTS: readonly SeedAccount[] = [
   ...V11_SEED_ACCOUNTS, ...V13_ADDED_ACCOUNTS, ...V15_ADDED_ACCOUNTS, ...V18_ADDED_ACCOUNTS,
-  ...V19_ADDED_ACCOUNTS, ...V21_ADDED_ACCOUNTS, ...V34_ADDED_ACCOUNTS,
+  ...V19_ADDED_ACCOUNTS, ...V21_ADDED_ACCOUNTS, ...V34_ADDED_ACCOUNTS, ...V37_ADDED_ACCOUNTS,
 ];
 
 export const CHART_ACCOUNTS_TRIGGER_NAMES = [
