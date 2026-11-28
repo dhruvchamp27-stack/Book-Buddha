@@ -33,6 +33,17 @@ describe("the Gujarati second read (owner ruling S24-2)", () => {
     expect(merged.totalPaise).toEqual(first.totalPaise);
   });
 
+  it("drops a quantity the second engine glued onto the end of a title, but keeps a number that is part of it", () => {
+    const glued = (line: (typeof first.lines)[number], tail: string) => ({ ...line, description: { ...line.description, value: `${line.description.value} ${tail}` } });
+    const second = { ...first, lines: [glued(first.lines[0]!, "4"), glued(first.lines[1]!, "9"), first.lines[2]!, glued(first.lines[3]!, "3")] };
+    const merged = mergeSecondRead(first, second);
+    expect(merged.lines[0]!.description.value).toBe(first.lines[0]!.description.value); // "... 4", qty 4: dropped
+    expect(merged.lines[1]!.description.value).toBe(`${first.lines[1]!.description.value} 9`); // 9 is not the quantity: kept
+    expect(merged.lines[3]!.description.value).toBe(first.lines[3]!.description.value); // "... 3", qty 3: dropped
+    expect(first.lines[0]!.quantity.value).toBe(4);
+    expect(first.lines[3]!.quantity.value).toBe(3);
+  });
+
   it("only counts the language data as installed when BOTH files exist", () => {
     const folder = fsx.mkdtempSync(path.join(os.tmpdir(), "bb-tess-"));
     try {

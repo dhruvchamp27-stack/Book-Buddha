@@ -41,6 +41,17 @@ export function needsGujaratiSecondRead(text: string, proposal: BillProposal): b
 
 const wanted = (line: ProposalLine): boolean => GUJARATI_SCRIPT.test(line.description.value) || !line.description.sure;
 
+/**
+ * Tesseract sometimes glues the QTY column onto the title ("ચિત્રકામ પોથી 3"). Drop a trailing plain
+ * (0-9) number only when it equals the row's quantity; a Gujarati digit ("ભાગ ૨") is part of the title.
+ */
+function dropGluedQuantity(title: string, quantity: number | null): string {
+  const tail = /\s+(\d+)\s*$/.exec(title);
+  if (tail === null || quantity === null || Number(tail[1]) !== quantity) return title;
+  const rest = title.slice(0, tail.index).trim();
+  return rest === "" ? title : rest;
+}
+
 /** Take the wanted lines' descriptions from the second read, matching rows by printed amount. */
 export function mergeSecondRead(proposal: BillProposal, second: BillProposal): BillProposal {
   const unused = [...second.lines];
@@ -51,7 +62,7 @@ export function mergeSecondRead(proposal: BillProposal, second: BillProposal): B
     const [match] = unused.splice(at, 1) as [ProposalLine];
     return {
       ...line,
-      description: { value: match.description.value, sure: false, note: "Read by a second engine (Tesseract, Gujarati); please check the title." },
+      description: { value: dropGluedQuantity(match.description.value, line.quantity.value ?? match.quantity.value), sure: false, note: "Read by a second engine (Tesseract, Gujarati); please check the title." },
     };
   });
   const first = lines[0];
