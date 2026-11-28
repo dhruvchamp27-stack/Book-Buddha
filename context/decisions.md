@@ -76,6 +76,19 @@ in a session use the harness convention `S<session>-<n>` (e.g. S1-1), newest at 
 
 ## Session decisions (harness convention, newest first)
 
+- **S24-1 (2026-11-28) — R15 OCR: ENGINE + PLAN RULINGS ("Go on with the rest"):** trial on 9 bills (his Prajapati
+  2199 as PDF + as scan; 6 CC BY 4.0 synthetic GST bills from HF `Divya52/indian-gst-invoices`; old smoke bill):
+  **OCRia 76/78 fields, ~1 s/bill; Tesseract 56/78 (+ misread his date 23/13/2026), ~4 s** → **OCRia chosen**.
+  Plan `plan/R15 - Bill OCR build plan (28 Nov 2026).md` approved with: D1 nothing saved until Save; **D2 his
+  change: a new supplier is shown, the USER CONFIRMS, then it is created and the bill saved** (backend refuses
+  without the confirm flag); D3 items matched by barcode/ISBN then exact name, else "pick an item"; D4 MRP/disc%
+  shown, not stored (unit price = net price); D5 LiteParse 2.21.4 (60 MB) + OCRia model (47.8 MB measured)
+  installed; D6 expenses too; **D7 no supplier prints in Gujarati, BUT Gujarati books may carry a Gujarati-only
+  title** → item descriptions must read Gujarati script (tested on a made Gujarati-title bill). More unseen test
+  bills approved. No AI in the parser: printed text can never instruct it. **S24-2 (his pick, option a):** on a made
+  Gujarati-title bill OCRia garbled "કરણ ઘેલો" and was one letter off on "સરસ્વતીચંદ્ર ભાગ ૧"; Tesseract eng+guj read
+  both exactly → **when a bill has Gujarati lines, a second Tesseract (eng+guj) read supplies those titles**;
+  OCRia stays the main engine; guj/eng language data ships with the app (offline, no download).
 - **S23-2 (2026-11-28) — BARCODE SCAN, APPROVED AS SUGGESTED ("Approved till I understand"):** backend only (screens
   come with the UI). v41 `items.barcode` (nullable, normalised: spaces/hyphens stripped; a valid ISBN-10 stored as its
   ISBN-13). Set on create/edit/import, shown on export. **Same barcode on two items: WARN AND ALLOW** (DD §6.6

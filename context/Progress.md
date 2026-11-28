@@ -55,6 +55,6 @@
 <!-- END OF SUMMARY: session-start reads only above this line -->
 ## Working area (live briefs, one or two lines each)
 - FE-REPORT (S19): `context/design/frontend-report/` awaits his review; PAUSED until REV/TST (S19-2); uncommitted.
-- OCR TRIAL (S23, orchestrator): `ocr-trial/` (untracked, never commit) = LiteParse 2.21.4 (both engines in one) + OCRia model
-  in %LOCALAPPDATA%\liteparse (47.8 MB; `lit models rm ocria-nano`). `node run.mjs` → out/score.md. Synthetic smoke:
-  OCRia 8/8 2.1 s · Tesseract 7/8 14.8 s. WAITING: his 2–3 real bills in `ocr-trial/bills/`; remove the loser after.
+- R15-BUILD (S24, Sonnet): plan `plan/R15 - Bill OCR build plan (28 Nov 2026).md` (S24-1) → `src/ocr/*` + scan/save routes;
+  done when parser fixtures + offline + confirm-new-supplier tests and the 3 gates are green. Unseen bills in
+  `ocr-trial/holdout/` (worker must not read) scored by orchestrator. Gujarati titles: OCRia weak, Tesseract right — his call.
