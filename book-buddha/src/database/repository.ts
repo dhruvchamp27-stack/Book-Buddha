@@ -1059,11 +1059,21 @@ export class AccountingRepository {
       if (!valid) throw new RepositoryValidationError("Today must be a real date written as YYYY-MM-DD.");
     }
     const before = this.storedToday() ?? null;
+    const todayBefore = this.today();
     const now = new Date().toISOString();
     const reason = options.reason?.trim() === "" ? undefined : options.reason?.trim();
     this.db.transaction(() => {
       if (value === null) this.db.prepare("DELETE FROM app_settings WHERE key = 'today_override'").run();
       else this.db.prepare("INSERT INTO app_settings (key, value, updated_at) VALUES ('today_override', ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at").run(value, now);
+      // RC-8 (S21-4 (3)): moving "today" earlier changes which entries count as back-dated, so it needs a
+      // reason. Measured on the today the app ends up with, so clearing a future override counts too.
+      // Thrown inside the transaction: a refusal leaves the setting as it was.
+      const todayAfter = this.today();
+      if (todayAfter < todayBefore && reason === undefined) {
+        throw new RepositoryValidationError(
+          `Moving today back from ${todayBefore} to ${todayAfter} changes which entries count as back-dated. Give a reason for the change.`,
+        );
+      }
       this.insertAuditEvent({
         action: "settings.today_changed", entityId: "today_override", entityType: "app_setting", occurredAt: now,
         ...(options.actor === undefined ? {} : { actorId: options.actor }),

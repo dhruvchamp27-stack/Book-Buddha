@@ -118,6 +118,26 @@ describe("backup of real books", () => {
     restored.close();
   });
 
+  it("RC-8: a 'today' set inside the backup is cleared on restore, logged and warned about", async () => {
+    const live = track(new AccountingRepository(dbPath));
+    live.setTodaySetting("2025-10-15", { reason: "catch-up" });
+    expect(live.getTodaySetting().source).toBe("set");
+    const manifest = await createBackup(live.db, { backupsRoot, scope: "DATABASE_ONLY" });
+    live.close();
+
+    const target = path.join(tmp, "restored", "book-buddha.db");
+    const result = await restoreBackup({ folder: resolveBackupFolder(backupsRoot, manifest.id), targetDbPath: target });
+    expect(result.warnings.join(" ")).toContain('"today" set to 2025-10-15');
+
+    const restored = track(new AccountingRepository(target));
+    expect(restored.getTodaySetting().source).toBe("system");
+    const cleared = restored.db.prepare("SELECT reason, before_values, after_values FROM audit_events WHERE action = 'settings.today_changed' ORDER BY id DESC LIMIT 1").get() as { reason: string; before_values: string; after_values: string };
+    expect(cleared.reason).toBe("Cleared by restoring a backup");
+    expect(JSON.parse(cleared.before_values)).toEqual({ today: "2025-10-15" });
+    expect(JSON.parse(cleared.after_values)).toEqual({ today: null });
+    expect(verifyAuditChain(restored.db).ok).toBe(true);
+  });
+
   it("an existing prototype database restores and still migrates", async () => {
     const old = track(new Database(dbPath));
     old.pragma("foreign_keys = ON");

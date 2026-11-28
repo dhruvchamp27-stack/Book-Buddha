@@ -571,6 +571,18 @@ export async function restoreBackup(input: RestoreBackupInput): Promise<RestoreR
             ...(manifest.label === undefined || manifest.label === null || manifest.label === "" ? {} : { reason: String(manifest.label) }),
             afterValues: { manifestId: manifest.id, backupFolder: path.basename(path.resolve(input.folder)), backupDate: manifest.istDate },
           });
+          // RC-8 (S21-4 (3)): a "today" set inside the backup is cleared, so the restored books run on the real date.
+          if (tableExists(repo.db, "app_settings")) {
+            const set = repo.db.prepare("SELECT value FROM app_settings WHERE key = 'today_override'").get() as { value: string } | undefined;
+            if (set !== undefined) {
+              repo.db.prepare("DELETE FROM app_settings WHERE key = 'today_override'").run();
+              appendAuditEvent(repo.db, {
+                action: "settings.today_changed", entityId: "today_override", entityType: "app_setting", occurredAt: now.toISOString(),
+                reason: "Cleared by restoring a backup", beforeValues: { today: set.value }, afterValues: { today: null },
+              });
+              warnings.push(`The backup had "today" set to ${set.value}. That was cleared: the restored books use the real date again.`);
+            }
+          }
           if (options.preserveUsers === true && old !== null) {
             repo.db.prepare("DELETE FROM auth_sessions").run();
             repo.db.prepare("DELETE FROM auth_users").run();

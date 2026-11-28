@@ -48,7 +48,7 @@ describe("N2-N5 backend additions", () => {
   describe("N2 stored today", () => {
     it("defaults to the system date, persists across a fresh repository, and clears with null", async () => {
       expect((await call("GET", "/settings/today")).body.source).toBe("system");
-      const set = await call("PUT", "/settings/today", { today: "2025-10-15" });
+      const set = await call("PUT", "/settings/today", { today: "2025-10-15", reason: "catch-up" });
       expect(set.status).toBe(200);
       expect(set.body).toEqual({ today: "2025-10-15", source: "set" });
       await app.close();
@@ -75,8 +75,29 @@ describe("N2-N5 backend additions", () => {
       expect(JSON.parse(row.after_values)).toEqual({ today: "2025-10-15" });
     });
 
+    it("RC-8: moving today backwards needs a reason; forwards does not; a refusal changes nothing", async () => {
+      const system = repo.today();
+      const back = await call("PUT", "/settings/today", { today: "2025-10-15" });
+      expect(back.status).toBe(400);
+      expect(back.body.error ?? back.body.message ?? JSON.stringify(back.body)).toContain("Give a reason");
+      expect((await call("GET", "/settings/today")).body).toEqual({ today: system, source: "system" });
+      expect((await call("PUT", "/settings/today", { today: "2025-10-15", reason: "   " })).status).toBe(400); // blank is no reason
+      expect((await call("PUT", "/settings/today", { today: "2025-10-15", reason: "Oct catch-up" })).status).toBe(200);
+      expect((await call("PUT", "/settings/today", { today: "2025-10-20" })).status).toBe(200); // forwards: no reason needed
+      expect((await call("PUT", "/settings/today", { today: "2025-10-20" })).status).toBe(200); // same date: not backwards
+      expect((await call("PUT", "/settings/today", { today: null })).status).toBe(200); // back to the real (later) date
+      expect(repo.verifyAuditChain().ok).toBe(true);
+    });
+
+    it("RC-8: clearing a FUTURE today moves it backwards, so it needs a reason too", async () => {
+      expect((await call("PUT", "/settings/today", { today: "2099-01-01" })).status).toBe(200);
+      expect((await call("PUT", "/settings/today", { today: null })).status).toBe(400);
+      expect((await call("GET", "/settings/today")).body).toEqual({ today: "2099-01-01", source: "set" });
+      expect((await call("PUT", "/settings/today", { today: null, reason: "set by mistake" })).body.source).toBe("system");
+    });
+
     it("a clock pinned in memory still wins over the stored value", async () => {
-      await call("PUT", "/settings/today", { today: "2025-10-15" });
+      await call("PUT", "/settings/today", { today: "2025-10-15", reason: "catch-up" });
       await app.close();
       repo.close();
       await open(new AccountingRepository(file, { today: todayAt("2025-10-31").today }));
@@ -87,7 +108,7 @@ describe("N2-N5 backend additions", () => {
   describe("N3 audit actor, reason and verify", () => {
     it("verifies a clean chain and fails after a row is tampered with", async () => {
       await world();
-      await call("PUT", "/settings/today", { today: "2025-10-15" });
+      await call("PUT", "/settings/today", { today: "2025-10-15", reason: "catch-up" });
       await call("PUT", "/settings/today", { today: null });
       const clean = (await call("GET", "/audit/verify")).body;
       expect(clean.ok).toBe(true);
