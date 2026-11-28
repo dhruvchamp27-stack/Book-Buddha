@@ -2,30 +2,28 @@
 
 ## STANDING ORDER (his words — S17-1, replaces S16-11)
 "Build this pending work and then review and then write the tests." Order: **BUILD → REVIEW → TESTS.**
-BUILD done except **R15 OCR** (last backend feature) · REVIEW + FIX done · next: R15 · his review · TST.
-**SESSION 24 GOAL (his words): finish the WHOLE backend** = R15 built + his review + TST, then push.
+**ALL BACKEND BUILT** (R15 OCR accepted S24) · REVIEW + FIX done · next: **his review** · TST · push.
+**Backend goal (his words, S24): finish the WHOLE backend** = his review + TST, then push. Paused by him mid-way (S24).
 
 ## Last session
-Session 23 (28 Nov): small extras (3fe017b); supplier opening credit used on a later bill + undo (S23-1, v40, 1075824);
-barcode on items, scan lookup, warn-and-allow duplicates, import/export column (S23-2, v41, ae1cdc3); OCR trial
-set up in `ocr-trial/` (both engines installed, synthetic smoke OCRia 8/8 · Tesseract 7/8). All by Sonnet workers, gates re-run.
+Session 24 (28 Nov): R15 bill OCR built, hand-checked and ACCEPTED (1fbddb2, 12f4870, f498a4c); Gujarati language data installed, second read verified; his review of built work NOT started (paused by him).
 
 ## State now
-Branch `autonomous/book-buddha-finish`. Migration **v41**. Gates (28 Nov, S23): tsc 0 · **1,507 / 123 files** · vite OK ·
-ACCEPTANCE green. **29 commits not pushed.** Origin has 4 old S18 commits (c730051..23db0c4, origin v35 =
-bill_round_off vs ours master_status — superseded, clashes). Proposed: `git merge -s ours` then a normal push — his
-call. PUSH only after asking EVERY TIME. NO new branch without approval. Never force-push.
+Branch `autonomous/book-buddha-finish`. Migration **v41**. Gates (28 Nov, S24): tsc 0 · **1,621 / 129 files** · vite OK.
+**32+ commits not pushed.** Origin has 4 old S18 commits (c730051..23db0c4, origin v35 = bill_round_off vs ours
+master_status — superseded, clashes). Proposed: `git merge -s ours` then a normal push — his call. PUSH only after
+asking EVERY TIME. NO new branch without approval. Never force-push. OCR models: `book-buddha/assets/ocr-models` (gitignored).
 
-## NEXT STEP — resume here (session 24, in this order)
-1. **OCR trial (R15, S22-C):** he drops 2–3 real bills (photo/PDF) in `ocr-trial/bills/`; orchestrator writes each
-   `<name>.truth.json` (supplier, GSTIN, bill no, date, taxable, CGST/SGST, total), he confirms → `node run.mjs` in
-   `ocr-trial/` → `out/score.md` → he picks the winner → remove the loser (OCRia: `lit models rm ocria-nano`).
-2. **R15 build:** plan (pre-filled DRAFT bill for review, offline, bills only) → his OK → Sonnet worker → gates.
-3. **His review** of S21–S23 built work (Progress table, "TST pending" rows) → fix what he finds.
-4. **TST:** gap map + end-to-end walk + hand-check workings he works by hand. 5. **Push** (approach + OK from him).
+## NEXT STEP — resume here (session 25, in this order)
+1. **His review** of the 12 "TST pending" rows in Progress, in 5 batches — he had not picked an order yet; offer A first:
+   **A** numbering, refunds, settlement discounts · **B** opening history + opening credits · **C** back-dating/"today",
+   GST per line + round-off, FY lock/stock adjustment · **D** Cash Flow, .xlsx/PDF · **E** active/inactive, barcode.
+   Per feature: plain example + the double-entry posted + figures to hand-check → he OKs or flags → worker fixes.
+2. **TST:** gap map + end-to-end walk + hand-check workings he works by hand. 3. **Push** (approach + OK from him).
+4. Also still pending (his words "the previous one is pending too"): FE-REPORT review (`context/design/frontend-report/`).
 
 ## Waiting on him
-1. 2–3 real bills for the OCR trial · push approach (`merge -s ours`) · each commit re-announced, each push asked.
+1. Review order (batch A first?) · push approach (`merge -s ours`) · each commit re-announced, each push asked.
 2. RC-6 cancel reason on invoice / credit note / purchase return — deferred by him (S22), future version.
 3. Journal entries by hand — parked by him (S22) as a future slice. 4. `run-agent-pair.ps1`: not in the repo or on
    this PC — where is it? (cause known: PS 5.1 splits a quoted prompt, worker lines 30/34). Parked.
