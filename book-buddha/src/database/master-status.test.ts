@@ -87,6 +87,62 @@ describe("an inactive master is frozen", () => {
   });
 });
 
+describe("FIX-4 RB-3: the remaining doors refuse an inactive master", () => {
+  const INACTIVE = "is inactive. Reactivate it first";
+
+  it("stock movement and stock write-down refuse an inactive item", () => {
+    const { repository, companyId, businessId } = setup();
+    try {
+      const itemId = repository.createItem({ companyId, name: "Atlas", unit: "each", trackStock: true });
+      repository.setItemActive(itemId, false);
+      const move = () => repository.addStockMovement({ itemId, movementType: "OPENING", quantity: 2, unitCostPaise: 100, businessId, occurredOn: "2026-01-01" });
+      expect(move).toThrow(INACTIVE);
+      expect(() => repository.writeDownStock({ itemId, quantity: 1, businessId, occurredOn: "2026-01-02" })).toThrow(INACTIVE);
+      repository.setItemActive(itemId, true);
+      move();
+      repository.writeDownStock({ itemId, quantity: 1, businessId, occurredOn: "2026-01-02" });
+    } finally {
+      repository.close();
+    }
+  });
+
+  it("a recurring invoice template refuses an inactive customer", () => {
+    const { repository, businessId, customerId } = setup();
+    try {
+      const create = () => repository.createRecurringInvoiceTemplate({
+        businessId, customerId, paymentAccount: "RECEIVABLES", frequency: "MONTHLY", startDate: "2026-12-01",
+        lines: [{ description: "Subscription", quantity: 1, unitPricePaise: 1000 }],
+      });
+      repository.setCustomerActive(customerId, false);
+      expect(create).toThrow(INACTIVE);
+      repository.setCustomerActive(customerId, true);
+      create();
+    } finally {
+      repository.close();
+    }
+  });
+
+  it("opening balances and opening credits refuse an inactive customer or supplier", () => {
+    const { repository, companyId, businessId, customerId } = setup();
+    try {
+      const supplierId = repository.createSupplier({ companyId, name: "Paper Mill" });
+      repository.setCustomerActive(customerId, false);
+      repository.setSupplierActive(supplierId, false);
+      const base = { businessId, asAt: "2025-03-31", amountPaise: 5000, confirmBackdatedMonth: true };
+      expect(() => repository.saveOpeningCustomerBalance({ ...base, id: "ocb", customerId, incomePaise: 0 })).toThrow(INACTIVE);
+      expect(() => repository.saveOpeningCustomerCredit({ ...base, id: "occ", customerId })).toThrow(INACTIVE);
+      expect(() => repository.saveOpeningSupplierBalance({ ...base, id: "osb", supplierId })).toThrow(INACTIVE);
+      expect(() => repository.saveOpeningSupplierCredit({ ...base, id: "osc", supplierId })).toThrow(INACTIVE);
+      repository.setCustomerActive(customerId, true);
+      repository.setSupplierActive(supplierId, true);
+      repository.saveOpeningCustomerBalance({ ...base, id: "ocb", customerId, incomePaise: 0 });
+      repository.saveOpeningSupplierBalance({ ...base, id: "osb", supplierId });
+    } finally {
+      repository.close();
+    }
+  });
+});
+
 describe("importing rows that name an inactive master (Q6)", () => {
   const invoices = DOCUMENT_IMPORT_KINDS.find((k) => k.kind === "invoices");
   const row = (invoiceDate: string, number: string): MappedRow => ({

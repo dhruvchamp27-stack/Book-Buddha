@@ -1784,6 +1784,8 @@ export class AccountingRepository {
     if (item.track_stock !== 1) {
       throw new RepositoryValidationError("Stock movements require an item with stock tracking enabled.");
     }
+    // FIX-4 RB-3: no stock movement for an inactive item or fair.
+    this.assertDocumentMastersActive({ fairId: input.fairId, lines: [{ itemId: input.itemId }] }, "record a stock movement");
     if (input.occurredOn !== undefined) this.assertIsoDate("The stock movement date", input.occurredOn);
     if (input.fairId !== undefined) this.assertFairExists(input.fairId);
 
@@ -1874,6 +1876,8 @@ export class AccountingRepository {
     if (item.track_stock !== 1) {
       throw new RepositoryValidationError("Stock can only be written down for an item with stock tracking enabled.");
     }
+    // FIX-4 RB-3: no write-down for an inactive item or fair.
+    this.assertDocumentMastersActive({ fairId: input.fairId, lines: [{ itemId: input.itemId }] }, "write down its stock");
     if (input.occurredOn !== undefined) this.assertIsoDate("The write-down date", input.occurredOn);
     if (input.fairId !== undefined) this.assertFairExists(input.fairId);
     const reason = input.reason?.trim() === "" ? undefined : input.reason?.trim();
@@ -5596,6 +5600,8 @@ export class AccountingRepository {
     if (input.lines.length === 0) {
       throw new RepositoryValidationError("A recurring template needs at least one line.");
     }
+    // FIX-4 RB-3: a new template may not name an inactive customer, fair or item.
+    this.assertDocumentMastersActive(input, "set up a recurring invoice");
     for (const line of input.lines) {
       if (!Number.isInteger(line.quantity) || line.quantity <= 0) {
         throw new RepositoryValidationError("Line quantities must be positive whole numbers.");
@@ -8155,6 +8161,7 @@ export class AccountingRepository {
     if (customer.company_id !== companyId) {
       throw new RepositoryValidationError("That customer belongs to another company.");
     }
+    this.assertMasterActive("customer", input.customerId, "enter an opening balance"); // FIX-4 RB-3
     if (input.incomeAccount !== undefined) this.requireOpeningIncomeAccount(input.incomeAccount, companyId);
     this.assertOneOpeningDate(input.businessId, input.asAt);
     this.assertPostable(input.businessId, input.asAt, input.confirmBackdatedMonth, "opening balance", "save");
@@ -8382,6 +8389,7 @@ export class AccountingRepository {
     const supplier = this.db.prepare("SELECT company_id FROM suppliers WHERE id = ?").get(input.supplierId) as { company_id: string } | undefined;
     if (supplier === undefined) throw new RepositoryValidationError(`Supplier ${input.supplierId} was not found.`);
     if (supplier.company_id !== companyId) throw new RepositoryValidationError("That supplier belongs to another company.");
+    this.assertMasterActive("supplier", input.supplierId, "enter an opening balance"); // FIX-4 RB-3
     if (this.db.prepare("SELECT 1 FROM opening_supplier_balances WHERE id = ?").get(input.id) !== undefined) {
       throw new RepositoryValidationError(`Opening supplier balance ${input.id} already exists.`);
     }
@@ -8578,6 +8586,7 @@ export class AccountingRepository {
     const customer = this.db.prepare("SELECT company_id FROM customers WHERE id = ?").get(input.customerId) as { company_id: string } | undefined;
     if (customer === undefined) throw new RepositoryValidationError(`Customer ${input.customerId} was not found.`);
     if (customer.company_id !== companyId) throw new RepositoryValidationError("That customer belongs to another company.");
+    this.assertMasterActive("customer", input.customerId, "enter an opening credit"); // FIX-4 RB-3
     if (this.db.prepare("SELECT 1 FROM opening_customer_credits WHERE id = ?").get(input.id) !== undefined) {
       throw new RepositoryValidationError(`Opening customer credit ${input.id} already exists.`);
     }
@@ -8766,6 +8775,7 @@ export class AccountingRepository {
     const supplier = this.db.prepare("SELECT company_id FROM suppliers WHERE id = ?").get(input.supplierId) as { company_id: string } | undefined;
     if (supplier === undefined) throw new RepositoryValidationError(`Supplier ${input.supplierId} was not found.`);
     if (supplier.company_id !== companyId) throw new RepositoryValidationError("That supplier belongs to another company.");
+    this.assertMasterActive("supplier", input.supplierId, "enter an opening credit"); // FIX-4 RB-3
     if (this.db.prepare("SELECT 1 FROM opening_supplier_credits WHERE id = ?").get(input.id) !== undefined) {
       throw new RepositoryValidationError(`Opening supplier credit ${input.id} already exists.`);
     }
