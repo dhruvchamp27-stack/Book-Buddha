@@ -1,0 +1,33 @@
+LAKSHMI MARKETING PRIVATE LIMITED                                 TAX INVOICE
+28, Main Bazsar, Kolkata  704069
+GSTIN: 19PXMCW5302M1Z3
+State: West Bengal, Code: 19
+
+Bill To:                                      Invoice No.:        INV/25-26/4197
+Navkar Corporation                            Invoice Date:       05 Jul 2025
+336, MG Road, Kanpur     220037               Place of Supply: Uttor Pradesh (09)
+GSTIN: Unregistered                           Reverse Charge:     No
+State: Uttar Pradesh, Code: 09
+
+DesCription               HSN/SAC   Qty Unit    Rate  Taxable     GST:             IGST
+Cemment OPC 53 Grade      2523      5 BAG     371.00  1,855.00    28             519.40
+5okg
+Plastic Chair             9401      100 PCS   717.00  71,700.00   18          12,906.00
+3 Freight Charges (GTA)   996511    1 TRIR  6,039.06  6,039.06                   301.95
+                                                      Taxable Value       Rs. 79,594.06
+                                                      IGST                Rs. 13,727.35
+                                                      Round off               Ro. -0.41
+                                                  Grand Total             Rs. 93,321.00
+Amount in words: Rupees Ninety Three Thousand Three Hundred Twenty One Only
+
+
+
+
+
+
+
+
+
+
+Declaration: We declare that thie invoice shows the actuFOr LaksMmi Marketing Private Limited
+goods/services described and that all particulars are true and correct.  Authorised Signatory

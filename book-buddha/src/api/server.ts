@@ -5,6 +5,8 @@ import path from "node:path";
 import { z } from "zod";
 import { registerToday } from "../database/ist-date.js";
 import { registerAttachmentRoutes } from "./attachment-routes.js";
+import { registerOcrRoutes } from "./ocr-routes.js";
+import type { ReadTextOptions } from "../ocr/read-text.js";
 import { registerBackupRoutes } from "./backup-routes.js";
 import { registerExportRoutes } from "./export-routes.js";
 import { registerImportRoutes } from "./import-routes.js";
@@ -700,6 +702,8 @@ export interface BuildApiOptions {
    * repository.
    */
   readonly backupsRoot?: string;
+  /** R15: where the OCR model lives / which models count as installed. Tests point this at a missing folder. */
+  readonly ocrReadOptions?: ReadTextOptions;
 }
 
 /** Where backups go: the explicit option, then beside the database, then the OS temp folder. */
@@ -1655,11 +1659,12 @@ export function buildApi(
     repository.deactivateRecurringInvoiceTemplate(request.params.templateId));
 
   // ---- Slice 6: suppliers, purchase bills, expenses, supplier payments
-  app.post("/suppliers", async (request, reply) => {
-    const input = parseBody(supplierInput, request.body);
+  const createSupplierFromBody = (body: unknown): string => {
+    const input = parseBody(supplierInput, body);
     const { companyId, name: supplierName, ...rest } = input;
-    return reply.code(201).send({ id: repository.createSupplier({ companyId, name: supplierName, ...definedOnly(rest) }) });
-  });
+    return repository.createSupplier({ companyId, name: supplierName, ...definedOnly(rest) });
+  };
+  app.post("/suppliers", async (request, reply) => reply.code(201).send({ id: createSupplierFromBody(request.body) }));
 
   app.get<{ Querystring: { companyId?: string; activeOnly?: string } }>(
     "/suppliers",
@@ -1689,10 +1694,11 @@ export function buildApi(
     async (request) => repository.listExpenseCategories(request.query.companyId),
   );
 
-  app.post("/purchase-bills", async (request, reply) => {
-    const input = withToday(parseBody(purchaseBillInput, request.body), "billDate");
+  // R15: the bill-scan save route creates its documents through these same functions.
+  const createBillFromBody = (body: unknown) => {
+    const input = withToday(parseBody(purchaseBillInput, body), "billDate");
     const { lines, ...rest } = input;
-    const bill = repository.createPurchaseBill({
+    return repository.createPurchaseBill({
       ...definedOnly(rest),
       businessId: input.businessId,
       supplierId: input.supplierId,
@@ -1707,8 +1713,8 @@ export function buildApi(
         ...lineRateOf(line),
       })),
     });
-    return reply.code(201).send(bill);
-  });
+  };
+  app.post("/purchase-bills", async (request, reply) => reply.code(201).send(createBillFromBody(request.body)));
 
   // ---- R8 purchase returns: goods going BACK to a supplier, the mirror of a credit note. ----
 
@@ -1777,9 +1783,9 @@ export function buildApi(
     return { reversalEntry: repository.cancelPurchaseBill(request.params.id, input.reason) };
   });
 
-  app.post("/expenses", async (request, reply) => {
-    const input = withToday(parseBody(expenseInput, request.body), "expenseDate");
-    return reply.code(201).send(repository.createExpense({
+  const createExpenseFromBody = (body: unknown) => {
+    const input = withToday(parseBody(expenseInput, body), "expenseDate");
+    return repository.createExpense({
       ...definedOnly(input),
       businessId: input.businessId,
       number: input.number,
@@ -1787,8 +1793,9 @@ export function buildApi(
       description: input.description,
       amountPaise: input.amountPaise,
       paymentAccount: input.paymentAccount,
-    }));
-  });
+    });
+  };
+  app.post("/expenses", async (request, reply) => reply.code(201).send(createExpenseFromBody(request.body)));
 
   app.get<{ Querystring: { businessId?: string; supplierId?: string; status?: string } }>("/expenses", async (request) => {
     const status = documentStatus(request.query.status);
@@ -1940,6 +1947,16 @@ export function buildApi(
   registerAttachmentRoutes(app, {
     db: repository.db,
     storageRoot: resolveAttachmentStorageRoot(repository.db.name, options.attachmentStorageRoot),
+  });
+
+  // ---- Bill / expense OCR (R15). Scan writes nothing; save goes through the normal create code.
+  registerOcrRoutes(app, {
+    repository,
+    storageRoot: resolveAttachmentStorageRoot(repository.db.name, options.attachmentStorageRoot),
+    createSupplier: createSupplierFromBody,
+    createBill: createBillFromBody,
+    createExpense: createExpenseFromBody,
+    ...(options.ocrReadOptions === undefined ? {} : { readOptions: options.ocrReadOptions }),
   });
 
   // ---- Backups (R11). Create, list, verify. There is deliberately no restore route: restoring

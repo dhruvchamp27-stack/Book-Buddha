@@ -1,0 +1,28 @@
+                 NAVKAR SUPPLIERS
+                 Ring Road, Udaipur 320079
+                 GSTIN: 08XSZFC4996R9Z1
+TAX INVOICE
+    Bill: GST-2247        15-01-26
+    To: Bharat Traders Pvt Ltd
+    GSTIN: 29AZDCH7042B1ZF
+    POS: Karnataka (29)
+    Item                                  Amount
+
+    Split AC 1.5Ton
+    PCS x 38334.5        76669.02
+    HSN 8415     GST 18%
+    A4 Copier Paper 75 GSM
+    REAM x 325.23                         325.23
+    HSN 4802     GST 18%
+    IMT Steel Bar 12mm
+    KG × 66.00                              132.00
+    HSN 7214     GST 18%
+
+    Taxable Value                         77126.25
+    IGST
+    Round Off                             13882.72
+                                              0.03
+    =m==ER===mEt==atES=R==n==tEt=trEE=m==
+    TOTAL            Rs 91009.00
+    ==========m====E==m============m===
+Goods once sold will not be taken back

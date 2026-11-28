@@ -1,0 +1,33 @@
+    गणेश डिस्ट्रीव्यूटर्स                                           TAX INVOICE
+    356, Main Bazaar, Udaipur - 344027
+    GSTIN: 08NOAPM150911ZS
+    State: Rajasthan, Code: 08
+    Bill To:                                                    Invoice No.:      3486
+    Ganga Suppliers                                             Invoice Date:      07/09/2025
+  321, Nehru Street, Jaipur - 329076                            Place of Supply: Rajasthan (08)
+  GSTIN: 08LUXCY1570H9ZO                                        Reverse Charge: No
+  State: Rajasthan, Code: 08
+    Description        HSN/SAC      Qty Unit    Rate  Taxable GST%      CGST                SGST
+  1 Laptop 14 inch 15               8471    3 PCS  55,451.00    1,66,353.00  18        14,971.77  14,971.77
+  2 Copper Wire 1.5 sq mm 90m       8544    25 COIL 1,417.00    35,425.00    18  3,188.25    3,188.25
+  3 Corrugated Carton Box           4819    12 PCS     52.00      624.00     12     37.44       37.44
+                                                                Taxable Value     Rs. 2,02,402.00
+CGST                                                                                    Rs. 18,197.46
+                                                                SGST                    Rs. 18,197.46
+                                                                Round Off                 Rs. 0.08
+                                                                Grand Total        Rs. 2,38,797.00
+  Amount in words. Rupees Two Lakh Thirty Eight Thousand Seven Hundred Ninety Seven Only
+
+
+
+
+
+
+
+
+
+
+  Declaration: We declare that this Invoice shows the actual price of the    For गणेग डिस्ट्रीय्यूर्र्स
+  goods/services described and that all particulars are true and correct.
+
+                                                                    Authorised Signatory

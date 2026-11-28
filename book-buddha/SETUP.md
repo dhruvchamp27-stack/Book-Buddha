@@ -64,6 +64,12 @@ them two folders above the compiled file (`dist/import-export/pdf-report.js` →
 the `assets/fonts` folder next to `dist`. If it is missing, a PDF export stops
 with an error naming the missing font file; it never prints blank boxes.
 
+### OCR model must travel with the build
+
+Bill scanning (OCRia-nano-1) reads from `assets/ocr-models/ocria-nano`; ship the `assets/ocr-models` folder
+beside `dist`, like `assets/fonts`. If it is missing, a picture scan stops with a plain error (no download).
+The attribution notice is in `THIRD_PARTY_NOTICES.md`.
+
 ## Database
 
 The repository initializes SQLite schema objects at startup and applies additive

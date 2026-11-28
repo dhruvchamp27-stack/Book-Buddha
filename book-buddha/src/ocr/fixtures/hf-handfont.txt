@@ -1,0 +1,32 @@
+ANNAPURNA SUPPLIERS                                                                TAX INVOICE
+221, Station Road, New Delhi - 110082
+GSTIN: 07HBCPV5917G9Z1
+    State: Delhi, Code: 07
+
+Bill To:                                                 Involce No.:
+Shree Stores                                             Invoice Date:        202526/00451
+448, APMC Yard, New Delhi - 110057                                            27 Nov 2025
+GSTIN: Unregistered                                                 Place of Supply: Delhi (07)
+State: Delhi, Code: 07                                   Reverse Charge: No
+
+Description               HSN/SAC     Qty Unit    Rate        Taxable GST%                 CGST    SGST
+1 Cotton Shirt            6205      100 PCS      931.00  93,100.00                 2,327.50    2,327.50
+A4 Copier Paper 75 GSM    4802     100 REAM     269.00   26,900.00      18         2.421.00     2,42100
+                                                         Taxable Value                  Rs. 1,20,000.00
+                                                         CGST                          Rs. 4 748.50
+                                                         SGST                          Rs. 4,748.50
+                                                         Round Off                         Rs. 0.00
+                                                         Grand Total               Rs. 1,29,497.00
+Amount in words Rupees One Lokh Twenty Nine Thousond Four Hundred Ninety Seven Only
+
+
+
+
+
+
+
+
+
+
+Declaration. We declare that this invoice shows the actual price of the For Annapurna Suppliers
+goods/services described and that all particulars are true and correct Authorised Signatory
