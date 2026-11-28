@@ -24,6 +24,21 @@ export interface AuditEventInput extends AuditEvent {
  */
 export const auditActor = new AsyncLocalStorage<string>();
 
+/**
+ * #17 (S21-1 (17)): the actor recorded for an event no signed-in user caused - a failed or locked
+ * sign-in attempt. Naming the admin there would be false: it may not have been them typing.
+ */
+export const UNAUTHENTICATED_ACTOR = "unauthenticated";
+
+// #17: databases on which an audit event with no actor is refused. The real API switches this on
+// (buildApi, auth enforced); there is deliberately no way to switch it off again.
+const actorRequired = new WeakSet<Database.Database>();
+
+/** #17 "No sign-in = no entry, ever": from now on, refuse any audit event on `db` that has no actor. */
+export function requireAuditActor(db: Database.Database): void {
+  actorRequired.add(db);
+}
+
 // Once a database is seen to have the chain columns it always will (columns are never dropped),
 // so only the positive answer is cached. A database migrated later is simply re-checked.
 const chainReady = new WeakSet<Database.Database>();
@@ -74,6 +89,10 @@ export function appendAuditEvent(db: Database.Database, event: AuditEventInput):
 
     const companyId = event.companyId ?? null;
     const actorId = event.actorId ?? auditActor.getStore() ?? null;
+    // #17: thrown inside the write's transaction, so the change this event records is rolled back too.
+    if (actorId === null && actorRequired.has(db)) {
+      throw new Error(`No sign-in, no entry: '${event.action}' was refused because no signed-in user is attached to it.`);
+    }
     const entityType = event.entityType ?? null;
     const reason = event.reason ?? null;
     const beforeValues = jsonOrNull(event.beforeValues);

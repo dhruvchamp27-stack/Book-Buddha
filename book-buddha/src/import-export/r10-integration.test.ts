@@ -3,6 +3,7 @@ import type { Invoice } from "../accounting/types.js";
 import { verifyAuditChain } from "../database/audit-log.js";
 import { AccountingRepository } from "../database/repository.js";
 import { buildApi } from "../api/server.js";
+import { signedInRepository } from "../api/test-signed-in.js";
 import { todayAt } from "../database/test-clock.js";
 
 /**
@@ -24,10 +25,13 @@ interface Rig {
 }
 
 async function setUp(): Promise<Rig> {
-  const repository = new AccountingRepository(":memory:", todayAt("2026-04-10"));
-  const app = buildApi(repository);
-  expect((await app.inject({ method: "POST", url: "/auth/setup", payload: { password: PASSWORD } })).statusCode).toBe(201);
+  const raw = new AccountingRepository(":memory:", todayAt("2026-04-10"));
+  const app = buildApi(raw);
+  const setup = await app.inject({ method: "POST", url: "/auth/setup", payload: { password: PASSWORD } });
+  expect(setup.statusCode).toBe(201);
   const token = (await app.inject({ method: "POST", url: "/auth/login", payload: { password: PASSWORD } })).json<{ token: string }>().token;
+  // #17: seed writes made straight through the repository are recorded as the signed-in user.
+  const repository = signedInRepository(raw, setup.json<{ id: string }>().id);
   const companyId = repository.createCompany({ name: "Co" });
   const businessId = repository.createBusiness({ companyId, name: "Books" });
   return {

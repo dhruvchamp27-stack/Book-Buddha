@@ -18,7 +18,7 @@ import { registerCashFlowRoutes } from "./cash-flow-routes.js";
 import { suggestFor } from "../banking/bank-rules.js";
 import type { NewCreditNote, NewInvoice } from "../accounting/types.js";
 import { ACCOUNT_TYPES } from "../database/chart-accounts-schema.js";
-import { auditActor } from "../database/audit-log.js";
+import { auditActor, requireAuditActor } from "../database/audit-log.js";
 import {
   AccountingRepository,
   AuthenticationError,
@@ -781,6 +781,9 @@ export function buildApi(
   });
 
   if (options.__unsafeDisableAuthForTests !== true) {
+    // #17 (S21-1 (17)) "No sign-in = no entry, ever": with auth enforced, the database itself
+    // refuses an audit event that carries no actor, so a write that lost its session fails closed.
+    requireAuditActor(repository.db);
     const requestActors = new WeakMap<object, string>();
     app.addHook("onRequest", async (request) => {
       if (isPublic(request.routeOptions?.config)) return;

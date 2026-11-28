@@ -2,6 +2,7 @@ import * as XLSX from "xlsx";
 import { describe, expect, it } from "vitest";
 import { AccountingRepository } from "../database/repository.js";
 import { buildApi } from "./server.js";
+import { signedInRepository } from "./test-signed-in.js";
 import { todayAt } from "../database/test-clock.js";
 
 /**
@@ -17,10 +18,13 @@ const b64 = (text: string): string => Buffer.from(text, "utf8").toString("base64
 async function setUp(): Promise<{
   app: ReturnType<typeof buildApi>; repository: AccountingRepository; token: string; companyId: string; businessId: string;
 }> {
-  const repository = new AccountingRepository(":memory:", todayAt("2026-04-01"));
-  const app = buildApi(repository);
-  expect((await app.inject({ method: "POST", url: "/auth/setup", payload: { password: PASSWORD } })).statusCode).toBe(201);
+  const raw = new AccountingRepository(":memory:", todayAt("2026-04-01"));
+  const app = buildApi(raw);
+  const setup = await app.inject({ method: "POST", url: "/auth/setup", payload: { password: PASSWORD } });
+  expect(setup.statusCode).toBe(201);
   const token = (await app.inject({ method: "POST", url: "/auth/login", payload: { password: PASSWORD } })).json<{ token: string }>().token;
+  // #17: seed writes made straight through the repository are recorded as the signed-in user.
+  const repository = signedInRepository(raw, setup.json<{ id: string }>().id);
   const companyId = repository.createCompany({ name: "Co" });
   const businessId = repository.createBusiness({ companyId, name: "Books" });
   return { app, repository, token, companyId, businessId };

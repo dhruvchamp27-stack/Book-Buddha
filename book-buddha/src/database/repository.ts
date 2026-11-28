@@ -59,7 +59,7 @@ import { advanceRunDate, isValidIsoDate, type RecurrenceFrequency } from "../acc
 import { runMigrations } from "./migrations.js";
 import { RepositoryValidationError } from "./errors.js";
 import { assertPeriodOpen, postJournalEntry } from "./ledger.js";
-import { appendAuditEvent, verifyAuditChain, type AuditChainReport, type AuditEventInput } from "./audit-log.js";
+import { appendAuditEvent, UNAUTHENTICATED_ACTOR, verifyAuditChain, type AuditChainReport, type AuditEventInput } from "./audit-log.js";
 import {
   assertMasterActive as assertMasterActiveRow, fairEndDateReason, fairOpenReasons, inactivationRefusal, readMaster,
   withInactiveAllowed, MASTER_LABEL, type MasterKind,
@@ -7524,7 +7524,7 @@ export class AccountingRepository {
         );
       // Exactly one audit event, as before. Adding a second here would shift every
       // audit-chain sequence assertion in the suite.
-      this.insertAuditEvent({ action: "auth.admin_created", entityId: userId, occurredAt: now });
+      this.insertAuditEvent({ action: "auth.admin_created", entityId: userId, actorId: userId, occurredAt: now });
     })();
     return { userId, recoveryCode };
   }
@@ -7557,7 +7557,7 @@ export class AccountingRepository {
       this.db
         .prepare("UPDATE auth_users SET recovery_code_hash = ?, updated_at = ? WHERE id = ?")
         .run(hashToken(normaliseRecoveryCode(recoveryCode)), now, user.id);
-      this.insertAuditEvent({ action: "auth.recovery_code_issued", entityId: user.id as string, occurredAt: now });
+      this.insertAuditEvent({ action: "auth.recovery_code_issued", entityId: user.id as string, actorId: user.id as string, occurredAt: now });
     })();
     return { recoveryCode };
   }
@@ -7567,7 +7567,7 @@ export class AccountingRepository {
     if (user === undefined) throw new AuthenticationError("No admin account is set up yet.", 409);
     if (isLocked(user.locked_until, nowIso)) {
       const minutes = Math.max(1, Math.ceil((Date.parse(user.locked_until as string) - Date.parse(nowIso)) / 60_000));
-      this.insertAuditEvent({ action: "auth.login_blocked_locked", entityId: user.id, occurredAt: nowIso });
+      this.insertAuditEvent({ action: "auth.login_blocked_locked", entityId: user.id, actorId: UNAUTHENTICATED_ACTOR, occurredAt: nowIso });
       throw new AuthenticationError(`Account is locked. Try again in ${minutes} minute(s).`, 423);
     }
     // A lock that has run out starts a fresh set of attempts.
@@ -7582,8 +7582,8 @@ export class AccountingRepository {
         this.db
           .prepare("UPDATE auth_users SET failed_attempts = ?, locked_until = ?, updated_at = ? WHERE id = ?")
           .run(attempts, lockedUntil, nowIso, user.id);
-        if (locks) this.insertAuditEvent({ action: "auth.account_locked", entityId: user.id, occurredAt: nowIso });
-        this.insertAuditEvent({ action: "auth.login_failed", entityId: user.id, occurredAt: nowIso });
+        if (locks) this.insertAuditEvent({ action: "auth.account_locked", entityId: user.id, actorId: UNAUTHENTICATED_ACTOR, occurredAt: nowIso });
+        this.insertAuditEvent({ action: "auth.login_failed", entityId: user.id, actorId: UNAUTHENTICATED_ACTOR, occurredAt: nowIso });
       })();
       if (locks) {
         throw new AuthenticationError(
@@ -7609,7 +7609,7 @@ export class AccountingRepository {
           "INSERT INTO auth_sessions (id, user_id, token_hash, created_at, last_seen_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)",
         )
         .run(sessionId, user.id, hashToken(token), nowIso, nowIso, expiresAt);
-      this.insertAuditEvent({ action: "auth.login_succeeded", entityId: user.id, occurredAt: nowIso });
+      this.insertAuditEvent({ action: "auth.login_succeeded", entityId: user.id, actorId: user.id, occurredAt: nowIso });
     })();
     return { token, sessionId, expiresAt };
   }
@@ -7642,7 +7642,7 @@ export class AccountingRepository {
     if (row === undefined) return;
     this.db.transaction(() => {
       this.db.prepare("UPDATE auth_sessions SET revoked_at = ? WHERE id = ?").run(nowIso, row.id);
-      this.insertAuditEvent({ action: "auth.logout", entityId: row.user_id, occurredAt: nowIso });
+      this.insertAuditEvent({ action: "auth.logout", entityId: row.user_id, actorId: row.user_id, occurredAt: nowIso });
     })();
   }
 
@@ -7664,7 +7664,7 @@ export class AccountingRepository {
       this.db
         .prepare("UPDATE auth_sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL AND token_hash <> ?")
         .run(now, user.id, hashToken(input.token));
-      this.insertAuditEvent({ action: "auth.password_changed", entityId: user.id, occurredAt: now });
+      this.insertAuditEvent({ action: "auth.password_changed", entityId: user.id, actorId: user.id, occurredAt: now });
     })();
   }
 
@@ -7719,7 +7719,7 @@ export class AccountingRepository {
         )
         .run(newHash, hashToken(normaliseRecoveryCode(recoveryCode)), now, user.id);
       this.db.prepare("UPDATE auth_sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL").run(now, user.id);
-      this.insertAuditEvent({ action: "auth.password_recovered", entityId: user.id, occurredAt: now });
+      this.insertAuditEvent({ action: "auth.password_recovered", entityId: user.id, actorId: user.id, occurredAt: now });
     })();
     return { recoveryCode };
   }

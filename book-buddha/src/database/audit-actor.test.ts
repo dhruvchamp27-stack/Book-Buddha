@@ -2,7 +2,7 @@ import type { FastifyInstance } from "fastify";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildApi } from "../api/server.js";
 import { AccountingRepository } from "./repository.js";
-import { auditActor, verifyAuditChain } from "./audit-log.js";
+import { auditActor, UNAUTHENTICATED_ACTOR, verifyAuditChain } from "./audit-log.js";
 
 let repo: AccountingRepository;
 let app: FastifyInstance;
@@ -72,7 +72,8 @@ describe("D13: audit actor", () => {
     expect(bad.status).toBeGreaterThanOrEqual(400);
     const row = lastAudit();
     expect(row.id).toBeGreaterThan(seen); // control: the public route did write an audit row
-    expect(row.actor_id).toBeNull();
+    // #17 (S21-1 (17)): never blank, and never the previous user - the 'unauthenticated' marker.
+    expect(row.actor_id).toBe(UNAUTHENTICATED_ACTOR);
     expect(auditActor.getStore()).toBeUndefined();
     expect(verifyAuditChain(repo.db).ok).toBe(true);
   });
