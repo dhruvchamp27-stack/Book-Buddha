@@ -658,7 +658,21 @@ export interface OpeningCustomerCreditRecord {
   readonly reversedAt: string | null;
   readonly createdAt: string;
   readonly refundedPaise: number;
+  /** S22-3: the part used on later invoices (live applications only; an undone one gives it back). */
+  readonly appliedPaise: number;
   readonly outstandingPaise: number;
+}
+
+/** S22-3: one use of an opening customer credit on a later invoice. `reversedOn` is set once undone. */
+export interface OpeningCreditApplicationRecord {
+  readonly id: string;
+  readonly openingCustomerCreditId: string;
+  readonly invoiceId: string;
+  readonly amountPaise: number;
+  readonly appliedOn: string;
+  readonly journalEntryId: string;
+  readonly reversedOn: string | null;
+  readonly createdAt: string;
 }
 
 /** FIX-3c: a supplier IN DEBIT at the opening date (they owe us). `outstandingPaise` is 0 once reversed. */
@@ -4374,6 +4388,17 @@ export class AccountingRepository {
       addDischarge(a.credit_note_id, a.amount_paise, a.applied_on);
       addPayment(`INVOICE|${a.invoice_id}`, a.amount_paise, a.applied_on);
     }
+    // S22-3: an opening credit used on an invoice settles it on the day it is used, like a receipt
+    // (the money came in before the opening date, so the sale is recognised when the credit is USED).
+    // An undone use stays at its own date and is taken back on the undo date, as a cancelled receipt is.
+    for (const a of this.db.prepare(
+      "SELECT id, invoice_id, amount_paise, applied_on, reversed_on FROM opening_customer_credit_applications ORDER BY applied_on, rowid",
+    ).all() as Array<{ id: string; invoice_id: string; amount_paise: number; applied_on: string; reversed_on: string | null }>) {
+      // The id is what lets the walk take an undone use back (UNPAY); prefixed so it can never meet a receipt's id.
+      addPayment(`INVOICE|${a.invoice_id}`, a.amount_paise, a.applied_on, {
+        id: `opening-credit-use:${a.id}`, ...(a.reversed_on === null ? {} : { cancelledOn: a.reversed_on }),
+      });
+    }
 
     // The document's own business and fair (documents carry fair_id, as the entries do).
     const businessClause = (filter.businessId === undefined ? "" : " AND business_id = ?") + (filter.fairId === undefined ? "" : " AND fair_id = ?");
@@ -5562,7 +5587,11 @@ export class AccountingRepository {
     const applied = this.db
       .prepare("SELECT COALESCE(SUM(amount_paise), 0) AS total FROM credit_note_applications WHERE invoice_id = ?")
       .get(invoiceId) as { total: number };
-    return paid.total + discounted.total + applied.total;
+    // S22-3: an opening credit used on this invoice settles it like a receipt (an undone use does not).
+    const openingApplied = this.db
+      .prepare("SELECT COALESCE(SUM(amount_paise), 0) AS total FROM opening_customer_credit_applications WHERE invoice_id = ? AND reversed_on IS NULL")
+      .get(invoiceId) as { total: number };
+    return paid.total + discounted.total + applied.total + openingApplied.total;
   }
 
   private reportConditions(filter: { businessId?: string; fairId?: string; fromDate?: string; toDate?: string; asAtDate?: string }): { where: string; params: string[] } {
@@ -8707,6 +8736,9 @@ export class AccountingRepository {
     if (this.db.prepare("SELECT 1 FROM opening_customer_credit_refunds WHERE opening_customer_credit_id = ?").get(input.id) !== undefined) {
       throw new RepositoryValidationError(`Opening customer credit ${input.id} has refunds recorded against it, so it can no longer be reversed.`);
     }
+    if (this.db.prepare("SELECT 1 FROM opening_customer_credit_applications WHERE opening_customer_credit_id = ? AND reversed_on IS NULL").get(input.id) !== undefined) {
+      throw new RepositoryValidationError(`Opening customer credit ${input.id} is used on an invoice. Undo that first, then reverse the credit.`);
+    }
     return this.db.transaction(() => {
       const reversal = this.reverseOpeningEntry(header.journal_entry_id, `je-opening-customer-reversal-credit-${header.id}`, header.id, `Reversal of opening customer credit as at ${header.as_at}`, header.business_id, input.reversedOn);
       this.db.prepare("UPDATE opening_customer_credits SET reversed_at = ? WHERE id = ?").run(input.reversedOn, header.id);
@@ -8728,17 +8760,20 @@ export class AccountingRepository {
       this.db
         .prepare(
           `SELECT id, business_id, customer_id, as_at, amount_paise, journal_entry_id, reversed_at, created_at,
-                  COALESCE((SELECT SUM(r.amount_paise) FROM opening_customer_credit_refunds r WHERE r.opening_customer_credit_id = c.id), 0) AS refunded_paise
+                  COALESCE((SELECT SUM(r.amount_paise) FROM opening_customer_credit_refunds r WHERE r.opening_customer_credit_id = c.id), 0) AS refunded_paise,
+                  COALESCE((SELECT SUM(a.amount_paise) FROM opening_customer_credit_applications a
+                             WHERE a.opening_customer_credit_id = c.id AND a.reversed_on IS NULL), 0) AS applied_paise
              FROM opening_customer_credits c WHERE business_id = ? ORDER BY created_at, rowid`,
         )
         .all(businessId) as Array<{
         id: string; business_id: string; customer_id: string; as_at: string; amount_paise: number;
-        journal_entry_id: string; reversed_at: string | null; created_at: string; refunded_paise: number;
+        journal_entry_id: string; reversed_at: string | null; created_at: string; refunded_paise: number; applied_paise: number;
       }>
     ).map((r) => ({
       id: r.id, businessId: r.business_id, customerId: r.customer_id, asAt: r.as_at, amountPaise: r.amount_paise,
       journalEntryId: r.journal_entry_id, reversedAt: r.reversed_at, createdAt: r.created_at, refundedPaise: r.refunded_paise,
-      outstandingPaise: r.reversed_at === null ? r.amount_paise - r.refunded_paise : 0,
+      appliedPaise: r.applied_paise,
+      outstandingPaise: r.reversed_at === null ? r.amount_paise - r.refunded_paise - r.applied_paise : 0,
     }));
   }
 
@@ -8774,10 +8809,7 @@ export class AccountingRepository {
       if (this.db.prepare("SELECT 1 FROM opening_customer_credit_refunds WHERE id = ?").get(input.id) !== undefined) {
         throw new RepositoryValidationError(`Refund ${input.id} already exists.`);
       }
-      const refunded = (this.db
-        .prepare("SELECT COALESCE(SUM(amount_paise), 0) AS total FROM opening_customer_credit_refunds WHERE opening_customer_credit_id = ?")
-        .get(credit.id) as { total: number }).total;
-      const outstanding = credit.amount_paise - refunded;
+      const outstanding = this.openingCreditLeftPaise(credit.id, credit.amount_paise);
       if (input.amountPaise > outstanding) {
         throw new RepositoryValidationError(
           `Only ${outstanding} paise is outstanding on this opening credit; a refund of ${input.amountPaise} paise exceeds it.`,
@@ -8810,6 +8842,202 @@ export class AccountingRepository {
       });
       return entry;
     })();
+  }
+
+  /** What is still left on an opening customer credit: the amount less refunds less live uses on invoices. */
+  private openingCreditLeftPaise(creditId: string, amountPaise: number): number {
+    const refunded = (this.db
+      .prepare("SELECT COALESCE(SUM(amount_paise), 0) AS total FROM opening_customer_credit_refunds WHERE opening_customer_credit_id = ?")
+      .get(creditId) as { total: number }).total;
+    const applied = (this.db
+      .prepare("SELECT COALESCE(SUM(amount_paise), 0) AS total FROM opening_customer_credit_applications WHERE opening_customer_credit_id = ? AND reversed_on IS NULL")
+      .get(creditId) as { total: number }).total;
+    return amountPaise - refunded - applied;
+  }
+
+  /**
+   * S22-3 (the QuickBooks way): use an opening customer credit on a LATER invoice of the same
+   * customer, instead of paying it back. Dr CUSTOMER_CREDITS / Cr RECEIVABLES on the date it is used.
+   * For the invoice this is a settlement exactly like a receipt, so it counts in invoiceSettledPaise
+   * (it caps further receipts, keeps the invoice off the receivables list and blocks cancelling it).
+   * The credit belongs to no fair, so for a fair's invoice the posting is split through
+   * INTER_FAIR_CLEARING (the S5-11 rule a credit note follows): CUSTOMER_CREDITS moves outside any
+   * fair, RECEIVABLES inside the invoice's fair.
+   */
+  public applyOpeningCustomerCredit(input: {
+    id: string;
+    openingCustomerCreditId: string;
+    invoiceId: string;
+    amountPaise: number;
+    appliedOn: string;
+    /** Q12: confirm a date in an earlier month than today changes figures already reported. */
+    confirmBackdatedMonth?: boolean | undefined;
+  }): JournalEntry {
+    return this.db.transaction(() => {
+      const credit = this.db
+        .prepare("SELECT id, business_id, customer_id, as_at, amount_paise, reversed_at FROM opening_customer_credits WHERE id = ?")
+        .get(input.openingCustomerCreditId) as { id: string; business_id: string; customer_id: string; as_at: string; amount_paise: number; reversed_at: string | null } | undefined;
+      if (credit === undefined) throw new RepositoryValidationError(`Opening customer credit ${input.openingCustomerCreditId} was not found.`);
+      if (credit.reversed_at !== null) throw new RepositoryValidationError("A reversed opening credit cannot be used on an invoice.");
+      if (!Number.isInteger(input.amountPaise) || input.amountPaise <= 0) {
+        throw new RepositoryValidationError("The credit used must be a whole number of paise above zero.");
+      }
+      const target = this.getInvoice(input.invoiceId);
+      if (target.status !== "FINALIZED") throw new RepositoryValidationError("A credit can only be used on a finalized invoice.");
+      if (target.paymentAccount !== "RECEIVABLES") throw new RepositoryValidationError("A credit can only be used on a receivable invoice.");
+      if (target.customerId !== credit.customer_id) {
+        throw new RepositoryValidationError("An opening credit can only be used on an invoice for the same customer.");
+      }
+      if (target.businessId !== credit.business_id) {
+        throw new RepositoryValidationError("An opening credit can only be used on an invoice in the same business.");
+      }
+      this.assertMasterActive("customer", credit.customer_id, "use this opening credit");
+      this.assertIsoDate("The date the credit is used", input.appliedOn);
+      if (input.appliedOn <= credit.as_at) {
+        throw new RepositoryValidationError(`The credit can only be used after the opening date (${credit.as_at}).`);
+      }
+      // The invoice's POSTED date (its own entry), as open-items reads it; invoice_date may be blank.
+      const invoiceDate = (this.db
+        .prepare("SELECT COALESCE((SELECT entry_date FROM journal_entries WHERE id = 'je-' || i.id), i.invoice_date) AS d FROM invoices i WHERE i.id = ?")
+        .get(target.id) as { d: string | null }).d ?? this.invoiceEntryDate(target.id);
+      if (input.appliedOn < invoiceDate) {
+        throw new RepositoryValidationError(`A credit cannot be used before the invoice it settles (${invoiceDate}).`);
+      }
+      this.assertPostable(credit.business_id, input.appliedOn, input.confirmBackdatedMonth, "credit use", "record");
+      if (this.db.prepare("SELECT 1 FROM opening_customer_credit_applications WHERE id = ?").get(input.id) !== undefined) {
+        throw new RepositoryValidationError(`Credit use ${input.id} already exists.`);
+      }
+      const left = this.openingCreditLeftPaise(credit.id, credit.amount_paise);
+      if (input.amountPaise > left) {
+        throw new RepositoryValidationError(`Only ${left} paise is left on this opening credit; using ${input.amountPaise} paise exceeds it.`);
+      }
+      const owed = this.invoiceOutstandingPaise(target);
+      if (input.amountPaise > owed) {
+        throw new RepositoryValidationError(`Invoice ${target.number} only owes ${owed} paise; using ${input.amountPaise} paise would take it past settled.`);
+      }
+      const description = `Opening credit used on invoice ${target.number}`;
+      const base = `je-opening-credit-apply-${input.id}`;
+      let entry: JournalEntry;
+      if (target.fairId === undefined || target.fairId === null) {
+        entry = {
+          id: base, sourceId: target.id, description, isReversal: false,
+          lines: [
+            { account: "CUSTOMER_CREDITS", debitPaise: input.amountPaise, creditPaise: 0 },
+            { account: "RECEIVABLES", debitPaise: 0, creditPaise: input.amountPaise },
+          ],
+        };
+        this.insertJournalEntry(entry, { businessId: credit.business_id, entryDate: input.appliedOn });
+      } else {
+        const sourceEntry: JournalEntry = {
+          id: `${base}-source`, sourceId: target.id, description, isReversal: false,
+          lines: [
+            { account: "CUSTOMER_CREDITS", debitPaise: input.amountPaise, creditPaise: 0 },
+            { account: "INTER_FAIR_CLEARING", debitPaise: 0, creditPaise: input.amountPaise },
+          ],
+        };
+        entry = {
+          id: `${base}-target`, sourceId: target.id, description, isReversal: false,
+          lines: [
+            { account: "INTER_FAIR_CLEARING", debitPaise: input.amountPaise, creditPaise: 0 },
+            { account: "RECEIVABLES", debitPaise: 0, creditPaise: input.amountPaise },
+          ],
+        };
+        this.insertJournalEntry(sourceEntry, { businessId: credit.business_id, entryDate: input.appliedOn });
+        this.insertJournalEntry(entry, { businessId: credit.business_id, entryDate: input.appliedOn, ...fairDim(target.fairId) });
+      }
+      const now = new Date().toISOString();
+      this.db
+        .prepare(
+          "INSERT INTO opening_customer_credit_applications (id, opening_customer_credit_id, invoice_id, amount_paise, applied_on, journal_entry_id, reversed_on, reversal_entry_id, created_at) VALUES (?, ?, ?, ?, ?, ?, NULL, NULL, ?)",
+        )
+        .run(input.id, credit.id, target.id, input.amountPaise, input.appliedOn, entry.id, now);
+      appendAuditEvent(this.db, {
+        action: "OPENING_CUSTOMER_CREDIT_APPLIED",
+        entityId: input.id,
+        entityType: "opening_customer_credit_applications",
+        occurredAt: now,
+        afterValues: { openingCustomerCreditId: credit.id, invoiceId: target.id, amountPaise: input.amountPaise, appliedOn: input.appliedOn },
+      });
+      return entry;
+    })();
+  }
+
+  /**
+   * S22-3: undo a use of an opening credit. Correction by REVERSAL, never deletion: each posting is
+   * negated on `reversedOn`, the row is marked, and the credit is free to use or refund again. The
+   * invoice owes that amount again from the undo date; the month the credit was used never moves.
+   */
+  public unapplyOpeningCustomerCredit(input: { id: string; reversedOn: string; confirmBackdatedMonth?: boolean | undefined }): JournalEntry {
+    return this.db.transaction(() => {
+      const row = this.db
+        .prepare(
+          `SELECT a.id, a.applied_on, a.reversed_on, c.business_id, c.customer_id
+             FROM opening_customer_credit_applications a JOIN opening_customer_credits c ON c.id = a.opening_customer_credit_id
+            WHERE a.id = ?`,
+        )
+        .get(input.id) as { id: string; applied_on: string; reversed_on: string | null; business_id: string; customer_id: string } | undefined;
+      if (row === undefined) throw new RepositoryValidationError(`Credit use ${input.id} was not found.`);
+      if (row.reversed_on !== null) throw new RepositoryValidationError(`Credit use ${input.id} was already undone on ${row.reversed_on}.`);
+      this.assertMasterActive("customer", row.customer_id, "undo this credit use");
+      this.assertIsoDate("The undo date", input.reversedOn);
+      if (input.reversedOn < row.applied_on) {
+        throw new RepositoryValidationError(`The undo date cannot be before the credit was used (${row.applied_on}).`);
+      }
+      this.assertPostable(row.business_id, input.reversedOn, input.confirmBackdatedMonth, "undo", "record");
+      const base = `je-opening-credit-apply-${row.id}`;
+      const entries = this.db
+        .prepare("SELECT id, source_id, description, fair_id FROM journal_entries WHERE id IN (?, ?, ?) ORDER BY rowid")
+        .all(base, `${base}-source`, `${base}-target`) as Array<{ id: string; source_id: string; description: string; fair_id: string | null }>;
+      if (entries.length === 0) throw new RepositoryValidationError(`Credit use ${input.id} has no posting to undo.`);
+      let main: JournalEntry | undefined;
+      for (const e of entries) {
+        const lines = this.db
+          .prepare("SELECT account, debit_paise, credit_paise FROM journal_lines WHERE journal_entry_id = ? ORDER BY id")
+          .all(e.id) as Array<{ account: string; debit_paise: number; credit_paise: number }>;
+        const reversal: JournalEntry = {
+          // Deliberately not ending "-reversal": the cash-view walk reads that suffix as a document's own cancellation.
+          id: e.id.replace("je-opening-credit-apply-", "je-opening-credit-unapply-"),
+          sourceId: e.source_id,
+          description: `Undo: ${e.description}`,
+          isReversal: true,
+          lines: lines.map((l) => ({ account: l.account, debitPaise: l.credit_paise, creditPaise: l.debit_paise })),
+        };
+        this.insertJournalEntry(reversal, { businessId: row.business_id, entryDate: input.reversedOn, ...fairDim(e.fair_id ?? undefined) });
+        if (!e.id.endsWith("-source")) main = reversal;
+      }
+      const result = main as JournalEntry;
+      this.db
+        .prepare("UPDATE opening_customer_credit_applications SET reversed_on = ?, reversal_entry_id = ? WHERE id = ?")
+        .run(input.reversedOn, result.id, row.id);
+      appendAuditEvent(this.db, {
+        action: "OPENING_CUSTOMER_CREDIT_UNAPPLIED",
+        entityId: row.id,
+        entityType: "opening_customer_credit_applications",
+        occurredAt: new Date().toISOString(),
+        beforeValues: { reversedOn: null },
+        afterValues: { reversedOn: input.reversedOn },
+      });
+      return result;
+    })();
+  }
+
+  public listOpeningCreditApplications(businessId: string): readonly OpeningCreditApplicationRecord[] {
+    this.requireBusiness(businessId);
+    return (
+      this.db
+        .prepare(
+          `SELECT a.id, a.opening_customer_credit_id, a.invoice_id, a.amount_paise, a.applied_on, a.journal_entry_id, a.reversed_on, a.created_at
+             FROM opening_customer_credit_applications a JOIN opening_customer_credits c ON c.id = a.opening_customer_credit_id
+            WHERE c.business_id = ? ORDER BY a.applied_on, a.rowid`,
+        )
+        .all(businessId) as Array<{
+        id: string; opening_customer_credit_id: string; invoice_id: string; amount_paise: number; applied_on: string;
+        journal_entry_id: string; reversed_on: string | null; created_at: string;
+      }>
+    ).map((r) => ({
+      id: r.id, openingCustomerCreditId: r.opening_customer_credit_id, invoiceId: r.invoice_id, amountPaise: r.amount_paise,
+      appliedOn: r.applied_on, journalEntryId: r.journal_entry_id, reversedOn: r.reversed_on, createdAt: r.created_at,
+    }));
   }
 
   public saveOpeningSupplierCredit(input: {

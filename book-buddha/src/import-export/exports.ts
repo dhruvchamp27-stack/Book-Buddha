@@ -472,6 +472,7 @@ function customerBalanceDetailTable(repository: AccountingRepository, scope: Exp
     rows.push([group.customerName, "SUBTOTAL", "Subtotal", "", "", "", "", "", money(group.subtotalPaise)]);
   }
   rows.push(["", "TOTAL", "Report total", "", "", "", "", "", money(report.totalPaise)]);
+  rows.push(["", "TOTAL", "Of which opening credits (minus lines, S22-3)", "", "", "", "", "", money(report.openingCreditsPaise)]);
   rows.push(["", "TOTAL", "Opening balances left out by the fair filter", "", "", "", "", "", money(report.excludedOpeningBalancesPaise)]);
   return table(
     ["Customer", "Kind", "Number", "Date", "Due date", "Fair", "Total", "Settled", "Outstanding"], rows,

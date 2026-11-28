@@ -36,7 +36,10 @@ import {
 export type CustomerStatementRowType =
   | "OPENING" | "INVOICE" | "CREDIT_NOTE" | "CREDIT_APPLIED" | "PAYMENT" | "OPENING_RECEIPT"
   // FIX-3c: a customer in credit at the opening date (negative) and a refund of it (positive).
-  | "OPENING_CREDIT" | "OPENING_CREDIT_REFUND";
+  | "OPENING_CREDIT" | "OPENING_CREDIT_REFUND"
+  // S22-3: an opening credit used on an invoice - negative under the invoice it settles, and
+  // positive under the opening credit it uses up. The two net to nil, so the closing balance holds.
+  | "OPENING_CREDIT_APPLIED" | "OPENING_CREDIT_USED";
 
 export interface CustomerStatementRow {
   readonly date: string;
@@ -137,6 +140,10 @@ export function buildCustomerStatement(db: Database.Database, filter: CustomerSt
   const receipts = db.prepare(
     "SELECT id, amount_paise, received_on FROM opening_balance_receipts WHERE opening_customer_balance_id = ? ORDER BY rowid",
   );
+  // S22-3: live uses of an opening credit only; an undone use is not shown (as a cancelled receipt is not).
+  const openingCreditUses = db.prepare(
+    "SELECT id, amount_paise, applied_on FROM opening_customer_credit_applications WHERE invoice_id = ? AND reversed_on IS NULL ORDER BY rowid",
+  );
 
   const pending: PendingRow[] = [];
   for (const doc of documents) {
@@ -151,6 +158,9 @@ export function buildCustomerStatement(db: Database.Database, filter: CustomerSt
       }
       for (const a of applications.all(id) as Array<{ id: string; amount_paise: number; applied_on: string; number: string }>) {
         pending.push({ date: a.applied_on, type: "CREDIT_APPLIED", documentId: id, reference: a.number, amountPaise: -a.amount_paise, isReversal: false, order: 1 });
+      }
+      for (const u of openingCreditUses.all(id) as Array<{ id: string; amount_paise: number; applied_on: string }>) {
+        pending.push({ date: u.applied_on, type: "OPENING_CREDIT_APPLIED", documentId: id, reference: "Opening credit", amountPaise: -u.amount_paise, isReversal: false, order: 1 });
       }
       for (
         const n of creditNotes.all(id) as Array<{
@@ -181,10 +191,18 @@ export function buildCustomerStatement(db: Database.Database, filter: CustomerSt
     const refunds = db.prepare(
       "SELECT id, amount_paise, refunded_on FROM opening_customer_credit_refunds WHERE opening_customer_credit_id = ? ORDER BY rowid",
     );
+    const uses = db.prepare(
+      `SELECT a.amount_paise, a.applied_on, i.number FROM opening_customer_credit_applications a JOIN invoices i ON i.id = a.invoice_id
+        WHERE a.opening_customer_credit_id = ? AND a.reversed_on IS NULL ORDER BY a.rowid`,
+    );
     for (const c of credits) {
       pending.push({ date: c.as_at, type: "OPENING_CREDIT", documentId: c.id, reference: "Opening credit", amountPaise: -c.amount_paise, isReversal: false, order: 0 });
       for (const r of refunds.all(c.id) as Array<{ id: string; amount_paise: number; refunded_on: string }>) {
         pending.push({ date: r.refunded_on, type: "OPENING_CREDIT_REFUND", documentId: c.id, reference: "Opening credit", amountPaise: r.amount_paise, isReversal: false, order: 1 });
+      }
+      // S22-3: the credit used up on an invoice. Its partner OPENING_CREDIT_APPLIED row sits under that invoice.
+      for (const u of uses.all(c.id) as Array<{ amount_paise: number; applied_on: string; number: string }>) {
+        pending.push({ date: u.applied_on, type: "OPENING_CREDIT_USED", documentId: c.id, reference: u.number, amountPaise: u.amount_paise, isReversal: false, order: 1 });
       }
     }
   }
@@ -242,7 +260,12 @@ export interface CustomerBalanceFilter {
 
 export interface CustomerBalanceItem {
   readonly documentId: string;
-  readonly kind: "INVOICE" | "OPENING";
+  /**
+   * S22-3: OPENING_CREDIT is a customer in credit at the opening date (we owe them), shown the
+   * QuickBooks way as a MINUS line: total, settled and outstanding are negative, and outstanding is
+   * what is still unused and unrefunded. It nets into the customer's subtotal.
+   */
+  readonly kind: "INVOICE" | "OPENING" | "OPENING_CREDIT";
   readonly number: string;
   readonly date: string;
   readonly dueDate: string | null;
@@ -264,8 +287,13 @@ export interface CustomerBalanceDetail {
   /** The as-at the caller asked for, or null for "now". See the module header for what it means. */
   readonly asAtDate: string | null;
   readonly groups: readonly CustomerBalanceGroup[];
-  /** Equals `getReceivables` for the same business, customer and as-at. */
+  /**
+   * The net of every line: `getReceivables` for the same business, customer and as-at, LESS the
+   * unused opening credits (S22-3). Equals `getReceivables` exactly when no opening credit is open.
+   */
   readonly totalPaise: number;
+  /** S22-3: the opening-credit minus lines in `totalPaise`, as a negative figure (0 when none). */
+  readonly openingCreditsPaise: number;
   readonly excludedOpeningBalancesPaise: number;
 }
 
@@ -301,7 +329,6 @@ export function buildCustomerBalanceDetail(db: Database.Database, filter: Custom
   assertReportFairExists(db, filter.fairId);
   assertAsAt(filter.asAtDate);
   const items = openItemsFor(db, filter);
-  const names = customerNames(db, new Set(items.map((item) => item.customerId)));
   const byCustomer = new Map<string, CustomerBalanceItem[]>();
   for (const item of items) {
     const list = byCustomer.get(item.customerId) ?? [];
@@ -312,6 +339,13 @@ export function buildCustomerBalanceDetail(db: Database.Database, filter: Custom
     });
     byCustomer.set(item.customerId, list);
   }
+  const creditLines = openingCreditLines(db, filter);
+  for (const { customerId, item } of creditLines) {
+    const list = byCustomer.get(customerId) ?? [];
+    list.push(item);
+    byCustomer.set(customerId, list);
+  }
+  const names = customerNames(db, byCustomer.keys());
   const groups: CustomerBalanceGroup[] = [...byCustomer.entries()]
     .map(([customerId, list]) => ({
       customerId,
@@ -324,8 +358,44 @@ export function buildCustomerBalanceDetail(db: Database.Database, filter: Custom
     asAtDate: filter.asAtDate ?? null,
     groups,
     totalPaise: groups.reduce((sum, group) => sum + group.subtotalPaise, 0),
+    openingCreditsPaise: creditLines.reduce((sum, line) => sum + line.item.outstandingPaise, 0),
     excludedOpeningBalancesPaise: excludedOpeningBalances(db, filter),
   };
+}
+
+/**
+ * S22-3: each live opening customer credit with something still unused and unrefunded, as a minus
+ * line. Same scoping as the open items: business and customer filters apply; a fair filter leaves
+ * them out (an opening credit belongs to no fair); an as-at leaves out a credit dated after it and,
+ * like the open items, reads what is left NOW (a later refund or use is not rolled back).
+ */
+function openingCreditLines(
+  db: Database.Database, filter: CustomerBalanceFilter,
+): Array<{ customerId: string; item: CustomerBalanceItem }> {
+  if (filter.fairId !== undefined) return [];
+  const conditions = ["c.reversed_at IS NULL"];
+  const params: string[] = [];
+  if (filter.businessId !== undefined) { conditions.push("c.business_id = ?"); params.push(filter.businessId); }
+  if (filter.customerId !== undefined) { conditions.push("c.customer_id = ?"); params.push(filter.customerId); }
+  if (filter.asAtDate !== undefined) { conditions.push("c.as_at <= ?"); params.push(filter.asAtDate); }
+  const rows = db.prepare(
+    `SELECT c.id, c.customer_id, c.as_at, c.amount_paise,
+            COALESCE((SELECT SUM(r.amount_paise) FROM opening_customer_credit_refunds r WHERE r.opening_customer_credit_id = c.id), 0)
+          + COALESCE((SELECT SUM(a.amount_paise) FROM opening_customer_credit_applications a
+                       WHERE a.opening_customer_credit_id = c.id AND a.reversed_on IS NULL), 0) AS used_paise
+       FROM opening_customer_credits c
+      WHERE ${conditions.join(" AND ")}
+      ORDER BY c.created_at, c.rowid`,
+  ).all(...params) as Array<{ id: string; customer_id: string; as_at: string; amount_paise: number; used_paise: number }>;
+  return rows
+    .filter((r) => r.amount_paise - r.used_paise > 0)
+    .map((r) => ({
+      customerId: r.customer_id,
+      item: {
+        documentId: r.id, kind: "OPENING_CREDIT" as const, number: "Opening credit", date: r.as_at, dueDate: null, fairId: null,
+        totalPaise: -r.amount_paise, settledPaise: -r.used_paise, outstandingPaise: -(r.amount_paise - r.used_paise),
+      },
+    }));
 }
 
 // ---------------------------------------------------------------- 3. collections
