@@ -214,7 +214,7 @@ describe("N2-N5 backend additions", () => {
       expect(list.map((p) => p.id)).toEqual([p2, p1]);
       expect(list[0]).toMatchObject({ kind: "customer", documentNumber: expect.any(String), partyName: "Cust", amountPaise: 5000, cancelled: false });
       expect(list[1]).toMatchObject({ amountPaise: 10000, cancelled: true, cancellationReason: "bounced" });
-      expect((await call("GET", "/payments?companyId=other")).body).toEqual([]);
+      expect((await call("GET", "/payments?companyId=other")).status).toBe(400); // RC-11: unknown company is an error, not []
       expect((await call("GET", "/payments")).status).toBe(400);
       expect((await call("GET", `/payments?companyId=${companyId}&kind=bogus`)).status).toBe(400);
 
@@ -226,6 +226,28 @@ describe("N2-N5 backend additions", () => {
       const sup = (await call("GET", `/payments?companyId=${companyId}&kind=supplier`)).body as Array<Record<string, unknown>>;
       expect(sup).toHaveLength(1);
       expect(sup[0]).toMatchObject({ id: sp, kind: "supplier", documentNumber: "PB-9", partyName: "Supp", amountPaise: 1500, cancelled: false });
+    });
+
+    it("RC-11: opening-balance receipts and settlements are in the list, tagged, newest first among the rest", async () => {
+      const { companyId, businessId, customerId, supplierId } = await world();
+      const invoiceId = (await call("POST", "/invoices", {
+        businessId, customerId, paymentAccount: "RECEIVABLES", lines: [{ description: "Book", quantity: 1, unitPricePaise: 30000 }],
+      })).body.id;
+      await call("POST", `/invoices/${invoiceId}/finalize`);
+      const p1 = (await call("POST", `/invoices/${invoiceId}/payments`, { amountPaise: 10000, paidOn: "2026-10-01", confirmBackdatedMonth: true })).body.id;
+      const p2 = (await call("POST", `/invoices/${invoiceId}/payments`, { amountPaise: 5000, paidOn: "2026-10-09", confirmBackdatedMonth: true })).body.id;
+      repo.saveOpeningCustomerBalance({ id: "ocb", businessId, customerId, asAt: "2026-03-31", amountPaise: 20000, incomePaise: 0, confirmBackdatedMonth: true });
+      repo.recordOpeningBalanceReceipt({ id: "ocr", openingCustomerBalanceId: "ocb", amountPaise: 7000, receivedOn: "2026-10-05", confirmBackdatedMonth: true });
+
+      const list = (await call("GET", `/payments?companyId=${companyId}`)).body as Array<Record<string, unknown>>;
+      expect(list.map((p) => p.id)).toEqual([p2, "ocr", p1]);
+      expect(list.map((p) => p.source)).toEqual(["DOCUMENT", "OPENING_BALANCE", "DOCUMENT"]);
+      expect(list[1]).toMatchObject({ kind: "customer", documentId: "ocb", documentNumber: "Opening balance", partyId: customerId, partyName: "Cust", amountPaise: 7000, moneyAccount: "CASH", paidAt: "2026-10-05", cancelled: false });
+
+      repo.saveOpeningSupplierBalance({ id: "osb", businessId, supplierId, asAt: "2026-03-31", amountPaise: 9000, confirmBackdatedMonth: true });
+      repo.recordOpeningBalanceSettlement({ id: "oss", openingSupplierBalanceId: "osb", amountPaise: 4000, paidOn: "2026-10-04", confirmBackdatedMonth: true });
+      const sup = (await call("GET", `/payments?companyId=${companyId}&kind=supplier`)).body as Array<Record<string, unknown>>;
+      expect(sup).toEqual([expect.objectContaining({ id: "oss", kind: "supplier", source: "OPENING_BALANCE", documentId: "osb", partyName: "Supp", amountPaise: 4000, cancelled: false })]);
     });
   });
 });

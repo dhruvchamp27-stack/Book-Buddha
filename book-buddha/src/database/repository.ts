@@ -808,6 +808,16 @@ export interface StockReversalResult {
 }
 
 /** One hand-entered stock movement the R4c backfill would post, or has nothing to post for. */
+/** N5 / RC-11: one row of the all-payments list. */
+export interface PaymentListRow {
+  readonly id: string; readonly kind: "customer" | "supplier";
+  /** RC-11: DOCUMENT = paid against an invoice, bill or expense; OPENING_BALANCE = against an opening balance (never cancellable). */
+  readonly source: "DOCUMENT" | "OPENING_BALANCE";
+  readonly documentId: string; readonly documentNumber: string;
+  readonly partyId: string | null; readonly partyName: string | null; readonly amountPaise: number; readonly moneyAccount: string;
+  readonly paidAt: string; readonly cancelled: boolean; readonly cancelledAt: string | null; readonly cancellationReason: string | null;
+}
+
 export interface StockJournalBackfillRow {
   readonly movementId: string;
   readonly itemId: string;
@@ -836,6 +846,10 @@ export interface StockJournalBackfillPlan {
   /** Source-less PURCHASE movements: inventory that moved with no journal entry and never will. */
   readonly uncoveredPurchaseMovements: number;
   readonly totalPaise: number;
+  /** RC-10: entries to post dated in an earlier month than today (posting them needs `confirmBackdatedMonth`). */
+  readonly backdatedCount: number;
+  /** RC-10 (S21-3): entries to post dated on or before the opening date (posting them needs `confirmBeforeOpening`). */
+  readonly beforeOpeningCount: number;
 }
 
 export interface StockJournalBackfillResult extends StockJournalBackfillPlan {
@@ -1312,39 +1326,52 @@ export class AccountingRepository {
   /**
    * N5. Every customer payment (or supplier payment) of a company, newest first, cancelled ones included and
    * flagged. Read-only. Money is integer paise.
+   * RC-11: also lists money received against an opening customer balance (and, for suppliers, paid against
+   * an opening supplier balance), tagged `source: "OPENING_BALANCE"`; these cannot be cancelled. An unknown
+   * company is an error, not an empty list.
    */
-  public listAllPayments(companyId: string, kind: "customer" | "supplier" = "customer"): ReadonlyArray<{
-    readonly id: string; readonly kind: "customer" | "supplier"; readonly documentId: string; readonly documentNumber: string;
-    readonly partyId: string | null; readonly partyName: string | null; readonly amountPaise: number; readonly moneyAccount: string;
-    readonly paidAt: string; readonly cancelled: boolean; readonly cancelledAt: string | null; readonly cancellationReason: string | null;
-  }> {
-    if (kind === "customer") {
-      const rows = this.db.prepare(
-        `SELECT p.id, p.invoice_id, i.number, c.id AS party_id, c.name AS party_name, p.amount_paise, p.money_account, p.paid_at, p.cancelled_at, p.cancellation_reason
-           FROM payments p JOIN invoices i ON i.id = p.invoice_id JOIN businesses b ON b.id = i.business_id JOIN customers c ON c.id = i.customer_id
-          WHERE b.company_id = ? ORDER BY p.paid_at DESC, p.rowid DESC`,
-      ).all(companyId) as Array<{ id: string; invoice_id: string; number: string; party_id: string; party_name: string; amount_paise: number; money_account: string; paid_at: string; cancelled_at: string | null; cancellation_reason: string | null }>;
-      return rows.map((r) => ({
-        id: r.id, kind: "customer" as const, documentId: r.invoice_id, documentNumber: r.number, partyId: r.party_id, partyName: r.party_name,
-        amountPaise: r.amount_paise, moneyAccount: r.money_account, paidAt: r.paid_at, cancelled: r.cancelled_at !== null,
-        cancelledAt: r.cancelled_at, cancellationReason: r.cancellation_reason,
-      }));
-    }
-    const rows = this.db.prepare(
-      `SELECT sp.id, COALESCE(sp.bill_id, sp.expense_id) AS document_id, COALESCE(pb.number, e.number) AS number, s.id AS party_id, s.name AS party_name,
-              sp.amount_paise, sp.money_account, sp.paid_at, sp.cancelled_at, sp.cancellation_reason
-         FROM supplier_payments sp
-         LEFT JOIN purchase_bills pb ON pb.id = sp.bill_id
-         LEFT JOIN expenses e ON e.id = sp.expense_id
-         JOIN businesses b ON b.id = COALESCE(pb.business_id, e.business_id)
-         LEFT JOIN suppliers s ON s.id = sp.supplier_id
-        WHERE b.company_id = ? ORDER BY sp.paid_at DESC, sp.rowid DESC`,
-    ).all(companyId) as Array<{ id: string; document_id: string; number: string; party_id: string | null; party_name: string | null; amount_paise: number; money_account: string; paid_at: string; cancelled_at: string | null; cancellation_reason: string | null }>;
-    return rows.map((r) => ({
-      id: r.id, kind: "supplier" as const, documentId: r.document_id, documentNumber: r.number, partyId: r.party_id, partyName: r.party_name,
+  public listAllPayments(companyId: string, kind: "customer" | "supplier" = "customer"): ReadonlyArray<PaymentListRow> {
+    this.requireCompany(companyId);
+    type Row = { id: string; document_id: string; number: string; party_id: string | null; party_name: string | null; amount_paise: number; money_account: string; paid_at: string; cancelled_at: string | null; cancellation_reason: string | null };
+    const toRow = (source: PaymentListRow["source"]) => (r: Row): PaymentListRow => ({
+      id: r.id, kind, source, documentId: r.document_id, documentNumber: r.number, partyId: r.party_id, partyName: r.party_name,
       amountPaise: r.amount_paise, moneyAccount: r.money_account, paidAt: r.paid_at, cancelled: r.cancelled_at !== null,
       cancelledAt: r.cancelled_at, cancellationReason: r.cancellation_reason,
-    }));
+    });
+    const documents = kind === "customer"
+      ? this.db.prepare(
+        `SELECT p.id, p.invoice_id AS document_id, i.number, c.id AS party_id, c.name AS party_name, p.amount_paise, p.money_account, p.paid_at, p.cancelled_at, p.cancellation_reason
+           FROM payments p JOIN invoices i ON i.id = p.invoice_id JOIN businesses b ON b.id = i.business_id JOIN customers c ON c.id = i.customer_id
+          WHERE b.company_id = ? ORDER BY p.paid_at DESC, p.rowid DESC`,
+      ).all(companyId) as Row[]
+      : this.db.prepare(
+        `SELECT sp.id, COALESCE(sp.bill_id, sp.expense_id) AS document_id, COALESCE(pb.number, e.number) AS number, s.id AS party_id, s.name AS party_name,
+                sp.amount_paise, sp.money_account, sp.paid_at, sp.cancelled_at, sp.cancellation_reason
+           FROM supplier_payments sp
+           LEFT JOIN purchase_bills pb ON pb.id = sp.bill_id
+           LEFT JOIN expenses e ON e.id = sp.expense_id
+           JOIN businesses b ON b.id = COALESCE(pb.business_id, e.business_id)
+           LEFT JOIN suppliers s ON s.id = sp.supplier_id
+          WHERE b.company_id = ? ORDER BY sp.paid_at DESC, sp.rowid DESC`,
+      ).all(companyId) as Row[];
+    const openings = kind === "customer"
+      ? this.db.prepare(
+        `SELECT r.id, r.opening_customer_balance_id AS document_id, 'Opening balance' AS number, c.id AS party_id, c.name AS party_name,
+                r.amount_paise, r.money_account, r.received_on AS paid_at, NULL AS cancelled_at, NULL AS cancellation_reason
+           FROM opening_balance_receipts r JOIN opening_customer_balances ob ON ob.id = r.opening_customer_balance_id
+           JOIN businesses b ON b.id = ob.business_id JOIN customers c ON c.id = ob.customer_id
+          WHERE b.company_id = ? ORDER BY r.received_on DESC, r.rowid DESC`,
+      ).all(companyId) as Row[]
+      : this.db.prepare(
+        `SELECT st.id, st.opening_supplier_balance_id AS document_id, 'Opening balance' AS number, s.id AS party_id, s.name AS party_name,
+                st.amount_paise, st.money_account, st.paid_on AS paid_at, NULL AS cancelled_at, NULL AS cancellation_reason
+           FROM opening_balance_settlements st JOIN opening_supplier_balances ob ON ob.id = st.opening_supplier_balance_id
+           JOIN businesses b ON b.id = ob.business_id JOIN suppliers s ON s.id = ob.supplier_id
+          WHERE b.company_id = ? ORDER BY st.paid_on DESC, st.rowid DESC`,
+      ).all(companyId) as Row[];
+    // Newest first across both sources; Array.prototype.sort is stable, so each source keeps its own order on a tie.
+    return [...documents.map(toRow("DOCUMENT")), ...openings.map(toRow("OPENING_BALANCE"))]
+      .sort((a, b) => (a.paidAt.slice(0, 10) < b.paidAt.slice(0, 10) ? 1 : a.paidAt.slice(0, 10) > b.paidAt.slice(0, 10) ? -1 : 0));
   }
 
   public getFair(fairId: string): FairRecord {
@@ -2237,6 +2264,7 @@ export class AccountingRepository {
           WHERE m.movement_type = 'PURCHASE' AND m.source_id IS NULL AND i.company_id = ?`,
       )
       .get(companyId) as { count: number };
+    const opening = this.openingDateOf(input.businessId);
     return {
       businessId: input.businessId,
       toPost,
@@ -2244,6 +2272,8 @@ export class AccountingRepository {
       nothingToPost,
       uncoveredPurchaseMovements: uncovered.count,
       totalPaise: toPost.reduce((sum, row) => sum + row.valuePaise, 0),
+      backdatedCount: toPost.filter((row) => this.isBackdatedMonth(row.entryDate)).length,
+      beforeOpeningCount: opening === undefined ? 0 : toPost.filter((row) => row.entryDate <= opening).length,
     };
   }
 
@@ -2251,10 +2281,29 @@ export class AccountingRepository {
    * Posts the plan above. `dryRun` defaults to TRUE: calling this without saying otherwise changes
    * nothing and only reports what WOULD be posted.
    */
-  public backfillStockJournals(input: { businessId: string; dryRun?: boolean }): StockJournalBackfillResult {
+  public backfillStockJournals(input: {
+    businessId: string;
+    dryRun?: boolean;
+    /** RC-10 (Q12): confirm entries dated in an earlier month than today change figures already reported. */
+    confirmBackdatedMonth?: boolean | undefined;
+    /** RC-10 (S21-3): confirm entries dated on or before the opening date will be counted twice. */
+    confirmBeforeOpening?: boolean | undefined;
+  }): StockJournalBackfillResult {
     const plan = this.planStockJournalBackfill({ businessId: input.businessId });
     const dryRun = input.dryRun !== false;
     if (dryRun || plan.toPost.length === 0) return { ...plan, dryRun, postedCount: 0, postedPaise: 0 };
+    // RC-10: the backfill posts past-dated entries in one go, so it asks the same two confirms every
+    // dated entry asks - once for the whole batch, naming how many entries each one covers.
+    if (plan.backdatedCount > 0 && input.confirmBackdatedMonth !== true) {
+      throw new RepositoryValidationError(
+        `${plan.backdatedCount} of the ${plan.toPost.length} stock entries to post are dated in an earlier month than today, so they change figures already reported. Confirm to post them.`,
+      );
+    }
+    if (plan.beforeOpeningCount > 0 && input.confirmBeforeOpening !== true) {
+      throw new RepositoryValidationError(
+        `${plan.beforeOpeningCount} of the ${plan.toPost.length} stock entries to post are dated on or before your opening date (${this.openingDateOf(input.businessId) ?? ""}). Your opening balances already include everything up to that date, so posting them will count them twice — unless you move your opening date back. Confirm to post them anyway.`,
+      );
+    }
     const now = new Date().toISOString();
     this.db.transaction(() => {
       for (const row of plan.toPost) {

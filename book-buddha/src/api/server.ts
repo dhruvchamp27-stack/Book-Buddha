@@ -357,6 +357,10 @@ const stockBackfillInput = z.object({
   businessId: id,
   /** Absent or false = DRY RUN. Nothing is written unless this is explicitly true. */
   apply: z.boolean().optional(),
+  /** RC-10: needed to APPLY when any entry is dated in an earlier month than today. */
+  confirmBackdatedMonth: z.boolean().optional(),
+  /** RC-10 (S21-3): needed to APPLY when any entry is dated on or before the opening date. */
+  confirmBeforeOpening: z.boolean().optional(),
 });
 const creditNoteInput = z.object({
   invoiceId: id,
@@ -1248,7 +1252,12 @@ export function buildApi(
    */
   app.post("/inventory/journal-backfill", async (request) => {
     const input = parseBody(stockBackfillInput, request.body);
-    return repository.backfillStockJournals({ businessId: input.businessId, dryRun: input.apply !== true });
+    return repository.backfillStockJournals({
+      businessId: input.businessId,
+      dryRun: input.apply !== true,
+      confirmBackdatedMonth: input.confirmBackdatedMonth,
+      confirmBeforeOpening: input.confirmBeforeOpening,
+    });
   });
 
   app.get<{ Querystring: { itemId?: string } }>(

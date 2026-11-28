@@ -477,6 +477,64 @@ describe("R4c - opening stock and stock adjustments post to the ledger", () => {
     });
   });
 
+  describe("RC-10: the backfill asks the same confirms as every dated entry", () => {
+    it("past-month entries need confirmBackdatedMonth; on/before opening also needs confirmBeforeOpening; a dry run says how many", () => {
+      const w = world(); // today = 2025-04-01
+      const r = w.repository;
+      try {
+        r.saveOpeningBalances({
+          id: "ob1", businessId: w.businessId, asAt: "2025-02-28", confirmBackdatedMonth: true,
+          lines: [{ account: "CASH", debitPaise: 100_000, creditPaise: 0 }, { account: "CAPITAL", debitPaise: 0, creditPaise: 100_000 }],
+        });
+        const journalsBefore = journalCount(r);
+        insertGlLessMovement(r, { itemId: w.itemId, movementType: "OPENING", quantity: 4, unitCostPaise: 25_000, occurredAt: "2025-02-20T04:00:00.000Z" }); // on/before opening, past month
+        insertGlLessMovement(r, { itemId: w.itemId, movementType: "ADJUSTMENT", quantity: 1, unitCostPaise: 25_000, occurredAt: "2025-03-10T04:00:00.000Z" }); // past month only
+        insertGlLessMovement(r, { itemId: w.itemId, movementType: "ADJUSTMENT", quantity: 1, unitCostPaise: 25_000, occurredAt: "2025-04-01T04:00:00.000Z" }); // this month
+
+        const dry = r.backfillStockJournals({ businessId: w.businessId });
+        expect(dry).toMatchObject({ dryRun: true, backdatedCount: 2, beforeOpeningCount: 1 });
+        const apply = (confirms: { confirmBackdatedMonth?: boolean; confirmBeforeOpening?: boolean }) =>
+          r.backfillStockJournals({ businessId: w.businessId, dryRun: false, ...confirms });
+        expect(() => apply({})).toThrow("2 of the 3 stock entries to post are dated in an earlier month");
+        expect(() => apply({ confirmBackdatedMonth: true })).toThrow("1 of the 3 stock entries to post are dated on or before your opening date (2025-02-28)");
+        expect(journalCount(r)).toBe(journalsBefore); // refusals post nothing
+        expect(apply({ confirmBackdatedMonth: true, confirmBeforeOpening: true }).postedCount).toBe(3);
+        expect(journalCount(r)).toBe(journalsBefore + 3);
+      } finally {
+        r.close();
+      }
+    });
+
+    it("entries all in the current month need no confirm", () => {
+      const w = world();
+      const r = w.repository;
+      try {
+        insertGlLessMovement(r, { itemId: w.itemId, movementType: "OPENING", quantity: 2, unitCostPaise: 25_000, occurredAt: "2025-04-01T04:00:00.000Z" });
+        expect(r.backfillStockJournals({ businessId: w.businessId })).toMatchObject({ backdatedCount: 0, beforeOpeningCount: 0 });
+        expect(r.backfillStockJournals({ businessId: w.businessId, dryRun: false }).postedCount).toBe(1);
+      } finally {
+        r.close();
+      }
+    });
+
+    it("over the API: the confirms pass through", async () => {
+      const w = world();
+      const r = w.repository;
+      const app = buildApi(r, { __unsafeDisableAuthForTests: true });
+      try {
+        insertGlLessMovement(r, { itemId: w.itemId, movementType: "OPENING", quantity: 2, unitCostPaise: 25_000, occurredAt: "2025-03-10T04:00:00.000Z" });
+        const post = (payload: Record<string, unknown>) => app.inject({ method: "POST", url: "/inventory/journal-backfill", payload });
+        expect((await post({ businessId: w.businessId, apply: true })).statusCode).toBe(400);
+        const ok = await post({ businessId: w.businessId, apply: true, confirmBackdatedMonth: true });
+        expect(ok.statusCode).toBe(200);
+        expect(ok.json()).toMatchObject({ postedCount: 1, backdatedCount: 1 });
+      } finally {
+        await app.close();
+        r.close();
+      }
+    });
+  });
+
   describe("over the API, which is the only way the owner can reach any of this today", () => {
     it("POST /inventory/journal-backfill is a DRY RUN unless apply is true, and is idempotent", async () => {
       const w = world();
