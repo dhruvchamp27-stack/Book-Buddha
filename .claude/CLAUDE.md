@@ -25,8 +25,8 @@ outside its folder.
 
 **Always read first:** before any task, read `context/HOT.md` and the summary at the top of
 `context/Progress.md` (both are auto-loaded by the SessionStart hook) — current status, blockers,
-known issues, next step. Allied files (`architecture.md`, `database.md`, `decisions.md`, and the
-working area of `Progress.md`) are loaded **only when a task needs them**, not at startup.
+known issues, next step. Allied files (`architecture.md`, `database.md`, `decisions.md`,
+`Testing.md`) are loaded **only when a task needs them**, not at startup.
 
 ## How we build (fixed)
 - **spec → plan → build. No code before a confirmed plan.** Acceptance = the user's
@@ -43,8 +43,8 @@ working area of `Progress.md`) are loaded **only when a task needs them**, not a
   search, context extraction, file updates and other routine work. Opus 5.5 as advisor where
   needed. Independent tasks on disjoint files go out in parallel.
 - **Every brief states:** the goal · the files to read · the files it may change · a
-  **"done when"** — a check that can be run or seen. Briefs are written into the working area
-  of `context/Progress.md`, and every brief restates the hard rules that matter to it (CBM
+  **"done when"** — a check that can be run or seen. Each live brief is noted in one or two lines
+  in `context/Progress.md` (full text in the worker prompt), and every brief restates the hard rules that matter to it (CBM
   first, no new context files, never touch secrets).
 - **Before accepting any worker's output, run the check yourself.** If it fails, send it back
   with the failure, a suggested solution and corrected instructions in the brief.
@@ -82,11 +82,14 @@ working area of `Progress.md`) are loaded **only when a task needs them**, not a
    `Progress.md`, `PRD.md`, `TRD.md`, `architecture.md`, `database.md`, `design-system.md`,
    `app-flow.md`, `Testing.md`, `decisions.md` — plus the UI track's `context/design/` folder
    until it is folded in on `Prototype`. **No other file is created in `context/` without
-   Dhruv's prior approval.** Briefs and definitions go into the working area of `Progress.md`.
-10. **`Progress.md` summary stays UNDER 50 lines** — the part above the `END OF SUMMARY` marker,
-   which the hook loads at session start: where to start next session, work done (development
-   and testing), known issues. The working area below the marker may grow. **At every session
-   end update `Progress.md`, `HOT.md` and any other context file the session's work changed.**
+   Dhruv's prior approval.** Live briefs go into `Progress.md` (short); definitions into `architecture.md`.
+10. **`Progress.md` stays AT MOST 60 lines — the WHOLE file (S17-11)**: where to start next session,
+   work done by slice, known issues, and the current session's live briefs, one or two lines each
+   (the full brief text lives in the worker prompt). Closed briefs are dropped (git keeps them).
+   **Test details live in `Testing.md`, at most 200 lines, structured and tabular.** Slice
+   definitions go to `architecture.md`; rules, lessons and open spec questions to `decisions.md`.
+   **At every session end update `Progress.md`, `HOT.md` and any other context file the session's
+   work changed.**
 11. **CBM first — main session and every subagent.** Navigate and search code with the
    codebase-memory MCP tools (`search_graph`, `get_code_snippet`, `get_file_outline`,
    `trace_path`, `query_graph`) instead of reading whole files or grepping. Fall back to
