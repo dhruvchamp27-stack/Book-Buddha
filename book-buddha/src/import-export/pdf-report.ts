@@ -2,10 +2,17 @@
  * PDF export for the nine reports (Q16-b). It only RENDERS the table a report export already built
  * (`buildExport`), so a figure in the PDF is the figure in the CSV and on the screen.
  *
- * Plain on purpose: A4, built-in Helvetica only. That font has no rupee sign, so every amount and heading
- * says "Rs" and the rupee character is replaced wherever it appears (Q16-c). A heading row repeats at the
- * top of every page, totals rows are bold, and every page carries "Page x of y".
+ * Plain on purpose: A4, built-in Helvetica for Latin text. That font has no rupee sign, so every amount and
+ * heading says "Rs" and the rupee character is replaced wherever it appears (Q16-c). A heading row repeats at
+ * the top of every page, totals rows are bold, and every page carries "Page x of y".
+ *
+ * Hindi and Gujarati names (S22): text in the Devanagari (U+0900-U+097F) and Gujarati (U+0A80-U+0AFF) ranges
+ * is printed in the embedded Noto Sans Devanagari / Noto Sans Gujarati (assets/fonts, SIL OFL). pdfkit shapes
+ * them with fontkit's Indic shaper (conjuncts, matras). A mixed string is split into runs, one font per run.
  */
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import PDFDocument from "pdfkit";
 import type { ExportTable } from "./exports.js";
 
@@ -45,9 +52,64 @@ const MONEY = /^-?\d+\.\d{2}$/;
 const NUMBERISH = /^-?\d+(\.\d+)?$/;
 const TOTAL_WORD = /^(sub)?total$/i;
 
-/** Latin-1 only: the rupee sign becomes "Rs"; other characters outside Helvetica's range become "?". */
+type Script = "latin" | "devanagari" | "gujarati";
+const DEVANAGARI = /[\u0900-\u097f]/;
+const GUJARATI = /[\u0a80-\u0aff]/;
+/** Space, digits, punctuation and the joiners (ZWJ/ZWNJ) take the font of the text around them. */
+const NEUTRAL = /^[\u0000-\u0040\u005b-\u0060\u007b-\u00bf\u200c\u200d]$/;
+
+/** Fonts ship in book-buddha/assets/fonts: two levels above src/import-export and above dist/import-export. */
+const FONT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "assets", "fonts");
+const SCRIPT_FONTS = {
+  devanagari: { regular: "NotoSansDevanagari-Regular.ttf", bold: "NotoSansDevanagari-Bold.ttf" },
+  gujarati: { regular: "NotoSansGujarati-Regular.ttf", bold: "NotoSansGujarati-Bold.ttf" },
+} as const;
+
+/** Latin-1, Devanagari and Gujarati: the rupee sign becomes "Rs"; any other character becomes "?". */
 export function pdfSafe(text: string): string {
-  return text.replace(/₹\s*/g, "Rs ").replace(/[^\t\n\r\x20-\x7e\xa0-\xff]/g, "?");
+  return text.replace(/₹\s*/g, "Rs ").replace(/[^\t\n\r\x20-\x7e\xa0-\xff\u0900-\u097f\u0a80-\u0aff\u200c\u200d]/g, "?");
+}
+
+function scriptOf(ch: string): Script | "neutral" {
+  if (DEVANAGARI.test(ch)) return "devanagari";
+  if (GUJARATI.test(ch)) return "gujarati";
+  return NEUTRAL.test(ch) ? "neutral" : "latin";
+}
+
+/** Splits text into runs of one script each; neutral characters join the run before them (or the one after). */
+export function splitScriptRuns(text: string): { text: string; script: Script }[] {
+  const runs: { text: string; script: Script }[] = [];
+  let pending = "";
+  for (const ch of text) {
+    const s = scriptOf(ch);
+    if (s === "neutral") {
+      if (runs.length > 0) runs[runs.length - 1]!.text += ch;
+      else pending += ch;
+      continue;
+    }
+    const last = runs[runs.length - 1];
+    if (last !== undefined && last.script === s) last.text += ch;
+    else runs.push({ text: pending + ch, script: s });
+    pending = "";
+  }
+  if (runs.length === 0 && pending !== "") runs.push({ text: pending, script: "latin" });
+  return runs;
+}
+
+function fontName(script: Script, bold: boolean): string {
+  if (script === "latin") return bold ? "Helvetica-Bold" : "Helvetica";
+  return bold ? `Noto-${script}-Bold` : `Noto-${script}`;
+}
+
+/** Registers the Noto fonts on a document. A missing font file throws, so it is never a silent box or blank. */
+function registerScriptFonts(doc: PDFKit.PDFDocument): void {
+  for (const script of ["devanagari", "gujarati"] as const) {
+    for (const weight of ["regular", "bold"] as const) {
+      const file = path.join(FONT_DIR, SCRIPT_FONTS[script][weight]);
+      if (!existsSync(file)) throw new Error(`PDF font missing: ${file}`);
+      doc.registerFont(fontName(script, weight === "bold"), file);
+    }
+  }
 }
 
 /** "1234567.5" style paise text -> "Rs 12,34,567.50" (Indian grouping), by string work only. */
@@ -113,29 +175,46 @@ export function renderReportPdf(input: PdfReportInput): Promise<Buffer> {
   const body = table.rows.map((row) => table.columns.map((_, c) => shown(row[c] ?? "", c)));
 
   // Column widths: proportional to the longest text (capped), then scaled to the page.
-  doc.font("Helvetica").fontSize(fontSize);
+  registerScriptFonts(doc);
+  /** Width of a string as printed: each run measured in its own font. */
+  const widthOf = (text: string, bold: boolean): number => {
+    let w = 0;
+    for (const run of splitScriptRuns(text)) w += doc.font(fontName(run.script, bold)).fontSize(fontSize).widthOfString(run.text);
+    return w;
+  };
   const want = table.columns.map((_, c) => {
-    let w = doc.widthOfString(head[c] ?? "") + gap * 2;
-    for (const row of body) w = Math.max(w, Math.min(doc.widthOfString(row[c] ?? ""), 170) + gap * 2);
+    let w = widthOf(head[c] ?? "", true) + gap * 2;
+    for (const row of body) w = Math.max(w, Math.min(widthOf(row[c] ?? "", false), 170) + gap * 2);
     return w;
   });
   const wantTotal = want.reduce((a, b) => a + b, 0);
   const widths = want.map((w) => (w * usable) / wantTotal);
 
   const rowHeight = (cells: readonly string[], bold: boolean): number => {
-    doc.font(bold ? "Helvetica-Bold" : "Helvetica").fontSize(fontSize);
     let h = 0;
     cells.forEach((cell, c) => {
+      // A cell is measured whole in its tallest script's font (Indic lines are taller than Latin ones).
+      const script = splitScriptRuns(cell).find((r) => r.script !== "latin")?.script ?? "latin";
+      doc.font(fontName(script, bold)).fontSize(fontSize);
       h = Math.max(h, doc.heightOfString(cell, { width: (widths[c] ?? 40) - gap * 2 }));
     });
     return h + 4;
   };
   const drawRow = (cells: readonly string[], y: number, bold: boolean): void => {
-    doc.font(bold ? "Helvetica-Bold" : "Helvetica").fontSize(fontSize);
     let x = left;
     cells.forEach((cell, c) => {
       const w = widths[c] ?? 40;
-      doc.text(cell, x + gap, y + 2, { width: w - gap * 2, align: numeric[c] === true ? "right" : "left" });
+      const options = { width: w - gap * 2, align: numeric[c] === true ? ("right" as const) : ("left" as const) };
+      const runs = splitScriptRuns(cell);
+      if (runs.length <= 1) {
+        doc.font(fontName(runs[0]?.script ?? "latin", bold)).fontSize(fontSize).text(cell, x + gap, y + 2, options);
+      } else {
+        runs.forEach((run, i) => {
+          doc.font(fontName(run.script, bold)).fontSize(fontSize);
+          if (i === 0) doc.text(run.text, x + gap, y + 2, { ...options, continued: true });
+          else doc.text(run.text, { ...options, continued: i < runs.length - 1 });
+        });
+      }
       x += w;
     });
   };
