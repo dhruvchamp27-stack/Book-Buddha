@@ -12,7 +12,7 @@
 |---|---|---|---|---|
 | R1, R2, R4, R4b, R5, R7 | not in plan files | ✅ | in gate | ✅ closed (S16-10) |
 | R3, R4c | not in plan files | ✅ | in gate | ✅ hand-verified |
-| R6 | not in plan files | not stated in sources | not stated | not stated |
+| R6 | Tamper-evident audit log: hash chain + `GET /audit/verify` (audit-log.ts, audit-chain.ts) — checked S23 | ✅ | 18 (audit-chain.test.ts) + in gate | in October e2e Step 9; no own acceptance recorded |
 | R8 | Purchase returns, refunds, bill discount (S8; S17-7, S17-10; FIX-1 sweep) | ✅ | in gate | ✅ closed (S16-10); S17+ parts reviewed |
 | R9 | Document storage for invoices and bills (S9) | ✅ routes 2–5 | in gate | ✅ closed (S16-10) |
 | R10 | CSV and JSON import/export; expenses import (Q17) and every report export (Q18) | ✅ (FIX-5) | in gate | ✅ closed (S16-10) |
@@ -37,10 +37,11 @@
 
 ## Known issues / review items
 - FIX-4 done in S22 (cc5568a, bae6bdc, 3106aad, cd09ec1, eac16fe); RC-6 deferred by him. Comment clean-up done.
-- OCR (R15) approved for V1 but never built; DD/PRD still say v2 (S22-8).
-- S22-3 supplier mirror (opening supplier credit set against a later bill) not built: ask him.
-- PDF fonts live in `book-buddha/assets/fonts`: an installer must ship that folder next to `dist`.
-- Round-off GAP on purchase returns: FIXED in FIX-1 (repository.ts "RA-2 / round-off GAP").
+- OCR (R15) approved for V1, not built; DD/PRD/TRD/Features/architecture now say v1 (S23).
+- S22-3 supplier mirror (opening supplier credit set against a later bill): he said build it (S23); plan first.
+- PDF fonts live in `book-buddha/assets/fonts`: ship that folder next to `dist` (written into SETUP.md, S23).
+- Push: origin has 4 superseded S18 commits (origin v35 ≠ ours); proposed `git merge -s ours` + normal push (S23).
+- `run-agent-pair.ps1` is not in the repo or on this PC; cause known (PS 5.1 quote split); parked until he finds it.
 - No real DB (S11-16).
 
 ## Last 3 sessions
@@ -54,4 +55,5 @@
 ## Working area (live briefs, one or two lines each)
 - FE-REPORT (S19): `context/design/frontend-report/` awaits his review; PAUSED until REV/TST (S19-2); uncommitted.
 - FONTS (S22, Sonnet worker): Noto into `pdf-report.ts` — DONE, checked by orchestrator (20 tests; sample PDF by eye).
-- No live briefs. **Next:** R15 OCR comparison trial (S22-C) once he approves the install; barcode slice if he says yes.
+- S23 small extras DONE (orchestrator, no worker): OCR v1 wording, R6 status, fonts note, agent-pair, push check.
+- **Next (S23 order):** supplier mirror mini-plan → build → R15 OCR trial (install + bills from him) → barcode if time.

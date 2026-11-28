@@ -49,9 +49,9 @@ checks at startup and before backup/restore.
   `better-sqlite3` needs VS C++ Build Tools.
 - **Desktop packaging:** undecided — Tauri (preferred in REQUIREMENTS) vs Electron
   (IMPLEMENTATION_PROGRESS). Packaging is last in the delivery order.
-- **PDF/OCR (from Feature Design):** cites pdfplumber / Camelot (Python) and
-  Tesseract / PaddleOCR — note these are Python, while the prototype is TypeScript.
-  Unresolved (see `Progress.md` → Open to-dos and questions).
+- **PDF/OCR:** bill/expense OCR is v1 slice R15 (S11-15, S22-8); bank-statement OCR stays v2.
+  Engine chosen by a comparison trial on his real bills (S22-C): OCRia-nano-1 (Node) vs
+  Tesseract (+ PaddleOCR if Gujarati). Offline only; no cloud OCR.
 
 ## Prototype structure & progress (PROTO/IMPLEMENTATION_PROGRESS.md — self-reported, unverified)
 Top level: `src/` (accounting/types.ts, accounting/engine.ts, database/schema.ts,

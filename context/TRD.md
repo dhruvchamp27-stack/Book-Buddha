@@ -43,8 +43,8 @@
   vite.config)*: TypeScript (strict, ES2022, NodeNext) · Fastify ^5 (API) · better-sqlite3
   ^13 · Zod ^4 (validation) · React 19 · Vite 7 (web root, `/api` → :3000, dev :5173) ·
   Vitest 3 (tests).
-- **PDF/OCR tooling:** **DECISION PENDING** — ARCH cites pdfplumber/Camelot (Python) and
-  Tesseract/PaddleOCR, which conflict with a TypeScript codebase; unresolved *(ARCH)*.
+- **PDF/OCR tooling:** bill/expense OCR is v1 (R15). Engine **DECISION PENDING** a comparison trial on
+  his real bills (S22-C): OCRia-nano-1 (Node) vs Tesseract (+ PaddleOCR if Gujarati); offline only.
 - **Rationale / constraints:** offline-first, single-file-per-company, no server
   dependency — drives the SQLite + local-runtime choice *(DD §1.1, §3.1)*.
 
@@ -154,7 +154,7 @@
 Carried in `Progress.md` → Open to-dos and questions; the live ones that gate building:
 - Formal **tech-stack** confirmation *(ARCH)*.
 - **Desktop packaging** — Tauri vs Electron *(ARCH)*.
-- **PDF/OCR** library + language (Python vs TS) *(ARCH)*.
+- **Bill OCR engine** — by comparison trial (S22-C) *(R15)*.
 - **Rounding** — whole-rupee vs exact-paise *(DD §7.4 vs DEC/ANTI)*.
 - **Tax placement** — target per-line vs prototype invoice-level *(DD §13.1 vs ARCH)*.
 - **Report count** — 8 vs 17 *(DEC Q4 vs DD §12.1)*.

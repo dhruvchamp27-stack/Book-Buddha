@@ -11,21 +11,24 @@ minus line on Balance Detail; Hindi/Gujarati PDF fonts (Sonnet worker, verified)
 
 ## State now
 Branch `autonomous/book-buddha-finish`. Migration **v39**. Gates (28 Nov): tsc 0 · **1,466 / 119 files** · vite OK ·
-ACCEPTANCE green. Push: S22 asked him (origin had diverged — 4 old commits from a parallel run after S18, superseded);
-`git status` "ahead" = not pushed yet. PUSH only after asking EVERY TIME. NO new branch without approval.
+ACCEPTANCE green. Push: origin has 4 old S18 commits (c730051..23db0c4: an earlier GST/round-off build, origin v35 =
+bill_round_off vs ours master_status — superseded, clashes). Proposed (S23): `git merge -s ours` then a normal push — his
+call. PUSH only after asking EVERY TIME. NO new branch without approval. Never force-push.
 
 ## NEXT STEP — resume here
 1. **R15 Bill OCR (S22-8, S22-C):** engine NOT final — a **comparison trial** in a scratch area (outside the app): the
    same 2–3 of his real bills through **OCRia-nano-1** and **Tesseract** (+ **PaddleOCR** if Gujarati matters on his
    bills); score supplier name, date, amounts, GST read right; keep the winner. Install for the trial needs his OK
-   (OCRia ~100–140 MB; Tesseract light). Then plan → Sonnet worker. **Barcode scan (asked S22):** plan if he says yes.
-   Supplier mirror of S22-3 (opening supplier credit against a later bill): ask him.
+   (OCRia ~100–140 MB; Tesseract light). Then plan → Sonnet worker. **Barcode scan:** after OCR, if time (S23).
+   **Before OCR (S23 order):** small extras done → supplier mirror of S22-3 (opening supplier credit against a later
+   bill): he said build it (S23) — mini-plan first, then build.
 2. Then **his review** of the fixed work → **TST** (gap map + e2e walk + workings for his hand check).
 
 ## Waiting on him
-1. OCR trial: install OK + PaddleOCR in or out · 2–3 real bills from him · barcode slice yes/no · supplier mirror · commits (re-announce each).
+1. OCR trial: install OK + PaddleOCR in or out · 2–3 real bills from him · push approach · commits (re-announce each).
 2. RC-6 cancel reason on invoice / credit note / purchase return — deferred by him (S22), future version.
-3. Journal entries by hand — parked by him (S22) as a future slice. 4. `run-agent-pair.ps1` fails.
+3. Journal entries by hand — parked by him (S22) as a future slice. 4. `run-agent-pair.ps1`: not in the repo or on
+   this PC — where is it? (cause known: PS 5.1 splits a quoted prompt, worker lines 30/34). Parked.
 5. `context/design/frontend-report/` + `context/design/STATUS.md` edit — not ours, untouched. **NO real DB (S11-16).**
 
 ## Corrections that must not be re-inherited
