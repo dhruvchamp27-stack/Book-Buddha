@@ -62,7 +62,7 @@ import { assertPeriodOpen, postJournalEntry } from "./ledger.js";
 import { appendAuditEvent, UNAUTHENTICATED_ACTOR, verifyAuditChain, type AuditChainReport, type AuditEventInput } from "./audit-log.js";
 import {
   assertMasterActive as assertMasterActiveRow, fairEndDateReason, fairOpenReasons, inactivationRefusal, readMaster,
-  withInactiveAllowed, MASTER_LABEL, type MasterKind,
+  MASTER_LABEL, type MasterKind,
 } from "./master-status.js";
 import { formatRupees } from "../banking/reconciliation.js";
 import { resolveMoneyFields, legacyAccountFor, DEFAULT_MONEY_ACCOUNT, type MoneyFields, type MoneyFieldsInput } from "./money-account-schema.js";
@@ -1125,11 +1125,6 @@ export class AccountingRepository {
   /** The door check: refuses with "<Kind> '<name>' is inactive. Reactivate it first to <doing>." */
   public assertMasterActive(kind: MasterKind, id: string, doing = "work on it"): void {
     assertMasterActiveRow(this.db, kind, id, doing);
-  }
-
-  /** The one explicit bypass: the import of pre-opening history rows (Q6) runs its repository calls inside this. */
-  public runAllowingInactive<T>(fn: () => T): T {
-    return withInactiveAllowed(this.db, fn);
   }
 
   /** A document's customer, fair and item lines. `doing` completes "Reactivate it first to ...". */

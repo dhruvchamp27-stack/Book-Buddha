@@ -54,7 +54,7 @@ export function isBackdatedMonth(db: object, date: string): boolean {
 /**
  * Ruling Q12 / S16-2(d) / S17-13(1): an entry dated in an earlier calendar month than today needs
  * an explicit `confirmBackdatedMonth`. The caller runs the absolute financial-year lock
- * (assertPeriodOpen) FIRST, and does not call this for history items (they post nothing).
+ * (assertPeriodOpen) FIRST. Since S21-3 every dated entry posts, so every one passes through here.
  * `verb` completes "confirm and ___ it again".
  */
 export function assertBackdatedConfirmed(

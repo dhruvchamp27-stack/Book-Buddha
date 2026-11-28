@@ -114,7 +114,7 @@ export interface PurchaseBillRecord {
   /** taxable + tax + round-off: what the supplier is actually owed. */
   readonly totalPaise: number;
   readonly paidPaise: number;
-  /** F: kept as history (dated on or before the opening date); never journalled. */
+  /** Always false since S21-3 (FIX-2): everything posts; the v33 `before_opening` column stays but is never written. */
   readonly beforeOpening: boolean;
   /** N4: why it was cancelled (optional); null when live or cancelled without a reason. */
   readonly cancellationReason: string | null;
@@ -159,14 +159,14 @@ export interface ExpenseRecord {
   readonly roundOffPaise: number;
   readonly totalPaise: number;
   readonly paidPaise: number;
-  /** F: kept as history (dated on or before the opening date); never journalled. */
+  /** Always false since S21-3 (FIX-2): everything posts; the v33 `before_opening` column stays but is never written. */
   readonly beforeOpening: boolean;
   /** N4: why it was cancelled (optional); null when live or cancelled without a reason. */
   readonly cancellationReason: string | null;
 }
 
 export interface SupplierPaymentInput {
-  /** F: confirm that a payment dated on or before the opening date is kept as history (not posted). */
+  /** S21-3: confirms posting a payment dated on or before the opening date (it may count twice with the opening balances). */
   readonly confirmBeforeOpening?: boolean;
   /** Q12: confirm that a payment dated in an earlier month than today changes figures already reported. */
   readonly confirmBackdatedMonth?: boolean | undefined;
@@ -265,7 +265,7 @@ export interface PurchaseReturnRecord {
   readonly lines: readonly PurchaseReturnLine[];
   /** The lines: what the goods were billed at. */
   readonly valuePaise: number;
-  /** F: kept as history (dated on or before the opening date); never journalled. */
+  /** Always false since S21-3 (FIX-2): everything posts; the v33 `before_opening` column stays but is never written. */
   readonly beforeOpening: boolean;
 }
 

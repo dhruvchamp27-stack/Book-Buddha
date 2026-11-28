@@ -108,8 +108,8 @@ export function openCustomerItemRows(
          -- Every FINALIZED invoice has this entry; LEFT so a missing one cannot silently
          -- drop the invoice from what the customer owes.
          LEFT JOIN journal_entries je ON je.id = 'je-' || i.id
-         -- F: a document kept as HISTORY (dated on or before the opening date) is never owed: the
-         -- opening balance is the books' only figure for that period.
+         -- before_opening is always 0 since S21-3 (everything posts; the v33 column is never
+         -- written), so this filter keeps every invoice. Kept as a guard.
          WHERE i.status = 'FINALIZED' AND i.payment_account = 'RECEIVABLES' AND i.before_opening = 0${invoiceWhere.sql}
          GROUP BY i.id
          ORDER BY i.created_at`,

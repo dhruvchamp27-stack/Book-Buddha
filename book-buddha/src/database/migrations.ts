@@ -384,6 +384,7 @@ export const migrations: readonly Migration[] = [
     // Additive: before_opening 0/1 on invoices, purchase_bills, expenses, credit_notes,
     // purchase_returns, payments, supplier_payments. Items dated on/before the opening date are kept
     // as HISTORY, never posted (rulings S16-2(c), Q13, S17-12). ALTER TABLE ADD COLUMN, no rebuild.
+    // Superseded by S21-3 (FIX-2): everything posts; the column stays but is never written.
     up: applyBeforeOpeningSchema,
   },
   {

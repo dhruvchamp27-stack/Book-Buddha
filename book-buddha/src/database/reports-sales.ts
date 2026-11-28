@@ -329,7 +329,7 @@ interface NoteRow {
  * with several of each never fans out into duplicate rows.
  */
 export function creditNoteReport(db: Database.Database, filter: CreditNoteReportFilter = {}): CreditNoteReport {
-  // F: a credit note kept as history has no entry and is never reported (the inner join drops it too).
+  // S21-3: every finalized credit note posts and has an entry; `before_opening` is always 0 (the v33 column is never written).
   const extras: Array<{ sql: string; param?: string }> = [{ sql: "cn.before_opening = 0" }];
   if (filter.customerId !== undefined) extras.push({ sql: "i.customer_id = ?", param: filter.customerId });
   if (filter.itemId !== undefined) {
@@ -490,7 +490,7 @@ export interface SalesByItemRow {
  * January and a return in February.
  */
 export function salesByItem(db: Database.Database, filter: CreditNoteReportFilter = {}): readonly SalesByItemRow[] {
-  const extras: Array<{ sql: string; param?: string }> = [{ sql: "inv.status = 'FINALIZED'" }, { sql: "inv.before_opening = 0" }]; // F: history is never reported
+  const extras: Array<{ sql: string; param?: string }> = [{ sql: "inv.status = 'FINALIZED'" }, { sql: "inv.before_opening = 0" }]; // always true since S21-3 (column never written); kept as a guard
   if (filter.customerId !== undefined) extras.push({ sql: "inv.customer_id = ?", param: filter.customerId });
   if (filter.itemId !== undefined) extras.push({ sql: "il.item_id = ?", param: filter.itemId });
   const { where, params } = withConditions(db, filter, extras);

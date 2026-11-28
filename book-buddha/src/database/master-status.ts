@@ -8,8 +8,9 @@ import { RepositoryValidationError } from "./errors.js";
  * name it until it is reactivated. This module holds the pieces that need only the database handle,
  * so the banking modules (free functions) and the repository share ONE guard and ONE wording:
  *
- *  - `assertMasterActive`   the door check used wherever work names a master;
- *  - `withInactiveAllowed`  the single, explicit bypass (import of pre-opening history rows);
+ *  - `assertMasterActive`   the door check used wherever work names a master. There is NO bypass: the
+ *                           one there was (for importing pre-opening history rows) was removed once
+ *                           S21-4 (1) made such rows fail;
  *  - `fairInactivationReasons` / `accountInactivationReasons`  the open-item checks that need no repository.
  *
  * The open-item checks that need the repository's own reports (balances, credits, stock) live in
@@ -48,21 +49,6 @@ export function readMaster(db: Database.Database, kind: MasterKind, id: string):
   return row === undefined ? undefined : { name: row.name, active: row.active === 1 };
 }
 
-// The bypass is keyed on the handle so one repository's import cannot loosen another's rules.
-const inactiveAllowed = new WeakMap<Database.Database, number>();
-
-/** Runs `fn` with the inactive-master door switched off. ONLY the import of pre-opening history rows uses it. */
-export function withInactiveAllowed<T>(db: Database.Database, fn: () => T): T {
-  inactiveAllowed.set(db, (inactiveAllowed.get(db) ?? 0) + 1);
-  try {
-    return fn();
-  } finally {
-    const left = (inactiveAllowed.get(db) ?? 1) - 1;
-    if (left <= 0) inactiveAllowed.delete(db);
-    else inactiveAllowed.set(db, left);
-  }
-}
-
 /** The refusal sentence, defined once so every door and every test sees the same words. */
 export function inactiveMessage(kind: MasterKind, name: string, doing: string): string {
   return `${MASTER_LABEL[kind]} '${name}' is inactive. Reactivate it first to ${doing}.`;
@@ -73,7 +59,6 @@ export function inactiveMessage(kind: MasterKind, name: string, doing: string): 
  * quietly), so adding the guard never changes an existing not-found message.
  */
 export function assertMasterActive(db: Database.Database, kind: MasterKind, id: string, doing: string): void {
-  if ((inactiveAllowed.get(db) ?? 0) > 0) return;
   const master = readMaster(db, kind, id);
   if (master !== undefined && !master.active) {
     throw new RepositoryValidationError(inactiveMessage(kind, master.name, doing));

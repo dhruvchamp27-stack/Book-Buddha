@@ -55,9 +55,9 @@ export interface Invoice {
   /** S17-8: set on a quotation that was converted; the invoice(s) made from it. */
   readonly convertedInvoiceIds?: readonly string[];
   /**
-   * F (S16-2(c), Q13). True when the invoice is dated on or before the business's opening date and
-   * was kept as HISTORY: never journalled, no stock moved, left out of every total. Set once at
-   * finalize and frozen. Always present on what the repository reads back.
+   * Always false since S21-3 (FIX-2): nothing is kept as history any more - an invoice dated on or
+   * before the opening date posts like any other (with `confirmBeforeOpening`). The v33
+   * `before_opening` column stays but is never written. Always present on what the repository reads back.
    */
   readonly beforeOpening?: boolean;
 }
@@ -93,7 +93,7 @@ export interface CreditNote {
   readonly noteDate?: string;
   readonly status: CreditNoteStatus;
   readonly lines: readonly CreditNoteLine[];
-  /** F: kept as history (dated on or before the opening date); never journalled. */
+  /** Always false since S21-3 (FIX-2): everything posts; the v33 `before_opening` column stays but is never written. */
   readonly beforeOpening?: boolean;
   /** I-Q8: the invoice's round-off, carried only by the note that completes the invoice; stored at finalize. */
   readonly roundOffPaise?: number;
@@ -186,7 +186,7 @@ export interface Payment {
    */
   readonly cancelledAt: string | null;
   readonly cancellationReason: string | null;
-  /** F: kept as history (dated on or before the opening date); never journalled. */
+  /** Always false since S21-3 (FIX-2): everything posts; the v33 `before_opening` column stays but is never written. */
   readonly beforeOpening?: boolean;
 }
 
@@ -233,6 +233,6 @@ export interface SupplierPayment {
   /** R8. The supplier mirror of Payment.cancelledAt. */
   readonly cancelledAt: string | null;
   readonly cancellationReason: string | null;
-  /** F: kept as history (dated on or before the opening date); never journalled. */
+  /** Always false since S21-3 (FIX-2): everything posts; the v33 `before_opening` column stays but is never written. */
   readonly beforeOpening?: boolean;
 }

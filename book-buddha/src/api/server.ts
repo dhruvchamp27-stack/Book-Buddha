@@ -286,7 +286,8 @@ const supplierPaymentInput = z.object({
   confirmBackdatedMonth: z.boolean().optional(),
   ...moneyFields,
 });
-// F: finalize bodies for the documents that can be dated on or before the opening date (kept as history).
+// S21-3: finalize bodies carrying the two date confirms - on or before the opening date, and a month already
+// reported. (The "history" names are from F, which S21-3 replaced: such a document now posts.)
 const finalizeHistoryInput = z.object({ confirmBeforeOpening: z.boolean().optional(), confirmBackdatedMonth: z.boolean().optional() }).optional();
 const historyOptions = (
   input: { confirmBeforeOpening?: boolean | undefined; confirmBackdatedMonth?: boolean | undefined } | undefined,

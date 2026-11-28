@@ -11,6 +11,10 @@ import type Database from "better-sqlite3";
  * ADDITIVE ONLY and IDEMPOTENT: each ALTER is guarded by PRAGMA table_info. Nothing is backfilled -
  * every existing row was posted, so it is not history. NOT registered here: `migrations.ts` owns
  * version numbers.
+ *
+ * SUPERSEDED by S21-3 (FIX-2): nothing is kept as history any more - everything posts, and a date on
+ * or before the opening date needs `confirmBeforeOpening`. The columns stay (a migration is never
+ * undone) but are never written, so every row is 0.
  */
 export const BEFORE_OPENING_TABLES = [
   "invoices",
