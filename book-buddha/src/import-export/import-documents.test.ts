@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { AccountingRepository } from "../database/repository.js";
 import type { ImportContext, ImportKindDefinition, MappedRow, UnitOutcome } from "./import-engine.js";
-import { DOCUMENT_IMPORT_KINDS } from "./import-documents.js";
-import { todayAt } from "../database/test-clock.js";
+import { BACKDATED_MESSAGE, DOCUMENT_IMPORT_KINDS } from "./import-documents.js";
+import { moveToday, todayAt } from "../database/test-clock.js";
 
 /**
  * R10-D. Each test calls a definition's `post(context, rows)` directly, inside
@@ -474,5 +474,25 @@ describe("credit notes and customer payments", () => {
     expect(failureOf(() => post(w, "payments", [row(2, { invoiceNumber: "INV-1", amount: "10", paidOn: "2026-11-10" })]))).toContain("on or before your opening date (2026-11-10)");
     const [invoice] = w.repository.listInvoices(w.businessId);
     expect(w.repository.listPayments(invoice?.id ?? "")).toHaveLength(0);
+  });
+});
+
+describe("RC-5: every document kind flags a row dated in a month already reported", () => {
+  it("invoices, credit notes, payments, bills, supplier payments and expenses each come back flagged", () => {
+    const w = world();
+    moveToday(w.repository, "2027-01-15"); // every November 2026 row below is now in a month already reported
+    const flagged = { status: "CREATED", message: BACKDATED_MESSAGE, backdated: true };
+    expect(post(w, "invoices", THREE_LINES("INV-1"))).toEqual({ reference: "INV-1", ...flagged });
+    expect(post(w, "credit-notes", [
+      row(2, { number: "CN-1", invoiceNumber: "INV-1", noteDate: "2026-11-05", reason: "Return", item: "Atlas", quantity: "1", unitPrice: "1000" }),
+    ])).toEqual({ reference: "CN-1", ...flagged });
+    expect(post(w, "payments", [row(2, { invoiceNumber: "INV-1", amount: "100", paidOn: "2026-11-10" })])).toEqual({ reference: "INV-1", ...flagged });
+    expect(post(w, "purchase-bills", [
+      row(2, { number: "PB-1", billDate: "2026-11-02", supplier: "Paper House", description: "Paper", quantity: "1", unitPrice: "100" }),
+    ])).toEqual({ reference: "PB-1", ...flagged });
+    expect(post(w, "supplier-payments", [row(2, { billNumber: "PB-1", amount: "50", paidOn: "2026-11-10" })])).toEqual({ reference: "PB-1", ...flagged });
+    expect(post(w, "expenses", [row(2, { number: "EXP-1", expenseDate: "2026-11-03", description: "Tape", amount: "50", paymentAccount: "CASH" })]))
+      .toEqual({ reference: "EXP-1", ...flagged });
+    expect(DOCUMENT_IMPORT_KINDS).toHaveLength(6); // a seventh kind must be added to this test
   });
 });

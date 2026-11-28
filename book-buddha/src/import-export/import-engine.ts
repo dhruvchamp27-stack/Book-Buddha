@@ -54,7 +54,16 @@ export interface UnitOutcome {
   readonly status: "CREATED" | "UPDATED" | "SKIPPED";
   readonly reference: string;
   readonly message?: string;
+  /** G (Q12) / RC-5: this unit posted dated in an earlier month than today (a month already reported). */
+  readonly backdated?: boolean;
 }
+
+/**
+ * G (Q12): the note a unit carries when it posts dated in an EARLIER CALENDAR MONTH than today, which
+ * changes figures already reported. RC-5 (S21-4 (2)): the preview is NOT the confirmation - a commit
+ * with any such row is refused unless the caller passes `confirmBackdatedMonth`.
+ */
+export const BACKDATED_MESSAGE = "dated in a month already reported";
 export interface ImportKindDefinition {
   readonly kind: string;
   readonly scope: "COMPANY" | "BUSINESS";
@@ -78,6 +87,7 @@ export interface ImportOutcome {
   readonly reference: string;
   readonly status: "CREATED" | "UPDATED" | "SKIPPED" | "FAILED";
   readonly message?: string;
+  readonly backdated?: boolean;
 }
 export interface ImportResult {
   readonly mode: ImportMode;
@@ -88,6 +98,8 @@ export interface ImportResult {
   readonly updated: number;
   readonly skipped: number;
   readonly failed: number;
+  /** RC-5: how many ROWS posted dated in a month already reported (a commit with any needs `confirmBackdatedMonth`). */
+  readonly backdatedRows: number;
   readonly outcomes: readonly ImportOutcome[];
 }
 export interface RunImportInput {
@@ -100,6 +112,8 @@ export interface RunImportInput {
   readonly businessId?: string;
   readonly dateFormat: DateFormat;
   readonly mode: ImportMode;
+  /** RC-5 (S21-4 (2)): COMMIT only - confirms rows dated in a month already reported. The preview never counts as this. */
+  readonly confirmBackdatedMonth?: boolean;
   /** A kind supplied directly instead of looked up by name. A test seam: the routes never set it. */
   readonly definition?: ImportKindDefinition;
 }
@@ -244,6 +258,7 @@ export function runImport(input: RunImportInput): ImportResult {
           reference: outcome.reference,
           status: outcome.status,
           ...(outcome.message === undefined ? {} : { message: outcome.message }),
+          ...(outcome.backdated === true ? { backdated: true } : {}),
         });
       } catch (error) {
         const first = unit[0];
@@ -266,9 +281,18 @@ export function runImport(input: RunImportInput): ImportResult {
       updated: count("UPDATED"),
       skipped: count("SKIPPED"),
       failed: count("FAILED"),
+      backdatedRows: outcomes.filter((o) => o.backdated === true).reduce((total, o) => total + o.rowNumbers.length, 0),
       outcomes,
     };
     if (input.mode === "PREVIEW") throw new PreviewRollback(result);
+    // RC-5 (S21-4 (2)): measured on the commit's own run (so it counts exactly what the preview counted) and
+    // thrown inside the outer transaction, so an unconfirmed commit saves nothing at all.
+    if (result.backdatedRows > 0 && input.confirmBackdatedMonth !== true) {
+      const n = result.backdatedRows;
+      throw new RepositoryValidationError(
+        `${n} row${n === 1 ? " is" : "s are"} dated in a month already reported, so importing ${n === 1 ? "it" : "them"} changes figures you have already reported. Nothing was imported. Confirm to import ${n === 1 ? "it" : "them"}.`,
+      );
+    }
     return result;
   });
 

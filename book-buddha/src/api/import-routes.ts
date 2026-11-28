@@ -25,7 +25,6 @@ import { appendAuditEvent } from "../database/audit-log.js";
 import { RepositoryValidationError, type AccountingRepository } from "../database/repository.js";
 import { CodecError, parseTabular, type ParsedTabular } from "../import-export/codec.js";
 import { getImportKind, registeredKinds, runImport, suggestColumnMap } from "../import-export/import-engine.js";
-import { BACKDATED_MESSAGE } from "../import-export/import-documents.js";
 
 export const IMPORT_BODY_LIMIT_BYTES = 20 * 1024 * 1024;
 const SAMPLE_ROWS = 10;
@@ -46,6 +45,8 @@ const runBody = z.object({
   companyId: z.string().trim().min(1),
   businessId: z.string().trim().min(1).optional(),
   dateFormat: z.enum(["YYYY-MM-DD", "DD/MM/YYYY", "DD-MM-YYYY"]),
+  /** RC-5 (S21-4 (2)): COMMIT only. Needed when any row is dated in a month already reported; the preview is not this. */
+  confirmBackdatedMonth: z.boolean().optional(),
 });
 
 const lastQuery = z.object({ companyId: z.string().trim().min(1) });
@@ -118,11 +119,10 @@ export function registerImportRoutes(app: FastifyInstance, context: ImportRoutes
         ...(body.businessId === undefined ? {} : { businessId: body.businessId }),
         dateFormat: body.dateFormat,
         mode,
+        ...(mode === "COMMIT" && body.confirmBackdatedMonth === true ? { confirmBackdatedMonth: true } : {}),
       });
-      // G: how many ROWS were dated in a month already reported (the preview flags them per row).
-      const backdated = result.outcomes
-        .filter((outcome) => outcome.message === BACKDATED_MESSAGE)
-        .reduce((total, outcome) => total + outcome.rowNumbers.length, 0);
+      // G / RC-5: how many ROWS were dated in a month already reported (each is flagged per row).
+      const backdated = result.backdatedRows;
       if (mode === "COMMIT") {
         appendAuditEvent(repository.db, {
           action: "import.committed",

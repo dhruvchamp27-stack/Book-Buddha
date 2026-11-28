@@ -619,7 +619,7 @@ describe("imports", () => {
     expect(old).toMatchObject({ status: "CREATED", message: BACKDATED_MESSAGE });
     expect(same.status).toBe("CREATED");
     expect(same.message).toBeUndefined();
-    // Both rows were actually posted (committing the previewed file is the confirmation).
+    // Both rows were actually posted: a kind posts confirmed, because the engine (RC-5) refuses an unconfirmed commit first.
     expect(w.repository.listInvoices(w.businessId).map((i) => [i.number, i.status])).toEqual(
       expect.arrayContaining([["IMP-OLD", "FINALIZED"], ["IMP-SAME", "FINALIZED"]]),
     );
@@ -638,7 +638,7 @@ describe("imports", () => {
     expect(w.repository.listInvoices(w.businessId)).toHaveLength(0);
   });
 
-  it("POST /imports/commit counts the back-dated rows in its result", async () => {
+  it("RC-5: POST /imports/commit refuses back-dated rows without its own confirm, then counts them in its result", async () => {
     const w = world();
     const app = buildApi(w.repository, { __unsafeDisableAuthForTests: true });
     try {
@@ -652,7 +652,16 @@ describe("imports", () => {
       expect(preview.statusCode).toBe(200);
       expect(preview.json()).toMatchObject({ created: 2, failed: 0, backdated: 1 });
       expect(w.repository.listInvoices(w.businessId)).toHaveLength(0); // a preview posts nothing
-      const commit = await app.inject({ method: "POST", url: "/imports/commit", payload: body });
+      // a confirm sent with a PREVIEW changes nothing (it is COMMIT only)
+      const confirmedPreview = await app.inject({ method: "POST", url: "/imports/preview", payload: { ...body, confirmBackdatedMonth: true } });
+      expect(confirmedPreview.json()).toMatchObject({ created: 2, backdated: 1 });
+      expect(w.repository.listInvoices(w.businessId)).toHaveLength(0);
+      // S21-4 (2): the preview is not the confirmation - an unconfirmed commit is refused and saves nothing
+      const refused = await app.inject({ method: "POST", url: "/imports/commit", payload: body });
+      expect(refused.statusCode).toBe(400);
+      expect(refused.json<{ error: string }>().error).toMatch(/1 row is dated in a month already reported.*Nothing was imported/);
+      expect(w.repository.listInvoices(w.businessId)).toHaveLength(0);
+      const commit = await app.inject({ method: "POST", url: "/imports/commit", payload: { ...body, confirmBackdatedMonth: true } });
       expect(commit.statusCode).toBe(200);
       expect(commit.json()).toMatchObject({ created: 2, failed: 0, backdated: 1 });
       expect(w.repository.listInvoices(w.businessId)).toHaveLength(2);

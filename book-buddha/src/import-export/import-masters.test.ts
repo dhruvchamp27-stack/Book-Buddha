@@ -25,7 +25,7 @@ function run(
   w: { repository: AccountingRepository; companyId: string; businessId: string },
   kind: string,
   text: string,
-  options: { mode?: ImportMode; dateFormat?: DateFormat; noBusiness?: boolean } = {},
+  options: { mode?: ImportMode; dateFormat?: DateFormat; noBusiness?: boolean; confirmBackdatedMonth?: boolean } = {},
 ): ImportResult {
   const parsed = parseTabular({ fileName: "file.csv", bytes: new TextEncoder().encode(text) });
   return runImport({
@@ -37,6 +37,7 @@ function run(
     ...(options.noBusiness === true ? {} : { businessId: w.businessId }),
     dateFormat: options.dateFormat ?? "YYYY-MM-DD",
     mode: options.mode ?? "COMMIT",
+    ...(options.confirmBackdatedMonth === undefined ? {} : { confirmBackdatedMonth: options.confirmBackdatedMonth }),
   });
 }
 
@@ -261,7 +262,7 @@ describe("master data import kinds", () => {
     expect(statuses(run(w, "opening-supplier-balances", file))).toEqual(["SKIPPED", "FAILED"]);
   });
 
-  it("Q12 + R10: opening imports dated in a month already passed still post (the commit is the confirmation)", () => {
+  it("Q12 + RC-5: opening imports dated in a month already passed are flagged, and a commit needs its own confirm", () => {
     const w = world();
     moveToday(w.repository, "2026-09-15");
     run(w, "customers", csv([["Name"], ["Greenfield School"]]));
@@ -271,15 +272,32 @@ describe("master data import kinds", () => {
     expect(() => w.repository.saveOpeningSupplierBalance({
       id: "direct", businessId: w.businessId, supplierId, asAt: "2026-03-31", amountPaise: 100,
     })).toThrow(/in a month that has already passed/);
-    expect(statuses(run(w, "opening-balances", csv([
-      ["As at", "Account", "Debit", "Credit"], ["2026-04-01", "BANK", "100", ""], ["2026-04-01", "CAPITAL", "", "100"],
-    ])))).toEqual(["CREATED"]);
-    expect(statuses(run(w, "opening-customer-balances", csv([
-      ["Customer", "As at", "Amount"], ["Greenfield School", "2026-04-01", "5000"],
-    ])))).toEqual(["CREATED"]);
-    expect(statuses(run(w, "opening-supplier-balances", csv([
-      ["Supplier", "As at", "Amount"], ["Paper Mill", "2026-04-01", "7500"],
-    ])))).toEqual(["CREATED"]);
+    const files = {
+      "opening-balances": csv([["As at", "Account", "Debit", "Credit"], ["2026-04-01", "BANK", "100", ""], ["2026-04-01", "CAPITAL", "", "100"]]),
+      "opening-customer-balances": csv([["Customer", "As at", "Amount"], ["Greenfield School", "2026-04-01", "5000"]]),
+      "opening-supplier-balances": csv([["Supplier", "As at", "Amount"], ["Paper Mill", "2026-04-01", "7500"]]),
+    };
+    for (const [kind, file] of Object.entries(files)) {
+      // the preview flags the back-dated rows (the two opening-balance lines are ONE unit of two rows)
+      const preview = run(w, kind, file, { mode: "PREVIEW" });
+      expect(preview.outcomes.every((o) => o.backdated === true && o.message?.includes("dated in a month already reported") === true)).toBe(true);
+      expect(preview.backdatedRows).toBe(kind === "opening-balances" ? 2 : 1);
+      // an unconfirmed commit is refused and saves nothing - the preview is not the confirmation
+      expect(() => run(w, kind, file)).toThrow(/dated in a month already reported.*Nothing was imported\. Confirm to import/);
+      // the confirmed commit posts
+      expect(statuses(run(w, kind, file, { confirmBackdatedMonth: true }))).toEqual(["CREATED"]);
+    }
+    expect(w.repository.listOpeningCustomerBalances(w.businessId)).toHaveLength(1);
+    expect(w.repository.listOpeningSupplierBalances(w.businessId)).toHaveLength(1);
+  });
+
+  it("RC-5: an opening import dated in the current month is not flagged and needs no confirm", () => {
+    const w = world();
+    moveToday(w.repository, "2026-04-15");
+    run(w, "customers", csv([["Name"], ["Greenfield School"]]));
+    const result = run(w, "opening-customer-balances", csv([["Customer", "As at", "Amount"], ["Greenfield School", "2026-04-01", "5000"]]));
+    expect(result).toMatchObject({ created: 1, backdatedRows: 0 });
+    expect(result.outcomes[0]?.backdated).toBeUndefined();
   });
 
   it("a bad amount or date fails that row and names the row and column", () => {

@@ -38,6 +38,7 @@ import {
 import type { SupplierInput } from "../database/purchasing-types.js";
 import { normaliseName, parseDate, parseQuantity, parseRupeesToPaise, parseTaxRateToBasisPoints, parseYesNo } from "./codec.js";
 import {
+  BACKDATED_MESSAGE,
   ImportRowError,
   type ImportContext,
   type ImportField,
@@ -352,11 +353,21 @@ const openingBalancesKind: ImportKindDefinition = {
       debitPaise: cell(row, "debit") === "" ? 0 : parseField(row, "debit", "Debit", (t) => parseRupeesToPaise(t)),
       creditPaise: cell(row, "credit") === "" ? 0 : parseField(row, "credit", "Credit", (t) => parseRupeesToPaise(t)),
     }));
-    // R10: committing the previewed file IS the confirmation, so a past-month As-at date is confirmed (Q12).
+    // RC-5: the engine has already refused an unconfirmed commit with back-dated rows; past it, post confirmed.
     context.repository.saveOpeningBalances({ id: randomUUID(), businessId, asAt, lines, confirmBackdatedMonth: true });
-    return { status: "CREATED", reference: asAt, message: `${lines.length} line${lines.length === 1 ? "" : "s"}` };
+    const lineCount = `${lines.length} line${lines.length === 1 ? "" : "s"}`;
+    return context.repository.isBackdatedMonth(asAt)
+      ? { status: "CREATED", reference: asAt, message: `${lineCount}; ${BACKDATED_MESSAGE}`, backdated: true }
+      : { status: "CREATED", reference: asAt, message: lineCount };
   },
 };
+
+/** RC-5: an opening-balance row dated in a month already reported is flagged like any back-dated row. */
+function openingCreated(context: ImportContext, reference: string, asAt: string): UnitOutcome {
+  return context.repository.isBackdatedMonth(asAt)
+    ? { status: "CREATED", reference, message: BACKDATED_MESSAGE, backdated: true }
+    : { status: "CREATED", reference };
+}
 
 const openingCustomerBalancesKind: ImportKindDefinition = {
   kind: "opening-customer-balances",
@@ -391,9 +402,9 @@ const openingCustomerBalancesKind: ImportKindDefinition = {
       amountPaise,
       incomePaise,
       ...(incomeAccount === undefined ? {} : { incomeAccount }),
-      confirmBackdatedMonth: true, // R10: the commit is the confirmation (Q12)
+      confirmBackdatedMonth: true, // RC-5: an unconfirmed commit with back-dated rows was already refused by the engine
     });
-    return { status: "CREATED", reference: name };
+    return openingCreated(context, name, asAt);
   },
 };
 
@@ -418,9 +429,9 @@ const openingSupplierBalancesKind: ImportKindDefinition = {
     if (context.repository.listOpeningSupplierBalances(businessId).some((b) => b.supplierId === supplier.id && b.reversedAt === null)) {
       return { status: "SKIPPED", reference: name, message: "already has an opening balance" };
     }
-    // R10: the commit is the confirmation (Q12).
+    // RC-5: an unconfirmed commit with back-dated rows was already refused by the engine.
     context.repository.saveOpeningSupplierBalance({ id: randomUUID(), businessId, supplierId: supplier.id, asAt, amountPaise, confirmBackdatedMonth: true });
-    return { status: "CREATED", reference: name };
+    return openingCreated(context, name, asAt);
   },
 };
 

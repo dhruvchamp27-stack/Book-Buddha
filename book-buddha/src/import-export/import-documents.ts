@@ -59,6 +59,7 @@ import {
   parseTaxRateToBasisPoints,
 } from "./codec.js";
 import {
+  BACKDATED_MESSAGE,
   ImportRowError,
   type ImportContext,
   type ImportField,
@@ -105,11 +106,11 @@ const BEFORE_OPENING_FIELD: ImportField = field("beforeOpening", "Before opening
 
 /**
  * G (Q12): a row posted dated in an EARLIER CALENDAR MONTH than today changes figures already
- * reported. The preview flags each such row with this message; committing the previewed file is
- * the confirmation (R10 rule), so the commit posts it with `confirmBackdatedMonth: true` and the
- * commit result counts these rows.
+ * reported. Each such row is flagged (`backdated`, with this message). RC-5 (S21-4 (2)): the engine
+ * refuses a COMMIT that has any unless the caller confirms; past that gate each row posts with
+ * `confirmBackdatedMonth: true`. Defined in the engine; re-exported here for existing callers.
  */
-export const BACKDATED_MESSAGE = "dated in a month already reported";
+export { BACKDATED_MESSAGE };
 
 /** The note a posted row carries: the back-dated warning, if any. */
 function postedNote(context: ImportContext, date: string): string | undefined {
@@ -302,7 +303,7 @@ const optionalRate = (row: MappedRow): number => {
 };
 
 const created = (reference: string, message?: string): UnitOutcome =>
-  ({ status: "CREATED", reference, ...(message === undefined ? {} : { message }) });
+  ({ status: "CREATED", reference, ...(message === undefined ? {} : { message }), ...(message === BACKDATED_MESSAGE ? { backdated: true } : {}) });
 const skipped = (reference: string, message: string): UnitOutcome => ({ status: "SKIPPED", reference, message });
 
 // ---------------------------------------------------------------- invoices
@@ -623,7 +624,7 @@ const creditNotesKind: ImportKindDefinition = {
       lines,
     };
     repo.saveCreditNote(note);
-    // The preview is the user's confirmation that a date in an earlier month is what they mean (R10 rule).
+    // RC-5: the engine refuses an unconfirmed commit with back-dated rows first, so posting confirmed here is safe.
     repo.finalizeCreditNote(id, { confirmBackdatedMonth: true });
     notes.add(wanted); // last step: see the header note on indexes
     return created(number, postedNote(context, noteDate));
