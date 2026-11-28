@@ -686,7 +686,21 @@ export interface OpeningSupplierCreditRecord {
   readonly reversedAt: string | null;
   readonly createdAt: string;
   readonly receivedPaise: number;
+  /** S23-1: the part used on later bills (live applications only; an undone one gives it back). */
+  readonly appliedPaise: number;
   readonly outstandingPaise: number;
+}
+
+/** S23-1: one use of an opening supplier credit on a later purchase bill. `reversedOn` is set once undone. */
+export interface OpeningSupplierCreditApplicationRecord {
+  readonly id: string;
+  readonly openingSupplierCreditId: string;
+  readonly billId: string;
+  readonly amountPaise: number;
+  readonly appliedOn: string;
+  readonly journalEntryId: string;
+  readonly reversedOn: string | null;
+  readonly createdAt: string;
 }
 
 /**
@@ -4399,6 +4413,15 @@ export class AccountingRepository {
         id: `opening-credit-use:${a.id}`, ...(a.reversed_on === null ? {} : { cancelledOn: a.reversed_on }),
       });
     }
+    // S23-1: the supplier mirror. An opening supplier credit used on a bill settles it on the day it is used,
+    // like a supplier payment; an undone use is taken back on the undo date.
+    for (const a of this.db.prepare(
+      "SELECT id, bill_id, amount_paise, applied_on, reversed_on FROM opening_supplier_credit_applications ORDER BY applied_on, rowid",
+    ).all() as Array<{ id: string; bill_id: string; amount_paise: number; applied_on: string; reversed_on: string | null }>) {
+      addPayment(`PURCHASE_BILL|${a.bill_id}`, a.amount_paise, a.applied_on, {
+        id: `opening-supplier-credit-use:${a.id}`, ...(a.reversed_on === null ? {} : { cancelledOn: a.reversed_on }),
+      });
+    }
 
     // The document's own business and fair (documents carry fair_id, as the entries do).
     const businessClause = (filter.businessId === undefined ? "" : " AND business_id = ?") + (filter.fairId === undefined ? "" : " AND fair_id = ?");
@@ -6316,6 +6339,10 @@ export class AccountingRepository {
       .get(billId) as { paid: number };
     // S17-7: a settlement discount settles the bill exactly as cash does, so paidPaise is "settled".
     paid.paid += this.liveSettlementDiscountPaise("bill_id", billId);
+    // S23-1: an opening supplier credit used on the bill settles it exactly as a payment does (an undone use does not).
+    paid.paid += (this.db
+      .prepare("SELECT COALESCE(SUM(amount_paise), 0) AS total FROM opening_supplier_credit_applications WHERE bill_id = ? AND reversed_on IS NULL")
+      .get(billId) as { total: number }).total;
     return {
       id: row.id, businessId: row.business_id, supplierId: row.supplier_id, number: row.number,
       supplierInvoiceNumber: row.supplier_invoice_number, billDate: row.bill_date, dueDate: row.due_date,
@@ -6408,7 +6435,7 @@ export class AccountingRepository {
       if (bill.status !== "FINALIZED") throw new RepositoryValidationError("Only finalized purchase bills can be cancelled.");
       this.assertDocumentMastersActive(bill, "cancel this bill");
       if (bill.paidPaise > 0) {
-        throw new RepositoryValidationError("A purchase bill with recorded supplier payments cannot be cancelled.");
+        throw new RepositoryValidationError("A purchase bill with recorded supplier payments or an applied opening credit cannot be cancelled.");
       }
       // RA-1: the bill's entry cannot be reversed whole while a finalized return still stands on it -
       // that would reverse value the return has already taken back. Before the stock check, so the
@@ -7548,6 +7575,16 @@ export class AccountingRepository {
       ).all(c.id) as Array<{ id: string; received_on: string; amount_paise: number }>;
       for (const r of receipts) {
         items.push({ date: r.received_on, type: "OPENING_CREDIT_RECEIPT", documentId: c.id, reference: "Opening credit", amountPaise: r.amount_paise, order: 1 });
+      }
+      // S23-1: live uses on a bill (an undone use is not shown, as a cancelled payment is not). Two rows that net to
+      // nil: one settles the bill, one brings the credit back towards nil.
+      const uses = this.db.prepare(
+        `SELECT a.amount_paise, a.applied_on, a.bill_id, b.number FROM opening_supplier_credit_applications a JOIN purchase_bills b ON b.id = a.bill_id
+          WHERE a.opening_supplier_credit_id = ? AND a.reversed_on IS NULL ORDER BY a.applied_on, a.rowid`,
+      ).all(c.id) as Array<{ amount_paise: number; applied_on: string; bill_id: string; number: string }>;
+      for (const u of uses) {
+        items.push({ date: u.applied_on, type: "OPENING_CREDIT_APPLIED", documentId: u.bill_id, reference: "Opening credit", amountPaise: -u.amount_paise, order: 1 });
+        items.push({ date: u.applied_on, type: "OPENING_CREDIT_USED", documentId: c.id, reference: u.number, amountPaise: u.amount_paise, order: 1 });
       }
     }
     items.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.order - b.order));
@@ -9124,6 +9161,9 @@ export class AccountingRepository {
     if (this.db.prepare("SELECT 1 FROM opening_supplier_credit_receipts WHERE opening_supplier_credit_id = ?").get(input.id) !== undefined) {
       throw new RepositoryValidationError(`Opening supplier credit ${input.id} has receipts recorded against it, so it can no longer be reversed.`);
     }
+    if (this.db.prepare("SELECT 1 FROM opening_supplier_credit_applications WHERE opening_supplier_credit_id = ? AND reversed_on IS NULL").get(input.id) !== undefined) {
+      throw new RepositoryValidationError(`Opening supplier credit ${input.id} is used on a bill. Undo that first, then reverse the credit.`);
+    }
     return this.db.transaction(() => {
       const reversal = this.reverseOpeningEntry(header.journal_entry_id, `je-opening-supplier-reversal-credit-${header.id}`, header.id, `Reversal of opening supplier credit as at ${header.as_at}`, header.business_id, input.reversedOn);
       this.db.prepare("UPDATE opening_supplier_credits SET reversed_at = ? WHERE id = ?").run(input.reversedOn, header.id);
@@ -9145,17 +9185,216 @@ export class AccountingRepository {
       this.db
         .prepare(
           `SELECT id, business_id, supplier_id, as_at, amount_paise, journal_entry_id, reversed_at, created_at,
-                  COALESCE((SELECT SUM(r.amount_paise) FROM opening_supplier_credit_receipts r WHERE r.opening_supplier_credit_id = c.id), 0) AS received_paise
+                  COALESCE((SELECT SUM(r.amount_paise) FROM opening_supplier_credit_receipts r WHERE r.opening_supplier_credit_id = c.id), 0) AS received_paise,
+                  COALESCE((SELECT SUM(a.amount_paise) FROM opening_supplier_credit_applications a
+                             WHERE a.opening_supplier_credit_id = c.id AND a.reversed_on IS NULL), 0) AS applied_paise
              FROM opening_supplier_credits c WHERE business_id = ? ORDER BY created_at, rowid`,
         )
         .all(businessId) as Array<{
         id: string; business_id: string; supplier_id: string; as_at: string; amount_paise: number;
-        journal_entry_id: string; reversed_at: string | null; created_at: string; received_paise: number;
+        journal_entry_id: string; reversed_at: string | null; created_at: string; received_paise: number; applied_paise: number;
       }>
     ).map((r) => ({
       id: r.id, businessId: r.business_id, supplierId: r.supplier_id, asAt: r.as_at, amountPaise: r.amount_paise,
       journalEntryId: r.journal_entry_id, reversedAt: r.reversed_at, createdAt: r.created_at, receivedPaise: r.received_paise,
-      outstandingPaise: r.reversed_at === null ? r.amount_paise - r.received_paise : 0,
+      appliedPaise: r.applied_paise,
+      outstandingPaise: r.reversed_at === null ? r.amount_paise - r.received_paise - r.applied_paise : 0,
+    }));
+  }
+
+  /** What is still left on an opening supplier credit: the amount less receipts less live uses on bills. */
+  private openingSupplierCreditLeftPaise(creditId: string, amountPaise: number): number {
+    const received = (this.db
+      .prepare("SELECT COALESCE(SUM(amount_paise), 0) AS total FROM opening_supplier_credit_receipts WHERE opening_supplier_credit_id = ?")
+      .get(creditId) as { total: number }).total;
+    const applied = (this.db
+      .prepare("SELECT COALESCE(SUM(amount_paise), 0) AS total FROM opening_supplier_credit_applications WHERE opening_supplier_credit_id = ? AND reversed_on IS NULL")
+      .get(creditId) as { total: number }).total;
+    return amountPaise - received - applied;
+  }
+
+  /**
+   * S23-1 (the supplier mirror of S22-3): use an opening supplier credit on a LATER purchase bill of the
+   * same supplier. Dr PAYABLES / Cr SUPPLIER_CREDITS on the date it is used. Bills only, not expenses.
+   * For the bill this is a settlement exactly like a supplier payment, so it counts in paidPaise (it caps
+   * further payments, keeps the bill off the payables list and blocks cancelling it). The credit belongs to
+   * no fair, so for a fair's bill the posting is split through INTER_FAIR_CLEARING: SUPPLIER_CREDITS moves
+   * outside any fair, PAYABLES inside the bill's fair.
+   */
+  public applyOpeningSupplierCredit(input: {
+    id: string;
+    openingSupplierCreditId: string;
+    billId: string;
+    amountPaise: number;
+    appliedOn: string;
+    /** Q12: confirm a date in an earlier month than today changes figures already reported. */
+    confirmBackdatedMonth?: boolean | undefined;
+  }): JournalEntry {
+    return this.db.transaction(() => {
+      const credit = this.db
+        .prepare("SELECT id, business_id, supplier_id, as_at, amount_paise, reversed_at FROM opening_supplier_credits WHERE id = ?")
+        .get(input.openingSupplierCreditId) as { id: string; business_id: string; supplier_id: string; as_at: string; amount_paise: number; reversed_at: string | null } | undefined;
+      if (credit === undefined) throw new RepositoryValidationError(`Opening supplier credit ${input.openingSupplierCreditId} was not found.`);
+      if (credit.reversed_at !== null) throw new RepositoryValidationError("A reversed opening credit cannot be used on a bill.");
+      if (!Number.isInteger(input.amountPaise) || input.amountPaise <= 0) {
+        throw new RepositoryValidationError("The credit used must be a whole number of paise above zero.");
+      }
+      const target = this.getPurchaseBill(input.billId);
+      if (target.status !== "FINALIZED") throw new RepositoryValidationError("A credit can only be used on a finalized bill.");
+      if (target.paymentAccount !== "PAYABLES") throw new RepositoryValidationError("A credit can only be used on a bill payable later.");
+      if (target.supplierId !== credit.supplier_id) {
+        throw new RepositoryValidationError("An opening credit can only be used on a bill from the same supplier.");
+      }
+      if (target.businessId !== credit.business_id) {
+        throw new RepositoryValidationError("An opening credit can only be used on a bill in the same business.");
+      }
+      this.assertMasterActive("supplier", credit.supplier_id, "use this opening credit");
+      this.assertIsoDate("The date the credit is used", input.appliedOn);
+      if (input.appliedOn <= credit.as_at) {
+        throw new RepositoryValidationError(`The credit can only be used after the opening date (${credit.as_at}).`);
+      }
+      // The bill's POSTED date (its own entry); bill_date is the fallback.
+      const billDate = (this.db
+        .prepare("SELECT COALESCE((SELECT entry_date FROM journal_entries WHERE id = 'je-bill-' || b.id), b.bill_date) AS d FROM purchase_bills b WHERE b.id = ?")
+        .get(target.id) as { d: string }).d;
+      if (input.appliedOn < billDate) {
+        throw new RepositoryValidationError(`A credit cannot be used before the bill it settles (${billDate}).`);
+      }
+      this.assertPostable(credit.business_id, input.appliedOn, input.confirmBackdatedMonth, "credit use", "record");
+      if (this.db.prepare("SELECT 1 FROM opening_supplier_credit_applications WHERE id = ?").get(input.id) !== undefined) {
+        throw new RepositoryValidationError(`Credit use ${input.id} already exists.`);
+      }
+      const left = this.openingSupplierCreditLeftPaise(credit.id, credit.amount_paise);
+      if (input.amountPaise > left) {
+        throw new RepositoryValidationError(`Only ${left} paise is left on this opening credit; using ${input.amountPaise} paise exceeds it.`);
+      }
+      const owed = target.totalPaise - this.billReturnedPaise(target) - target.paidPaise;
+      if (input.amountPaise > owed) {
+        throw new RepositoryValidationError(`Bill ${target.number} only owes ${owed} paise; using ${input.amountPaise} paise would take it past settled.`);
+      }
+      const description = `Opening credit used on bill ${target.number}`;
+      const base = `je-opening-supplier-credit-apply-${input.id}`;
+      let entry: JournalEntry;
+      if (target.fairId === undefined || target.fairId === null) {
+        entry = {
+          id: base, sourceId: target.id, sourceType: "PURCHASE_BILL", description, isReversal: false,
+          lines: [
+            { account: "PAYABLES", debitPaise: input.amountPaise, creditPaise: 0 },
+            { account: "SUPPLIER_CREDITS", debitPaise: 0, creditPaise: input.amountPaise },
+          ],
+        };
+        this.insertJournalEntry(entry, { businessId: credit.business_id, entryDate: input.appliedOn });
+      } else {
+        const sourceEntry: JournalEntry = {
+          id: `${base}-source`, sourceId: target.id, sourceType: "PURCHASE_BILL", description, isReversal: false,
+          lines: [
+            { account: "INTER_FAIR_CLEARING", debitPaise: input.amountPaise, creditPaise: 0 },
+            { account: "SUPPLIER_CREDITS", debitPaise: 0, creditPaise: input.amountPaise },
+          ],
+        };
+        entry = {
+          id: `${base}-target`, sourceId: target.id, sourceType: "PURCHASE_BILL", description, isReversal: false,
+          lines: [
+            { account: "PAYABLES", debitPaise: input.amountPaise, creditPaise: 0 },
+            { account: "INTER_FAIR_CLEARING", debitPaise: 0, creditPaise: input.amountPaise },
+          ],
+        };
+        this.insertJournalEntry(sourceEntry, { businessId: credit.business_id, entryDate: input.appliedOn });
+        this.insertJournalEntry(entry, { businessId: credit.business_id, entryDate: input.appliedOn, ...fairDim(target.fairId) });
+      }
+      const now = new Date().toISOString();
+      this.db
+        .prepare(
+          "INSERT INTO opening_supplier_credit_applications (id, opening_supplier_credit_id, bill_id, amount_paise, applied_on, journal_entry_id, reversed_on, reversal_entry_id, created_at) VALUES (?, ?, ?, ?, ?, ?, NULL, NULL, ?)",
+        )
+        .run(input.id, credit.id, target.id, input.amountPaise, input.appliedOn, entry.id, now);
+      appendAuditEvent(this.db, {
+        action: "OPENING_SUPPLIER_CREDIT_APPLIED",
+        entityId: input.id,
+        entityType: "opening_supplier_credit_applications",
+        occurredAt: now,
+        afterValues: { openingSupplierCreditId: credit.id, billId: target.id, amountPaise: input.amountPaise, appliedOn: input.appliedOn },
+      });
+      return entry;
+    })();
+  }
+
+  /**
+   * S23-1: undo a use of an opening supplier credit. Correction by REVERSAL, never deletion: each posting is
+   * negated on `reversedOn`, the row is marked, and the credit is free to use or receive again. The bill
+   * owes that amount again from the undo date; the month the credit was used never moves.
+   */
+  public unapplyOpeningSupplierCredit(input: { id: string; reversedOn: string; confirmBackdatedMonth?: boolean | undefined }): JournalEntry {
+    return this.db.transaction(() => {
+      const row = this.db
+        .prepare(
+          `SELECT a.id, a.applied_on, a.reversed_on, c.business_id, c.supplier_id
+             FROM opening_supplier_credit_applications a JOIN opening_supplier_credits c ON c.id = a.opening_supplier_credit_id
+            WHERE a.id = ?`,
+        )
+        .get(input.id) as { id: string; applied_on: string; reversed_on: string | null; business_id: string; supplier_id: string } | undefined;
+      if (row === undefined) throw new RepositoryValidationError(`Credit use ${input.id} was not found.`);
+      if (row.reversed_on !== null) throw new RepositoryValidationError(`Credit use ${input.id} was already undone on ${row.reversed_on}.`);
+      this.assertMasterActive("supplier", row.supplier_id, "undo this credit use");
+      this.assertIsoDate("The undo date", input.reversedOn);
+      if (input.reversedOn < row.applied_on) {
+        throw new RepositoryValidationError(`The undo date cannot be before the credit was used (${row.applied_on}).`);
+      }
+      this.assertPostable(row.business_id, input.reversedOn, input.confirmBackdatedMonth, "undo", "record");
+      const base = `je-opening-supplier-credit-apply-${row.id}`;
+      const entries = this.db
+        .prepare("SELECT id, source_id, description, fair_id FROM journal_entries WHERE id IN (?, ?, ?) ORDER BY rowid")
+        .all(base, `${base}-source`, `${base}-target`) as Array<{ id: string; source_id: string; description: string; fair_id: string | null }>;
+      if (entries.length === 0) throw new RepositoryValidationError(`Credit use ${input.id} has no posting to undo.`);
+      let main: JournalEntry | undefined;
+      for (const e of entries) {
+        const lines = this.db
+          .prepare("SELECT account, debit_paise, credit_paise FROM journal_lines WHERE journal_entry_id = ? ORDER BY id")
+          .all(e.id) as Array<{ account: string; debit_paise: number; credit_paise: number }>;
+        const reversal: JournalEntry = {
+          // Deliberately not ending "-reversal": the cash-view walk reads that suffix as a document's own cancellation.
+          id: e.id.replace("je-opening-supplier-credit-apply-", "je-opening-supplier-credit-unapply-"),
+          sourceId: e.source_id,
+          sourceType: "PURCHASE_BILL",
+          description: `Undo: ${e.description}`,
+          isReversal: true,
+          lines: lines.map((l) => ({ account: l.account, debitPaise: l.credit_paise, creditPaise: l.debit_paise })),
+        };
+        this.insertJournalEntry(reversal, { businessId: row.business_id, entryDate: input.reversedOn, ...fairDim(e.fair_id ?? undefined) });
+        if (!e.id.endsWith("-source")) main = reversal;
+      }
+      const result = main as JournalEntry;
+      this.db
+        .prepare("UPDATE opening_supplier_credit_applications SET reversed_on = ?, reversal_entry_id = ? WHERE id = ?")
+        .run(input.reversedOn, result.id, row.id);
+      appendAuditEvent(this.db, {
+        action: "OPENING_SUPPLIER_CREDIT_UNAPPLIED",
+        entityId: row.id,
+        entityType: "opening_supplier_credit_applications",
+        occurredAt: new Date().toISOString(),
+        beforeValues: { reversedOn: null },
+        afterValues: { reversedOn: input.reversedOn },
+      });
+      return result;
+    })();
+  }
+
+  public listOpeningSupplierCreditApplications(businessId: string): readonly OpeningSupplierCreditApplicationRecord[] {
+    this.requireBusiness(businessId);
+    return (
+      this.db
+        .prepare(
+          `SELECT a.id, a.opening_supplier_credit_id, a.bill_id, a.amount_paise, a.applied_on, a.journal_entry_id, a.reversed_on, a.created_at
+             FROM opening_supplier_credit_applications a JOIN opening_supplier_credits c ON c.id = a.opening_supplier_credit_id
+            WHERE c.business_id = ? ORDER BY a.applied_on, a.rowid`,
+        )
+        .all(businessId) as Array<{
+        id: string; opening_supplier_credit_id: string; bill_id: string; amount_paise: number; applied_on: string;
+        journal_entry_id: string; reversed_on: string | null; created_at: string;
+      }>
+    ).map((r) => ({
+      id: r.id, openingSupplierCreditId: r.opening_supplier_credit_id, billId: r.bill_id, amountPaise: r.amount_paise,
+      appliedOn: r.applied_on, journalEntryId: r.journal_entry_id, reversedOn: r.reversed_on, createdAt: r.created_at,
     }));
   }
 
@@ -9191,10 +9430,7 @@ export class AccountingRepository {
       if (this.db.prepare("SELECT 1 FROM opening_supplier_credit_receipts WHERE id = ?").get(input.id) !== undefined) {
         throw new RepositoryValidationError(`Receipt ${input.id} already exists.`);
       }
-      const received = (this.db
-        .prepare("SELECT COALESCE(SUM(amount_paise), 0) AS total FROM opening_supplier_credit_receipts WHERE opening_supplier_credit_id = ?")
-        .get(credit.id) as { total: number }).total;
-      const outstanding = credit.amount_paise - received;
+      const outstanding = this.openingSupplierCreditLeftPaise(credit.id, credit.amount_paise);
       if (input.amountPaise > outstanding) {
         throw new RepositoryValidationError(
           `Only ${outstanding} paise is outstanding on this opening credit; a receipt of ${input.amountPaise} paise exceeds it.`,

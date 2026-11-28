@@ -10,7 +10,7 @@ S21-3 comment clean-up; his answers S22-1..S22-8 built; S22-3 opening credit USE
 minus line on Balance Detail; Hindi/Gujarati PDF fonts (Sonnet worker, verified). OCR: comparison trial decided (S22-C).
 
 ## State now
-Branch `autonomous/book-buddha-finish`. Migration **v39**. Gates (28 Nov): tsc 0 · **1,466 / 119 files** · vite OK ·
+Branch `autonomous/book-buddha-finish`. Migration **v40**. Gates (28 Nov, S23): tsc 0 · **1,486 / 121 files** · vite OK ·
 ACCEPTANCE green. Push: origin has 4 old S18 commits (c730051..23db0c4: an earlier GST/round-off build, origin v35 =
 bill_round_off vs ours master_status — superseded, clashes). Proposed (S23): `git merge -s ours` then a normal push — his
 call. PUSH only after asking EVERY TIME. NO new branch without approval. Never force-push.
@@ -20,8 +20,7 @@ call. PUSH only after asking EVERY TIME. NO new branch without approval. Never f
    same 2–3 of his real bills through **OCRia-nano-1** and **Tesseract** (+ **PaddleOCR** if Gujarati matters on his
    bills); score supplier name, date, amounts, GST read right; keep the winner. Install for the trial needs his OK
    (OCRia ~100–140 MB; Tesseract light). Then plan → Sonnet worker. **Barcode scan:** after OCR, if time (S23).
-   **Before OCR (S23 order):** small extras done → supplier mirror of S22-3 (opening supplier credit against a later
-   bill): he said build it (S23) — mini-plan first, then build.
+   **S23 done:** small extras (3fe017b) + supplier mirror of S22-3 built (S23-1, v40, bills only).
 2. Then **his review** of the fixed work → **TST** (gap map + e2e walk + workings for his hand check).
 
 ## Waiting on him

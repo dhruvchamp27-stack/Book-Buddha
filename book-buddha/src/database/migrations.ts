@@ -33,6 +33,7 @@ import { applyLineTaxSchema } from "./line-tax-schema.js";
 import { applyDiscountAllowedSchema } from "./discount-allowed-schema.js";
 import { applyOpeningCreditsSchema } from "./opening-credits-schema.js";
 import { applyOpeningCreditApplicationsSchema } from "./opening-credit-applications-schema.js";
+import { applyOpeningSupplierCreditApplicationsSchema } from "./opening-supplier-credit-applications-schema.js";
 import { applyMasterStatusSchema } from "./master-status-schema.js";
 import { applyAppSettingsSchema } from "./app-settings-schema.js";
 
@@ -416,6 +417,8 @@ export const migrations: readonly Migration[] = [
   { version: 38, name: "opening_credits", up: applyOpeningCreditsSchema },
   // Additive: an opening customer credit used on a later invoice, and its undo (S22-3).
   { version: 39, name: "opening_credit_applications", up: applyOpeningCreditApplicationsSchema },
+  // S23-1: an opening supplier credit used on a later bill (supplier mirror of v39). Additive.
+  { version: 40, name: "opening_supplier_credit_applications", up: applyOpeningSupplierCreditApplicationsSchema },
 ];
 
 export function runMigrations(

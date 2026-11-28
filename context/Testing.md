@@ -13,6 +13,7 @@ Rules: an **ACCEPTANCE** test going red = STOP and look, never edit its figures 
 ## Latest gates
 | Date | tsc | Tests / files | vite | Note |
 |---|---|---|---|---|
+| 28 Nov S23-1 (supplier credit use, v40) | 0 | **1,486 / 121** | OK | s23-supplier-credit-apply 16 new (use Rs 3,000 of Rs 5,000 on Rs 8,000 bill → owes Rs 5,000, left Rs 2,000; pay Rs 5,500 refused, Rs 5,000 settles; statement closes Rs 3,000 before and after; undo; refusals; receipt cap; reverse/cancel blocked; return after use → Supplier Credits; fair split; cash basis Apr/May; API); migration-v40 4 new. Orchestrator re-ran all three gates |
 | 28 Nov S22-B (S22-3 + fonts, v39) | 0 | **1,466 / 119** | OK | s22-opening-credit-apply 14 new (use Rs 5,000 on Rs 8,000 → owes Rs 3,000; minus line −Rs 3,000; undo; fair split; cash basis Apr/May; after a credit note; API); pdf-fonts 7 new (Noto embedded, conjunct glyph counts); sample PDF checked by eye |
 | 28 Nov S22 (after FIX-4 + S22 rulings, v38) | 0 | **1,445 / 117** | OK | FIX-4: master-status +3, no-signin-no-entry 3 new, n2-n5 +3, backup +1, stock-journal +3, RC-5 (import-masters, backdating, import-documents all-kinds flag); S22 always-active imports, no 'Before opening' export column, restore actor 'restore'; speed bar 15 s. October green |
 | 24 Nov S21 (after FIX-1..FIX-3c, v38) | 0 | **1,430 / 116** | OK | FIX-3a 11 new (fix3a-refund-account), FIX-3b + v37 migration tests, FIX-3c + v38 migration tests; October 22/22, unedited. Commit 007aff4 |

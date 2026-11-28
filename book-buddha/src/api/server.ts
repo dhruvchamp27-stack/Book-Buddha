@@ -159,6 +159,7 @@ const openingSupplierCreditInput = z.object({ businessId: id, supplierId: id, as
 const openingCreditReverseInput = z.object({ reversedOn: isoDate, confirmBackdatedMonth: z.boolean().optional() });
 const openingCreditRefundInput = z.object({ amountPaise: z.number().int().positive(), refundedOn: isoDate, confirmBackdatedMonth: z.boolean().optional(), paymentAccount: z.enum(["CASH", "BANK"]).optional(), ...moneyFields });
 const openingCreditApplicationInput = z.object({ invoiceId: id, amountPaise: z.number().int().positive(), appliedOn: isoDate, confirmBackdatedMonth: z.boolean().optional() });
+const openingSupplierCreditApplicationInput = z.object({ billId: id, amountPaise: z.number().int().positive(), appliedOn: isoDate, confirmBackdatedMonth: z.boolean().optional() });
 const openingCreditReceiptInput = z.object({ amountPaise: z.number().int().positive(), receivedOn: isoDate, confirmBackdatedMonth: z.boolean().optional(), paymentAccount: z.enum(["CASH", "BANK"]).optional(), ...moneyFields });
 const activeOnlyQuery = (value: string | undefined): boolean => value === "true" || value === "1";
 const invoiceInput = z.object({
@@ -1147,6 +1148,25 @@ export function buildApi(
     const input = parseBody(openingCreditReceiptInput, request.body);
     repository.receiveOpeningSupplierCredit({ id: randomUUID(), openingSupplierCreditId: request.params.id, ...input });
     return reply.code(201).send({ ok: true });
+  });
+
+  // S23-1: use an opening supplier credit on a later purchase bill of the same supplier, and undo that use.
+  app.post<{ Params: { id: string } }>("/opening-supplier-credits/:id/applications", async (request, reply) => {
+    const input = parseBody(openingSupplierCreditApplicationInput, request.body);
+    const applicationId = randomUUID();
+    const journalEntry = repository.applyOpeningSupplierCredit({ id: applicationId, openingSupplierCreditId: request.params.id, ...input });
+    return reply.code(201).send({ id: applicationId, journalEntry });
+  });
+
+  app.get<{ Querystring: { businessId?: string } }>("/opening-supplier-credit-applications", async (request) => {
+    const businessId = request.query.businessId;
+    if (businessId === undefined) throw new RepositoryValidationError("businessId is required.");
+    return repository.listOpeningSupplierCreditApplications(businessId);
+  });
+
+  app.post<{ Params: { id: string } }>("/opening-supplier-credit-applications/:id/undo", async (request) => {
+    const input = parseBody(openingCreditReverseInput, request.body);
+    return { journalEntry: repository.unapplyOpeningSupplierCredit({ id: request.params.id, reversedOn: input.reversedOn, confirmBackdatedMonth: input.confirmBackdatedMonth }) };
   });
 
   app.post<{ Params: { id: string } }>("/opening-supplier-credits/:id/reverse", async (request) => {

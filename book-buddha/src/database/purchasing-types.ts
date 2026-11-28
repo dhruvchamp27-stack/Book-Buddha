@@ -203,12 +203,15 @@ export interface PayableRow {
 
 export interface SupplierStatementRow {
   readonly date: string;
-  readonly type: "BILL" | "EXPENSE" | "PAYMENT" | "RETURN" | "OPENING" | "SETTLEMENT" | "OPENING_CREDIT" | "OPENING_CREDIT_RECEIPT";
+  readonly type: "BILL" | "EXPENSE" | "PAYMENT" | "RETURN" | "OPENING" | "SETTLEMENT" | "OPENING_CREDIT" | "OPENING_CREDIT_RECEIPT"
+    | "OPENING_CREDIT_APPLIED" | "OPENING_CREDIT_USED";
   readonly documentId: string;
   readonly reference: string;
   /**
    * Positive = we owe more (bill/expense/opening balance); negative = payment, return or opening settlement.
    * FIX-3c: OPENING_CREDIT is negative (the supplier owes us) and OPENING_CREDIT_RECEIPT positive (they paid it back).
+   * S23-1: a credit used on a bill is two rows that net to nil - OPENING_CREDIT_APPLIED negative (settles the bill)
+   * and OPENING_CREDIT_USED positive (the credit used up).
    */
   readonly amountPaise: number;
   readonly balancePaise: number;

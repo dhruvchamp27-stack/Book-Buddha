@@ -4,7 +4,7 @@
 ## Start here next session
 - **BUILD done (S20) · REV done (S21) · FIX done (S21–S22) · S22-3 + fonts built (S22).** Next: R15 OCR (comparison trial
   OCRia vs Tesseract [+ PaddleOCR], S22-C) and barcode scan (asked S22) → his review → **TST** (gap map + e2e walk + hand-check workings).
-- Gates first: tsc 0 · **1,466 tests / 119 files** · vite OK · migration **v39**. **Branch** `autonomous/book-buddha-finish`,
+- Gates first: tsc 0 · **1,486 tests / 121 files** · vite OK · migration **v40**. **Branch** `autonomous/book-buddha-finish`,
   never `main`. Push only after asking Dhruv each time (S22: push put to him; `git status` shows if it happened).
 
 ## Development — by slice
@@ -29,7 +29,7 @@
 | R14 | Active / Inactive masters; imports always active (FIX-4a, S22); no bypass | ✅ | in gate | TST pending |
 | Refunds | Refund account must be picked (S21-2, FIX-3a, 968fd0d) | ✅ | 11 | TST pending |
 | Discounts | Settlement discount on receipts (Discount Allowed, v37) and payments; discount/still-owed (FIX-3b) | ✅ (320845e) | in gate | TST pending |
-| Opening credits | Customer in credit / supplier owing at opening, with refunds (FIX-3c, v38); customer credit used on a later invoice + undo, minus line on Balance Detail (S22-3, v39) | ✅ (007aff4, S22) | 14 + in gate | TST pending |
+| Opening credits | Customer in credit / supplier owing at opening, with refunds (FIX-3c, v38); customer credit used on a later invoice + undo, minus line on Balance Detail (S22-3, v39); supplier credit used on a later bill + undo (S23-1, v40) | ✅ (007aff4, S22, S23) | 14 + 20 + in gate | TST pending |
 | N2–N5, F2 | Stored "today", audit verify, cancel reasons (bill/expense), fair get/edit, all-payments list; overlap confirm | ✅ | in gate | RC-6 deferred (S22) |
 | §13 reports 1–6, S10-4 | Customer, stock and profit reports; stock write-down | ✅ | in gate | ✅ closed (S16-10) |
 | 7d, 8c | Cash-basis invoice, bill and P&L figures | ✅ | in gate | on trust |
@@ -38,7 +38,6 @@
 ## Known issues / review items
 - FIX-4 done in S22 (cc5568a, bae6bdc, 3106aad, cd09ec1, eac16fe); RC-6 deferred by him. Comment clean-up done.
 - OCR (R15) approved for V1, not built; DD/PRD/TRD/Features/architecture now say v1 (S23).
-- S22-3 supplier mirror (opening supplier credit set against a later bill): he said build it (S23); plan first.
 - PDF fonts live in `book-buddha/assets/fonts`: ship that folder next to `dist` (written into SETUP.md, S23).
 - Push: origin has 4 superseded S18 commits (origin v35 ≠ ours); proposed `git merge -s ours` + normal push (S23).
 - `run-agent-pair.ps1` is not in the repo or on this PC; cause known (PS 5.1 quote split); parked until he finds it.
@@ -55,5 +54,5 @@
 ## Working area (live briefs, one or two lines each)
 - FE-REPORT (S19): `context/design/frontend-report/` awaits his review; PAUSED until REV/TST (S19-2); uncommitted.
 - FONTS (S22, Sonnet worker): Noto into `pdf-report.ts` — DONE, checked by orchestrator (20 tests; sample PDF by eye).
-- S23 small extras DONE (orchestrator, no worker): OCR v1 wording, R6 status, fonts note, agent-pair, push check.
-- **Next (S23 order):** supplier mirror mini-plan → build → R15 OCR trial (install + bills from him) → barcode if time.
+- S23-1 SUPPLIER-CREDIT-USE DONE (Sonnet worker; orchestrator re-ran gates 1,486 / 121 and read the worked-example test).
+  **Next:** R15 OCR trial (install + bills from him) → barcode if time → his review → TST.

@@ -76,6 +76,15 @@ in a session use the harness convention `S<session>-<n>` (e.g. S1-1), newest at 
 
 ## Session decisions (harness convention, newest first)
 
+- **S23-1 (2026-11-28) — SUPPLIER MIRROR OF S22-3, APPROVED ("Go on"):** an opening supplier credit (supplier in
+  debit at opening, v38) can be USED on a later purchase bill of the same supplier and business: Dr PAYABLES /
+  Cr SUPPLIER_CREDITS on the use date, split through Inter-fair Clearing for a fair's bill; undone by reversal.
+  **Bills only** — not expenses on credit (his words "a later bill"; he did not pick the wider option). It
+  settles the bill everywhere (bill paidPaise → open items, payables, payment cap, cancel block, purchase-return
+  split, cash view); credit left = amount − receipts − live uses; no reverse while a use stands; statement shows
+  two rows netting to nil. Undo after a later return ALLOWED (as cancelSupplierPayment). No balance-detail minus
+  line: no supplier balance-detail report exists. Table v40 `opening_supplier_credit_applications`.
+
 - **S22-C (2026-11-28) — OCR ENGINE BY COMPARISON TRIAL (supersedes the OCRia pick in S22-B (3)):** he asked which
   is better; no clear winner on paper — OCRia-nano-1 is 5 days old with only its maker's claims (strong on photos and
   poor print, Hindi + Gujarati, ~100–140 MB, revenue-capped licence + attribution); Tesseract is proven and light
