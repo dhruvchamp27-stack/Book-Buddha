@@ -103,7 +103,8 @@ v8 `audit_hardening` · v9 `chart_of_accounts` · v10 `financial_years` ·
 **v11 `customer_credits`** · v12 `credit_discharge` · v13 `opening_balances` ·
 v14 `opening_sub_ledger` · v15 `inter_fair_clearing` · v16 `recovery_code` ·
 v17 `payment_cancellation` · **v18 `bill_discount`** · **v19 `purchase_returns`**.
-**Next free version: v20.**
+v20–v38: see `migrations.ts` · **v39 `opening_credit_applications`** (S22-3: an opening customer credit
+used on a later invoice; undo by `reversed_on` + `reversal_entry_id`). **Next free version: v40.**
 
 **The v11 trap, and it applies to every future version:** any migration that REBUILDS
 `chart_accounts` must drop and replay **every trigger whose body mentions it**, including

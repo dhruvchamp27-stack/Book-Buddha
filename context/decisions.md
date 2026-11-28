@@ -76,6 +76,34 @@ in a session use the harness convention `S<session>-<n>` (e.g. S1-1), newest at 
 
 ## Session decisions (harness convention, newest first)
 
+- **S22-B (2026-11-28) — BUILT + OCR ENGINE:** (1) S22-3 built: an opening customer credit can be USED on a later
+  invoice of the same customer and business (Dr Customer Credits / Cr Receivables on the use date; split through
+  Inter-fair Clearing for a fair's invoice, as a credit note is), undone by reversal; it counts as settlement
+  everywhere (open items, statement, cash view, payment cap, cancel guard). Undo after a later credit note is
+  ALLOWED, mirroring cancelPayment (the note's refundable part stays owed back). Balance Detail shows unused credit
+  as a MINUS line; its total is now receivables LESS unused opening credits (`openingCreditsPaise` discloses it).
+  (2) Fonts: Noto Sans Devanagari + Gujarati (OFL, notofonts releases) in `book-buddha/assets/fonts`; pdfkit/fontkit
+  shapes conjuncts; PDF text copy-out is imperfect (print is right). (3) OCR: he rejected Tesseract and picked
+  **OCRia-nano-1** (LlamaIndex, 8.1M params, CPU, Node via `@llamaindex/liteparse`). Licence read: free for
+  commercial use under USD 2M revenue AND USD 2M funding; a "Competing Service" barred at any size; attribution
+  (s.7) required. He ruled **in-house use only** (fits). Charset includes Devanagari + Gujarati. Install not yet
+  approved: he asked for size/weight disclosure first. (4) Barcode-gun entry asked: not in code or spec (only an
+  ISBN duplicate-check custom field, not built); proposed as a slice. (5) He reminded: orchestrator + workers.
+- **S22 (2026-11-28) — HIS ANSWERS TO THE OPEN QUESTIONS + LEFTOVERS:** (1) fonts: download Noto Sans
+  Devanagari + Gujarati now (github.com/notofonts) — wiring into PDFs is the next slice. (2) imported customers
+  and suppliers are ALWAYS Active, like items (S21-1 #14): a "No" is read (a bad value fails) and reported
+  "Imported as Active…" — BUILT. (3) opening customer credit, QBO way: apply to a later invoice (and refund) +
+  negative line on Customer Balance Detail — PLAN NEXT. (4) FIX-1 calls kept: a no-item return is capped by the
+  VALUE billed for that description; bill GST reads with the discount on stock lines only (no real data, S11-16).
+  (5) delete the stray `book-buddha/0.3.0` + `0.5` (done); commit his `.claude/CLAUDE.md` edit. (6) leftovers, all
+  done: inactive-master bypass removed (no caller since S21-4 (1)); offline restore audits actor "restore";
+  2,000-invoice speed bar 10 s → 15 s (11–12 s under full-suite load); exports DROP the always-blank "Before
+  opening" column (old files with it still import, ignored). (7) RC-6 (cancel reason on invoice / credit note /
+  purchase return) DEFERRED to a future version; manual journal entries parked as a future slice. (8) **OCR GAP:**
+  bill/expense OCR was approved for V1 (S11-15, FD §E: read PDF → pre-filled draft bill for review, offline OCR for
+  scans, cloud only if chosen) but never became a slice; R12 excluded PDF/OCR. DD/PRD still say v2 (tidy-up owed).
+  Proposed as slice R15; library choice open. RC-5 built as S21-4 (2): import commit needs `confirmBackdatedMonth`.
+
 - **S21-4 (2026-11-24) — FIX PLAN APPROVED + 4 answers (all as suggested):** (1) an import row dated on or
   before the opening date is REJECTED: "move your opening date back first" (matches S20-2). (2) the import
   preview is NOT the back-dating confirm: commit needs its own confirm when rows are back-dated (RC-5).

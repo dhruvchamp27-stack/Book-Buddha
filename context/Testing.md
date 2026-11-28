@@ -13,6 +13,8 @@ Rules: an **ACCEPTANCE** test going red = STOP and look, never edit its figures 
 ## Latest gates
 | Date | tsc | Tests / files | vite | Note |
 |---|---|---|---|---|
+| 28 Nov S22-B (S22-3 + fonts, v39) | 0 | **1,466 / 119** | OK | s22-opening-credit-apply 14 new (use Rs 5,000 on Rs 8,000 → owes Rs 3,000; minus line −Rs 3,000; undo; fair split; cash basis Apr/May; after a credit note; API); pdf-fonts 7 new (Noto embedded, conjunct glyph counts); sample PDF checked by eye |
+| 28 Nov S22 (after FIX-4 + S22 rulings, v38) | 0 | **1,445 / 117** | OK | FIX-4: master-status +3, no-signin-no-entry 3 new, n2-n5 +3, backup +1, stock-journal +3, RC-5 (import-masters, backdating, import-documents all-kinds flag); S22 always-active imports, no 'Before opening' export column, restore actor 'restore'; speed bar 15 s. October green |
 | 24 Nov S21 (after FIX-1..FIX-3c, v38) | 0 | **1,430 / 116** | OK | FIX-3a 11 new (fix3a-refund-account), FIX-3b + v37 migration tests, FIX-3c + v38 migration tests; October 22/22, unedited. Commit 007aff4 |
 | 22 Nov S18 (after G + S18-1) | 0 | **1,262 / 98** | OK | backdating.test.ts 122 new (30 doors × refused/confirmed/same month/FY lock + history, HTTP, import); bill-discount-refusal.test.ts S18-1 block 5 (1 old pin replaced); import-masters +1 (past-month opening import, proven red); import-routes +1 (P2, proven red); ~50 files pinned with `todayAt()` (src/database/test-clock.ts). October 22/22, unedited |
 | 22 Nov (after F, v33) | 0 | **1,134 / 97** | 1.23 s | before-opening.test.ts 20 new (hand figure: opening Rs 10,000 + history invoice Rs 10,000 → receivables, statement, TB Rs 10,000 once); 4 test files adjusted to S17-12 |
@@ -73,7 +75,7 @@ Note: a credit-note refund on a paid-at-once invoice is unreachable (the note se
 | Item | Status |
 |---|---|
 | D1–D16 (audit read, `src/e2e/known-defects.test.ts`) | all 16 fixed; cases flipped to `FIXED Dn`; D10 mutation-proved by orchestrator, D9/D16 by builder |
-| R10 2,000-invoice timing | was 6.5–7.4 s of 10 s (D11 number check scans every invoice); v32 index `idx_invoices_business_number` → 3.46 → 2.21 s (builder), flat per block |
+| R10 2,000-invoice timing | bar raised 10 s → 15 s (S22: 11–12 s under full-suite load, ~6 s alone); was 6.5–7.4 s of 10 s (D11 number check scans every invoice); v32 index `idx_invoices_business_number` → 3.46 → 2.21 s (builder), flat per block |
 | `engine.test.ts` fuzz | could time out under load; D: same seed and coverage, 2.95–5.3 s → ~0.13 s |
 | Bare PURCHASE row posted nothing, FIFO consumed it | fixed by A (refused; use stock adjustment) |
 | Attachment / restore not audited; zero-cost write-down skipped FY lock | fixed by B and A |
