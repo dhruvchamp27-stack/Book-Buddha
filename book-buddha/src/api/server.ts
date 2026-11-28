@@ -102,6 +102,7 @@ const itemInput = z.object({
   mrpPaise: z.number().int().nonnegative().optional(),
   reorderThreshold: z.number().int().nonnegative().optional(),
   defaultTaxRateBasisPoints: z.number().int().optional(),
+  barcode: z.string().nullable().optional(),
 });
 const itemPatchInput = z.object({
   name: name.optional(),
@@ -112,6 +113,7 @@ const itemPatchInput = z.object({
   mrpPaise: z.number().int().nonnegative().nullable().optional(),
   reorderThreshold: z.number().int().nonnegative().nullable().optional(),
   defaultTaxRateBasisPoints: z.number().int().nullable().optional(),
+  barcode: z.string().nullable().optional(),
 });
 const activeInput = z.object({ active: z.boolean() });
 // Chart of accounts (S2-1). No role, no normal side, no cash-view flag: control accounts are the
@@ -943,6 +945,26 @@ export function buildApi(
       repository.listItems(request.query.companyId, { activeOnly: activeOnlyQuery(request.query.activeOnly) }),
   );
 
+  // S23-2. Fixed paths; Fastify matches them before any parametric /items/:id route.
+  app.get<{ Querystring: { companyId?: string; code?: string } }>("/items/by-barcode", async (request) => {
+    const { companyId, code } = request.query;
+    if (companyId === undefined || companyId.trim() === "") {
+      throw new RepositoryValidationError("companyId is required.");
+    }
+    return repository.findItemsByBarcode(companyId, code ?? "");
+  });
+
+  app.get<{ Querystring: { companyId?: string; barcode?: string; excludeItemId?: string } }>("/items/duplicates", async (request) => {
+    const { companyId, barcode, excludeItemId } = request.query;
+    if (companyId === undefined || companyId.trim() === "") {
+      throw new RepositoryValidationError("companyId is required.");
+    }
+    return repository.findDuplicateItems(companyId, {
+      barcode: barcode ?? "",
+      ...(excludeItemId === undefined || excludeItemId === "" ? {} : { excludeItemId }),
+    });
+  });
+
   app.post("/companies", async (request, reply) => {
     const input = parseBody(companyInput, request.body);
     const companyId = repository.createCompany(input);
@@ -1219,6 +1241,7 @@ export function buildApi(
       ...(input.mrpPaise === undefined ? {} : { mrpPaise: input.mrpPaise }),
       ...(input.reorderThreshold === undefined ? {} : { reorderThreshold: input.reorderThreshold }),
       ...(input.defaultTaxRateBasisPoints === undefined ? {} : { defaultTaxRateBasisPoints: input.defaultTaxRateBasisPoints }),
+      ...(input.barcode === undefined ? {} : { barcode: input.barcode }),
     });
 
     return reply.code(201).send({ id: itemId });

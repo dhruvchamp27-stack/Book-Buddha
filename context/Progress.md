@@ -4,7 +4,7 @@
 ## Start here next session
 - **BUILD done (S20) · REV done (S21) · FIX done (S21–S22) · S22-3 + fonts built (S22).** Next: R15 OCR (comparison trial
   OCRia vs Tesseract [+ PaddleOCR], S22-C) and barcode scan (asked S22) → his review → **TST** (gap map + e2e walk + hand-check workings).
-- Gates first: tsc 0 · **1,486 tests / 121 files** · vite OK · migration **v40**. **Branch** `autonomous/book-buddha-finish`,
+- Gates first: tsc 0 · **1,507 tests / 123 files** · vite OK · migration **v41**. **Branch** `autonomous/book-buddha-finish`,
   never `main`. Push only after asking Dhruv each time (S22: push put to him; `git status` shows if it happened).
 
 ## Development — by slice
@@ -33,6 +33,7 @@
 | N2–N5, F2 | Stored "today", audit verify, cancel reasons (bill/expense), fair get/edit, all-payments list; overlap confirm | ✅ | in gate | RC-6 deferred (S22) |
 | §13 reports 1–6, S10-4 | Customer, stock and profit reports; stock write-down | ✅ | in gate | ✅ closed (S16-10) |
 | 7d, 8c | Cash-basis invoice, bill and P&L figures | ✅ | in gate | on trust |
+| Barcode | Barcode on items (ISBN-10 → 13, normalised), scan lookup with stock, warn-and-allow duplicates, import/export column (S23-2, v41) | ✅ (S23) | 21 | TST pending |
 | R15 | Bill/expense OCR → pre-filled draft bill (FD §E, approved S11-15) | ❌ engine by comparison trial on his real bills (S22-C) | — | trial install awaits his OK |
 
 ## Known issues / review items
@@ -53,6 +54,6 @@
 <!-- END OF SUMMARY: session-start reads only above this line -->
 ## Working area (live briefs, one or two lines each)
 - FE-REPORT (S19): `context/design/frontend-report/` awaits his review; PAUSED until REV/TST (S19-2); uncommitted.
-- FONTS (S22, Sonnet worker): Noto into `pdf-report.ts` — DONE, checked by orchestrator (20 tests; sample PDF by eye).
-- S23-1 SUPPLIER-CREDIT-USE DONE (Sonnet worker; orchestrator re-ran gates 1,486 / 121 and read the worked-example test).
-  **Next:** R15 OCR trial (install + bills from him) → barcode if time → his review → TST.
+- OCR TRIAL (S23, orchestrator): `ocr-trial/` (untracked, never commit) = LiteParse 2.21.4 (both engines in one) + OCRia model
+  in %LOCALAPPDATA%\liteparse (47.8 MB; `lit models rm ocria-nano`). `node run.mjs` → out/score.md. Synthetic smoke:
+  OCRia 8/8 2.1 s · Tesseract 7/8 14.8 s. WAITING: his 2–3 real bills in `ocr-trial/bills/`; remove the loser after.

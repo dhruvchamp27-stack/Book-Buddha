@@ -36,6 +36,7 @@ import {
   type ItemPatch,
 } from "../database/repository.js";
 import type { SupplierInput } from "../database/purchasing-types.js";
+import { normaliseBarcode } from "../database/barcode.js";
 import { normaliseName, parseDate, parseQuantity, parseRupeesToPaise, parseTaxRateToBasisPoints, parseYesNo } from "./codec.js";
 import {
   BACKDATED_MESSAGE,
@@ -240,11 +241,22 @@ const itemsKind: ImportKindDefinition = {
     field("defaultTaxRate", "Default tax rate", false, "default gst rate", "default gst", "default tax"),
     field("openingQuantity", "Opening quantity", false, "opening qty", "opening stock"),
     field("openingUnitCost", "Opening unit cost", false, "opening cost", "opening rate"),
+    // S23-2: optional barcode / ISBN. Normalised here; a blank cell never clears an existing one.
+    field("barcode", "Barcode", false, "isbn", "ean", "upc", "bar code"),
   ],
   post(context, rows): UnitOutcome {
     const row = rows[0] as MappedRow;
     const repo = context.repository;
     const name = cell(row, "name");
+    const barcodeText = optionalText(row, "barcode");
+    let barcode: string | undefined;
+    if (barcodeText !== undefined) {
+      try {
+        barcode = normaliseBarcode(barcodeText) ?? undefined;
+      } catch (error) {
+        throw new ImportRowError(`Row ${row.rowNumber}: ${error instanceof Error ? error.message : "invalid barcode"}`);
+      }
+    }
     const sellingPricePaise = optionalPaise(row, "sellingPrice", "Selling price");
     const costPricePaise = optionalPaise(row, "costPrice", "Cost price");
     const mrpPaise = optionalPaise(row, "mrp", "MRP");
@@ -272,6 +284,7 @@ const itemsKind: ImportKindDefinition = {
       if (mrpPaise !== undefined && mrpPaise !== existing.mrpPaise) patch.mrpPaise = mrpPaise;
       if (reorderThreshold !== undefined && reorderThreshold !== existing.reorderThreshold) patch.reorderThreshold = reorderThreshold;
       if (defaultTaxRateBasisPoints !== undefined && defaultTaxRateBasisPoints !== existing.defaultTaxRateBasisPoints) patch.defaultTaxRateBasisPoints = defaultTaxRateBasisPoints;
+      if (barcode !== undefined && barcode !== existing.barcode) patch.barcode = barcode;
       // FIX-4a (S21-1 #14): the file never changes the Active flag of an existing item, either way.
       // An inactive item is refused by updateItem ("Reactivate it first"); it is never reactivated silently.
       const notes = [
@@ -312,6 +325,7 @@ const itemsKind: ImportKindDefinition = {
       ...(mrpPaise === undefined ? {} : { mrpPaise }),
       ...(reorderThreshold === undefined ? {} : { reorderThreshold }),
       ...(defaultTaxRateBasisPoints === undefined ? {} : { defaultTaxRateBasisPoints }),
+      ...(barcode === undefined ? {} : { barcode }),
     });
     if (opening !== undefined) {
       repo.addStockMovement({

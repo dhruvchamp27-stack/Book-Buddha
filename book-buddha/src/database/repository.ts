@@ -58,6 +58,7 @@ import { datedStockLayers, type DatedStockLayer } from "./stock-layers.js";
 import { advanceRunDate, isValidIsoDate, type RecurrenceFrequency } from "../accounting/recurrence.js";
 import { runMigrations } from "./migrations.js";
 import { RepositoryValidationError } from "./errors.js";
+import { normaliseBarcode } from "./barcode.js";
 import { assertPeriodOpen, postJournalEntry } from "./ledger.js";
 import { appendAuditEvent, UNAUTHENTICATED_ACTOR, verifyAuditChain, type AuditChainReport, type AuditEventInput } from "./audit-log.js";
 import {
@@ -356,6 +357,8 @@ export interface ItemInput {
   readonly reorderThreshold?: number;
   /** I-Q2: pre-fills a NEW line's GST rate only; never changes a posted document. 0..10000 basis points. */
   readonly defaultTaxRateBasisPoints?: number;
+  /** S23-2: scanned/typed barcode (ISBN etc.). Stored normalised; a duplicate is allowed (warn-and-allow). */
+  readonly barcode?: string | null;
 }
 
 /** Editable item fields. `null` clears an optional value. track_stock is not editable. */
@@ -368,6 +371,8 @@ export interface ItemPatch {
   readonly mrpPaise?: number | null;
   readonly reorderThreshold?: number | null;
   readonly defaultTaxRateBasisPoints?: number | null;
+  /** S23-2: `null` clears the barcode. Stored normalised. */
+  readonly barcode?: string | null;
 }
 
 export interface InventoryValuationRow {
@@ -937,6 +942,22 @@ export interface ItemRecord {
   readonly reorderThreshold: number | null;
   /** I-Q2: pre-fills a new line's GST rate only (basis points), or null. */
   readonly defaultTaxRateBasisPoints: number | null;
+  /** S23-2: normalised barcode, or null. */
+  readonly barcode: string | null;
+  readonly active: boolean;
+}
+
+/** S23-2: one row of a barcode scan lookup. `stockOnHand` is null for an item that does not track stock. */
+export interface ItemScanMatch {
+  readonly id: string;
+  readonly name: string;
+  readonly unit: string;
+  readonly barcode: string | null;
+  readonly sellingPricePaise: number | null;
+  readonly costPricePaise: number | null;
+  readonly mrpPaise: number | null;
+  readonly defaultTaxRateBasisPoints: number | null;
+  readonly stockOnHand: number | null;
   readonly active: boolean;
 }
 
@@ -1606,13 +1627,14 @@ export class AccountingRepository {
     this.validateOptionalPaise("MRP", input.mrpPaise);
     this.validateReorderThreshold(input.reorderThreshold);
     this.validateDefaultTaxRate(input.defaultTaxRateBasisPoints);
+    const barcode = input.barcode === undefined || input.barcode === null ? null : normaliseBarcode(input.barcode);
     const id = input.id ?? randomUUID();
     this.db.transaction(() => {
       this.db
         .prepare(
           `INSERT INTO items (id, company_id, name, unit, track_stock, created_at, description, selling_price_paise,
-             cost_price_paise, mrp_paise, reorder_threshold, default_tax_rate_basis_points)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             cost_price_paise, mrp_paise, reorder_threshold, default_tax_rate_basis_points, barcode)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(
           id,
@@ -1627,6 +1649,7 @@ export class AccountingRepository {
           input.mrpPaise ?? null,
           input.reorderThreshold ?? null,
           input.defaultTaxRateBasisPoints ?? null,
+          barcode,
         );
       this.insertAuditEvent({ action: "item.created", entityId: id, occurredAt: new Date().toISOString() });
     })();
@@ -1643,11 +1666,12 @@ export class AccountingRepository {
     this.validateDefaultTaxRate(patch.defaultTaxRateBasisPoints);
     if (patch.name !== undefined && patch.name.trim() === "") throw new RepositoryValidationError("Item name cannot be empty.");
     if (patch.unit !== undefined && patch.unit.trim() === "") throw new RepositoryValidationError("Item unit cannot be empty.");
+    const barcode = patch.barcode === undefined || patch.barcode === null ? patch.barcode : normaliseBarcode(patch.barcode);
     const columns: Array<[string, string | number | null | undefined]> = [
       ["name", patch.name], ["unit", patch.unit], ["description", patch.description],
       ["selling_price_paise", patch.sellingPricePaise], ["cost_price_paise", patch.costPricePaise],
       ["mrp_paise", patch.mrpPaise], ["reorder_threshold", patch.reorderThreshold],
-      ["default_tax_rate_basis_points", patch.defaultTaxRateBasisPoints],
+      ["default_tax_rate_basis_points", patch.defaultTaxRateBasisPoints], ["barcode", barcode],
     ];
     const changed = columns.filter(([, value]) => value !== undefined);
     if (changed.length === 0) return;
@@ -2428,11 +2452,11 @@ export class AccountingRepository {
     const where = conditions.length === 0 ? "" : ` WHERE ${conditions.join(" AND ")}`;
     const rows = this.db.prepare(
       `SELECT id, company_id, name, unit, track_stock, description, selling_price_paise, cost_price_paise,
-              mrp_paise, reorder_threshold, default_tax_rate_basis_points, active FROM items${where} ORDER BY name, id`,
+              mrp_paise, reorder_threshold, default_tax_rate_basis_points, barcode, active FROM items${where} ORDER BY name, id`,
     ).all(...params) as Array<{
       id: string; company_id: string; name: string; unit: string; track_stock: number; description: string | null;
       selling_price_paise: number | null; cost_price_paise: number | null; mrp_paise: number | null;
-      reorder_threshold: number | null; default_tax_rate_basis_points: number | null; active: number;
+      reorder_threshold: number | null; default_tax_rate_basis_points: number | null; barcode: string | null; active: number;
     }>;
     return rows.map((row) => ({
       id: row.id,
@@ -2446,8 +2470,47 @@ export class AccountingRepository {
       mrpPaise: row.mrp_paise,
       reorderThreshold: row.reorder_threshold,
       defaultTaxRateBasisPoints: row.default_tax_rate_basis_points,
+      barcode: row.barcode,
       active: row.active === 1,
     }));
+  }
+
+  /**
+   * S23-2. Barcode-gun lookup. The scanned text is normalised first (so an old ISBN-10 finds the ISBN-13
+   * item). Returns every match in the company, active ones first. A blank or unusable scan returns nothing.
+   */
+  public findItemsByBarcode(companyId: string, rawCode: string): readonly ItemScanMatch[] {
+    let code: string | null;
+    try {
+      code = normaliseBarcode(rawCode);
+    } catch {
+      return [];
+    }
+    if (code === null) return [];
+    return this.listItems(companyId)
+      .filter((item) => item.barcode === code)
+      .sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name) || a.id.localeCompare(b.id))
+      .map((item) => ({
+        id: item.id,
+        name: item.name,
+        unit: item.unit,
+        barcode: item.barcode,
+        sellingPricePaise: item.sellingPricePaise,
+        costPricePaise: item.costPricePaise,
+        mrpPaise: item.mrpPaise,
+        defaultTaxRateBasisPoints: item.defaultTaxRateBasisPoints,
+        stockOnHand: item.trackStock
+          ? this.listStockMovements(item.id).reduce((total, movement) => total + movement.quantityDelta, 0)
+          : null,
+        active: item.active,
+      }));
+  }
+
+  /** S23-2. Non-blocking duplicate signal (warn-and-allow): createItem/updateItem never refuse a shared barcode. */
+  public findDuplicateItems(companyId: string, query: { readonly barcode: string; readonly excludeItemId?: string }): readonly ItemRecord[] {
+    const code = normaliseBarcode(query.barcode);
+    if (code === null) return [];
+    return this.listItems(companyId).filter((item) => item.barcode === code && item.id !== query.excludeItemId);
   }
 
   public listInvoices(businessId?: string): readonly InvoiceSummary[] {

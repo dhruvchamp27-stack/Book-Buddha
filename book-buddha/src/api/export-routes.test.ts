@@ -45,8 +45,8 @@ describe("export routes", () => {
     expect(String(res.headers["content-disposition"])).toMatch(/^attachment; filename="items-\d{4}-\d{2}-\d{2}\.csv"$/);
     expect([...res.rawPayload.subarray(0, 3)]).toEqual([0xef, 0xbb, 0xbf]);
     const lines = res.body.replace(/^﻿/, "").split("\r\n");
-    expect(lines[0]).toBe("Name,Unit,Track stock,Description,Selling price,Cost price,MRP,Reorder level,Active,Default tax rate");
-    expect(lines[1]).toBe("Atlas,each,No,,1234.50,,,,Yes,");
+    expect(lines[0]).toBe("Name,Unit,Track stock,Description,Selling price,Cost price,MRP,Reorder level,Active,Default tax rate,Barcode");
+    expect(lines[1]).toBe("Atlas,each,No,,1234.50,,,,Yes,,");
   });
 
   it("neutralises a formula-looking name in the CSV", async () => {

@@ -79,7 +79,7 @@ describe("fixed headers", () => {
     const party = ["Name", "Email", "Phone", "Phone 2", "Classification", "GSTIN", "Website", "Billing address", "Shipping address", "Notes"];
     expect(buildExport(repo, "customers").columns).toEqual([...party, "Customer number", "Active"]);
     expect(buildExport(repo, "suppliers").columns).toEqual([...party, "Active"]);
-    expect(buildExport(repo, "items").columns).toEqual(["Name", "Unit", "Track stock", "Description", "Selling price", "Cost price", "MRP", "Reorder level", "Active", "Default tax rate"]);
+    expect(buildExport(repo, "items").columns).toEqual(["Name", "Unit", "Track stock", "Description", "Selling price", "Cost price", "MRP", "Reorder level", "Active", "Default tax rate", "Barcode"]);
     // S22: the always-blank "Before opening" column is gone (an older file that has it still imports; it is ignored).
     expect(buildExport(repo, "invoices").columns).toEqual([
       "Number", "Invoice date", "Due date", "Customer", "Status", "Item", "Description", "Quantity", "Unit price", "Discount", "Extra charge",

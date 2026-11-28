@@ -156,11 +156,12 @@ function suppliersTable(repository: AccountingRepository, scope: ExportScope): E
 }
 
 function itemsTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
-  const columns = ["Name", "Unit", "Track stock", "Description", "Selling price", "Cost price", "MRP", "Reorder level", "Active", "Default tax rate"];
+  const columns = ["Name", "Unit", "Track stock", "Description", "Selling price", "Cost price", "MRP", "Reorder level", "Active", "Default tax rate", "Barcode"];
   const rows = repository.listItems(scope.companyId).map((i) => [
     i.name, i.unit, yesNo(i.trackStock), text(i.description), money(i.sellingPricePaise), money(i.costPricePaise),
     money(i.mrpPaise), int(i.reorderThreshold), yesNo(i.active),
     i.defaultTaxRateBasisPoints === null ? "" : formatBasisPoints(i.defaultTaxRateBasisPoints),
+    text(i.barcode),
   ]);
   return table(columns, rows, ["Track stock", "Selling price", "Cost price", "MRP", "Reorder level", "Active", "Default tax rate"]);
 }

@@ -76,6 +76,13 @@ in a session use the harness convention `S<session>-<n>` (e.g. S1-1), newest at 
 
 ## Session decisions (harness convention, newest first)
 
+- **S23-2 (2026-11-28) — BARCODE SCAN, APPROVED AS SUGGESTED ("Approved till I understand"):** backend only (screens
+  come with the UI). v41 `items.barcode` (nullable, normalised: spaces/hyphens stripped; a valid ISBN-10 stored as its
+  ISBN-13). Set on create/edit/import, shown on export. **Same barcode on two items: WARN AND ALLOW** (DD §6.6
+  duplicate-check key; editions stay separate) — a scan returns every match, inactive ones marked. **ISBN-10 → ISBN-13:
+  YES**, at save and at lookup. Scan returns what a new line needs (name, unit, prices, MRP, GST rate, stock on hand).
+  Out: auto-adding a line to a saved document, label printing, camera scan.
+
 - **S23-1 (2026-11-28) — SUPPLIER MIRROR OF S22-3, APPROVED ("Go on"):** an opening supplier credit (supplier in
   debit at opening, v38) can be USED on a later purchase bill of the same supplier and business: Dr PAYABLES /
   Cr SUPPLIER_CREDITS on the use date, split through Inter-fair Clearing for a fair's bill; undone by reversal.
