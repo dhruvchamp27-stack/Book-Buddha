@@ -2,8 +2,8 @@
 *Whole file ≤ 60 lines (S17-11). Test details → Testing.md; definitions → architecture.md; rules → decisions.md.*
 
 ## Start here next session
-- **BUILD done (S20) · REV done (S21) · FIX done (S21–S22) · S22-3 + fonts built (S22).** Next: R15 OCR (comparison trial
-  OCRia vs Tesseract [+ PaddleOCR], S22-C) and barcode scan (asked S22) → his review → **TST** (gap map + e2e walk + hand-check workings).
+- **S24 GOAL: finish the whole backend.** Everything is built except **R15 OCR**. Order: OCR trial on his 2–3 real bills →
+  R15 build → **his review** (rows marked "TST pending") → **TST** (gap map + e2e walk + hand-check workings) → push.
 - Gates first: tsc 0 · **1,507 tests / 123 files** · vite OK · migration **v41**. **Branch** `autonomous/book-buddha-finish`,
   never `main`. Push only after asking Dhruv each time (S22: push put to him; `git status` shows if it happened).
 
@@ -34,22 +34,23 @@
 | §13 reports 1–6, S10-4 | Customer, stock and profit reports; stock write-down | ✅ | in gate | ✅ closed (S16-10) |
 | 7d, 8c | Cash-basis invoice, bill and P&L figures | ✅ | in gate | on trust |
 | Barcode | Barcode on items (ISBN-10 → 13, normalised), scan lookup with stock, warn-and-allow duplicates, import/export column (S23-2, v41) | ✅ (S23) | 21 | TST pending |
-| R15 | Bill/expense OCR → pre-filled draft bill (FD §E, approved S11-15) | ❌ engine by comparison trial on his real bills (S22-C) | — | trial install awaits his OK |
+| R15 | Bill/expense OCR → pre-filled draft bill (FD §E, approved S11-15) | ❌ trial set up in `ocr-trial/` (S23); needs his real bills (S22-C) | — | waits on his bills |
 
 ## Known issues / review items
 - FIX-4 done in S22 (cc5568a, bae6bdc, 3106aad, cd09ec1, eac16fe); RC-6 deferred by him. Comment clean-up done.
 - OCR (R15) approved for V1, not built; DD/PRD/TRD/Features/architecture now say v1 (S23).
 - PDF fonts live in `book-buddha/assets/fonts`: ship that folder next to `dist` (written into SETUP.md, S23).
-- Push: origin has 4 superseded S18 commits (origin v35 ≠ ours); proposed `git merge -s ours` + normal push (S23).
+- Push: 29 local commits unpushed; origin has 4 superseded S18 commits (v35 ≠ ours); proposed `git merge -s ours` + push.
 - `run-agent-pair.ps1` is not in the repo or on this PC; cause known (PS 5.1 quote split); parked until he finds it.
 - No real DB (S11-16).
 
 ## Last 3 sessions
+- **Session 23 (28 Nov):** small extras (3fe017b); supplier opening credit used on a bill + undo (S23-1, v40); barcode
+  on items (S23-2, v41); OCR trial set up, waiting on his bills. 1,507 green. Not pushed.
 - **Session 22 (28 Nov):** FIX-4 finished; his answers S22 built (always-active imports, no "Before opening", restore
   actor, no bypass); S22-3 opening credit apply (v39) + PDF fonts built; OCR engine OCRia-nano-1. 1,466 green.
 - **Session 21 (24 Nov):** REV by 3 reviewers; rulings S21-1..S21-4 (QuickBooks-style posting replaces
   history); FIX-1, -2, -3a/b/c, -4a, -5, -6 built and committed (v37, v38; 1,430 green); not pushed.
-- **Session 20 (23 Nov):** R14-2 finished; S20-1 ruled; S20-1 refund default (since undone), N2–N5, F2 built.
 
 <!-- END OF SUMMARY: session-start reads only above this line -->
 ## Working area (live briefs, one or two lines each)

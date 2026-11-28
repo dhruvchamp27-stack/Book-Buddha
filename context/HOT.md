@@ -2,30 +2,30 @@
 
 ## STANDING ORDER (his words — S17-1, replaces S16-11)
 "Build this pending work and then review and then write the tests." Order: **BUILD → REVIEW → TESTS.**
-BUILD done (S20) · REVIEW done (S21) · FIX done (S21–S22) · S22-3 + fonts built · next: R15 OCR · his review · TST.
+BUILD done except **R15 OCR** (last backend feature) · REVIEW + FIX done · next: R15 · his review · TST.
+**SESSION 24 GOAL (his words): finish the WHOLE backend** = R15 built + his review + TST, then push.
 
 ## Last session
-Session 22 (28 Nov): FIX-4 finished (RB-3, #17, RC-5, RC-8, RC-10, RC-11; RC-6 DEFERRED to a future version);
-S21-3 comment clean-up; his answers S22-1..S22-8 built; S22-3 opening credit USED on a later invoice (+ undo, v39) and
-minus line on Balance Detail; Hindi/Gujarati PDF fonts (Sonnet worker, verified). OCR: comparison trial decided (S22-C).
+Session 23 (28 Nov): small extras (3fe017b); supplier opening credit used on a later bill + undo (S23-1, v40, 1075824);
+barcode on items, scan lookup, warn-and-allow duplicates, import/export column (S23-2, v41, ae1cdc3); OCR trial
+set up in `ocr-trial/` (both engines installed, synthetic smoke OCRia 8/8 · Tesseract 7/8). All by Sonnet workers, gates re-run.
 
 ## State now
 Branch `autonomous/book-buddha-finish`. Migration **v41**. Gates (28 Nov, S23): tsc 0 · **1,507 / 123 files** · vite OK ·
-ACCEPTANCE green. Push: origin has 4 old S18 commits (c730051..23db0c4: an earlier GST/round-off build, origin v35 =
-bill_round_off vs ours master_status — superseded, clashes). Proposed (S23): `git merge -s ours` then a normal push — his
+ACCEPTANCE green. **29 commits not pushed.** Origin has 4 old S18 commits (c730051..23db0c4, origin v35 =
+bill_round_off vs ours master_status — superseded, clashes). Proposed: `git merge -s ours` then a normal push — his
 call. PUSH only after asking EVERY TIME. NO new branch without approval. Never force-push.
 
-## NEXT STEP — resume here
-1. **R15 Bill OCR (S22-8, S22-C):** engine NOT final — a **comparison trial** in a scratch area (outside the app): the
-   same 2–3 of his real bills through **OCRia-nano-1** and **Tesseract** (+ **PaddleOCR** if Gujarati matters on his
-   bills); score supplier name, date, amounts, GST read right; keep the winner. Install for the trial needs his OK
-   (OCRia ~100–140 MB; Tesseract light). Then plan → Sonnet worker. **Barcode scan BUILT (S23-2, v41, backend).**
-   **S23 done:** small extras (3fe017b) + supplier mirror of S22-3 built (S23-1, v40, bills only). OCR trial set up
-   in `ocr-trial/` (install approved S23; PaddleOCR left out unless both fail); waiting on his real bills (Progress).
-2. Then **his review** of the fixed work → **TST** (gap map + e2e walk + workings for his hand check).
+## NEXT STEP — resume here (session 24, in this order)
+1. **OCR trial (R15, S22-C):** he drops 2–3 real bills (photo/PDF) in `ocr-trial/bills/`; orchestrator writes each
+   `<name>.truth.json` (supplier, GSTIN, bill no, date, taxable, CGST/SGST, total), he confirms → `node run.mjs` in
+   `ocr-trial/` → `out/score.md` → he picks the winner → remove the loser (OCRia: `lit models rm ocria-nano`).
+2. **R15 build:** plan (pre-filled DRAFT bill for review, offline, bills only) → his OK → Sonnet worker → gates.
+3. **His review** of S21–S23 built work (Progress table, "TST pending" rows) → fix what he finds.
+4. **TST:** gap map + end-to-end walk + hand-check workings he works by hand. 5. **Push** (approach + OK from him).
 
 ## Waiting on him
-1. OCR trial: install OK + PaddleOCR in or out · 2–3 real bills from him · push approach · commits (re-announce each).
+1. 2–3 real bills for the OCR trial · push approach (`merge -s ours`) · each commit re-announced, each push asked.
 2. RC-6 cancel reason on invoice / credit note / purchase return — deferred by him (S22), future version.
 3. Journal entries by hand — parked by him (S22) as a future slice. 4. `run-agent-pair.ps1`: not in the repo or on
    this PC — where is it? (cause known: PS 5.1 splits a quoted prompt, worker lines 30/34). Parked.
