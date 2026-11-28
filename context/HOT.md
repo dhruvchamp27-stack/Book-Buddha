@@ -7,7 +7,7 @@ BUILD done (S20) · REVIEW done (S21) · FIX done (S21–S22) · S22-3 + fonts b
 ## Last session
 Session 22 (28 Nov): FIX-4 finished (RB-3, #17, RC-5, RC-8, RC-10, RC-11; RC-6 DEFERRED to a future version);
 S21-3 comment clean-up; his answers S22-1..S22-8 built; S22-3 opening credit USED on a later invoice (+ undo, v39) and
-minus line on Balance Detail; Hindi/Gujarati PDF fonts (Sonnet worker, verified). OCR engine: OCRia-nano-1 (S22-B).
+minus line on Balance Detail; Hindi/Gujarati PDF fonts (Sonnet worker, verified). OCR: comparison trial decided (S22-C).
 
 ## State now
 Branch `autonomous/book-buddha-finish`. Migration **v39**. Gates (28 Nov): tsc 0 · **1,466 / 119 files** · vite OK ·
@@ -15,14 +15,15 @@ ACCEPTANCE green. Push: S22 asked him (origin had diverged — 4 old commits fro
 `git status` "ahead" = not pushed yet. PUSH only after asking EVERY TIME. NO new branch without approval.
 
 ## NEXT STEP — resume here
-1. **R15 Bill OCR (S22-8, S22-B):** engine OCRia-nano-1 via `@llamaindex/liteparse` (in-house use only — licence
-   free < USD 2M revenue/funding). He asked for size/weight disclosure before install; then a scratch spike on 2–3
-   bills, then plan → Sonnet worker. **Barcode scan (asked S22):** not in code or spec; plan if he says yes.
+1. **R15 Bill OCR (S22-8, S22-C):** engine NOT final — a **comparison trial** in a scratch area (outside the app): the
+   same 2–3 of his real bills through **OCRia-nano-1** and **Tesseract** (+ **PaddleOCR** if Gujarati matters on his
+   bills); score supplier name, date, amounts, GST read right; keep the winner. Install for the trial needs his OK
+   (OCRia ~100–140 MB; Tesseract light). Then plan → Sonnet worker. **Barcode scan (asked S22):** plan if he says yes.
    Supplier mirror of S22-3 (opening supplier credit against a later bill): ask him.
 2. Then **his review** of the fixed work → **TST** (gap map + e2e walk + workings for his hand check).
 
 ## Waiting on him
-1. OCR install OK (after size disclosure) · barcode slice yes/no · supplier mirror · commits (re-announce each).
+1. OCR trial: install OK + PaddleOCR in or out · 2–3 real bills from him · barcode slice yes/no · supplier mirror · commits (re-announce each).
 2. RC-6 cancel reason on invoice / credit note / purchase return — deferred by him (S22), future version.
 3. Journal entries by hand — parked by him (S22) as a future slice. 4. `run-agent-pair.ps1` fails.
 5. `context/design/frontend-report/` + `context/design/STATUS.md` edit — not ours, untouched. **NO real DB (S11-16).**

@@ -2,8 +2,8 @@
 *Whole file ≤ 60 lines (S17-11). Test details → Testing.md; definitions → architecture.md; rules → decisions.md.*
 
 ## Start here next session
-- **BUILD done (S20) · REV done (S21) · FIX done (S21–S22) · S22-3 + fonts built (S22).** Next: R15 OCR (OCRia-nano-1;
-  install awaits his OK) and barcode scan (asked S22) → his review → **TST** (gap map + e2e walk + hand-check workings).
+- **BUILD done (S20) · REV done (S21) · FIX done (S21–S22) · S22-3 + fonts built (S22).** Next: R15 OCR (comparison trial
+  OCRia vs Tesseract [+ PaddleOCR], S22-C) and barcode scan (asked S22) → his review → **TST** (gap map + e2e walk + hand-check workings).
 - Gates first: tsc 0 · **1,466 tests / 119 files** · vite OK · migration **v39**. **Branch** `autonomous/book-buddha-finish`,
   never `main`. Push only after asking Dhruv each time (S22: push put to him; `git status` shows if it happened).
 
@@ -33,7 +33,7 @@
 | N2–N5, F2 | Stored "today", audit verify, cancel reasons (bill/expense), fair get/edit, all-payments list; overlap confirm | ✅ | in gate | RC-6 deferred (S22) |
 | §13 reports 1–6, S10-4 | Customer, stock and profit reports; stock write-down | ✅ | in gate | ✅ closed (S16-10) |
 | 7d, 8c | Cash-basis invoice, bill and P&L figures | ✅ | in gate | on trust |
-| R15 | Bill/expense OCR → pre-filled draft bill (FD §E, approved S11-15) | ❌ engine chosen S22: OCRia-nano-1, in-house use | — | install + spike await his OK |
+| R15 | Bill/expense OCR → pre-filled draft bill (FD §E, approved S11-15) | ❌ engine by comparison trial on his real bills (S22-C) | — | trial install awaits his OK |
 
 ## Known issues / review items
 - FIX-4 done in S22 (cc5568a, bae6bdc, 3106aad, cd09ec1, eac16fe); RC-6 deferred by him. Comment clean-up done.
@@ -54,4 +54,4 @@
 ## Working area (live briefs, one or two lines each)
 - FE-REPORT (S19): `context/design/frontend-report/` awaits his review; PAUSED until REV/TST (S19-2); uncommitted.
 - FONTS (S22, Sonnet worker): Noto into `pdf-report.ts` — DONE, checked by orchestrator (20 tests; sample PDF by eye).
-- No live briefs. **Next:** R15 OCR spike once he approves the install; barcode slice if he says yes.
+- No live briefs. **Next:** R15 OCR comparison trial (S22-C) once he approves the install; barcode slice if he says yes.

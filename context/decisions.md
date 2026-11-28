@@ -76,6 +76,15 @@ in a session use the harness convention `S<session>-<n>` (e.g. S1-1), newest at 
 
 ## Session decisions (harness convention, newest first)
 
+- **S22-C (2026-11-28) — OCR ENGINE BY COMPARISON TRIAL (supersedes the OCRia pick in S22-B (3)):** he asked which
+  is better; no clear winner on paper — OCRia-nano-1 is 5 days old with only its maker's claims (strong on photos and
+  poor print, Hindi + Gujarati, ~100–140 MB, revenue-capped licence + attribution); Tesseract is proven and light
+  (Apache 2.0, Hindi + Gujarati) but weak on phone photos; PaddleOCR is proven, strong on photos, Apache 2.0, Gujarati
+  support unconfirmed, more glue work from Node. Cloud OCR (Google/Microsoft) left out: bill data leaves the PC and
+  per-page cost, against offline-first. **Ruling (his):** run the same 2–3 of his real bills through OCRia and
+  Tesseract, plus PaddleOCR if Gujarati matters on his bills; score how many supplier names, dates, amounts and GST
+  figures each reads right; keep the one that gets his bills right. Trial runs in a scratch area, outside the app;
+  installing the candidates still needs his OK.
 - **S22-B (2026-11-28) — BUILT + OCR ENGINE:** (1) S22-3 built: an opening customer credit can be USED on a later
   invoice of the same customer and business (Dr Customer Credits / Cr Receivables on the use date; split through
   Inter-fair Clearing for a fair's invoice, as a credit note is), undone by reversal; it counts as settlement
