@@ -34,7 +34,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import Database from "better-sqlite3";
 import { z } from "zod";
-import { appendAuditEvent } from "../database/audit-log.js";
+import { appendAuditEvent, auditActor, RESTORE_ACTOR } from "../database/audit-log.js";
 import { AccountingRepository } from "../database/repository.js";
 import { istDateOf } from "../database/ist-date.js";
 
@@ -560,10 +560,13 @@ export async function restoreBackup(input: RestoreBackupInput): Promise<RestoreR
       const sourcePath = preserveSource === target ? asideDb : preserveSource;
       const old = wantsPreserve && sourcePath !== null ? new Database(sourcePath, { readonly: true, fileMustExist: true }) : null;
       try {
+        // The signed-in user when there is one, else "restore": the audit trail never has a blank name.
+        const actorId = auditActor.getStore() ?? RESTORE_ACTOR;
         repo.db.transaction(() => {
           // Ruling S16-1(c): the restore itself is recorded INSIDE the restored database (the old one is
           // moved aside; this is the only audit log that survives).
           appendAuditEvent(repo.db, {
+            actorId,
             action: "backup.restored",
             entityId: manifest.id,
             entityType: "backup",
@@ -577,6 +580,7 @@ export async function restoreBackup(input: RestoreBackupInput): Promise<RestoreR
             if (set !== undefined) {
               repo.db.prepare("DELETE FROM app_settings WHERE key = 'today_override'").run();
               appendAuditEvent(repo.db, {
+                actorId,
                 action: "settings.today_changed", entityId: "today_override", entityType: "app_setting", occurredAt: now.toISOString(),
                 reason: "Cleared by restoring a backup", beforeValues: { today: set.value }, afterValues: { today: null },
               });

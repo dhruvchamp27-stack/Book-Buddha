@@ -161,6 +161,9 @@ function partyOptions(row: MappedRow): {
   return out;
 }
 
+/** The note on a row the file marked inactive: masters are always imported Active (S21-1 #14, S22). */
+const IMPORTED_ACTIVE = "Imported as Active. Make it inactive by hand if needed.";
+
 const customersKind: ImportKindDefinition = {
   kind: "customers",
   scope: "COMPANY",
@@ -186,10 +189,11 @@ const customersKind: ImportKindDefinition = {
       ...(numberingCategory === undefined ? {} : { numberingCategory }),
       ...partyOptions(row),
     };
+    // S22 (his ruling, like items FIX-4a / S21-1 #14): a new customer or supplier is always Active; the
+    // user makes it inactive by hand. A "No" in the file is read (a bad value still fails) and reported.
     const id = context.repository.createCustomer(input);
-    if (!active) context.repository.setCustomerActive(id, false);
     addParty(index, { id, name, gstin: gstin === "" ? null : gstin });
-    return { status: "CREATED", reference: name };
+    return { status: "CREATED", reference: name, ...(active ? {} : { message: IMPORTED_ACTIVE }) };
   },
 };
 
@@ -205,10 +209,11 @@ const suppliersKind: ImportKindDefinition = {
     if (partyExists(index, name, gstin)) return { status: "SKIPPED", reference: name, message: "already exists" };
     const active = cell(row, "active") === "" ? true : parseField(row, "active", "Active", parseYesNo);
     const input: SupplierInput = { companyId: context.companyId, name, ...partyOptions(row) };
+    // S22 (his ruling, like items FIX-4a / S21-1 #14): a new customer or supplier is always Active; the
+    // user makes it inactive by hand. A "No" in the file is read (a bad value still fails) and reported.
     const id = context.repository.createSupplier(input);
-    if (!active) context.repository.setSupplierActive(id, false);
     addParty(index, { id, name, gstin: gstin === "" ? null : gstin });
-    return { status: "CREATED", reference: name };
+    return { status: "CREATED", reference: name, ...(active ? {} : { message: IMPORTED_ACTIVE }) };
   },
 };
 
@@ -321,7 +326,7 @@ const itemsKind: ImportKindDefinition = {
     return {
       status: "CREATED",
       reference: name,
-      ...(active === false ? { message: "Imported as Active. Make it inactive by hand if needed." } : {}),
+      ...(active === false ? { message: IMPORTED_ACTIVE } : {}),
     };
   },
 };

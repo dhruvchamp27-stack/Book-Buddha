@@ -30,6 +30,13 @@ export const auditActor = new AsyncLocalStorage<string>();
  */
 export const UNAUTHENTICATED_ACTOR = "unauthenticated";
 
+/**
+ * The actor recorded for what a backup RESTORE writes into the restored books when no signed-in user is
+ * attached (restore runs offline, outside the API - there is no restore route by design). The audit
+ * trail never has a blank name.
+ */
+export const RESTORE_ACTOR = "restore";
+
 // #17: databases on which an audit event with no actor is refused. The real API switches this on
 // (buildApi, auth enforced); there is deliberately no way to switch it off again.
 const actorRequired = new WeakSet<Database.Database>();

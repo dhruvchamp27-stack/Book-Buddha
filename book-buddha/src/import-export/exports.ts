@@ -101,8 +101,6 @@ export function formatPaise(paise: number): string {
 
 const money = (paise: number | null | undefined): string => (paise === null || paise === undefined ? "" : formatPaise(paise));
 const text = (value: string | null | undefined): string => value ?? "";
-/** F: the "Before opening" cell - "Yes" for a document or payment kept as history, blank otherwise. */
-const beforeOpeningCell = (flag: boolean | undefined): string => (flag === true ? "Yes" : "");
 const yesNo = (value: boolean): string => (value ? "Yes" : "No");
 const int = (value: number | null | undefined): string => (value === null || value === undefined ? "" : String(value));
 
@@ -188,7 +186,7 @@ const itemName = (l: Lookups, itemId: string | undefined | null): string => (ite
 function invoicesTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
   const columns = [
     "Number", "Invoice date", "Due date", "Customer", "Status", "Item", "Description", "Quantity", "Unit price",
-    "Discount", "Extra charge", "Tax type", "Tax rate", "Fair", "Notes", "Before opening", "Line tax rate", "Round-off",
+    "Discount", "Extra charge", "Tax type", "Tax rate", "Fair", "Notes", "Line tax rate", "Round-off",
   ];
   const l = lookups(repository);
   const businesses = businessIdsInScope(repository, scope);
@@ -205,7 +203,6 @@ function invoicesTable(repository: AccountingRepository, scope: ExportScope): Ex
       money(invoice.discountPaise ?? 0), money(invoice.extraChargePaise ?? 0), invoice.taxType ?? "NONE",
       formatBasisPoints(invoice.taxRateBasisPoints ?? 0),
       invoice.fairId === undefined ? "" : l.fairs.get(invoice.fairId) ?? "", text(invoice.notes),
-      beforeOpeningCell(invoice.beforeOpening),
     ];
     // I-2: the line's own rate (blank = the document's) and the invoice's stored rupee round-off.
     const lineRate = (rate: number | null | undefined): string => (rate === null || rate === undefined ? "" : formatBasisPoints(rate));
@@ -219,7 +216,7 @@ function invoicesTable(repository: AccountingRepository, scope: ExportScope): Ex
 }
 
 function creditNotesTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
-  const columns = ["Number", "Credit note date", "Invoice number", "Customer", "Status", "Reason", "Item", "Description", "Quantity", "Unit price", "Before opening", "Line tax rate", "Round-off"];
+  const columns = ["Number", "Credit note date", "Invoice number", "Customer", "Status", "Reason", "Item", "Description", "Quantity", "Unit price", "Line tax rate", "Round-off"];
   const l = lookups(repository);
   const businesses = businessIdsInScope(repository, scope);
   const invoices = new Map(repository.listInvoices().filter((s) => businesses.has(s.businessId)).map((s) => [s.id, s]));
@@ -234,7 +231,7 @@ function creditNotesTable(repository: AccountingRepository, scope: ExportScope):
     ];
     for (const line of note.lines) {
       rows.push([
-        ...head(), itemName(l, line.itemId), line.description, int(line.quantity), money(line.unitPricePaise), beforeOpeningCell(note.beforeOpening),
+        ...head(), itemName(l, line.itemId), line.description, int(line.quantity), money(line.unitPricePaise),
         line.taxRateBasisPoints === undefined || line.taxRateBasisPoints === null ? "" : formatBasisPoints(line.taxRateBasisPoints),
         money(note.roundOffPaise ?? 0),
       ]);
@@ -244,7 +241,7 @@ function creditNotesTable(repository: AccountingRepository, scope: ExportScope):
 }
 
 function paymentsTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
-  const columns = ["Payment ID", "Invoice number", "Customer", "Paid on", "Amount", "Account", "Status", "Cancelled on", "Cancellation reason", "Money account", "Payment mode", "Reference", "Before opening"];
+  const columns = ["Payment ID", "Invoice number", "Customer", "Paid on", "Amount", "Account", "Status", "Cancelled on", "Cancellation reason", "Money account", "Payment mode", "Reference"];
   const l = lookups(repository);
   const businesses = businessIdsInScope(repository, scope);
   const rows: string[][] = [];
@@ -254,7 +251,7 @@ function paymentsTable(repository: AccountingRepository, scope: ExportScope): Ex
       rows.push([
         p.id, summary.number, l.customers.get(summary.customerId) ?? "", isoDay(p.paidAt), money(p.amountPaise),
         p.paymentAccount, p.cancelledAt === null ? "Active" : "Cancelled", isoDay(p.cancelledAt), text(p.cancellationReason),
-        p.moneyAccount, text(p.paymentMode), text(p.paymentReference), beforeOpeningCell(p.beforeOpening),
+        p.moneyAccount, text(p.paymentMode), text(p.paymentReference),
       ]);
     }
   }
@@ -264,7 +261,7 @@ function paymentsTable(repository: AccountingRepository, scope: ExportScope): Ex
 function purchaseBillsTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
   const columns = [
     "Number", "Supplier invoice number", "Bill date", "Due date", "Supplier", "Status", "Item", "Description", "Quantity",
-    "Unit price", "Discount", "Extra charge", "Tax type", "Tax rate", "Payment account", "Fair", "Notes", "Before opening", "Line tax rate", "Round-off",
+    "Unit price", "Discount", "Extra charge", "Tax type", "Tax rate", "Payment account", "Fair", "Notes", "Line tax rate", "Round-off",
   ];
   const l = lookups(repository);
   const businesses = businessIdsInScope(repository, scope);
@@ -278,7 +275,6 @@ function purchaseBillsTable(repository: AccountingRepository, scope: ExportScope
     const tail = (): string[] => [
       money(bill.discountPaise), money(bill.extraChargePaise), bill.taxType, formatBasisPoints(bill.taxRateBasisPoints),
       text(bill.paymentAccount), bill.fairId === undefined ? "" : l.fairs.get(bill.fairId) ?? "", text(bill.notes),
-      beforeOpeningCell(bill.beforeOpening),
     ];
     const lineRate = (rate: number | null | undefined): string => (rate === null || rate === undefined ? "" : formatBasisPoints(rate));
     if (bill.lines.length === 0) rows.push([...head(), "", "", "", "", ...tail(), "", money(bill.roundOffPaise)]);
@@ -290,7 +286,7 @@ function purchaseBillsTable(repository: AccountingRepository, scope: ExportScope
 }
 
 function supplierPaymentsTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
-  const columns = ["Payment ID", "Supplier", "Bill number", "Paid on", "Amount", "Account", "Status", "Cancelled on", "Cancellation reason", "Money account", "Payment mode", "Reference", "Before opening"];
+  const columns = ["Payment ID", "Supplier", "Bill number", "Paid on", "Amount", "Account", "Status", "Cancelled on", "Cancellation reason", "Money account", "Payment mode", "Reference"];
   const l = lookups(repository);
   const companySuppliers = scope.companyId === undefined ? undefined : new Set(repository.listSuppliers(scope.companyId).map((s) => s.id));
   const bills = new Map(repository.listPurchaseBills().map((b) => [b.id, b]));
@@ -304,7 +300,7 @@ function supplierPaymentsTable(repository: AccountingRepository, scope: ExportSc
     rows.push([
       p.id, l.suppliers.get(p.supplierId) ?? "", bill?.number ?? "", isoDay(p.paidAt), money(p.amountPaise), p.paymentAccount,
       p.cancelledAt === null ? "Active" : "Cancelled", isoDay(p.cancelledAt), text(p.cancellationReason),
-      p.moneyAccount, text(p.paymentMode), text(p.paymentReference), beforeOpeningCell(p.beforeOpening),
+      p.moneyAccount, text(p.paymentMode), text(p.paymentReference),
     ]);
   }
   return table(columns, rows, ["Paid on", "Amount", "Cancelled on"]);

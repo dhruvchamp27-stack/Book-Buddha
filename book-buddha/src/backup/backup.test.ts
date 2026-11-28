@@ -112,8 +112,9 @@ describe("backup of real books", () => {
 
     const restored = track(new AccountingRepository(target, todayAt("2026-01-01")));
     expect(figures(restored)).toEqual(before);
-    const restoredEvents = restored.db.prepare("SELECT entity_id, entity_type FROM audit_events WHERE action = 'backup.restored'").all();
-    expect(restoredEvents).toEqual([{ entity_id: manifest.id, entity_type: "backup" }]);
+    const restoredEvents = restored.db.prepare("SELECT entity_id, entity_type, actor_id FROM audit_events WHERE action = 'backup.restored'").all();
+    // An offline restore has no signed-in user: the actor is "restore", never blank.
+    expect(restoredEvents).toEqual([{ entity_id: manifest.id, entity_type: "backup", actor_id: "restore" }]);
     expect(verifyAuditChain(restored.db).ok).toBe(true);
     restored.close();
   });

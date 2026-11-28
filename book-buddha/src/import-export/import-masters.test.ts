@@ -78,7 +78,10 @@ describe("master data import kinds", () => {
     // next SCH number; an unknown prefix (ZZZ999) -> GEN; a blank cell -> no number at all.
     const numberOf = (name: string) => customers.find((c) => c.name === name)?.customerNumber ?? null;
     expect([numberOf("Greenfield School"), numberOf("Old Library"), numberOf("St Mary School")]).toEqual(["GEN0001", null, "SCH0001"]);
-    expect(customers.find((c) => c.name === "Old Library")?.active).toBe(false);
+    // S22 (like items, S21-1 #14): a new customer is always imported Active; a "no" is reported, not applied.
+    expect(customers.find((c) => c.name === "Old Library")?.active).toBe(true);
+    expect(result.outcomes[1]).toMatchObject({ status: "CREATED", message: "Imported as Active. Make it inactive by hand if needed." });
+    expect(result.outcomes[0]?.message).toBeUndefined();
     for (const c of customers) {
       expect(w.repository.listAuditEvents(c.id).map((e) => e.action)).toContain("customer.created");
     }
@@ -119,7 +122,11 @@ describe("master data import kinds", () => {
     ]));
     expect(statuses(result)).toEqual(["CREATED", "CREATED"]);
     const suppliers = w.repository.listSuppliers(w.companyId);
-    expect(suppliers.find((s) => s.name === "Ink Co")?.active).toBe(false);
+    // S22: a new supplier is always imported Active; a "no" is reported, not applied.
+    expect(suppliers.find((s) => s.name === "Ink Co")?.active).toBe(true);
+    expect(result.outcomes[1]?.message).toBe("Imported as Active. Make it inactive by hand if needed.");
+    // a bad Active value still fails the row
+    expect(statuses(run(w, "suppliers", csv([["Name", "Active"], ["Glue Works", "maybe"]])))).toEqual(["FAILED"]);
     for (const s of suppliers) expect(w.repository.listAuditEvents(s.id).map((e) => e.action).join(",")).toMatch(/supplier/);
     const again = run(w, "suppliers", csv([["Name", "GSTIN"], ["paper mill", ""], ["Other", "29bbbbb1111b1z5"]]));
     expect(statuses(again)).toEqual(["SKIPPED", "SKIPPED"]);
@@ -334,6 +341,10 @@ describe("master data import kinds", () => {
     expect([customersResult.created, customersResult.failed]).toEqual([2, 0]);
     expect([itemsResult.created, itemsResult.failed]).toEqual([2, 0]);
 
+    // S22: the inactive customer comes back Active (with a note); the user makes it inactive by hand.
+    const retired = b.repository.listCustomers(b.companyId).find((c) => c.name === "Retired, Ltd");
+    expect(retired?.active).toBe(true);
+    b.repository.setCustomerActive(retired?.id ?? "", false);
     expect(toCsv(buildExport(b.repository, "customers", { companyId: b.companyId }))).toBe(customersCsv);
     expect(toCsv(buildExport(b.repository, "items", { companyId: b.companyId }))).toBe(itemsCsv);
     // and re-importing the same files into the fresh database changes nothing

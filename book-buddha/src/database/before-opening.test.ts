@@ -403,8 +403,8 @@ describe("S21-4(1): imports never confirm - a row on or before the opening date 
   });
 });
 
-describe("S21-3: exports still carry a 'Before opening' column, always blank now", () => {
-  it("nothing is flagged", () => {
+describe("S22: exports no longer carry the always-blank 'Before opening' column", () => {
+  it("none of the five document exports has it", () => {
     const w = world();
     w.openCustomer(1_000_000);
     const id = w.draftInvoice(10_000, "2025-03-15");
@@ -415,9 +415,8 @@ describe("S21-3: exports still carry a 'Before opening' column, always blank now
     w.repository.recordSupplierPayment({ billId, amountPaise: 1_000, paidOn: "2025-03-20", ...CONFIRM });
     for (const dataset of ["invoices", "payments", "purchase-bills", "supplier-payments", "credit-notes"] as const) {
       const out = buildExport(w.repository, dataset);
-      const at = out.columns.indexOf("Before opening");
-      expect(at, dataset).toBeGreaterThanOrEqual(0);
-      expect(out.rows.map((r) => r[at]), dataset).toEqual(out.rows.map(() => ""));
+      expect(out.columns, dataset).not.toContain("Before opening");
+      for (const r of out.rows) expect(r, dataset).toHaveLength(out.columns.length);
     }
   });
 });

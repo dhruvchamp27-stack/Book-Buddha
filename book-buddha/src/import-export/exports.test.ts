@@ -80,10 +80,10 @@ describe("fixed headers", () => {
     expect(buildExport(repo, "customers").columns).toEqual([...party, "Customer number", "Active"]);
     expect(buildExport(repo, "suppliers").columns).toEqual([...party, "Active"]);
     expect(buildExport(repo, "items").columns).toEqual(["Name", "Unit", "Track stock", "Description", "Selling price", "Cost price", "MRP", "Reorder level", "Active", "Default tax rate"]);
-    // F: the invoice export gained a trailing "Before opening" column (the importer accepts and ignores it).
+    // S22: the always-blank "Before opening" column is gone (an older file that has it still imports; it is ignored).
     expect(buildExport(repo, "invoices").columns).toEqual([
       "Number", "Invoice date", "Due date", "Customer", "Status", "Item", "Description", "Quantity", "Unit price", "Discount", "Extra charge",
-      "Tax type", "Tax rate", "Fair", "Notes", "Before opening", "Line tax rate", "Round-off", // I-2: appended
+      "Tax type", "Tax rate", "Fair", "Notes", "Line tax rate", "Round-off", // I-2: appended
     ]);
   });
 
