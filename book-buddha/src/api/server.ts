@@ -160,7 +160,18 @@ const openingSettlementInput = z.object({ amountPaise: z.number().int().positive
 // FIX-3c: opening CREDIT balances (customer in credit / supplier in debit) and their refunds / receipts.
 const openingCustomerCreditInput = z.object({ businessId: id, customerId: id, asAt: isoDate, amountPaise: z.number().int().positive(), confirmBackdatedMonth: z.boolean().optional(), confirmOpeningOverlap: z.boolean().optional() });
 const openingSupplierCreditInput = z.object({ businessId: id, supplierId: id, asAt: isoDate, amountPaise: z.number().int().positive(), confirmBackdatedMonth: z.boolean().optional(), confirmOpeningOverlap: z.boolean().optional() });
-const openingCreditReverseInput = z.object({ reversedOn: isoDate, confirmBackdatedMonth: z.boolean().optional() });
+/** A2: a list route on an unknown parent answers 400 in plain words, not an empty list or a 500. */
+function requireRow(
+  repository: AccountingRepository,
+  table: "credit_notes" | "opening_customer_credits" | "opening_supplier_credits",
+  rowId: string,
+  label: string,
+): void {
+  if (repository.db.prepare(`SELECT 1 FROM ${table} WHERE id = ?`).get(rowId) === undefined) {
+    throw new RepositoryValidationError(`No ${label} ${rowId}.`);
+  }
+}
+const openingCreditReverseInput =z.object({ reversedOn: isoDate, confirmBackdatedMonth: z.boolean().optional() });
 const openingCreditRefundInput = z.object({ amountPaise: z.number().int().positive(), refundedOn: isoDate, confirmBackdatedMonth: z.boolean().optional(), paymentAccount: z.enum(["CASH", "BANK"]).optional(), ...moneyFields });
 const openingCreditApplicationInput = z.object({ invoiceId: id, amountPaise: z.number().int().positive(), appliedOn: isoDate, confirmBackdatedMonth: z.boolean().optional() });
 const openingSupplierCreditApplicationInput = z.object({ billId: id, amountPaise: z.number().int().positive(), appliedOn: isoDate, confirmBackdatedMonth: z.boolean().optional() });
@@ -1131,8 +1142,20 @@ export function buildApi(
 
   app.post<{ Params: { id: string } }>("/opening-customer-credits/:id/refunds", async (request, reply) => {
     const input = parseBody(openingCreditRefundInput, request.body);
-    repository.refundOpeningCustomerCredit({ id: randomUUID(), openingCustomerCreditId: request.params.id, ...input });
-    return reply.code(201).send({ ok: true });
+    const refundId = randomUUID();
+    repository.refundOpeningCustomerCredit({ id: refundId, openingCustomerCreditId: request.params.id, ...input });
+    return reply.code(201).send({ ok: true, id: refundId });
+  });
+
+  // A2: the refunds paid on an opening customer credit (cancelled ones marked), and cancelling one by reversal.
+  app.get<{ Params: { id: string } }>("/opening-customer-credits/:id/refunds", async (request) => {
+    requireRow(repository, "opening_customer_credits", request.params.id, "opening customer credit");
+    return repository.listOpeningCustomerCreditRefunds(request.params.id);
+  });
+
+  app.post<{ Params: { id: string } }>("/opening-customer-credit-refunds/:id/cancel", async (request) => {
+    const input = parseBody(cancellationInput, request.body ?? {});
+    return { reversalEntry: repository.cancelOpeningCustomerCreditRefund(request.params.id, input.reason) };
   });
 
   app.post<{ Params: { id: string } }>("/opening-customer-credits/:id/reverse", async (request) => {
@@ -1172,8 +1195,20 @@ export function buildApi(
 
   app.post<{ Params: { id: string } }>("/opening-supplier-credits/:id/receipts", async (request, reply) => {
     const input = parseBody(openingCreditReceiptInput, request.body);
-    repository.receiveOpeningSupplierCredit({ id: randomUUID(), openingSupplierCreditId: request.params.id, ...input });
-    return reply.code(201).send({ ok: true });
+    const receiptId = randomUUID();
+    repository.receiveOpeningSupplierCredit({ id: receiptId, openingSupplierCreditId: request.params.id, ...input });
+    return reply.code(201).send({ ok: true, id: receiptId });
+  });
+
+  // A2: the receipts on an opening supplier credit (cancelled ones marked), and cancelling one by reversal.
+  app.get<{ Params: { id: string } }>("/opening-supplier-credits/:id/receipts", async (request) => {
+    requireRow(repository, "opening_supplier_credits", request.params.id, "opening supplier credit");
+    return repository.listOpeningSupplierCreditReceipts(request.params.id);
+  });
+
+  app.post<{ Params: { id: string } }>("/opening-supplier-credit-receipts/:id/cancel", async (request) => {
+    const input = parseBody(cancellationInput, request.body ?? {});
+    return { reversalEntry: repository.cancelOpeningSupplierCreditReceipt(request.params.id, input.reason) };
   });
 
   // S23-1: use an opening supplier credit on a later purchase bill of the same supplier, and undo that use.
@@ -1424,21 +1459,45 @@ export function buildApi(
   /** Pay a credit note back in cash or from the bank (S4-1). */
   app.post<{ Params: { creditNoteId: string } }>("/credit-notes/:creditNoteId/refunds", async (request, reply) => {
     const input = parseBody(creditNoteRefundInput, request.body);
+    const refundId = randomUUID();
     const journalEntry = repository.recordCreditNoteRefund({
-      id: randomUUID(),
+      id: refundId,
       creditNoteId: request.params.creditNoteId,
       amountPaise: input.amountPaise,
       refundedOn: input.refundedOn,
       ...definedOnly(input),
     });
-    return reply.code(201).send({ journalEntry, balance: repository.getCreditNoteBalance(request.params.creditNoteId) });
+    return reply.code(201).send({ id: refundId, journalEntry, balance: repository.getCreditNoteBalance(request.params.creditNoteId) });
+  });
+
+  /** A2: the refunds paid on a credit note, cancelled ones marked; and cancelling one by reversal. */
+  app.get<{ Params: { creditNoteId: string } }>("/credit-notes/:creditNoteId/refunds", async (request) => {
+    requireRow(repository, "credit_notes", request.params.creditNoteId, "credit note");
+    return repository.listCreditNoteRefunds(request.params.creditNoteId);
+  });
+
+  app.post<{ Params: { id: string } }>("/credit-note-refunds/:id/cancel", async (request) => {
+    const input = parseBody(cancellationInput, request.body ?? {});
+    return { reversalEntry: repository.cancelCreditNoteRefund(request.params.id, input.reason) };
+  });
+
+  /** A2: the uses of a credit note on invoices, undone ones marked; and undoing one by reversal. */
+  app.get<{ Params: { creditNoteId: string } }>("/credit-notes/:creditNoteId/applications", async (request) => {
+    requireRow(repository, "credit_notes", request.params.creditNoteId, "credit note");
+    return repository.listCreditNoteApplications(request.params.creditNoteId);
+  });
+
+  app.post<{ Params: { id: string } }>("/credit-note-applications/:id/undo", async (request) => {
+    const input = parseBody(openingCreditReverseInput, request.body);
+    return { journalEntry: repository.unapplyCreditNote({ id: request.params.id, reversedOn: input.reversedOn, confirmBackdatedMonth: input.confirmBackdatedMonth }) };
   });
 
   /** Set a credit note against a later invoice for the same customer instead (S4-5). */
   app.post<{ Params: { creditNoteId: string } }>("/credit-notes/:creditNoteId/applications", async (request, reply) => {
     const input = parseBody(creditNoteApplicationInput, request.body);
+    const applicationId = randomUUID();
     const journalEntry = repository.applyCreditNote({
-      id: randomUUID(),
+      id: applicationId,
       creditNoteId: request.params.creditNoteId,
       invoiceId: input.invoiceId,
       amountPaise: input.amountPaise,
@@ -1446,7 +1505,7 @@ export function buildApi(
       ...(input.confirmBackdatedMonth === true ? { confirmBackdatedMonth: true } : {}),
       ...(input.confirmBeforeOpening === true ? { confirmBeforeOpening: true } : {}),
     });
-    return reply.code(201).send({ journalEntry, balance: repository.getCreditNoteBalance(request.params.creditNoteId) });
+    return reply.code(201).send({ id: applicationId, journalEntry, balance: repository.getCreditNoteBalance(request.params.creditNoteId) });
   });
 
   /** Undo a finalized credit note, newest first (S4-1). Reversal, never deletion. */
@@ -1754,13 +1813,26 @@ export function buildApi(
   /** The supplier hands money back (the mirror of a credit-note refund). */
   app.post<{ Params: { returnId: string } }>("/purchase-returns/:returnId/refunds", async (request, reply) => {
     const input = parseBody(supplierRefundInput, request.body);
+    const refundId = randomUUID();
     const journalEntry = repository.recordSupplierRefund({
+      id: refundId,
       purchaseReturnId: request.params.returnId,
       amountPaise: input.amountPaise,
       refundedOn: input.refundedOn,
       ...definedOnly(input),
     });
-    return reply.code(201).send({ journalEntry, balance: repository.getPurchaseReturnBalance(request.params.returnId) });
+    return reply.code(201).send({ id: refundId, journalEntry, balance: repository.getPurchaseReturnBalance(request.params.returnId) });
+  });
+
+  /** A2: the refunds a supplier paid back on a return, cancelled ones marked; and cancelling one by reversal. */
+  app.get<{ Params: { returnId: string } }>("/purchase-returns/:returnId/refunds", async (request) => {
+    repository.getPurchaseReturn(request.params.returnId); // unknown id -> 400 in plain words
+    return repository.listSupplierRefunds(request.params.returnId);
+  });
+
+  app.post<{ Params: { id: string } }>("/supplier-refunds/:id/cancel", async (request) => {
+    const input = parseBody(cancellationInput, request.body ?? {});
+    return { reversalEntry: repository.cancelSupplierRefund(request.params.id, input.reason) };
   });
 
   app.get<{ Querystring: { businessId?: string; supplierId?: string; status?: string } }>("/purchase-bills", async (request) => {
