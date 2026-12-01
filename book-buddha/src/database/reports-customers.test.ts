@@ -25,6 +25,11 @@ import { todayAt } from "./test-clock.js";
  *   13 Apr  credit CN-0 (3,000) applied        -3,000     15,000
  *   15 Apr  credit note CN-2, later CANCELLED: note -2,000 -> 13,000, reversal +2,000 -> 15,000
  *
+ * OPTION (a), S26-1 (his OK 1 Dec 2026): the statement is one running balance = Receivables -
+ * Customer Credits. CN-0 (6 Apr, -5,000), its use (13 Apr, +3,000) and its refund (14 Apr,
+ * +1,000) are now rows too, so the closing is 14,000: the 15,000 owed less the 1,000 credit
+ * still held. Point (1) below about CN-0 having no row no longer holds. Exact rows: first test.
+ *
  * WHAT DIFFERS FROM THE TABLE, AND WHY. (1) The table's credit applied to INV-1 needs a customer
  * credit to exist, and `applyCreditNote` refuses the note's own invoice, so the credit comes from a
  * second, fully paid invoice INV-0. INV-0 and its receipt are two extra rows, dated the same day
@@ -116,35 +121,43 @@ describe("customer statement", () => {
     try {
       handExample(w);
       const s = buildCustomerStatement(w.repository.db, { customerId: w.customerId });
+      // Option (a), S26-1 (re-accepted by him 1 Dec 2026): CN-0 is a minus row even though INV-0
+      // was paid, and its use (+3,000) and refund (+1,000) are plus rows. Closing 14,000 =
+      // Receivables 15,000 - Customer Credits 1,000 (was 15,000 with the credit beside it).
       expect(shape(s)).toEqual([
         ["2026-03-31", "INVOICE", "INV0", 500000, 500000],
         ["2026-03-31", "PAYMENT", "INV0", -500000, 0],
         ["2026-04-01", "OPENING", "Opening balance", 1000000, 1000000],
         ["2026-04-05", "INVOICE", "INV1", 2500000, 3500000],
-        ["2026-04-07", "CREDIT_NOTE", "CN1", -500000, 3000000],
-        ["2026-04-09", "PAYMENT", "INV1", -1200000, 1800000],
-        ["2026-04-13", "CREDIT_APPLIED", "CN0", -300000, 1500000],
-        ["2026-04-15", "CREDIT_NOTE", "CN2", -200000, 1300000],
-        ["2026-04-15", "CREDIT_NOTE", "CN2", 200000, 1500000],
+        ["2026-04-06", "CREDIT_NOTE", "CN0", -500000, 3000000],
+        ["2026-04-07", "CREDIT_NOTE", "CN1", -500000, 2500000],
+        ["2026-04-09", "PAYMENT", "INV1", -1200000, 1300000],
+        ["2026-04-13", "CREDIT_USED", "INV1", 300000, 1600000],
+        ["2026-04-13", "CREDIT_APPLIED", "CN0", -300000, 1300000],
+        ["2026-04-14", "CREDIT_NOTE_REFUND", "CN0", 100000, 1400000],
+        ["2026-04-15", "CREDIT_NOTE", "CN2", -200000, 1200000],
+        ["2026-04-15", "CREDIT_NOTE", "CN2", 200000, 1400000],
       ]);
-      expect(s.closingBalancePaise).toBe(1500000);
+      expect(s.closingBalancePaise).toBe(1400000);
+      // Receivables (open items) stay 15,000; the statement nets the 1,000 credit still held.
       const receivables = w.repository.getReceivables({ customerId: w.customerId });
       expect(receivables.reduce((sum, row) => sum + row.outstandingPaise, 0)).toBe(1500000);
       // The tie-out the definitions name: the shared open-items query says the same.
       expect(openCustomerItemRows(w.repository.db, { customerId: w.customerId }).reduce((sum, i) => sum + i.outstandingPaise, 0)).toBe(1500000);
+      expect(s.closingBalancePaise).toBe(1500000 - s.unappliedCreditPaise);
     } finally {
       w.repository.close();
     }
   });
 
-  it("a cancelled receipt has no row, and INV-0's credit note (all refundable) has none either", () => {
+  it("a cancelled receipt has no row, and INV-0's credit note (all refundable) now has one (option a)", () => {
     const w = world();
     try {
       const { cancelledPaymentId } = handExample(w);
       const s = buildCustomerStatement(w.repository.db, { customerId: w.customerId });
       expect(s.rows.some((row) => row.date === "2026-04-11")).toBe(false);
       expect(s.rows.filter((row) => row.type === "PAYMENT" && row.documentId === "inv1")).toHaveLength(1);
-      expect(s.rows.some((row) => row.reference === "CN0" && row.type === "CREDIT_NOTE")).toBe(false);
+      expect(s.rows.some((row) => row.reference === "CN0" && row.type === "CREDIT_NOTE")).toBe(true);
       // The payment really is cancelled in the books, so the absence is the rule, not luck.
       const row = w.repository.db.prepare("SELECT cancelled_at FROM payments WHERE id = ?").get(cancelledPaymentId) as { cancelled_at: string | null };
       expect(row.cancelled_at).not.toBeNull();
@@ -153,18 +166,22 @@ describe("customer statement", () => {
     }
   });
 
-  it("TIE-OUT per document: the settlement rows under each document sum to its settledPaise", () => {
+  it("TIE-OUT per document: the rows under each document sum to what it still owes, less credit its notes still hold (option a)", () => {
     const w = world();
     try {
       handExample(w);
       const s = buildCustomerStatement(w.repository.db, { customerId: w.customerId });
       expect(s.documents.map((d) => d.documentId).sort()).toEqual(["inv0", "inv1", "ocb1"]);
+      // Under option (a) a note's credit, its use and its refund sit under the note's invoice, so
+      // the rows no longer sum to settledPaise. INV-0: owes 0, CN-0 still holds 1,000 -> -1,000.
+      const creditHeld: Record<string, number> = { inv0: 100000, inv1: 0, ocb1: 0 };
       for (const doc of s.documents) {
-        const settlements = s.rows.filter((row) => row.documentId === doc.documentId && row.type !== "INVOICE" && row.type !== "OPENING");
-        expect(settlements.reduce((sum, row) => sum - row.amountPaise, 0)).toBe(doc.settledPaise);
-        const own = s.rows.filter((row) => row.documentId === doc.documentId && (row.type === "INVOICE" || row.type === "OPENING"));
+        const rows = s.rows.filter((row) => row.documentId === doc.documentId);
+        expect(rows.reduce((sum, row) => sum + row.amountPaise, 0)).toBe(doc.outstandingPaise - (creditHeld[doc.documentId] ?? 0));
+        const own = rows.filter((row) => row.type === "INVOICE" || row.type === "OPENING");
         expect(own.map((row) => row.amountPaise)).toEqual([doc.totalPaise]);
       }
+      expect(s.documents.find((d) => d.documentId === "inv0")?.outstandingPaise).toBe(0);
       const inv1 = s.documents.find((d) => d.documentId === "inv1");
       expect(inv1?.settledPaise).toBe(2000000); // 12,000 receipt + 3,000 credit + 5,000 note
       expect(inv1?.outstandingPaise).toBe(500000);
@@ -186,21 +203,24 @@ describe("customer statement", () => {
     }
   });
 
-  it("a refund is not a statement row and does not move the closing balance", () => {
+  it("a refund is a plus row under the note's invoice (option a, S26-1)", () => {
     const w = world();
     try {
       handExample(w); // includes a 1,000 refund of CN-0 on 14 Apr
       const refundEntry = w.repository.db.prepare("SELECT 1 FROM journal_entries WHERE id = 'je-refund-rf1'").get();
       expect(refundEntry).toBeDefined();
       const s = buildCustomerStatement(w.repository.db, { customerId: w.customerId });
-      expect(s.rows.some((row) => row.date === "2026-04-14")).toBe(false);
-      expect(s.closingBalancePaise).toBe(1500000);
+      const refundRows = s.rows.filter((row) => row.date === "2026-04-14");
+      expect(refundRows.map((row) => [row.type, row.reference, row.documentId, row.amountPaise])).toEqual([
+        ["CREDIT_NOTE_REFUND", "CN0", "inv0", 100000],
+      ]);
+      expect(s.closingBalancePaise).toBe(1400000);
     } finally {
       w.repository.close();
     }
   });
 
-  it("unappliedCreditPaise sits beside the closing balance and is never netted into it", () => {
+  it("unappliedCreditPaise is still reported, and the closing now nets it (option a, S26-1)", () => {
     const w = world();
     try {
       handExample(w);
@@ -209,7 +229,7 @@ describe("customer statement", () => {
       expect(s.unappliedCreditPaise).toBe(100000);
       const balances = w.repository.listCreditNotes().map((n) => w.repository.getCreditNoteBalance(n.id).outstandingPaise);
       expect(balances.reduce((sum, n) => sum + n, 0)).toBe(s.unappliedCreditPaise);
-      expect(s.closingBalancePaise).toBe(1500000); // not 1,400,000
+      expect(s.closingBalancePaise).toBe(1400000); // Receivables 15,000 - Customer Credits 1,000 (was 15,000 before S26-1)
     } finally {
       w.repository.close();
     }

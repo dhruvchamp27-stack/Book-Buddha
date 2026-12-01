@@ -347,8 +347,8 @@ export function creditNoteReport(db: Database.Database, filter: CreditNoteReport
                FROM journal_lines jl WHERE jl.journal_entry_id = je.id) AS value_paise,
             ${lineSum("jl.debit_paise - jl.credit_paise", "ca.type = 'INCOME' AND ca.code <> 'ROUND_OFF'")} AS taxable_paise,
             ${lineSum("jl.debit_paise - jl.credit_paise", "ca.role = 'OUTPUT_GST'")} AS tax_paise,
-            (SELECT COALESCE(SUM(r.amount_paise), 0) FROM credit_note_refunds r WHERE r.credit_note_id = cn.id) AS refunded,
-            (SELECT COALESCE(SUM(a.amount_paise), 0) FROM credit_note_applications a WHERE a.credit_note_id = cn.id) AS applied
+            (SELECT COALESCE(SUM(r.amount_paise), 0) FROM credit_note_refunds r WHERE r.credit_note_id = cn.id AND r.cancelled_on IS NULL) AS refunded,
+            (SELECT COALESCE(SUM(a.amount_paise), 0) FROM credit_note_applications a WHERE a.credit_note_id = cn.id AND a.reversed_on IS NULL) AS applied
        FROM credit_notes cn
        JOIN journal_entries je ON je.id = 'je-credit-note-' || cn.id
        JOIN invoices i ON i.id = cn.invoice_id

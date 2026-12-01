@@ -204,11 +204,15 @@ export interface PayableRow {
 export interface SupplierStatementRow {
   readonly date: string;
   readonly type: "BILL" | "EXPENSE" | "PAYMENT" | "RETURN" | "OPENING" | "SETTLEMENT" | "OPENING_CREDIT" | "OPENING_CREDIT_RECEIPT"
-    | "OPENING_CREDIT_APPLIED" | "OPENING_CREDIT_USED";
+    | "OPENING_CREDIT_APPLIED" | "OPENING_CREDIT_USED"
+    // Option (a), S26-1: a cancelled return's reversal (positive) and the supplier's refund of a return (positive).
+    | "RETURN_CANCELLED" | "SUPPLIER_REFUND";
   readonly documentId: string;
   readonly reference: string;
   /**
    * Positive = we owe more (bill/expense/opening balance); negative = payment, return or opening settlement.
+   * Option (a), S26-1: a RETURN is the full debit note (Payables plus Supplier Credits part), negative; a
+   * SUPPLIER_REFUND (they paid us back) and a RETURN_CANCELLED (the cancelled return's reversal) are positive.
    * FIX-3c: OPENING_CREDIT is negative (the supplier owes us) and OPENING_CREDIT_RECEIPT positive (they paid it back).
    * S23-1: a credit used on a bill is two rows that net to nil - OPENING_CREDIT_APPLIED negative (settles the bill)
    * and OPENING_CREDIT_USED positive (the credit used up).
@@ -221,6 +225,7 @@ export interface SupplierStatement {
   readonly supplierId: string;
   readonly supplierName: string;
   readonly rows: readonly SupplierStatementRow[];
+  /** Option (a), S26-1: Payables less Supplier Credits for this supplier (the sum of the rows); may be negative. */
   readonly closingBalancePaise: number;
 }
 

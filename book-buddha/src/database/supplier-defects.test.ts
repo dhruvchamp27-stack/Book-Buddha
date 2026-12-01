@@ -138,16 +138,18 @@ describe("supplier defects", () => {
     expect(stmt.closingBalancePaise).toBe(0 - ledger("PAYABLES"));
   });
 
-  it("statement: a return that goes partly to SUPPLIER_CREDITS only lowers what is owed by the PAYABLES part", async () => {
+  it("statement: a return that goes partly to SUPPLIER_CREDITS shows in full; closing = Payables - Supplier Credits (option a, S26-1)", async () => {
     const w = await world();
     const billId = await serviceBill(w, "PB-sc", "2025-04-10", 10000);
     await must("POST", "/supplier-payments", { billId, amountPaise: 8000, paidOn: "2025-04-12" });
     await serviceReturn(billId, "PR-sc", "2025-04-15", 5000); // 2000 owed -> 2000 off PAYABLES, 3000 to SUPPLIER_CREDITS
     const stmt = await must("GET", `/reports/supplier-statement?supplierId=${w.supplierId}`);
     const ret = (stmt.rows as any[]).find((r) => r.type === "RETURN");
-    expect(ret.amountPaise).toBe(-2000);
-    expect(stmt.closingBalancePaise).toBe(0);
-    expect(stmt.closingBalancePaise).toBe(0 - ledger("PAYABLES"));
+    // Was -2000 (PAYABLES part only). Option (a): the whole debit note is one minus row.
+    expect(ret.amountPaise).toBe(-5000);
+    // Payables 0 - Supplier Credits 3000: the supplier holds 3000 of ours.
+    expect(stmt.closingBalancePaise).toBe(-3000);
+    expect(stmt.closingBalancePaise).toBe(0 - ledger("PAYABLES") - ledger("SUPPLIER_CREDITS"));
   });
 
   it("D7: a draft purchase return cannot be finalized once its bill is cancelled", async () => {

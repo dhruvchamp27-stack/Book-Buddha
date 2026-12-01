@@ -71,6 +71,7 @@ import { assertBankOrCashBalanceZero } from "../banking/bank-accounts.js";
 import { financialYearLabel, nextNumberAfter } from "../banking/internal-transfers.js";
 import { assertMoneyAccount } from "../banking/money-accounts.js";
 import { assertNotOnBankLine } from "../banking/statement-lines.js";
+import type { CreditApplicationRecord, RefundRecord } from "./refund-cancel-types.js";
 export type { MoneyFields, MoneyFieldsInput } from "./money-account-schema.js";
 import { assertReportFairExists, reportConditions } from "./report-filters-sql.js";
 import {
@@ -3005,10 +3006,10 @@ export class AccountingRepository {
    */
   private creditNoteDischargedPaise(creditNoteId: string): number {
     const refunded = this.db
-      .prepare("SELECT COALESCE(SUM(amount_paise), 0) AS total FROM credit_note_refunds WHERE credit_note_id = ?")
+      .prepare("SELECT COALESCE(SUM(amount_paise), 0) AS total FROM credit_note_refunds WHERE credit_note_id = ? AND cancelled_on IS NULL")
       .get(creditNoteId) as { total: number };
     const applied = this.db
-      .prepare("SELECT COALESCE(SUM(amount_paise), 0) AS total FROM credit_note_applications WHERE credit_note_id = ?")
+      .prepare("SELECT COALESCE(SUM(amount_paise), 0) AS total FROM credit_note_applications WHERE credit_note_id = ? AND reversed_on IS NULL")
       .get(creditNoteId) as { total: number };
     return refunded.total + applied.total;
   }
@@ -3112,12 +3113,84 @@ export class AccountingRepository {
   }
 
   /**
+   * A2 - cancel a credit-note refund by reversal. The money goes back to being owed to the customer.
+   *
+   * The row and its entry stay; a reversing entry is posted beside it dated TODAY (as cancelPayment),
+   * so a month already reported never moves. The `-reversal` id lets the bank-line guard and
+   * reconciliation pair the two entries.
+   */
+  public cancelCreditNoteRefund(refundId: string, reason?: string): JournalEntry {
+    return this.db.transaction(() => {
+      const row = this.db
+        .prepare("SELECT id, credit_note_id, refunded_on, cancelled_on FROM credit_note_refunds WHERE id = ?")
+        .get(refundId) as { id: string; credit_note_id: string; refunded_on: string; cancelled_on: string | null } | undefined;
+      if (row === undefined) throw new RepositoryValidationError(`No refund ${refundId}.`);
+      if (row.cancelled_on !== null) {
+        throw new RepositoryValidationError(`Refund ${row.id} was already cancelled on ${row.cancelled_on}.`);
+      }
+      const note = this.getCreditNote(row.credit_note_id);
+      const invoice = this.getInvoice(note.invoiceId);
+      this.assertMasterActive("customer", invoice.customerId, "cancel this refund");
+      const originalId = `je-refund-${row.id}`;
+      assertNotOnBankLine(this.db, originalId, "This refund");
+      const cancelledOn = this.today();
+      if (cancelledOn < row.refunded_on) {
+        throw new RepositoryValidationError(`This refund is dated ${row.refunded_on}; it can be cancelled from that date.`);
+      }
+      assertPeriodOpen(this.db, invoice.businessId, cancelledOn);
+      const reversal = this.reversalOfPostedEntry(
+        originalId, `${originalId}-reversal`, invoice.id, `Cancellation of refund of credit note ${note.number}`,
+      );
+      this.insertJournalEntry(reversal, { businessId: invoice.businessId, entryDate: cancelledOn, ...fairDim(invoice.fairId) });
+      const trimmed = reason === undefined ? "" : reason.trim();
+      this.db
+        .prepare("UPDATE credit_note_refunds SET cancelled_on = ?, cancellation_reason = ?, reversal_entry_id = ? WHERE id = ?")
+        .run(cancelledOn, trimmed === "" ? null : trimmed, reversal.id, row.id);
+      this.insertAuditEvent({
+        action: "credit_note.refund_cancelled", entityId: row.id, occurredAt: new Date().toISOString(),
+        ...(trimmed === "" ? {} : { reason: trimmed }),
+      });
+      return reversal;
+    })();
+  }
+
+  /** The refunds paid on a credit note, oldest first, cancelled ones included and marked. */
+  public listCreditNoteRefunds(creditNoteId: string): readonly RefundRecord[] {
+    return this.refundRecords("credit_note_refunds", "credit_note_id", creditNoteId);
+  }
+
+  private refundRecords(
+    table: "credit_note_refunds" | "supplier_refunds" | "opening_customer_credit_refunds" | "opening_supplier_credit_receipts",
+    parentColumn: string,
+    parentId: string,
+    dateColumn: "refunded_on" | "received_on" = "refunded_on",
+  ): readonly RefundRecord[] {
+    const moneyColumn = dateColumn === "refunded_on" && !table.startsWith("opening_") ? "COALESCE(money_account, payment_account)" : "money_account";
+    const rows = this.db
+      .prepare(
+        `SELECT id, amount_paise, ${dateColumn} AS refunded_on, ${moneyColumn} AS money_account,
+                payment_mode, payment_reference, cancelled_on, cancellation_reason
+           FROM ${table} WHERE ${parentColumn} = ? ORDER BY ${dateColumn}, rowid`,
+      )
+      .all(parentId) as Array<{
+        id: string; amount_paise: number; refunded_on: string; money_account: string;
+        payment_mode: string | null; payment_reference: string | null; cancelled_on: string | null; cancellation_reason: string | null;
+      }>;
+    return rows.map((r): RefundRecord => ({
+      id: r.id, amountPaise: r.amount_paise, date: r.refunded_on, moneyAccount: r.money_account,
+      paymentMode: r.payment_mode, paymentReference: r.payment_reference,
+      cancelledOn: r.cancelled_on, cancellationReason: r.cancellation_reason,
+    }));
+  }
+
+  /**
    * Set a credit note against a LATER invoice instead of refunding it (S4-5).
    *
    * Dr CUSTOMER_CREDITS / Cr RECEIVABLES on the application's own date. For the target invoice
    * this is a settlement exactly like cash, which is why invoiceSettledPaise counts it: it caps
    * further payments, it keeps the invoice off the receivables list, and it blocks cancellation.
    * Per S1-6 the reduction is recognised when the credit is USED, not when the note was raised.
+   * A use can be undone by reversal: see unapplyCreditNote.
    */
   public applyCreditNote(input: {
     id: string;
@@ -3258,6 +3331,71 @@ export class AccountingRepository {
   }
 
   /**
+   * A2: undo a use of a credit note on another invoice. Correction by REVERSAL, never deletion: the
+   * posting(s) are negated on `reversedOn` with the same business and fair, the row is marked, and
+   * the credit is free to use, refund or cancel again. The invoice owes that amount again from the
+   * undo date; the month the credit was used never moves.
+   */
+  public unapplyCreditNote(input: { id: string; reversedOn: string; confirmBackdatedMonth?: boolean | undefined }): JournalEntry {
+    return this.db.transaction(() => {
+      const row = this.db
+        .prepare("SELECT id, credit_note_id, invoice_id, applied_on, reversed_on FROM credit_note_applications WHERE id = ?")
+        .get(input.id) as { id: string; credit_note_id: string; invoice_id: string; applied_on: string; reversed_on: string | null } | undefined;
+      if (row === undefined) throw new RepositoryValidationError(`No credit-note application ${input.id}.`);
+      if (row.reversed_on !== null) {
+        throw new RepositoryValidationError(`This credit use was already undone on ${row.reversed_on}.`);
+      }
+      const note = this.getCreditNote(row.credit_note_id);
+      const target = this.getInvoice(row.invoice_id);
+      this.assertMasterActive("customer", target.customerId, "undo this credit use");
+      this.assertIsoDate("Undo date", input.reversedOn);
+      if (input.reversedOn < row.applied_on) {
+        throw new RepositoryValidationError(`The undo date cannot be before the credit was used (${row.applied_on}).`);
+      }
+      this.assertPostable(target.businessId, input.reversedOn, input.confirmBackdatedMonth, "undo", "record");
+      const base = `je-credit-apply-${row.id}`;
+      const single = this.db.prepare("SELECT id FROM journal_entries WHERE id = ?").get(base) as { id: string } | undefined;
+      // Ids deliberately do not end "-reversal": the cash-view walk reads that suffix as a document's own cancellation.
+      const pairs: Array<{ original: string; reversalId: string }> =
+        single !== undefined
+          ? [{ original: base, reversalId: `je-credit-unapply-${row.id}` }]
+          : [
+              { original: `${base}-source`, reversalId: `je-credit-unapply-${row.id}-source` },
+              { original: `${base}-target`, reversalId: `je-credit-unapply-${row.id}-target` },
+            ];
+      let result: JournalEntry | undefined;
+      for (const p of pairs) {
+        const posted = this.db
+          .prepare("SELECT business_id, fair_id FROM journal_entries WHERE id = ?")
+          .get(p.original) as { business_id: string; fair_id: string | null } | undefined;
+        if (posted === undefined) throw new RepositoryValidationError(`This credit use has no posting to undo.`);
+        const reversal = this.reversalOfPostedEntry(
+          p.original, p.reversalId, target.id, `Undo: credit note ${note.number} applied to invoice ${target.number}`,
+        );
+        this.insertJournalEntry(reversal, { businessId: posted.business_id, entryDate: input.reversedOn, ...fairDim(posted.fair_id ?? undefined) });
+        result = reversal;
+      }
+      const final = result as JournalEntry;
+      this.db
+        .prepare("UPDATE credit_note_applications SET reversed_on = ?, reversal_entry_id = ? WHERE id = ?")
+        .run(input.reversedOn, final.id, row.id);
+      this.insertAuditEvent({ action: "credit_note.application_undone", entityId: row.id, occurredAt: new Date().toISOString() });
+      return final;
+    })();
+  }
+
+  /** The uses of a credit note on other invoices, oldest first, undone ones included and marked. */
+  public listCreditNoteApplications(creditNoteId: string): readonly CreditApplicationRecord[] {
+    return (
+      this.db
+        .prepare(
+          "SELECT id, invoice_id, amount_paise, applied_on, reversed_on FROM credit_note_applications WHERE credit_note_id = ? ORDER BY applied_on, rowid",
+        )
+        .all(creditNoteId) as Array<{ id: string; invoice_id: string; amount_paise: number; applied_on: string; reversed_on: string | null }>
+    ).map((r) => ({ id: r.id, invoiceId: r.invoice_id, amountPaise: r.amount_paise, appliedOn: r.applied_on, reversedOn: r.reversed_on }));
+  }
+
+  /**
    * Undo a finalized credit note (S4-1). Until this existed, `CreditNoteStatus.CANCELLED` was a
    * value nothing ever set, so a note could never be undone - and because an invoice carrying a
    * note cannot be cancelled either, one mistaken note froze that invoice for good.
@@ -3277,7 +3415,7 @@ export class AccountingRepository {
       const balance = this.getCreditNoteBalance(note.id);
       if (balance.dischargedPaise > 0) {
         throw new RepositoryValidationError(
-          `Credit note ${note.number} has ${balance.dischargedPaise} paise already refunded or applied to another invoice. Cancelling it would leave that money unaccounted for, and there is no path to reverse a refund yet.`,
+          `Credit note ${note.number} has ${balance.dischargedPaise} paise already refunded or applied to another invoice. Cancelling it would leave that money unaccounted for, and the way back is to cancel the refund or undo the use first.`,
         );
       }
       // NEWEST FIRST, and newest means LAST FINALIZED - never last drafted. Each note split was
@@ -4457,37 +4595,45 @@ export class AccountingRepository {
       const list = returnsOf.get(r.bill_id);
       if (list === undefined) returnsOf.set(r.bill_id, [entry]); else list.push(entry);
     }
-    const refundsOf = new Map<string, Array<{ amountPaise: number; date: string }>>();
+    type Discharge = { dischargeId: string; amountPaise: number; date: string; cancelledOn?: string };
+    const refundsOf = new Map<string, Discharge[]>();
     for (const r of this.db.prepare(
-      "SELECT purchase_return_id, amount_paise, refunded_on FROM supplier_refunds ORDER BY refunded_on, rowid",
-    ).all() as Array<{ purchase_return_id: string; amount_paise: number; refunded_on: string }>) {
+      "SELECT id, purchase_return_id, amount_paise, refunded_on, cancelled_on FROM supplier_refunds ORDER BY refunded_on, rowid",
+    ).all() as Array<{ id: string; purchase_return_id: string; amount_paise: number; refunded_on: string; cancelled_on: string | null }>) {
       const list = refundsOf.get(r.purchase_return_id);
-      const entry = { amountPaise: r.amount_paise, date: r.refunded_on };
+      // A cancelled refund stays at its own date; the walk takes it back on the cancel date.
+      const entry: Discharge = {
+        dischargeId: `supplier-refund:${r.id}`, amountPaise: r.amount_paise, date: r.refunded_on,
+        ...(r.cancelled_on === null ? {} : { cancelledOn: r.cancelled_on }),
+      };
       if (list === undefined) refundsOf.set(r.purchase_return_id, [entry]); else list.push(entry);
     }
 
     // Refunds, by the note they discharge (S4-1). A refund is the CASH event for the part of a
     // note that was never set against an open balance: S1-6 puts the reduction in the month the
     // money left, not the month the goods came back.
-    const dischargesOf = new Map<string, Array<{ amountPaise: number; date: string }>>();
-    const addDischarge = (noteId: string, amountPaise: number, date: string): void => {
-      const entry = { amountPaise, date };
+    const dischargesOf = new Map<string, Discharge[]>();
+    const addDischarge = (noteId: string, dischargeId: string, amountPaise: number, date: string, cancelledOn: string | null): void => {
+      const entry: Discharge = { dischargeId, amountPaise, date, ...(cancelledOn === null ? {} : { cancelledOn }) };
       const list = dischargesOf.get(noteId);
       if (list === undefined) dischargesOf.set(noteId, [entry]); else list.push(entry);
     };
     for (const r of this.db.prepare(
-      "SELECT credit_note_id, amount_paise, refunded_on FROM credit_note_refunds ORDER BY refunded_on, rowid",
-    ).all() as Array<{ credit_note_id: string; amount_paise: number; refunded_on: string }>) {
-      addDischarge(r.credit_note_id, r.amount_paise, r.refunded_on);
+      "SELECT id, credit_note_id, amount_paise, refunded_on, cancelled_on FROM credit_note_refunds ORDER BY refunded_on, rowid",
+    ).all() as Array<{ id: string; credit_note_id: string; amount_paise: number; refunded_on: string; cancelled_on: string | null }>) {
+      addDischarge(r.credit_note_id, `refund:${r.id}`, r.amount_paise, r.refunded_on, r.cancelled_on);
     }
     // An application discharges the SOURCE note exactly as a refund does - S1-6 recognises it
     // when the credit is USED - and at the same moment settles the TARGET invoice, where it
-    // behaves as a payment. One row, two documents.
+    // behaves as a payment. One row, two documents. An undone use stays at its own date on both
+    // sides and is taken back on the undo date (UNDISCHARGE on the note, UNPAY on the invoice).
     for (const a of this.db.prepare(
-      "SELECT credit_note_id, invoice_id, amount_paise, applied_on FROM credit_note_applications ORDER BY applied_on, rowid",
-    ).all() as Array<{ credit_note_id: string; invoice_id: string; amount_paise: number; applied_on: string }>) {
-      addDischarge(a.credit_note_id, a.amount_paise, a.applied_on);
-      addPayment(`INVOICE|${a.invoice_id}`, a.amount_paise, a.applied_on);
+      "SELECT id, credit_note_id, invoice_id, amount_paise, applied_on, reversed_on FROM credit_note_applications ORDER BY applied_on, rowid",
+    ).all() as Array<{ id: string; credit_note_id: string; invoice_id: string; amount_paise: number; applied_on: string; reversed_on: string | null }>) {
+      addDischarge(a.credit_note_id, `apply:${a.id}`, a.amount_paise, a.applied_on, a.reversed_on);
+      addPayment(`INVOICE|${a.invoice_id}`, a.amount_paise, a.applied_on, {
+        id: `credit-apply:${a.id}`, ...(a.reversed_on === null ? {} : { cancelledOn: a.reversed_on }),
+      });
     }
     // S22-3: an opening credit used on an invoice settles it on the day it is used, like a receipt
     // (the money came in before the opening date, so the sale is recognised when the credit is USED).
@@ -4607,7 +4753,9 @@ export class AccountingRepository {
       type Event =
         | { kind: "NOTE"; date: string; noteId: string; lines: readonly Natural[]; inclusivePaise: number; offsetPaise: number }
         | { kind: "PAYMENT"; date: string; amountPaise: number; paymentId?: string }
-        | { kind: "DISCHARGE"; date: string; noteId: string; amountPaise: number }
+        | { kind: "DISCHARGE"; date: string; noteId: string; amountPaise: number; dischargeId: string }
+        // A refund is cancelled, or a credit use undone: that discharge is taken back on the cancel date.
+        | { kind: "UNDISCHARGE"; date: string; noteId: string; dischargeId: string }
         | { kind: "CANCEL"; date: string; noteId: string }
         // A payment is cancelled: its recognitions are taken back on the DATE OF ITS REVERSAL (D16).
         | { kind: "UNPAY"; date: string; paymentId: string }
@@ -4679,7 +4827,14 @@ export class AccountingRepository {
           offsetPaise: Math.max(0, inclusivePaise - note.refundablePaise),
         });
         for (const discharge of (doc.type === "INVOICE" ? dischargesOf : refundsOf).get(note.id) ?? []) {
-          events.push({ kind: "DISCHARGE", date: discharge.date, noteId: note.id, amountPaise: discharge.amountPaise });
+          events.push({ kind: "DISCHARGE", date: discharge.date, noteId: note.id, amountPaise: discharge.amountPaise, dischargeId: discharge.dischargeId });
+          if (discharge.cancelledOn !== undefined) {
+            // Never earlier than the discharge itself, so the take-back can always find what it undoes.
+            events.push({
+              kind: "UNDISCHARGE", date: discharge.cancelledOn < discharge.date ? discharge.date : discharge.cancelledOn,
+              noteId: note.id, dischargeId: discharge.dischargeId,
+            });
+          }
         }
         // A cancelled note is NOT erased from the walk. It stands at its own date, and a second
         // event undoes it on the CANCEL date, so a month that has been reported never moves.
@@ -4720,7 +4875,7 @@ export class AccountingRepository {
       // cancellation comes last.
       const rank = (event: Event): number =>
         event.kind === "NOTE" ? 0 : event.kind === "PAYMENT" ? 1 : event.kind === "DISCHARGE" ? 2
-          : event.kind === "CANCEL" ? 3 : event.kind === "UNPAY" ? 4 : 5;
+          : event.kind === "CANCEL" ? 3 : event.kind === "UNPAY" || event.kind === "UNDISCHARGE" ? 4 : 5;
       events.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : rank(a) - rank(b)));
 
       const current = new Map<string, number>();
@@ -4772,6 +4927,11 @@ export class AccountingRepository {
       let lastDischargeAppliedPaise = 0;
       let lastDischargeLineCount = 0;
       const paymentLedger = new Map<string, { amountPaise: number; shares: Array<{ account: string; amountPaise: number; rounding: boolean }> }>();
+      // What each discharge recognised, kept so a cancelled refund or an undone use can take back exactly that.
+      const dischargeLedger = new Map<
+        string,
+        { noteId: string; appliedPaise: number; shares: Array<{ account: string; amountPaise: number }>; roundingPaise: number; collectionPaise: number }
+      >();
       const dischargeShares = (noteId: string, amountPaise: number): Array<{ account: string; amountPaise: number }> => {
         const state = noteLedger.get(noteId);
         if (state === undefined || state.inclusivePaise <= 0 || amountPaise <= 0) return [];
@@ -4811,17 +4971,48 @@ export class AccountingRepository {
           // note's lines are recognised now, negatively, so the cash side is MINUS what was applied.
           // Nothing discharged (no shares) means no event to tie. The NOTE's own fold into the
           // document is NOT tied: no cash moves when a note is set against an open balance.
+          let gap = 0;
           if (dischargeLines.length > 0) {
-            const gap = roundingFor(doc, -lastDischargeAppliedPaise, dischargeLines, lastDischargeLineCount);
+            gap = roundingFor(doc, -lastDischargeAppliedPaise, dischargeLines, lastDischargeLineCount);
             if (gap !== 0 && inPeriod(event.date)) {
               recognitions.push({ date: event.date, account: ROUNDING_ACCOUNT, amountPaise: gap, documentType: doc.type, documentId: doc.id });
             }
           }
+          dischargeLedger.set(event.dischargeId, {
+            noteId: event.noteId,
+            appliedPaise: dischargeLines.length > 0 ? lastDischargeAppliedPaise : 0,
+            shares: dischargeLines,
+            roundingPaise: gap,
+            collectionPaise: event.amountPaise,
+          });
           // Gross collections fall by what went back out, or gross would stop equalling
           // income + GST once the invoice had converged.
           if (doc.type === "INVOICE" && inPeriod(event.date)) {
             invoiceCollections.push({ date: event.date, amountPaise: -event.amountPaise });
           }
+          continue;
+        }
+        if (event.kind === "UNDISCHARGE") {
+          // Take back exactly what this discharge recognised, on the cancel date. Its own month
+          // stands. current and recognised move together, so the segment is NOT reopened (as DISCHARGE).
+          const done = dischargeLedger.get(event.dischargeId);
+          if (done === undefined) continue;
+          for (const share of done.shares) {
+            current.set(share.account, (current.get(share.account) ?? 0) - share.amountPaise);
+            recognised.set(share.account, (recognised.get(share.account) ?? 0) - share.amountPaise);
+            if (inPeriod(event.date)) {
+              recognitions.push({ date: event.date, account: share.account, amountPaise: -share.amountPaise, documentType: doc.type, documentId: doc.id });
+            }
+          }
+          if (done.roundingPaise !== 0 && inPeriod(event.date)) {
+            recognitions.push({ date: event.date, account: ROUNDING_ACCOUNT, amountPaise: -done.roundingPaise, documentType: doc.type, documentId: doc.id });
+          }
+          if (doc.type === "INVOICE" && inPeriod(event.date)) {
+            invoiceCollections.push({ date: event.date, amountPaise: done.collectionPaise });
+          }
+          const state = noteLedger.get(done.noteId);
+          if (state !== undefined) state.dischargedPaise -= done.appliedPaise;
+          dischargeLedger.delete(event.dischargeId);
           continue;
         }
         if (event.kind === "CANCEL") {
@@ -5695,7 +5886,7 @@ export class AccountingRepository {
       )
       .get(invoiceId) as { total: number };
     const applied = this.db
-      .prepare("SELECT COALESCE(SUM(amount_paise), 0) AS total FROM credit_note_applications WHERE invoice_id = ?")
+      .prepare("SELECT COALESCE(SUM(amount_paise), 0) AS total FROM credit_note_applications WHERE invoice_id = ? AND reversed_on IS NULL")
       .get(invoiceId) as { total: number };
     // S22-3: an opening credit used on this invoice settles it like a receipt (an undone use does not).
     const openingApplied = this.db
@@ -6838,7 +7029,7 @@ export class AccountingRepository {
         WHERE je.id = ? AND jl.account = 'SUPPLIER_CREDITS'`,
     ).get(`je-purchase-return-${returnId}`) as { credit: number };
     const refunded = this.db.prepare(
-      "SELECT COALESCE(SUM(amount_paise), 0) AS total FROM supplier_refunds WHERE purchase_return_id = ?",
+      "SELECT COALESCE(SUM(amount_paise), 0) AS total FROM supplier_refunds WHERE purchase_return_id = ? AND cancelled_on IS NULL",
     ).get(returnId) as { total: number };
     // A CANCELLED return owes nothing: its entry has been reversed, so the ledger carries none of
     // it either, and reporting the old figure would put this sub-ledger at odds with the books.
@@ -6917,6 +7108,51 @@ export class AccountingRepository {
       this.insertAuditEvent({ action: "purchase_return.refunded", entityId: id, occurredAt: new Date().toISOString() });
       return entry;
     })();
+  }
+
+  /** A2 - cancel a supplier refund by reversal (the mirror of cancelCreditNoteRefund). */
+  public cancelSupplierRefund(refundId: string, reason?: string): JournalEntry {
+    return this.db.transaction(() => {
+      const row = this.db
+        .prepare("SELECT id, purchase_return_id, refunded_on, cancelled_on FROM supplier_refunds WHERE id = ?")
+        .get(refundId) as { id: string; purchase_return_id: string; refunded_on: string; cancelled_on: string | null } | undefined;
+      if (row === undefined) throw new RepositoryValidationError(`No refund ${refundId}.`);
+      if (row.cancelled_on !== null) {
+        throw new RepositoryValidationError(`Refund ${row.id} was already cancelled on ${row.cancelled_on}.`);
+      }
+      const ret = this.getPurchaseReturn(row.purchase_return_id);
+      const bill = this.getPurchaseBill(ret.billId);
+      if (bill === undefined) throw new RepositoryValidationError(`No purchase bill ${ret.billId}.`);
+      this.assertMasterActive("supplier", bill.supplierId, "cancel this supplier refund");
+      const originalId = `je-supplier-refund-${row.id}`;
+      assertNotOnBankLine(this.db, originalId, "This refund");
+      const cancelledOn = this.today();
+      if (cancelledOn < row.refunded_on) {
+        throw new RepositoryValidationError(`This refund is dated ${row.refunded_on}; it can be cancelled from that date.`);
+      }
+      assertPeriodOpen(this.db, bill.businessId, cancelledOn);
+      const reversal: JournalEntry = {
+        ...this.reversalOfPostedEntry(
+          originalId, `${originalId}-reversal`, bill.id, `Cancellation of supplier refund against purchase return ${ret.number}`,
+        ),
+        sourceType: "PURCHASE_BILL",
+      };
+      this.insertJournalEntry(reversal, { businessId: bill.businessId, entryDate: cancelledOn, ...fairDim(bill.fairId) });
+      const trimmed = reason === undefined ? "" : reason.trim();
+      this.db
+        .prepare("UPDATE supplier_refunds SET cancelled_on = ?, cancellation_reason = ?, reversal_entry_id = ? WHERE id = ?")
+        .run(cancelledOn, trimmed === "" ? null : trimmed, reversal.id, row.id);
+      this.insertAuditEvent({
+        action: "purchase_return.refund_cancelled", entityId: row.id, occurredAt: new Date().toISOString(),
+        ...(trimmed === "" ? {} : { reason: trimmed }),
+      });
+      return reversal;
+    })();
+  }
+
+  /** The refunds a supplier made on a purchase return, oldest first, cancelled ones included and marked. */
+  public listSupplierRefunds(purchaseReturnId: string): readonly RefundRecord[] {
+    return this.refundRecords("supplier_refunds", "purchase_return_id", purchaseReturnId);
   }
 
   /** The value of this bill's FINALIZED returns, read off the posted settlement lines. */
@@ -7623,19 +7859,36 @@ export class AccountingRepository {
       const reference = payment.billId !== null ? this.getPurchaseBill(payment.billId).number : this.getExpense(documentId).number;
       items.push({ date: payment.paidAt, type: "PAYMENT", documentId, reference, amountPaise: -(payment.amountPaise + (payment.settlementDiscountPaise ?? 0)), order: 1 });
     }
-    // D2: one RETURN row per FINALIZED return on this supplier's PAYABLES bills - the PAYABLES debit
-    // of its journal (the part that went to SUPPLIER_CREDITS does not lower what is owed).
+    // Option (a), S26-1: one RETURN row per return on this supplier's PAYABLES bills, for the FULL debit note
+    // (the PAYABLES debit plus the SUPPLIER_CREDITS debit). A CANCELLED return keeps its row and adds a
+    // RETURN_CANCELLED row (+) dated at its reversal entry, so the two net to nil.
     const returnRows = this.db.prepare(
-      `SELECT pr.id AS id, pr.number AS number, pr.return_date AS return_date, b.id AS bill_id,
+      `SELECT pr.id AS id, pr.number AS number, pr.return_date AS return_date, b.id AS bill_id, pr.status AS status,
               COALESCE((SELECT SUM(jl.debit_paise) - SUM(jl.credit_paise) FROM journal_lines jl
-                         WHERE jl.journal_entry_id = 'je-purchase-return-' || pr.id AND jl.account = 'PAYABLES'), 0) AS payables_paise
+                         WHERE jl.journal_entry_id = 'je-purchase-return-' || pr.id AND jl.account IN ('PAYABLES', 'SUPPLIER_CREDITS')), 0) AS note_paise,
+              (SELECT entry_date FROM journal_entries WHERE id = 'je-purchase-return-' || pr.id || '-reversal') AS reversal_date
          FROM purchase_returns pr JOIN purchase_bills b ON b.id = pr.bill_id
-        WHERE b.supplier_id = ? AND pr.status = 'FINALIZED' AND pr.before_opening = 0 AND b.payment_account = 'PAYABLES'
+        WHERE b.supplier_id = ? AND pr.status IN ('FINALIZED', 'CANCELLED') AND pr.before_opening = 0 AND b.payment_account = 'PAYABLES'
         ORDER BY pr.return_date, pr.rowid`,
-    ).all(supplierId) as Array<{ id: string; number: string; return_date: string; bill_id: string; payables_paise: number }>;
+    ).all(supplierId) as Array<{ id: string; number: string; return_date: string; bill_id: string; status: string; note_paise: number; reversal_date: string | null }>;
     for (const r of returnRows) {
-      if (r.payables_paise === 0) continue;
-      items.push({ date: r.return_date, type: "RETURN", documentId: r.bill_id, reference: r.number, amountPaise: -r.payables_paise, order: 1 });
+      if (r.note_paise === 0) continue;
+      items.push({ date: r.return_date, type: "RETURN", documentId: r.bill_id, reference: r.number, amountPaise: -r.note_paise, order: 1 });
+      if (r.status === "CANCELLED" && r.reversal_date !== null) {
+        items.push({ date: r.reversal_date, type: "RETURN_CANCELLED", documentId: r.bill_id, reference: r.number, amountPaise: r.note_paise, order: 1 });
+      }
+    }
+    // Option (a): the money the supplier handed back for a return. Live refunds only (a cancelled one has no row, S13-1).
+    const refundRows = this.db.prepare(
+      `SELECT sr.amount_paise AS amount_paise, sr.refunded_on AS refunded_on, pr.number AS number, b.id AS bill_id
+         FROM supplier_refunds sr
+         JOIN purchase_returns pr ON pr.id = sr.purchase_return_id
+         JOIN purchase_bills b ON b.id = pr.bill_id
+        WHERE b.supplier_id = ? AND pr.before_opening = 0 AND b.payment_account = 'PAYABLES' AND sr.cancelled_on IS NULL
+        ORDER BY sr.refunded_on, sr.rowid`,
+    ).all(supplierId) as Array<{ amount_paise: number; refunded_on: string; number: string; bill_id: string }>;
+    for (const f of refundRows) {
+      items.push({ date: f.refunded_on, type: "SUPPLIER_REFUND", documentId: f.bill_id, reference: f.number, amountPaise: f.amount_paise, order: 1 });
     }
     // D3: opening supplier balances (live ones only) and the settlements paid against them.
     const openings = this.db.prepare(
@@ -7658,7 +7911,7 @@ export class AccountingRepository {
     for (const c of openingCredits) {
       items.push({ date: c.as_at, type: "OPENING_CREDIT", documentId: c.id, reference: "Opening credit", amountPaise: -c.amount_paise, order: -1 });
       const receipts = this.db.prepare(
-        "SELECT id, received_on, amount_paise FROM opening_supplier_credit_receipts WHERE opening_supplier_credit_id = ? ORDER BY received_on, rowid",
+        "SELECT id, received_on, amount_paise FROM opening_supplier_credit_receipts WHERE opening_supplier_credit_id = ? AND cancelled_on IS NULL ORDER BY received_on, rowid",
       ).all(c.id) as Array<{ id: string; received_on: string; amount_paise: number }>;
       for (const r of receipts) {
         items.push({ date: r.received_on, type: "OPENING_CREDIT_RECEIPT", documentId: c.id, reference: "Opening credit", amountPaise: r.amount_paise, order: 1 });
@@ -8857,7 +9110,7 @@ export class AccountingRepository {
       throw new RepositoryValidationError(`The reversal date cannot be before the opening credit date ${header.as_at}.`);
     }
     this.assertPostable(header.business_id, input.reversedOn, input.confirmBackdatedMonth, "reversal", "record");
-    if (this.db.prepare("SELECT 1 FROM opening_customer_credit_refunds WHERE opening_customer_credit_id = ?").get(input.id) !== undefined) {
+    if (this.db.prepare("SELECT 1 FROM opening_customer_credit_refunds WHERE opening_customer_credit_id = ? AND cancelled_on IS NULL").get(input.id) !== undefined) {
       throw new RepositoryValidationError(`Opening customer credit ${input.id} has refunds recorded against it, so it can no longer be reversed.`);
     }
     if (this.db.prepare("SELECT 1 FROM opening_customer_credit_applications WHERE opening_customer_credit_id = ? AND reversed_on IS NULL").get(input.id) !== undefined) {
@@ -8884,7 +9137,7 @@ export class AccountingRepository {
       this.db
         .prepare(
           `SELECT id, business_id, customer_id, as_at, amount_paise, journal_entry_id, reversed_at, created_at,
-                  COALESCE((SELECT SUM(r.amount_paise) FROM opening_customer_credit_refunds r WHERE r.opening_customer_credit_id = c.id), 0) AS refunded_paise,
+                  COALESCE((SELECT SUM(r.amount_paise) FROM opening_customer_credit_refunds r WHERE r.opening_customer_credit_id = c.id AND r.cancelled_on IS NULL), 0) AS refunded_paise,
                   COALESCE((SELECT SUM(a.amount_paise) FROM opening_customer_credit_applications a
                              WHERE a.opening_customer_credit_id = c.id AND a.reversed_on IS NULL), 0) AS applied_paise
              FROM opening_customer_credits c WHERE business_id = ? ORDER BY created_at, rowid`,
@@ -8968,10 +9221,63 @@ export class AccountingRepository {
     })();
   }
 
+  /**
+   * A2 - cancel an opening-credit refund by reversal. The money goes back to being owed to the customer.
+   * The row and its entry stay; a reversing entry is posted beside it dated TODAY (as cancelPayment).
+   * The entry carries no fair, as the original carries none.
+   */
+  public cancelOpeningCustomerCreditRefund(refundId: string, reason?: string): JournalEntry {
+    return this.db.transaction(() => {
+      const row = this.db
+        .prepare("SELECT id, opening_customer_credit_id, refunded_on, journal_entry_id, cancelled_on FROM opening_customer_credit_refunds WHERE id = ?")
+        .get(refundId) as { id: string; opening_customer_credit_id: string; refunded_on: string; journal_entry_id: string; cancelled_on: string | null } | undefined;
+      if (row === undefined) throw new RepositoryValidationError(`No refund ${refundId}.`);
+      if (row.cancelled_on !== null) {
+        throw new RepositoryValidationError(`Refund ${row.id} was already cancelled on ${row.cancelled_on}.`);
+      }
+      const credit = this.db
+        .prepare("SELECT id, business_id, customer_id FROM opening_customer_credits WHERE id = ?")
+        .get(row.opening_customer_credit_id) as { id: string; business_id: string; customer_id: string };
+      this.assertMasterActive("customer", credit.customer_id, "cancel this refund");
+      const originalId = row.journal_entry_id;
+      assertNotOnBankLine(this.db, originalId, "This refund");
+      const cancelledOn = this.today();
+      if (cancelledOn < row.refunded_on) {
+        throw new RepositoryValidationError(`This refund is dated ${row.refunded_on}; it can be cancelled from that date.`);
+      }
+      assertPeriodOpen(this.db, credit.business_id, cancelledOn);
+      const reversal: JournalEntry = {
+        ...this.reversalOfPostedEntry(
+          originalId, `${originalId}-reversal`, credit.id, `Cancellation of refund against opening customer credit ${credit.id}`,
+        ),
+        sourceType: "OPENING_BALANCE",
+      };
+      this.insertJournalEntry(reversal, { businessId: credit.business_id, entryDate: cancelledOn });
+      const trimmed = reason === undefined ? "" : reason.trim();
+      this.db
+        .prepare("UPDATE opening_customer_credit_refunds SET cancelled_on = ?, cancellation_reason = ?, reversal_entry_id = ? WHERE id = ?")
+        .run(cancelledOn, trimmed === "" ? null : trimmed, reversal.id, row.id);
+      appendAuditEvent(this.db, {
+        action: "OPENING_CUSTOMER_CREDIT_REFUND_CANCELLED",
+        entityId: row.id,
+        entityType: "opening_customer_credit_refunds",
+        occurredAt: new Date().toISOString(),
+        beforeValues: { cancelledOn: null },
+        afterValues: { cancelledOn, reason: trimmed === "" ? null : trimmed },
+      });
+      return reversal;
+    })();
+  }
+
+  /** The refunds paid on an opening customer credit, oldest first, cancelled ones included and marked. */
+  public listOpeningCustomerCreditRefunds(creditId: string): readonly RefundRecord[] {
+    return this.refundRecords("opening_customer_credit_refunds", "opening_customer_credit_id", creditId);
+  }
+
   /** What is still left on an opening customer credit: the amount less refunds less live uses on invoices. */
   private openingCreditLeftPaise(creditId: string, amountPaise: number): number {
     const refunded = (this.db
-      .prepare("SELECT COALESCE(SUM(amount_paise), 0) AS total FROM opening_customer_credit_refunds WHERE opening_customer_credit_id = ?")
+      .prepare("SELECT COALESCE(SUM(amount_paise), 0) AS total FROM opening_customer_credit_refunds WHERE opening_customer_credit_id = ? AND cancelled_on IS NULL")
       .get(creditId) as { total: number }).total;
     const applied = (this.db
       .prepare("SELECT COALESCE(SUM(amount_paise), 0) AS total FROM opening_customer_credit_applications WHERE opening_customer_credit_id = ? AND reversed_on IS NULL")
@@ -9245,7 +9551,7 @@ export class AccountingRepository {
       throw new RepositoryValidationError(`The reversal date cannot be before the opening credit date ${header.as_at}.`);
     }
     this.assertPostable(header.business_id, input.reversedOn, input.confirmBackdatedMonth, "reversal", "record");
-    if (this.db.prepare("SELECT 1 FROM opening_supplier_credit_receipts WHERE opening_supplier_credit_id = ?").get(input.id) !== undefined) {
+    if (this.db.prepare("SELECT 1 FROM opening_supplier_credit_receipts WHERE opening_supplier_credit_id = ? AND cancelled_on IS NULL").get(input.id) !== undefined) {
       throw new RepositoryValidationError(`Opening supplier credit ${input.id} has receipts recorded against it, so it can no longer be reversed.`);
     }
     if (this.db.prepare("SELECT 1 FROM opening_supplier_credit_applications WHERE opening_supplier_credit_id = ? AND reversed_on IS NULL").get(input.id) !== undefined) {
@@ -9272,7 +9578,7 @@ export class AccountingRepository {
       this.db
         .prepare(
           `SELECT id, business_id, supplier_id, as_at, amount_paise, journal_entry_id, reversed_at, created_at,
-                  COALESCE((SELECT SUM(r.amount_paise) FROM opening_supplier_credit_receipts r WHERE r.opening_supplier_credit_id = c.id), 0) AS received_paise,
+                  COALESCE((SELECT SUM(r.amount_paise) FROM opening_supplier_credit_receipts r WHERE r.opening_supplier_credit_id = c.id AND r.cancelled_on IS NULL), 0) AS received_paise,
                   COALESCE((SELECT SUM(a.amount_paise) FROM opening_supplier_credit_applications a
                              WHERE a.opening_supplier_credit_id = c.id AND a.reversed_on IS NULL), 0) AS applied_paise
              FROM opening_supplier_credits c WHERE business_id = ? ORDER BY created_at, rowid`,
@@ -9289,10 +9595,63 @@ export class AccountingRepository {
     }));
   }
 
+  /**
+   * A2 - cancel an opening supplier-credit receipt by reversal. The money goes back to being owed to us by the supplier.
+   * The row and its entry stay; a reversing entry is posted beside it dated TODAY (as cancelPayment).
+   * The entry carries no fair, as the original carries none.
+   */
+  public cancelOpeningSupplierCreditReceipt(receiptId: string, reason?: string): JournalEntry {
+    return this.db.transaction(() => {
+      const row = this.db
+        .prepare("SELECT id, opening_supplier_credit_id, received_on, journal_entry_id, cancelled_on FROM opening_supplier_credit_receipts WHERE id = ?")
+        .get(receiptId) as { id: string; opening_supplier_credit_id: string; received_on: string; journal_entry_id: string; cancelled_on: string | null } | undefined;
+      if (row === undefined) throw new RepositoryValidationError(`No receipt ${receiptId}.`);
+      if (row.cancelled_on !== null) {
+        throw new RepositoryValidationError(`Receipt ${row.id} was already cancelled on ${row.cancelled_on}.`);
+      }
+      const credit = this.db
+        .prepare("SELECT id, business_id, supplier_id FROM opening_supplier_credits WHERE id = ?")
+        .get(row.opening_supplier_credit_id) as { id: string; business_id: string; supplier_id: string };
+      this.assertMasterActive("supplier", credit.supplier_id, "cancel this receipt");
+      const originalId = row.journal_entry_id;
+      assertNotOnBankLine(this.db, originalId, "This receipt");
+      const cancelledOn = this.today();
+      if (cancelledOn < row.received_on) {
+        throw new RepositoryValidationError(`This receipt is dated ${row.received_on}; it can be cancelled from that date.`);
+      }
+      assertPeriodOpen(this.db, credit.business_id, cancelledOn);
+      const reversal: JournalEntry = {
+        ...this.reversalOfPostedEntry(
+          originalId, `${originalId}-reversal`, credit.id, `Cancellation of receipt against opening supplier credit ${credit.id}`,
+        ),
+        sourceType: "OPENING_BALANCE",
+      };
+      this.insertJournalEntry(reversal, { businessId: credit.business_id, entryDate: cancelledOn });
+      const trimmed = reason === undefined ? "" : reason.trim();
+      this.db
+        .prepare("UPDATE opening_supplier_credit_receipts SET cancelled_on = ?, cancellation_reason = ?, reversal_entry_id = ? WHERE id = ?")
+        .run(cancelledOn, trimmed === "" ? null : trimmed, reversal.id, row.id);
+      appendAuditEvent(this.db, {
+        action: "OPENING_SUPPLIER_CREDIT_RECEIPT_CANCELLED",
+        entityId: row.id,
+        entityType: "opening_supplier_credit_receipts",
+        occurredAt: new Date().toISOString(),
+        beforeValues: { cancelledOn: null },
+        afterValues: { cancelledOn, reason: trimmed === "" ? null : trimmed },
+      });
+      return reversal;
+    })();
+  }
+
+  /** The receipts paid on an opening supplier credit, oldest first, cancelled ones included and marked. */
+  public listOpeningSupplierCreditReceipts(creditId: string): readonly RefundRecord[] {
+    return this.refundRecords("opening_supplier_credit_receipts", "opening_supplier_credit_id", creditId, "received_on");
+  }
+
   /** What is still left on an opening supplier credit: the amount less receipts less live uses on bills. */
   private openingSupplierCreditLeftPaise(creditId: string, amountPaise: number): number {
     const received = (this.db
-      .prepare("SELECT COALESCE(SUM(amount_paise), 0) AS total FROM opening_supplier_credit_receipts WHERE opening_supplier_credit_id = ?")
+      .prepare("SELECT COALESCE(SUM(amount_paise), 0) AS total FROM opening_supplier_credit_receipts WHERE opening_supplier_credit_id = ? AND cancelled_on IS NULL")
       .get(creditId) as { total: number }).total;
     const applied = (this.db
       .prepare("SELECT COALESCE(SUM(amount_paise), 0) AS total FROM opening_supplier_credit_applications WHERE opening_supplier_credit_id = ? AND reversed_on IS NULL")

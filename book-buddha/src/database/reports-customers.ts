@@ -39,7 +39,10 @@ export type CustomerStatementRowType =
   | "OPENING_CREDIT" | "OPENING_CREDIT_REFUND"
   // S22-3: an opening credit used on an invoice - negative under the invoice it settles, and
   // positive under the opening credit it uses up. The two net to nil, so the closing balance holds.
-  | "OPENING_CREDIT_APPLIED" | "OPENING_CREDIT_USED";
+  | "OPENING_CREDIT_APPLIED" | "OPENING_CREDIT_USED"
+  // Option (a), S26-1: a refund of a credit note's credit (positive) and a note's credit used on another
+  // invoice (positive, under the note's invoice; its partner CREDIT_APPLIED is negative under the target).
+  | "CREDIT_NOTE_REFUND" | "CREDIT_USED";
 
 export interface CustomerStatementRow {
   readonly date: string;
@@ -78,13 +81,13 @@ export interface CustomerStatement {
   /** Every document on the statement, with the figures the shared open-items query gives it. */
   readonly documents: readonly CustomerStatementDocument[];
   /**
-   * What the customer owes. Equals the sum of `outstandingPaise` from the shared open-items query,
-   * less any opening credit still unrefunded (FIX-3c): negative when we owe them.
+   * Option (a), S26-1: Receivables less Customer Credits for this customer (the sum of the rows). It is
+   * negative when we owe them, for example a note whose credit has not been refunded or used.
    */
   readonly closingBalancePaise: number;
   /**
    * Credit notes' refundable part that is neither refunded nor applied: money the BUSINESS owes
-   * the customer. Reported beside the closing balance and NEVER netted into it.
+   * the customer. Information only: the closing balance already includes it (the note row is the full note).
    */
   readonly unappliedCreditPaise: number;
   /** Opening balances a fair filter leaves out (a disclosure). 0 when no fair was asked for. */
@@ -97,10 +100,11 @@ interface PendingRow extends Omit<CustomerStatementRow, "balancePaise"> {
 }
 
 /**
- * One customer's account: every invoice, credit note and receipt in date order with a running
- * balance, ending at what they owe now. A cancelled credit note shows as two rows netting to nil.
- * A cancelled payment never settled anything and is not shown. A refund is not a row: it never
- * touches receivables, so it reduces `unappliedCreditPaise` instead.
+ * One customer's account: every invoice, credit note, receipt and refund in date order with a running
+ * balance. Option (a), S26-1: one running balance, note and refund as separate rows. A note is a minus
+ * row for its full amount (receivable part plus Customer Credits part); a refund of it, or its use on
+ * another invoice, is a plus row. A cancelled credit note shows as two rows netting to nil. A cancelled
+ * payment, a cancelled refund and an undone use never happened and are not shown.
  */
 export function buildCustomerStatement(db: Database.Database, filter: CustomerStatementFilter): CustomerStatement {
   assertReportFairExists(db, filter.fairId);
@@ -120,22 +124,36 @@ export function buildCustomerStatement(db: Database.Database, filter: CustomerSt
   const applications = db.prepare(
     `SELECT a.id, a.amount_paise, a.applied_on, cn.number
        FROM credit_note_applications a JOIN credit_notes cn ON cn.id = a.credit_note_id
-      WHERE a.invoice_id = ? ORDER BY a.rowid`,
+      WHERE a.invoice_id = ? AND a.reversed_on IS NULL ORDER BY a.rowid`,
   );
-  // One row per posted entry that moves THIS invoice's receivable. `jl.account = i.payment_account`
-  // is what keeps `je-credit-note-inventory-%` out (it touches INVENTORY and COGS, never the
+  // One row per posted entry that moves THIS invoice's receivable or the customer's credit. The amount is
+  // the credit to the receivable plus the credit to CUSTOMER_CREDITS: the full note, never the note total
+  // (until slice 2 a note on a CASH invoice credits Cash/Bank). The account filter is what keeps `je-credit-note-inventory-%` out (it touches INVENTORY and COGS, never the
   // receivable); the note's reversal shares the prefix and is deliberately kept.
   const creditNotes = db.prepare(
     `SELECT je.id AS entry_id, je.entry_date, je.is_reversal, cn.number,
             SUM(jl.credit_paise) - SUM(jl.debit_paise) AS credited
        FROM journal_entries je
        JOIN invoices i ON i.id = je.source_id
-       JOIN journal_lines jl ON jl.journal_entry_id = je.id AND jl.account = i.payment_account
+       JOIN journal_lines jl ON jl.journal_entry_id = je.id AND jl.account IN (i.payment_account, 'CUSTOMER_CREDITS')
        LEFT JOIN credit_notes cn
          ON je.id = 'je-credit-note-' || cn.id OR je.id = 'je-credit-note-cancel-' || cn.id
       WHERE je.source_id = ? AND je.id LIKE 'je-credit-note-%'
       GROUP BY je.id
       ORDER BY MIN(jl.id)`,
+  );
+  // Option (a): live refunds and live uses of a note on this invoice (cancelled / undone ones have no row, S13-1).
+  const noteRefunds = db.prepare(
+    `SELECT r.id, r.amount_paise, r.refunded_on, cn.number
+       FROM credit_note_refunds r JOIN credit_notes cn ON cn.id = r.credit_note_id
+      WHERE cn.invoice_id = ? AND cn.before_opening = 0 AND r.cancelled_on IS NULL ORDER BY r.rowid`,
+  );
+  const noteUses = db.prepare(
+    `SELECT a.id, a.amount_paise, a.applied_on, ti.number
+       FROM credit_note_applications a
+       JOIN credit_notes cn ON cn.id = a.credit_note_id
+       JOIN invoices ti ON ti.id = a.invoice_id
+      WHERE cn.invoice_id = ? AND cn.before_opening = 0 AND a.reversed_on IS NULL ORDER BY a.rowid`,
   );
   const receipts = db.prepare(
     "SELECT id, amount_paise, received_on FROM opening_balance_receipts WHERE opening_customer_balance_id = ? ORDER BY rowid",
@@ -172,6 +190,12 @@ export function buildCustomerStatement(db: Database.Database, filter: CustomerSt
           amountPaise: -n.credited, isReversal: n.is_reversal === 1, order: 1,
         });
       }
+      for (const r of noteRefunds.all(id) as Array<{ id: string; amount_paise: number; refunded_on: string; number: string }>) {
+        pending.push({ date: r.refunded_on, type: "CREDIT_NOTE_REFUND", documentId: id, reference: r.number, amountPaise: r.amount_paise, isReversal: false, order: 1 });
+      }
+      for (const u of noteUses.all(id) as Array<{ id: string; amount_paise: number; applied_on: string; number: string }>) {
+        pending.push({ date: u.applied_on, type: "CREDIT_USED", documentId: id, reference: u.number, amountPaise: u.amount_paise, isReversal: false, order: 1 });
+      }
     } else {
       for (const r of receipts.all(id) as Array<{ id: string; amount_paise: number; received_on: string }>) {
         pending.push({ date: r.received_on, type: "OPENING_RECEIPT", documentId: id, reference: doc.number, amountPaise: -r.amount_paise, isReversal: false, order: 1 });
@@ -189,7 +213,7 @@ export function buildCustomerStatement(db: Database.Database, filter: CustomerSt
         ORDER BY created_at, rowid`,
     ).all(...(filter.businessId === undefined ? [filter.customerId] : [filter.customerId, filter.businessId])) as Array<{ id: string; as_at: string; amount_paise: number }>;
     const refunds = db.prepare(
-      "SELECT id, amount_paise, refunded_on FROM opening_customer_credit_refunds WHERE opening_customer_credit_id = ? ORDER BY rowid",
+      "SELECT id, amount_paise, refunded_on FROM opening_customer_credit_refunds WHERE opening_customer_credit_id = ? AND cancelled_on IS NULL ORDER BY rowid",
     );
     const uses = db.prepare(
       `SELECT a.amount_paise, a.applied_on, i.number FROM opening_customer_credit_applications a JOIN invoices i ON i.id = a.invoice_id
@@ -241,8 +265,8 @@ function unappliedCredit(db: Database.Database, filter: CustomerStatementFilter)
   if (filter.fairId !== undefined) { conditions.push("i.fair_id = ?"); params.push(filter.fairId); }
   const row = db.prepare(
     `SELECT COALESCE(SUM(cn.refundable_paise
-              - COALESCE((SELECT SUM(r.amount_paise) FROM credit_note_refunds r WHERE r.credit_note_id = cn.id), 0)
-              - COALESCE((SELECT SUM(a.amount_paise) FROM credit_note_applications a WHERE a.credit_note_id = cn.id), 0)), 0) AS total
+              - COALESCE((SELECT SUM(r.amount_paise) FROM credit_note_refunds r WHERE r.credit_note_id = cn.id AND r.cancelled_on IS NULL), 0)
+              - COALESCE((SELECT SUM(a.amount_paise) FROM credit_note_applications a WHERE a.credit_note_id = cn.id AND a.reversed_on IS NULL), 0)), 0) AS total
        FROM credit_notes cn JOIN invoices i ON i.id = cn.invoice_id
       WHERE ${conditions.join(" AND ")}`,
   ).get(...params) as { total: number };
@@ -380,7 +404,7 @@ function openingCreditLines(
   if (filter.asAtDate !== undefined) { conditions.push("c.as_at <= ?"); params.push(filter.asAtDate); }
   const rows = db.prepare(
     `SELECT c.id, c.customer_id, c.as_at, c.amount_paise,
-            COALESCE((SELECT SUM(r.amount_paise) FROM opening_customer_credit_refunds r WHERE r.opening_customer_credit_id = c.id), 0)
+            COALESCE((SELECT SUM(r.amount_paise) FROM opening_customer_credit_refunds r WHERE r.opening_customer_credit_id = c.id AND r.cancelled_on IS NULL), 0)
           + COALESCE((SELECT SUM(a.amount_paise) FROM opening_customer_credit_applications a
                        WHERE a.opening_customer_credit_id = c.id AND a.reversed_on IS NULL), 0) AS used_paise
        FROM opening_customer_credits c

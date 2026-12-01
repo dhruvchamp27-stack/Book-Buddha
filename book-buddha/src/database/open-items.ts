@@ -102,7 +102,7 @@ export function openCustomerItemRows(
                 + COALESCE((SELECT SUM(jl.debit_paise) FROM payments p
                               JOIN journal_lines jl ON jl.journal_entry_id = 'je-payment-' || p.id AND jl.account = 'DISCOUNT_ALLOWED'
                              WHERE p.invoice_id = i.id AND p.cancelled_at IS NULL AND p.before_opening = 0), 0)
-                + COALESCE((SELECT SUM(a.amount_paise) FROM credit_note_applications a WHERE a.invoice_id = i.id), 0)
+                + COALESCE((SELECT SUM(a.amount_paise) FROM credit_note_applications a WHERE a.invoice_id = i.id AND a.reversed_on IS NULL), 0)
                 -- S22-3: an opening credit used on the invoice settles it like a receipt (an undone use does not).
                 + COALESCE((SELECT SUM(oa.amount_paise) FROM opening_customer_credit_applications oa
                              WHERE oa.invoice_id = i.id AND oa.reversed_on IS NULL), 0) AS paid_paise
