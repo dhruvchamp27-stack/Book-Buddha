@@ -35,6 +35,7 @@ import { applyOpeningCreditsSchema } from "./opening-credits-schema.js";
 import { applyOpeningCreditApplicationsSchema } from "./opening-credit-applications-schema.js";
 import { applyOpeningSupplierCreditApplicationsSchema } from "./opening-supplier-credit-applications-schema.js";
 import { applyItemBarcodeSchema } from "./item-barcode-schema.js";
+import { applyRefundCancelSchema } from "./refund-cancel-schema.js";
 import { applyMasterStatusSchema } from "./master-status-schema.js";
 import { applyAppSettingsSchema } from "./app-settings-schema.js";
 
@@ -422,6 +423,8 @@ export const migrations: readonly Migration[] = [
   { version: 40, name: "opening_supplier_credit_applications", up: applyOpeningSupplierCreditApplicationsSchema },
   // S23-2: items.barcode (nullable, normalised, not unique) + (company_id, barcode) index. Additive.
   { version: 41, name: "item_barcode", up: applyItemBarcodeSchema },
+  // A2-A3 slice 1: cancel a refund / undo a credit-note use - nullable columns on five tables. Additive.
+  { version: 42, name: "refund_cancel", up: applyRefundCancelSchema },
 ];
 
 export function runMigrations(
