@@ -2702,12 +2702,12 @@ export class AccountingRepository {
   /** S17-4: editing a draft never changes its number; any `number` passed in is ignored. */
   public updateDraft(input: NewInvoice & MoneyFieldsInput): void {
     if (input.status !== "DRAFT" && input.status !== "QUOTATION") {
-      throw new Error("Only draft invoices and quotations can be edited.");
+      throw new RepositoryValidationError("Only draft invoices and quotations can be edited.");
     }
     const transaction = this.db.transaction(() => {
       const current = this.getInvoice(input.id);
       if (current.status !== "DRAFT" && current.status !== "QUOTATION") {
-        throw new Error("Only draft invoices and quotations can be edited.");
+        throw new RepositoryValidationError("Only draft invoices and quotations can be edited.");
       }
       // Owner ruling S17-4: an edit never changes a document between quotation and invoice.
       if (current.status === "QUOTATION" && input.status === "DRAFT") {
@@ -2720,7 +2720,17 @@ export class AccountingRepository {
           "An invoice cannot be changed into a quotation by editing. Create a new quotation instead.",
         );
       }
-      const invoice = { ...input, number: current.number };
+      // S25-1 (D2): the number follows the financial year of the document's date. A draft re-dated
+      // into another year gets that year's next number; inside one year it never changes. A number
+      // not in the app's own format (an imported one) is kept. The old number is not reused.
+      let number = current.number;
+      const prefix = current.status === "QUOTATION" ? "QUO" : "INV";
+      const newDate = input.invoiceDate ?? this.today();
+      const ownFormat = new RegExp(`^${prefix}-[0-9]{3,}/([0-9]{2}-[0-9]{2})$`).exec(current.number);
+      if (ownFormat !== null && ownFormat[1] !== financialYearLabel(newDate)) {
+        number = this.nextBusinessNumber(prefix, input.businessId, newDate);
+      }
+      const invoice = { ...input, number };
       this.assertLineRates(invoice.taxType ?? "NONE", invoice.lines);
       this.validateInvoiceReferences(invoice);
       // Owner ruling S17: an edit never changes the money account / mode / reference unless the
@@ -2796,6 +2806,7 @@ export class AccountingRepository {
         action: "invoice.draft_updated",
         entityId: invoice.id,
         occurredAt: new Date().toISOString(),
+        ...(number === current.number ? {} : { beforeValues: { number: current.number }, afterValues: { number }, reason: "S25-1: re-dated into another financial year" }),
       });
     });
     transaction();
@@ -2816,8 +2827,19 @@ export class AccountingRepository {
       throw new RepositoryValidationError("This quotation has already been converted.");
     }
     const { number: _quotationNumber, convertedInvoiceIds: _ids, ...rest } = quotation;
+    // S25-1 (D3): the invoice is dated the day of conversion (and numbered from that day's financial
+    // year); a due date keeps the quotation's payment terms (same number of days after the new date).
+    const today = this.today();
+    let dueDate: string | undefined;
+    if (quotation.dueDate !== undefined && quotation.dueDate !== null) {
+      const days = Math.round((Date.parse(`${quotation.dueDate}T00:00:00Z`) - Date.parse(`${quotation.invoiceDate}T00:00:00Z`)) / 86400000);
+      dueDate = new Date(Date.parse(`${today}T00:00:00Z`) + days * 86400000).toISOString().slice(0, 10);
+    }
+    const { dueDate: _oldDue, ...restNoDue } = rest;
     const invoice: NewInvoice = {
-      ...rest,
+      ...restNoDue,
+      ...(dueDate === undefined ? {} : { dueDate }),
+      invoiceDate: today,
       id: randomUUID(),
       status: "DRAFT",
       sourceQuotationId: quotationId,
@@ -3553,6 +3575,8 @@ export class AccountingRepository {
   public finalizeInvoice(invoiceId: string, options: { readonly confirmBeforeOpening?: boolean; readonly confirmBackdatedMonth?: boolean } = {}): JournalEntry {
     const finalized = this.db.transaction(() => {
       const drafted = this.getInvoice(invoiceId);
+      // S25-1 (D1): a plain refusal (400) instead of the engine's internal error.
+      if ((drafted.status as string) !== "DRAFT") throw new RepositoryValidationError("Only draft invoices can be finalized.");
       this.assertDocumentMastersActive(drafted, "finalize this invoice");
       if (drafted.status !== "QUOTATION") this.assertInvoiceNumberFree(drafted.businessId, drafted.number, drafted.id); // safety net (D11)
       // I-Q5 / call (g): the rupee round-off is worked out here, ONCE, stored on the invoice, and

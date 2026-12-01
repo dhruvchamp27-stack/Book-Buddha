@@ -224,7 +224,7 @@ describe("local API", () => {
           lines: [{ description: "Not allowed", quantity: 1, unitPricePaise: 1000 }],
         },
       });
-      expect(rejected.statusCode).toBe(500);
+      expect(rejected.statusCode).toBe(400); // S25-1: a plain refusal, no longer an internal error
     } finally {
       await app.close();
       repository.close();
