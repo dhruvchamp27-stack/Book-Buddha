@@ -13,6 +13,7 @@ Rules: an **ACCEPTANCE** test going red = STOP and look, never edit its figures 
 ## Latest gates
 | Date | tsc | Tests / files | vite | Note |
 |---|---|---|---|---|
+| 30 Nov S25 (his review A1 fixes, S25-1) | 0 | **1,632 / 130** | OK | s25-numbering-fixes 11 new (edit finalized/cancelled → 400 plain; finalize finalized/quotation → 400; draft 2026-03-20 → 2026-04-05 becomes INV-001/26-27, gap left, audit old→new number; same-FY keeps; QUO re-dated; imported OLD-7 kept; convert quotation 10 Mar due 25 Mar on 2 Apr → dated 2 Apr due 17 Apr INV-001/26-27; no due date → none). server.test.ts l.227 500 → 400. Orchestrator re-ran all three gates. UNCOMMITTED |
 | 28 Nov S24 (R15 bill OCR, v41) | 0 | **1,621 / 129** | OK | src/ocr 113 new (GSTIN check char + misread repair; parser fixtures: Prajapati 2199 text layer + scan, 6 HF CC BY 4.0 bills incl. thermal/handfont/Hindi/injection; amount in words; supplier/item match; Gujarati second read merge + glued qty; scan/save routes: writes nothing, confirmNewSupplier, one transaction). Unseen bills: 90.4% (0 sure-wrong) / 89.1%. Owner hand-check ACCEPTED (2199 PDF + scan, GST photo). Orchestrator re-ran all three gates |
 | 28 Nov S23-1 (supplier credit use, v40) | 0 | **1,486 / 121** | OK | s23-supplier-credit-apply 16 new (use Rs 3,000 of Rs 5,000 on Rs 8,000 bill → owes Rs 5,000, left Rs 2,000; pay Rs 5,500 refused, Rs 5,000 settles; statement closes Rs 3,000 before and after; undo; refusals; receipt cap; reverse/cancel blocked; return after use → Supplier Credits; fair split; cash basis Apr/May; API); migration-v40 4 new. Orchestrator re-ran all three gates |
 | 28 Nov S23-2 (barcode on items, v41) | 0 | **1,507 / 123** | OK | s23-item-barcode 17 new (ISBN-10 0-306-40615-2 → 9780306406157; 0 8044 2957 X → 9780804429573; bad check kept as typed; create/patch/clear; ISBN-10 scan finds ISBN-13 item; two items share a code + inactive flagged; duplicates exclude self; GET by-barcode/duplicates, POST/PATCH; import Barcode column; export Barcode); migration-v41 4 new; exports.test + export-routes.test header now end in Barcode. Orchestrator re-ran all three gates |
@@ -74,6 +75,23 @@ Latest row = state at session 21 close (commit 007aff4). Wall-clock tests to pin
 | E (numbering) | running; October e2e labels only | labels only (S17-9) | — |
 Note: a credit-note refund on a paid-at-once invoice is unreachable (the note settles at once), so A's default is proven on a credit invoice.
 
+## Frontend accounting corners (his ask, S26-3) — test EVERY row through the screens once the UI exists
+Each row: do it on screen → check the entry (Dr = Cr), the party statement, Trial Balance and Balance Sheet by hand.
+| Corner | What to see | Rule |
+|---|---|---|
+| Customer in credit | INV 1,000 paid, CN 300 → statement 300 Cr (below zero); refund 300 → 0 | S26-1 |
+| Supplier owes us | Bill 2,000 paid, return 500 → supplier statement 500 Dr; supplier refund → 0 | S26-1 |
+| Balance Sheet presentation | Customer in credit = liability (Customer Credits), supplier owing us = asset (Supplier Credits); unapplied credit shown gross beside Receivables; applying it nets | S26-3 |
+| Paid-at-once sale / bill + note | Note never touches Cash/Bank; refund is its own row | S25-2 (2) |
+| Bank line → refund | Mark "Customer / Supplier refund", link existing note or create note + refund; never posted twice | S25-2 (1) |
+| Cancel refund / undo bank match | Refund reversed, note credit open again | D4 (to build) |
+| Discount the QBO way | Receipt 980 (20 still owed) + CN "Discount" 20 → owed nil; two statement rows | S26-2 |
+| Supplier discount | Payment 980 + debit note "Discount" 20 → Discount Received 20 | S26-3 |
+| GST on a note line | Default "no GST change" (GST unchanged); GST rate picked → output GST reduced | S26-3 (D5) |
+| Party-level note | Note against a customer / supplier with NO invoice / bill; link one optionally; apply later | S26-2 (2) |
+| Cancel each separately | Cancel receipt → note stays; cancel note → receipt stays | S26-2 (5) |
+| Numbering fixes | Edit issued / cancelled → plain message; draft re-dated to next FY → next FY number; quotation → invoice dated today | S25-1 |
+
 ## Known defects, slow tests
 | Item | Status |
 |---|---|
@@ -98,6 +116,8 @@ Note: a credit-note refund on a paid-at-once invoice is unreachable (the note se
 | §13 reports | customers 15, profitability 14 |
 | S16 defects | 16 + 48 new (supplier-defects 12, audit-actor 3, date-defaults 1, engine-tiny-tax 2, sales-defects 14, cash-view-defects 15) |
 | R13 | 7 |
+| A2/A3 slice 1 | refund-cancel, opening-refund-cancel, credit-unapply, cash-basis-cancel, statement-option-a, v42 migration, routes (a2-* files) |
+| A2/A3 slice 2 | 34 new: paid-at-once-notes 6, return-and-refund 7 + routes 4, cash-basis-paid-at-once 11, statement-paid-at-once 6; total 1,726 / 142 |
 
 # Part A — Technical checks (open unless noted; most are covered inside the gate)
 | Area | Must hold (source) | Status |
@@ -121,6 +141,9 @@ Note: a credit-note refund on a paid-at-once invoice is unreachable (the note se
 | Security | Password rules, 5-try lockout, 1 h idle sign-out, Google sign-in, secrets never readable or committed; hashing and Phase-2 matrix not specified | open |
 
 # Part B — User-level / acceptance (Dhruv, by hand)
+**Workbook (S28):** `plan/Acceptance tests - Book Buddha (2 Dec 2026).html`: 125 cards from this file, Progress pending
+slices, slice plans, review cards and S28-1 (13 "not built yet"). Results save in his browser; Export gives JSON + text.
+Source conflicts for him to rule: TST-REF-2 (Refund default row vs S21-2) · TST-S21-6 (payment before opening: refused or confirm+post?).
 | Area | Flow or check | Status |
 |---|---|---|
 | Per slice | Acceptance sheet, 3–5 hand-worked scenarios: Foundation, customers/items, invoices/payments, credit notes, challans/subscriptions, fairs, reports | open (closed slices: see above) |

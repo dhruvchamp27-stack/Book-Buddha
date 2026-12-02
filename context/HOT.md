@@ -1,45 +1,49 @@
 # HOT — Book Buddha
-
-## STANDING ORDER (his words — S17-1, replaces S16-11)
-"Build this pending work and then review and then write the tests." Order: **BUILD → REVIEW → TESTS.**
-**ALL BACKEND BUILT** (R15 OCR accepted S24) · REVIEW + FIX done · next: **his review** · TST · push.
-**Backend goal (his words, S24): finish the WHOLE backend** = his review + TST, then push. Paused by him mid-way (S24).
+## STANDING ORDER (S27-1 + S28, 2 Dec)
+Frontend starts (S27-1). **Once he has reviewed the three S28 files, FRONTEND and BACKEND FIXES run in PARALLEL as two
+sessions** (his words: "parallelly will start with frontend and backend fix"). HOW to work fast + well: decisions.md
+"WORKING METHOD" (near the top) — read it first. **Dhruv alone decides (S28-2)**; never defer to anyone else.
 
 ## Last session
-Session 24 (28 Nov): R15 bill OCR built, hand-checked and ACCEPTED (1fbddb2, 12f4870, f498a4c); Gujarati language data installed, second read verified; his review of built work NOT started (paused by him).
+Session 28 (2 Dec): B–F review ruled (S28-1); frontend master plan + backend fix plan + acceptance-test HTML written; design skills installed (S28-3); nothing built or committed.
 
 ## State now
-Branch `autonomous/book-buddha-finish`. Migration **v41**. Gates (28 Nov, S24): tsc 0 · **1,621 / 129 files** · vite OK.
-**32+ commits not pushed.** Origin has 4 old S18 commits (c730051..23db0c4, origin v35 = bill_round_off vs ours
-master_status — superseded, clashes). Proposed: `git merge -s ours` then a normal push — his call. PUSH only after
-asking EVERY TIME. NO new branch without approval. Never force-push. OCR models: `book-buddha/assets/ocr-models` (gitignored).
+Branch `autonomous/book-buddha-finish`. Migration **v42** (slice 3 plan takes v43/v44). Gates (1 Dec): tsc 0 ·
+**1,726 / 142 files** · vite OK (S28 changed no code). **39 commits not pushed**; origin's c730051 hooks fix would be
+dropped by `merge -s ours` — re-apply only on his yes. PUSH only after asking. NO new branch without him.
+**UNCOMMITTED:** slice 2 code (repository.ts, server.ts, reports-customers.ts, 5 new a2-* tests, 7 updated tests),
+both slice plans, context files, and S28's files: `plan/Frontend - Master build plan (2 Dec 2026).md`,
+`plan/Backend - B-F fixes, missing backend and defects plan (2 Dec 2026).md`,
+`plan/Acceptance tests - Book Buddha (2 Dec 2026).html`, `.claude/skills/impeccable/`, `.claude/skills/ui-ux-pro-max/`.
+**NEVER stage `.claude/settings.local.json`** (changed by the Unslop install).
 
-## NEXT STEP — resume here (session 25, in this order)
-1. **His review** of the 12 "TST pending" rows in Progress, in 5 batches — he had not picked an order yet; offer A first:
-   **A** numbering, refunds, settlement discounts · **B** opening history + opening credits · **C** back-dating/"today",
-   GST per line + round-off, FY lock/stock adjustment · **D** Cash Flow, .xlsx/PDF · **E** active/inactive, barcode.
-   Per feature: plain example + the double-entry posted + figures to hand-check → he OKs or flags → worker fixes.
-2. **TST:** gap map + end-to-end walk + hand-check workings he works by hand. 3. **Push** (approach + OK from him).
-4. Also still pending (his words "the previous one is pending too"): FE-REPORT review (`context/design/frontend-report/`).
+## NEXT STEP — resume here (session 29)
+1. **His review of the 3 S28 files** (ask briefly, record S29-n):
+   - Frontend plan: OK the order + recipe, and gates **G1** branch · **G2** installs (name + size each) · **G3** = his
+     BUILD/LATER/HIDE picks · **G4** D7/D8/D9 · **G5** · **G7** process. (G6 skills ✅ done.)
+   - Backend plan: Part 1 (10 BF tasks), Part 2 (44 MB items: 24 v1 / 16 later / 4 hide), Part 3 (DEF-1..4);
+     **26 open questions** at the ends of the parts, each with a rec. Key ones: service-advance GST
+     (500 @18% → 423.73 + 76.27), restore route design, receipt numbers RCT-001, "edit after issue" = cancel + copy.
+   - Acceptance HTML (125 cards; 88 runnable today). Flagged source conflicts to rule: **TST-REF-2** (old "refund
+     defaults to HDFC" vs S21-2 "no suggested account"), **TST-S21-6** (payment before opening: refused or confirm+post?).
+2. **Commit** (announce paths/branch/message): slice 2 as 5 commits (list in decisions.md A-3) + S28 plans/HTML +
+   context. Ask whether the two skill folders get committed.
+3. **Then two sessions** (WORKING METHOD): BACKEND = review slices 1–2 → commit; slice 3 plan OK (+Q1/Q2, append
+   BF-5 as Tasks 5b/7b); start Part 3 DEF-1/2/4 + BF-6..11 at once (no slice 3 dependency). FRONTEND = Phase 0.
 
-## Waiting on him
-1. Review order (batch A first?) · push approach (`merge -s ours`) · each commit re-announced, each push asked.
-2. RC-6 cancel reason on invoice / credit note / purchase return — deferred by him (S22), future version.
-3. Journal entries by hand — parked by him (S22) as a future slice. 4. `run-agent-pair.ps1`: not in the repo or on
-   this PC — where is it? (cause known: PS 5.1 splits a quoted prompt, worker lines 30/34). Parked.
-5. `context/design/frontend-report/` + `context/design/STATUS.md` edit — not ours, untouched. **NO real DB (S11-16).**
+## Waiting on him — full list: decisions.md "OPEN QUESTIONS FOR DHRUV" + the two plans' question lists
+1. S28 reviews · slice 1+2 review · slice 3 plan + Q1/Q2 · push + hooks fix · flags S26-11, S26-10.
+2. Review page one-"Agree"-per-card bug: ask him later (a "version 3" fix claim is unverified) · Batch A detail page
+   unfinished · RC-6 deferred · journals by hand parked · **NO real DB (S11-16).**
 
 ## Corrections that must not be re-inherited
-**`getTrialBalance` returns NET balances** (S10-5). **THREE gates, not four.** `salesByItem` does
-**not** spread header discount/GST. **A `SALE` stock row is NOT always an invoice** (S12-6). **A
-cancelled payment has NO statement row** (S13-1). **There is NO restore route** — by design. **Fair invoices
-go to the fair's host customer.** **The app numbers every document it creates (S17-4).** **S21-3: nothing is
-"history" any more — everything posts; on/before the opening date needs `confirmBeforeOpening`.** **S21-2: NO
-suggested refund account — the user picks it.** **Line ids are INTEGER.** **Bill discount lives in stock lot
-costs; never add a separate return clawback.** Opening entries are never cash flows (S21-1 (1)). **The import
-preview is NOT a back-dating confirm (RC-5).** **No inactive-master bypass exists (S22).**
+`getTrialBalance` = NET (S10-5) · THREE gates (Playwright 4th from frontend Phase 0) · `salesByItem` does NOT spread
+header discount/GST · a `SALE` stock row is NOT always an invoice (S12-6) · cancelled payment = NO statement row ·
+NO restore route until MB-15 · fair invoices → host customer · app numbers every document (S17-4) · S21-3 everything
+posts, on/before opening needs `confirmBeforeOpening` · S21-2 NO suggested refund account · line ids INTEGER · bill
+discount lives in lot costs · a note NEVER moves cash (S25-2) · closing = Receivables − Customer Credits · C3 OK.
 
 ## Workflow
-Gates from `book-buddha/`: `tsc.cmd` first · `vitest.cmd run --root .` · `vite.cmd build`; never piped, READ the count.
-**ACCEPTANCE red = STOP.** repository.ts builders ONE AT A TIME; only the orchestrator registers migrations.
-`git commit -F <file>`. CBM project: `C-Users-Admin-Desktop-Book-Buddha-book-buddha`. Some src files are CRLF.
+Gates from `book-buddha/`: `npx tsc --noEmit -p .` · `npx vitest run --root .` · `npx vite build`; READ counts.
+ACCEPTANCE red = STOP. ONE writer in repository.ts/server.ts; orchestrator owns migrations; `git commit -F <file>`.
+CBM `C-Users-Admin-Desktop-Book-Buddha-book-buddha`. LF repository/reports-customers/open-items/tests; CRLF server.ts.

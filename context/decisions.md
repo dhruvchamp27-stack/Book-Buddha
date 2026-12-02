@@ -6,7 +6,8 @@ These pre-date this harness, so they keep their original IDs. **Future** decisio
 in a session use the harness convention `S<session>-<n>` (e.g. S1-1), newest at the top.*
 
 ## Rules and lessons carried forward (moved from Progress.md, S17-11)
-- Owner's standing rule: build backend only, no UI (session 8). Screenshots only of things that really work.
+- ~~Build backend only, no UI (session 8)~~ — SUPERSEDED by S27-1 (frontend starts) and S28 (frontend and backend
+  fixes run in parallel once he has reviewed the S28 plans). Screenshots only of things that really work.
 - A slice is accepted when the accounting logic is satisfied (S12-1). The nineteen questions are closed (S11-1 to S11-22); do not re-ask them.
 - Where the data model forces a choice, make it and say so; accounting policy is Dhruv's (S9-1 trade-off; v18 and v19 precedent).
 - Date the entry, never the stock layer. FIFO runs ORDER BY occurred_at, rowid. Restored stock goes to the end of the queue (v19).
@@ -27,6 +28,39 @@ in a session use the harness convention `S<session>-<n>` (e.g. S1-1), newest at 
 - Maximum two builders, never both in repository.ts; the orchestrator owns migrations.ts and runs the full suite alone (S5-5).
 - Stage by explicit path, one commit per idea, honest limits in the commit message.
 - Builder rules (every brief restates): CBM first · no new `context/` file · never open `.env`, secrets or `*.db` · only own files · no installs · no git writes · journal writes only via `postJournalEntry`, audit only via `appendAuditEvent` (`single-writer.test.ts` enforces) · money in whole paise · every new posting names one business · reversals not edits · every create/update/cancel audited · gates unpiped, counts read · loop until green, then report.
+
+## WORKING METHOD — fast and good (S28, his ask: "start like a boom"). Read this at the start of a build session.
+**Start (≤ 5 min):** HOT + Progress auto-load. Open ONLY the plan file for the task (HOT names it). Do not re-read
+context files "to orient"; open decisions.md / Testing.md by Grep for the ruling id you need. CBM for code, never whole files.
+**Orchestrator vs workers:** the main session plans, briefs, checks, talks to him. Workers do bulk reading, writing
+and building. Sonnet = code + non-trivial research/plans; Haiku = file updates, extraction, transfers; the advisor
+(stronger model) BEFORE committing to an approach and BEFORE saying "done".
+**Parallel by default:** independent tasks on DISJOINT files go out in ONE message, `run_in_background: true`.
+Safe pairs: frontend (`book-buddha/web/**`) ‖ backend (`book-buddha/src/**`) · a planner (writes to scratchpad) ‖ a
+builder · a page/HTML builder ‖ anything. NEVER two writers in `repository.ts` or `server.ts`; only the orchestrator
+registers migrations (`migrations.ts`) and runs the full suite.
+**Brief template (every worker):** goal · files to read (exact paths) · files it may change · output path (scratchpad
+for drafts; the orchestrator merges) · "DONE WHEN" (a command or a count) · reply format (counts, UNVERIFIED list) ·
+hard rules restated (CBM first, no new context files, no secrets, no installs, no git writes, Dhruv alone decides).
+Note each live brief in Progress.md working area (1–2 lines).
+**Check before you pass it on:** verify every worker claim with a cheap check (grep counts, a gate run, open 2–3
+rows). A red ACCEPTANCE figure = STOP. Never relay an unchecked report.
+**Context hygiene:** big outputs go to files, never into chat; read files with offset/limit; long sweeps → workers.
+When context nears its limit, save state (session-end skill) rather than push on degraded.
+**Talking to him:** short questions, a recommendation each, answers recorded as `S<n>-<k>` in decisions.md the
+same turn; review pages as artifacts (store `views`) for many verdicts at once; a plain HTML file when he asks for a file.
+**Two tracks in parallel (after he OKs the S28 plans):** run them as TWO sessions so each keeps its own context:
+(1) FRONTEND session — `plan/Frontend - Master build plan (2 Dec 2026).md`, Phase 0 first (gates G1–G7, then
+installs, harness, look by eye); writes only `book-buddha/web/**` (+ package.json on the approved install).
+(2) BACKEND session — `plan/Backend - B-F fixes, missing backend and defects plan (2 Dec 2026).md` + Batch A slice
+3/4 plans; writes only `book-buddha/src/**`. Same branch is OK because the files are disjoint, but each session
+stages ONLY its own paths; a git worktree per track is cleaner but needs his OK (no new branch without him).
+Shared files (package.json, context files): one owner at a time — the backend session owns context/ updates,
+the frontend session sends it a one-line note via SendMessage.
+**Design skills (S28-3), frontend only:** `impeccable` + `ui-ux-pro-max` (project copy) + `unslop:unslop` at the
+Layout step; `design:ux-copy` at the Words step; `dataviz` before any chart. Never run impeccable `init`/`document`.
+**Finish every session:** session-end skill → HOT (<50 lines), Progress (≤60), any changed allied file → announce
+the commit (paths, branch, message, why one commit) → push only on a separate yes.
 
 ## Open to-dos and spec questions (moved from Progress.md, S17-11; may be stale)
 **Waiting on Dhruv**
@@ -74,8 +108,235 @@ in a session use the harness convention `S<session>-<n>` (e.g. S1-1), newest at 
 - Canonical repo path: docs say D:\dhruv-book-accounting-app\Book-Buddha-github; this checkout is C:\Users\Admin\Desktop\Book Buddha — confirm which. Build status: docs say nothing built; HOT shows a working prototype. Prototype cancel: claimed as reversal, unverified.
 - `testing/testing.md` is a stale draft (says DD §5 unwritten; calls a fair a tag). Phase 2 design open: invoicing-user login and recovery, permission matrix, tablet layout, LAN, connection drop (DD §2.4).
 
+## OPEN QUESTIONS FOR DHRUV — S27 handoff (1 Dec 2026; he said "I'll answer all questions later")
+*Next session: ask these briefly (short chat, any order he likes), record each answer as an S28-n ruling below, and
+delete the answered line here. "Rec" = the orchestrator's recommendation.*
+
+**Frontend (S27-1)** — brainstorm step 1; no code, install, scaffold or branch until he approves a design doc.
+- FE-1 When the first piece of the frontend is done, what does he want to sit down and do with it? (Sets which
+  screens come first and what "done" means. Open question, no options. Report suggests invoice list as pilot.)
+- FE-2 Branch: `context/design/STATUS.md` puts design work on `Prototype`; we are on `autonomous/book-buddha-finish`.
+  Which branch? (Memory rule: no new branch / switch without his yes.)
+- FE-3 Install Tailwind + shadcn (+ 21st.dev components) in `book-buddha/web/`? Hard rule 2 needs his yes.
+- FE-4 Mockups / clickable demo first (report §7) or straight to code for the pilot screen? Rec: mockups of the pilot.
+- FE-5 Report decisions still open: D1 palette + fonts (method ruled: pick by eye from 2–3 sample looks of the
+  invoice list) · D6 dashboard content · D7 "Issued" or "Finalised" · D8 password before company? · D9 forgot
+  password via recovery code or Google · D10 screens for features the backend lacks (coming-soon, hide, or build it).
+
+**S28 reviews (session 29 first job)** — three files for him: frontend master plan (gates G1–G5, G7), backend plan
+(26 open questions at the ends of Parts 1/3 and 2; BUILD/LATER/HIDE picks), acceptance HTML (TST-REF-2, TST-S21-6).
+
+**Review page B–F** — ANSWERED in full, see **S28-1** below. Left open from it: the page's own button fix (an
+auto-reply in thread 56c913b2 claims "version 3" fixed it; NOT verified; he said ask him later) · open B4 thread
+76791d3b (leave for him to resolve) · cards C3-F2 and C6-F1 still name Puneet/Manish (page edits on hold).
+
+**Batch A (A2 + A3)**
+- A-1 Accept slice 1? Review = `git show 9c91521 1cc5ab4 284a8f7` (+ plan 247c906). Hand-check 4/4 (S26).
+- A-2 Accept slice 2 (uncommitted diff)? Re-run S27: hand-check 4/4 MATCH (scratchpad `a2-slice2-handcheck.ts`),
+  57/57 slice 2 + October tests. Includes **S26-11** (October Sunrise statement gains CN-001 −1,000 / +1,000 rows,
+  closing 5,000 unchanged — OK?) and **S26-10** (cash-basis guard for pre-slice-2 notes kept — OK?).
+  He asked for rows 8–12 "in detail": build that page via a WORKER before asking (facts in the two slice plans,
+  `git diff` of the 7 updated tests, design §9).
+- A-3 Commit slice 2 as 5 commits (HOT "UNCOMMITTED" list)? Announce paths/message per hard rule 4.
+- A-4 Slice 3 plan (`plan/A2-A3 Slice 3 …`) OK? Plus **Q1** delete FIX-3b tests (`fix3b-settlement-discount.test.ts`
+  whole, 9; `bill-discount.test.ts` "S17-7 Q2" block, 2) and **Q2** PR- → DN- literals in 19 test files (labels only).
+  13 orchestrator calls in the plan may be overruled. Also: no purchase-return import/export exists — want one later?
+
+**Push**
+- P-1 `git merge -s ours origin/autonomous/book-buddha-finish`, then a normal push of 39+ commits? (Origin's 4 S18
+  commits are superseded; no force-push.)
+- P-2 That merge drops origin's c730051 (`.claude/settings.json` hooks use `$CLAUDE_PROJECT_DIR`; ours are hard-coded
+  `C:/Users/Admin/...` paths). Re-apply it as its own commit? Rec: yes (works if the folder moves).
+
+**Older, still open**
+- O-1 Customer/supplier statements have no date range or opening balance at a date (found S26) — want one?
+- O-2 Bad input (rate, qty) and unknown-id lookups still answer 500, not 400 (S25) — fix as a small extra?
+- O-3 Purchase lines keep no MRP / discount % (net price booked) — want them? (S24)
+- O-4 Still parked: RC-6 cancel reason (S22) · journal entries by hand (S22) · `run-agent-pair.ps1` (until he finds it).
+
 ## Session decisions (harness convention, newest first)
 
+- **S28-3 (2026-12-02) — FRONTEND SKILLS INSTALLED ("Yes, install all three"), after the repos were read:**
+  `ui-ux-pro-max` (nextlevelbuilder, MIT, latest: 141 UX rules) and `impeccable` 4.13.0 (pbakaus, Apache-2.0) copied
+  into `.claude/skills/` (untracked, not committed). Impeccable WITHOUT its hooks and with the engine launcher
+  (`scripts/impeccable`, `.cmd`) REMOVED, so nothing auto-runs or downloads; never run its `init`/`document` (they
+  write PRODUCT.md/DESIGN.md). `unslop@heydamir` plugin (CC BY 4.0, no hooks) at `--scope local` (marketplace added in
+  user settings; `.claude/settings.local.json` changed — never stage it). Unslop is VISUAL, not wording: the Words
+  step uses `design:ux-copy`. The older app-installed `ui-ux-pro-max:ui-ux-pro-max` plugin stays; use the project one.
+- **S28-2 (2026-12-02) — HIS RULE: DHRUV IS THE ONLY DECISION-MAKER** ("remove it! Dhruv is the only one taking
+  decisions"). Never park a call with Puneet/Manish or anyone else; every open point goes to him with a rec (and the
+  statutory source for tax). The three "ask Puneet/Manish" notes in this file now read as pending with Dhruv.
+- **S28-1 (2026-12-02) — HIS REVIEW OF BATCHES B–F, ALL 18 CARDS RULED** (page
+  https://claude.ai/code/artifact/2d35ab7a-efcc-4b15-9680-06d2e1f6ba10, `views` store + chat; notes stand where a
+  button did not save). **OK as built:** B2, C1, C2, C4, C6, C7, D1, D2, E1, F2 (calls C2-F1, C6-F1, D1-F1, D2-F1, F2-F1,
+  F2-F2 agreed = keep). **Changes to build (nothing built yet):**
+  (1) **B1-F1** old entry before opening date AND in a past month → ONE confirmation with TWO separate checkboxes (engine
+  keeps both confirms). (2) **B3-F1** keep minus line; **B3-F2** after an undo the screen offers "Apply credit now".
+  (3) **B4-F1** opening supplier credit usable on expenses on credit too (after slice 3); **B4-F2** Supplier Balance
+  Detail report with the frontend reports. (4) **Overpayments, customer AND supplier** (his wording on B4: real ₹5,500
+  bank payment on a ₹5,000 balance → ₹5,000 settles, ₹500 becomes supplier credit, at bank categorisation or later;
+  customer side the same, extra = customer credit for future use or refund, as QBO): allow, but SHOW the excess and ask
+  before saving it as credit (typo guard). Goes into Batch A's credit work (slice 3/4 plan). Excess is a liability
+  (Customer Credits / asset Supplier Credits), never income; cash basis counts it when applied. **GST:** advance for
+  goods — GST deferred; advance for taxable services — GST due on receipt (GST Council FAQ; CGST s.13) → the app must
+  tell a service advance apart from an ordinary unapplied credit (design in the slice plan, for his OK).
+  (5) **C3:** F1 keep, F3 keep; **F2 ruled:** discounts reduce line values before GST; freight is an added charge
+  included in taxable value (CGST s.15); keep pro-rata spread. Checked 2 Dec: `computeTaxBreakdown` (engine.ts) already
+  does this (taxable = subtotal − discount + extra charge; extra charge never negative) → **C3 accepted, no change.**
+  (6) **C5-F1** reason REQUIRED to reopen a locked FY; **C5-F2** any user for v1, owner-only with Phase 2 roles.
+  (7) **D3-F1** before a PDF download, warn if any text will print as "?" and let him continue or cancel. NOT part of
+  D3, separate future decisions: more OCR models for Hindi/Gujarati (R15; PaddleOCR shortlisted S22-C, install needs
+  his yes) · barcode use when bill OCR fails (a scan only finds items already saved with that code) · Hindi/Gujarati
+  screen language (never decided; frontend question). (8) **E2-F1** warn on a bad ISBN-10 check digit, allow saving;
+  **E2-F2** upper-case in-house codes at save and scan, keep stripping hyphens; one-time conversion of existing codes,
+  FIRST list codes that would collide after upper-casing / hyphen removal and have him resolve them, then update.
+  (9) **F1-F1** verify the audit chain automatically at start-up and after a restore; on failure a clear warning naming
+  the first broken event; **F1-F2** keep unkeyed hash for v1, print the latest fingerprint on backups / month-end.
+- **S27-1 (2026-12-01) — HIS RULING: ORDER SET ASIDE, START THE FRONTEND BUILD** ("Setting the order and then
+  starting the build"): overrides S17-1 BUILD → REVIEW → TESTS and S19-2's pause for the frontend. Batch A slices
+  3–4, his review of B–F (review page https://claude.ai/artifact/6ao8sVVM9TGwMHG2MD23xj, verdicts in its `views`
+  store) and TST stay open in parallel. Frontend goes through brainstorming → design doc → plan first.
+
+- **S26-12 (2026-12-01) — SLICE 3 PLAN DRAFTED, AWAITING HIS OK** (`plan/A2-A3 Slice 3 - Party-level notes and
+  discounts build plan (1 Dec 2026).md`; advisor-reviewed). Open for him: **Q1** yes to delete the FIX-3b tests
+  (`fix3b-settlement-discount.test.ts` whole, 9; `bill-discount.test.ts` "S17-7 Q2" block, 2); **Q2** PR- → DN-
+  literals in 19 test files (labels only, incl. 2 October files). 13 orchestrator calls listed for him to overrule.
+- **S26-11 (2026-12-01) — OCTOBER STEP CHANGE FOR HIS REVIEW (end figure unchanged):** slice 2 Task 4 (design call
+  7) adds CN-001's two rows to Sunrise's statement: `october.e2e.test.ts` ~553 rows now INV-004 +5,000, CN-001
+  CREDIT_NOTE −1,000, CN-001 CREDIT_NOTE_REFUND +1,000; closing still 5,000. Updated by the orchestrator under
+  S26-4 Q3 ("re-done with the same end figures"); revert = restore the one-row list if he disagrees.
+- **S26-10 (2026-12-01) — SLICE 2 TASK 3: one guard beyond the plan, KEPT (orchestrator):** in the cash-basis walk a
+  note on a paid-at-once document with `refundable_paise` 0 (a note made before slice 2, which credited Cash) keeps
+  the old per-entry path. Checked safe: a cancelled note keeps its `refundable_paise` and stays held, so a cancel
+  never moves a reported month; tests `cancelled note never refunded` / `refund and note both cancelled later`.
+
+- **S26-9 (2026-12-01) — SLICE 1 COMMITTED LOCALLY, NOT PUSHED** (his pick, rec): slice 2 edits the same files, so
+  slice 1's four commits go in first to keep the two apart; his slice 1 review is then `git show` of those commits.
+  He also said "Pause this commit … I'll review everything later" — review stays pending; push waits for his yes.
+- **S26-8 (2026-12-01) — IMPORTED CASH-SALE NOTES: "Refund account" import column goes in SLICE 3's import work**
+  (his words). Until then an imported note on a cash sale leaves its credit open in Customer Credits until a refund
+  is recorded. No purchase-return import exists.
+- **S26-7 (2026-12-01) — SLICE 2 PLAN APPROVED with calls 1–4** (`plan/A2-A3 Slice 2 - Paid-at-once notes and counter
+  refund build plan (1 Dec 2026).md`): (1) cash basis — a cash-sale note counts when the money goes back / credit is
+  used, not on the note date (design §6.7, call 8; same-day counter return = same figures); (2) cash-sale credit may
+  be used on a later credit invoice; (3) "Return and refund now" only on paid-at-once documents; (4) refund account
+  always picked (S21-2). October end figures must not move; only event 17's steps change (S26-4 Q3). Also: he
+  approved updating 6 statement tests to option (a) (hand example closing 15,000 → 14,000 = Receivables 15,000 −
+  Customer Credits 1,000; supplier PB-sc return −2,000 → −5,000, closing 0 → −3,000).
+
+- **S26-6 (2026-12-01) — A2+A3 DESIGN DOC APPROVED ("Consider approved and go ahead"):**
+  `plan/A2-A3 - Refunds and notes design (1 Dec 2026).md`. Next: build plan (slice by slice), then build slice 1.
+- **S26-5 (2026-12-01) — RULED: (a) ONE SERIES + an optional GST note number** ("One series but also an optional
+  field to enter any GST credit note number written on that GST document so more feasibility for the user"):
+  every credit / debit note gets an optional free-text **GST note number** (e.g. the supplier's own GST credit
+  note number on a debit note, or a separate GST document number); shown and searchable, carried in import /
+  export; never used for the app's own CN- / DN- numbering. Question as put (builder check of the
+  A2+A3 design doc. A "no GST change" discount note is a commercial credit note (not a s.34 GST note); a rated
+  one is a GST note. Options: (a) **one CN- / DN- series for both (rec)** — simplest; the app has no GSTR-1
+  report yet, and "GST on sales" reads Output GST lines only, so no-GST notes never touch GST figures; revisit when
+  a GST return export is built (CA question then); (b) separate series (e.g. CN- for GST notes, CCN- for
+  commercial) — cleaner GSTR-1 serial ranges later, but a note mixing both kinds of line must be split.
+- **S26-4 (2026-12-01) — A2+A3 BUILD SHAPE: ALL FOUR RECS ACCEPTED ("Agreed, go on with the design part!"):**
+  Q1 one counter action · Q2 Debit note DN-001/25-26 · Q3 accepted figures re-done (same end figures) · Q4 four
+  slices in the order below. Design doc: `plan/A2-A3 - Refunds and notes design (1 Dec 2026).md`. Recon (Sonnet fact sheet,
+  key lines re-read by orchestrator). **Facts that drive the design:** `credit_notes.invoice_id` and
+  `purchase_returns.bill_id` are NOT NULL (schema.ts:85, purchase-returns-schema.ts:28); notes carry no
+  business / fair / tax type of their own (all from the document); note lines are items or free text, no account.
+  A CASH invoice's note credits Cash/Bank itself (repository.ts:2924-2931) — October e2e event 17 (CN-001 on
+  INV-002) relies on it. **Today's customer statement is in effect option (b):** the CREDIT_NOTE row carries only
+  the receivable part, the Customer Credits part and refunds are not rows, CREDIT_APPLIED lowers the balance,
+  credit is reported beside it (`unappliedCreditPaise`, reports-customers.ts:99-230); supplier statement likewise
+  (repository.ts:7604-7684). The opening-credit rows (FIX-3c/S22-3) ALREADY follow (a) — the model to copy.
+  No cancel exists for any refund (4 kinds); no undo for `applyCreditNote`; supplier return credit can only be
+  refunded, never used on a bill. Bank match: IN→invoices, OUT→bills only; link_kind CHECK has no refund kind
+  (statement-lines-schema.ts:60). FIX-3b discount: recordPayment / recordSupplierPayment options, cash-basis
+  walk, statements, API; no UI, no import column; tests fix3b (9), migration-v37 (3), bill-discount S17-7 Q2.
+  **Approach — one sensible shape (orchestrator's call):** extend the EXISTING note / return documents rather than
+  add a parallel "adjustment note" (a second kind of note would break S26-2 (3) "one note, user picks the line").
+  Table-rebuild migrations: invoice / bill link nullable; note gets customer/supplier, business, fair (optional),
+  tax type; a line is an ITEM line (return: stock + quantity cap, needs the linked document for lot cost) or an
+  ACCOUNT line (Discount Allowed / Discount Received / other, GST "no change" default or a rate). An unlinked
+  note = account lines only. Statement moves to (a) by copying the opening-credit row pattern (note at full
+  amount, refund row, credit-applied rows net to nil). New: cancel for all 4 refund kinds, undo for credit use,
+  use of supplier note credit on a bill / expense (+undo), bank link kinds CUSTOMER_REFUND / SUPPLIER_REFUND.
+  FIX-3b options removed; accounts DISCOUNT_ALLOWED / PURCHASE_DISCOUNT stay (used by account lines).
+  **Questions to him:** (Q1) counter return on a cash sale — rec ONE action "Return and refund now" that makes
+  the note AND the refund (two documents, two rows, same date) vs two separate steps. (Q2) supplier document name
+  — rec rename to **Debit note, DN-001/25-26** (it now carries discounts, not just returns; touches S17-4
+  numbering he accepted) vs keep "Purchase return PR-001". (Q3) accepted figures — October e2e event 17 gains an
+  explicit same-day refund step (end figures expected unchanged) and the Testing.md bill-discount row "980 + 20
+  settlement" is re-done as payment 980 + debit note 20 (same end figures: payables 0, Discount Received 20);
+  needs his explicit OK (ACCEPTANCE red = STOP). (Q4) four slices in order: (1) cancel-refund + refund rows +
+  statement (a); (2) paid-at-once note → Customer Credits + counter action; (3) party-level notes with account
+  lines, FIX-3b removed, supplier credit use; (4) bank-line refunds. Each with its own hand-check figures.
+
+- **S26-3 (2026-12-01) — A3 RECOMMENDATIONS ACCEPTED ("Accepted"):** supplier side = a **debit note** (mirror
+  of the customer credit note; the built "remainder: DISCOUNT" option on payments gives way too). D5 = each note
+  line carries its GST choice, **default "no GST change"** (commercial credit note); a GST rate only for a true
+  GST credit note. A3 is now fully ruled (S26-2 + S26-3). **His standing ask:** once the frontend exists, test
+  and inspect EVERY such accounting / bookkeeping corner through the screens (list kept in Testing.md, "Frontend
+  accounting corners"). **Balance Sheet check (run S26, scratch script, not in repo):** paid INV 1,000 + CN 300
+  → Assets Cash 1,000 · Liabilities **CUSTOMER_CREDITS 300** · balanced; + unpaid INV-2 1,000 → Receivables
+  1,000 AND Customer Credits 300 shown GROSS (not netted); credit applied → Receivables 700, credits nil.
+  So a customer in credit is already a liability (correct); SUPPLIER_CREDITS is the asset mirror (code read).
+- **S26-2 (2026-12-01) — A3 DISCOUNTS: HIS DIRECTION "go the QBO way" (part open; nothing built):** compared
+  with QBO (no discount field on Receive Payment; discount = a credit memo with a Discount line, applied with
+  the payment; vendor credit on the supplier side). His rulings: (1) a settlement discount is a **credit note**
+  (customer) raised for the gap and applied with the receipt — the built "remainder: DISCOUNT" option on a
+  receipt (FIX-3b, v37) gives way to this; a short receipt is simply a part payment, the rest stays owed.
+  (2) A credit / debit note is raised **against the customer / supplier**; linking it to an invoice / bill is
+  **optional**, the user's choice. (3) The **user picks what each note line is** (a discount, a return, ...)
+  and the account follows from it. (4) Statement: the receipt and the note are two documents, so **two rows**
+  (this settles D6). (5) **Cancel each separately** — cancelling the receipt leaves the note, and vice versa.
+  Verified gap today: `saveCreditNote` (repository.ts ~2862) REQUIRES a finalized invoice and item lines; a
+  purchase return REQUIRES a bill — (2) and (3) are real builds. **Example (customer):** INV ₹1,000; receipt
+  ₹980 → Dr Bank 980 / Cr Receivables 980 (₹20 still owed); credit note "Discount" ₹20, no GST change →
+  Dr Discount Allowed 20 / Cr Receivables 20 → owed nil. Statement: INV 1,000 Dr · Receipt 980 Cr (bal 20 Dr)
+  · CN 20 Cr (bal 0). Same ledger result as the built one-entry version; now two documents. **Open, put to
+  him with recommendations:** supplier side — debit note (mirror of the customer side, rec) vs keep the
+  built remainder option; D5 — GST on a discount line: rec default "no GST change" (a commercial / financial
+  credit note, normal Indian practice), user may pick the GST rate only for a GST credit note (s.34 CGST;
+  s.15(3)(b): discount agreed before the sale and linked to the invoices).
+- **S26-1 (2026-12-01) — A2 STATEMENT BALANCE: OPTION (a) CHOSEN ("Then let's go with it"):** ONE running
+  balance on the customer / supplier statement. The credit note / return shows at its FULL amount, so the
+  balance may go **below zero** (the party is in credit); the refund is its own row and brings it back. Same as
+  QBO (credit memo + refund cheque as separate rows, negative balance while the credit is open) and Tally.
+  Applies to "paid at once" sales and bills too: the note never touches Cash/Bank itself (his S25-2 point 2).
+  **Worked example (customer Ramesh, GST left out for clarity):**
+  | Date | Row | Entry | Dr | Cr | Balance |
+  |---|---|---|---|---|---|
+  | 1 Dec | Invoice INV-001 | Dr Receivables / Cr Sales | 1,000 | | 1,000 Dr (owes us) |
+  | 5 Dec | Receipt (bank) | Dr Bank / Cr Receivables | | 1,000 | 0 |
+  | 10 Dec | Credit note CN-001 (books returned) | Dr Sales / Cr Customer Credits (nothing owed, so all to credits) | | 300 | **300 Cr (in credit)** |
+  | 12 Dec | Refund (bank) | Dr Customer Credits / Cr Bank | 300 | | 0 |
+  Without the refund, the 300 Cr stays and can instead be applied to his next invoice (Dr Customer Credits / Cr
+  Receivables). (Entries corrected S26: the app has no Sales Returns account; a note on a paid invoice goes to
+  Customer Credits, verified by a run.) **Supplier mirror:** bill ₹2,000 paid → return ₹500 (Dr Supplier Credits /
+  Cr Inventory) → supplier shows **500 Dr (owes us)** → refund received (Dr Bank / Cr Supplier Credits) → 0 (today
+  the supplier statement shows no supplier credit at all; this fixes it). Next for A2: approaches → short
+  design doc → his OK → plan → build (bank-line "Customer / Supplier refund", cancel-refund D4).
+
+- **S25-2 (2026-11-30) — OPEN: A2 REFUNDS REFRAMED BY HIM (brainstorm, nothing built):** his three changes (his note
+  said "E-2", taken as A2): (1) from an imported bank line choose "Customer refund" / "Supplier refund", link it to an
+  existing credit note / return OR create note + refund in the same flow, matched so never posted twice; (2) cash
+  changing hands = its own refund/receipt linked to the note — a note alone never implies money moved; (3) note and
+  refund as SEPARATE rows on the customer / supplier statement. Recon (verified): bank matchDocuments
+  (banking/review-queue.ts ~l.610) matches IN→open invoices, OUT→open bills only; link_kind CHECK has no refund kind
+  (needs a table-rebuild migration); a refund is linkable today only as EXISTING (link-only). Point 2 is already true
+  for credit sales but NOT for a "paid at once" invoice/bill: the note/return posts straight to Cash/Bank (settlement
+  account, repository.ts ~2573/2579) — his rule changes that. Statements: CREDIT_NOTE / RETURN rows carry only the
+  receivable/payable part; refunds are not rows; supplier statement shows no supplier credit at all. Undo of a bank
+  refund match NEEDS cancel-refund (D4, absent: repository.ts ~3280) — D4 folds into this. **Question put to him,
+  unanswered:** statement balance once refunds are rows — (a) ONE running balance, full note amount, may go below zero
+  (party in credit), refund row brings it back (Tally-style; Claude's pick) or (b) balance = only what they owe,
+  refunds as info rows, credit shown beside it. Next after his answer: cash-sale note behaviour, then approaches → short
+  design doc → his approval → plan → build.
+- **S25-1 (2026-11-30) — HIS REVIEW, BATCH A1 NUMBERING ACCEPTED ("A1 accepted and agreed"):** with the three
+  recommended fixes: (D1) editing / finalising an issued, cancelled or quotation document answers a plain 400
+  message, never "Internal server error"; (D2) a draft or quotation re-dated into another FY takes that year's next
+  number (app-format numbers only; the old number is not reused); (D3) converting a quotation dates the invoice on the
+  conversion day ("today"), payment terms (days to due date) kept. Abandoned-draft gaps stay as S17-8 ruled.
+  Batch F added by him: R6 audit log + 7d/8c cash-basis figures get their own review.
 - **S24-1 (2026-11-28) — R15 OCR: ENGINE + PLAN RULINGS ("Go on with the rest"):** trial on 9 bills (his Prajapati
   2199 as PDF + as scan; 6 CC BY 4.0 synthetic GST bills from HF `Divya52/indian-gst-invoices`; old smoke bill):
   **OCRia 76/78 fields, ~1 s/bill; Tesseract 56/78 (+ misread his date 23/13/2026), ~4 s** → **OCRia chosen**.
@@ -186,7 +447,7 @@ in a session use the harness convention `S<session>-<n>` (e.g. S1-1), newest at 
   `.claude/CLAUDE.md` edit: WAIT. **To elaborate (with how QuickBooks Online does it + suggested answer, and
   add each as a user test point in Testing.md):** 2, 4, 5, 6, 7, 9, 12. He also asked: every accounting
   answer is checked against QuickBooks. Pending from REV for him: RB-1 (#6 now recommended REFUSE),
-  RB-2 global cutoff, RA-4 GST on stock-only bill discount (Puneet/Manish).
+  RB-2 global cutoff, RA-4 GST on stock-only bill discount (Dhruv to rule).
 
 - **S20-2 (2026-11-23) — F2 imports:** he said "Yes" to the recommendation: an import row that would save an
   opening set over posted documents FAILS with the count message; importers never auto-confirm
@@ -229,8 +490,8 @@ in a session use the harness convention `S<session>-<n>` (e.g. S1-1), newest at 
 
 - **S19-3 (2026-11-23) — HIS RULING: "All defaults"** on the S19 decision sheet (from REVIEW_PACK_S18.md):
   **I-Q1..I-Q10** all defaults (rate per line, tax type per document; item default rate pre-fills only;
-  tax rounded per RATE GROUP; discount/freight spread pro rata over lines — GST treatment to confirm
-  with Puneet/Manish; invoices round to nearest rupee, ≥50 p up; bills/expenses optional typed round-off
+  tax rounded per RATE GROUP; discount/freight spread pro rata over lines — GST treatment for
+  Dhruv to confirm; invoices round to nearest rupee, ≥50 p up; bills/expenses optional typed round-off
   under Rs 1, default 0; NEW `ROUND_OFF` income account, `ROUNDING` stays cash-view only; only the credit
   note that completes an invoice reverses its round-off; 0% lines allowed and shown separately; old
   invoices never re-rounded). **Q16-a..c** yes: install SheetJS 0.20.3 (CDN tgz) + pdfkit 0.21.0 +

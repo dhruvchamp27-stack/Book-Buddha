@@ -14,6 +14,11 @@ flagged fix (corrected over-marked ✅ items; verified the Prototype API actuall
 list/detail/report GET endpoints, so screens use real data, not mocks). Session paused
 before the docs were revised for the two owner decisions below.
 
+## 23 Nov 2026 — frontend report (words only)
+Screen-by-screen report of the whole frontend: `context/design/frontend-report/` (start at
+`00-README.md`). DRAFT for owner review, uncommitted. Next: owner reviews screen by screen in the
+README §3 order; each finalised screen's spec is written into the spec file as it is approved.
+
 ## Where the docs are
 `context/design/PRODUCT.md`, `DESIGN.md`, `WORKFLOW.md` — **DRAFTS for owner review.**
 They do **not** yet reflect the two 15-Nov decisions:

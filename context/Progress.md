@@ -2,24 +2,25 @@
 *Whole file ≤ 60 lines (S17-11). Test details → Testing.md; definitions → architecture.md; rules → decisions.md.*
 
 ## Start here next session
-- **Backend goal: finish it.** R15 OCR built and accepted (S24); he paused before his review. Next: **his review** of the
-  12 "TST pending" rows in 5 batches (HOT has them) → **TST** (gap map + e2e walk + hand-check workings) → push.
-- Gates first: tsc 0 · **1,621 tests / 129 files** · vite OK · migration **v41**. **Branch** `autonomous/book-buddha-finish`,
-  never `main`. Push only after asking Dhruv each time (S22: push put to him; `git status` shows if it happened).
+- **S28 files await his review:** `plan/Frontend - Master build plan`, `plan/Backend - B-F fixes, missing backend and
+  defects plan`, `plan/Acceptance tests - Book Buddha` (HTML, 125 cards). Then frontend ‖ backend as two sessions.
+- **His review (Batch A):** A1 accepted + committed. A2+A3 design approved (S26-6); slice 1 committed locally, slice 2
+  built + verified (uncommitted), slice 3 plan awaits his OK + Q1/Q2 (S26-12). Then slice 4, B–F → TST → push. Gates:
+  tsc 0 · **1,726 / 142** · vite OK · **v42**. Branch `autonomous/book-buddha-finish`, never `main`. Push only on his yes.
 
 ## Development — by slice
 | Slice | What it does | Built | Tests | Accepted by Dhruv |
 |---|---|---|---|---|
 | R1, R2, R4, R4b, R5, R7 | not in plan files | ✅ | in gate | ✅ closed (S16-10) |
 | R3, R4c | not in plan files | ✅ | in gate | ✅ hand-verified |
-| R6 | Tamper-evident audit log: hash chain + `GET /audit/verify` (audit-log.ts, audit-chain.ts) — checked S23 | ✅ | 18 (audit-chain.test.ts) + in gate | in October e2e Step 9; no own acceptance recorded |
+| R6 | Tamper-evident audit log: hash chain + `GET /audit/verify` (audit-log.ts, audit-chain.ts) — checked S23 | ✅ | 29 (audit-chain.test.ts, run S27) + in gate | in October e2e Step 9; no own acceptance recorded |
 | R8 | Purchase returns, refunds, bill discount (S8; S17-7, S17-10; FIX-1 sweep) | ✅ | in gate | ✅ closed (S16-10); S17+ parts reviewed |
 | R9 | Document storage for invoices and bills (S9) | ✅ routes 2–5 | in gate | ✅ closed (S16-10) |
 | R10 | CSV and JSON import/export; expenses import (Q17) and every report export (Q18) | ✅ (FIX-5) | in gate | ✅ closed (S16-10) |
 | R11 | Offline backup, restore, integrity check (S11) | ✅ | in gate | ✅ closed (S16-10) |
 | R12 | Banking 12a–12g | ✅ (FIX-6 preview warn) | in gate + 2 e2e | ✅ closed (S16-10) |
 | S16 e2e / defects | October 2025 end to end; D1–D16 fixed | ✅ | 22 + in gate | ✅ (S16-5, S16-9) |
-| S17 numbering | App numbers INV/QUO/CN/PR-001/25-26; quotation link; edit guard (S17-4/8/9) | ✅ (E) | in gate | reviewed S21, TST pending |
+| S17 numbering | App numbers INV/QUO/CN/PR-001/25-26; quotation link; edit guard (S17-4/8/9) | ✅ (E) | in gate + 11 (S25) | ✅ ACCEPTED S25-1 (+3 fixes) |
 | S16 slice | Money account kept on edit, repeated payments, audit, FY lock, stock adjustment | ✅ (A, B) | in gate | reviewed S21, TST pending |
 | F → S21-3 | History REPLACED: everything posts; on/before opening needs a confirm (FIX-2) | ✅ (da22a91) | in gate | TST pending |
 | R13 | Cash Flow Statement, direct method (S17-6; v30) | ✅ (C) | 7 | reviewed S21, TST pending |
@@ -34,6 +35,7 @@
 | §13 reports 1–6, S10-4 | Customer, stock and profit reports; stock write-down | ✅ | in gate | ✅ closed (S16-10) |
 | 7d, 8c | Cash-basis invoice, bill and P&L figures | ✅ | in gate | on trust |
 | Barcode | Barcode on items (ISBN-10 → 13, normalised), scan lookup with stock, warn-and-allow duplicates, import/export column (S23-2, v41) | ✅ (S23) | 21 | TST pending |
+| A2/A3 refunds + notes | S1: refund cancel, credit-use undo, statements option (a) (v42) · S2: paid-at-once notes → Credits, "Return and refund now", cash basis at refund/use | S1 ✅ committed · S2 ✅ uncommitted · S3–4 planned | S1 + S2 hand-check 4/4 + 4/4 | review pending |
 | R15 | Bill/expense OCR → checked proposal → draft + attachment; confirm new supplier; Gujarati second read (S24-1/2) | ✅ (1fbddb2, f498a4c) | 113 | ✅ hand-checked S24 (2199 PDF + scan, GST photo) |
 
 ## Known issues / review items
@@ -41,18 +43,19 @@
 - OCR models (OCRia 48 MB + tessdata eng/guj 24 MB) live in `book-buddha/assets/ocr-models` (gitignored): ship beside `dist`.
   Purchase lines keep no MRP/discount % (net price is booked) — a possible small extra if he wants it.
 - PDF fonts live in `book-buddha/assets/fonts`: ship that folder next to `dist` (written into SETUP.md, S23).
-- Push: 32+ local commits unpushed; origin has 4 superseded S18 commits (v35 ≠ ours); proposed `git merge -s ours` + push.
-- `run-agent-pair.ps1` is not in the repo or on this PC; cause known (PS 5.1 quote split); parked until he finds it.
-- No real DB (S11-16).
+- Push: 39 unpushed; origin's 4 S18 commits superseded; `merge -s ours` would drop c730051 hooks fix — re-apply on his yes.
+- `run-agent-pair.ps1` not on this PC (PS 5.1 quote split); parked until he finds it. · No real DB (S11-16).
+- 500-on-bad-input, error format, statement date range, thin audit list → planned as DEF-1..4 (backend plan Part 3).
 
 ## Last 3 sessions
-- **Session 24 (28 Nov):** R15 bill OCR: trial (OCRia 76/78 vs Tesseract 56/78), plan + rulings S24-1/2, built by Sonnet
-  in 3 rounds, Gujarati second read verified, ACCEPTED by him. 1,621 green. Review paused. Not pushed.
-- **Session 23 (28 Nov):** small extras (3fe017b); supplier opening credit used on a bill + undo (S23-1, v40); barcode
-  on items (S23-2, v41); OCR trial set up, waiting on his bills. 1,507 green. Not pushed.
-- **Session 22 (28 Nov):** FIX-4 finished; his answers S22 built (always-active imports, no "Before opening", restore
-  actor, no bypass); S22-3 opening credit apply (v39) + PDF fonts built; OCR engine OCRia-nano-1. 1,466 green.
+- **Session 28 (2 Dec):** B–F review ruled (S28-1, 10 OK / 8 changes; overpayments → credit); S28-2 Dhruv alone decides;
+  skills installed (S28-3); 3 plans + acceptance HTML by workers, checked; WORKING METHOD written. No code, not committed.
+- **Session 27 (1 Dec):** S27-1 frontend first; Batch B–F review page (18 cards; D–F by a worker, checked); slice 2
+  hand-check re-run 4/4 MATCH, 57/57 slice 2 + October tests; Batch A detail page left unfinished. Not committed.
+- **Session 26 (1 Dec):** A1 committed; A2+A3 ruled + designed + approved; slice 1 built (committed locally), slice 2
+  built + verified (1,726 green, uncommitted); slice 3 plan drafted. Paused by him. Not pushed.
 
 <!-- END OF SUMMARY: session-start reads only above this line -->
 ## Working area (live briefs, one or two lines each)
-- FE-REPORT (S19): `context/design/frontend-report/` awaits his review; PAUSED until REV/TST (S19-2); uncommitted.
+- (none live — S28 briefs FE-INV, BP-1, BP-2, AT-1, APX closed and checked)
+- A2/A3: no live briefs. Slice 2 DONE (T1–T5 verified, 1,726 / 142); slice 3 plan waits for his OK (S26-12).
