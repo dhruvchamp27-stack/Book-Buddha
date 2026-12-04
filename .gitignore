@@ -41,3 +41,7 @@ book-buddha/assets/ocr-models/
 
 # --- OCR trial scratch (S23-S24) ---
 ocr-trial/
+
+# --- Reference-app screenshots (S29): local only, never committed ---
+context/design/frontend-report/reference-screens/**/*.jpg
+context/design/frontend-report/reference-screens/**/*.png
