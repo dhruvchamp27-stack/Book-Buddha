@@ -1,40 +1,40 @@
 # HOT — Book Buddha
-## STANDING ORDER (S27-1, S28, S32-8)
-Backend fixes on `autonomous/book-buddha-finish` (THIS folder); frontend on `Prototype`; later `mvp` = both combined +
-full end-to-end test; then main → installable app. No branch retired. **Dhruv alone decides (S28-2).** HOW to work:
-decisions.md "WORKING METHOD". One small step at a time; he asked for steps ONE BY ONE, not all at once.
+## STANDING ORDER (S27-1, S28, S32-8, S33-9)
+Backend on `autonomous/book-buddha-finish` (THIS folder); frontend on `Prototype`. The two run PARALLEL and are NEVER merged
+into each other; context files kept at the same level BY HAND; they meet only at `mvp` (both combined + e2e) → main.
+**Dhruv alone decides (S28-2).** One small step at a time, ONE BY ONE. HOW: decisions.md "WORKING METHOD".
 
-## Last session — S32 (4 Dec): review rulings S32-1..9; backend stage 1 built + verified + committed; PUSHED autonomous + Prototype (both ca20479).
+## Last session — S33 (4 Dec): Prototype review answered (S33-1..10, committed 9ae7993); 7 Prototype-folder files backed up + reset; merge of origin/Prototype STARTED there, 3 conflicts open (a hook blocked resolving).
 
 ## State now
-- Branch `autonomous/book-buddha-finish` = GitHub (ca20479). `Prototype` fast-forwarded to the same commit and pushed.
-  Migration **v42**. Gates 4 Dec: tsc 0 · **1,831 / 155 files** · vite OK · acceptance 89/89.
-- Stage 1 commits: 2a8f424 amount in words · d0b790a backend fixes (DEF-1/2/5–9, BF-6, P5, P9, F1/F2, E2, D3) ·
-  d5d9385 acceptance re-run + slice 4 plan · 6d1755d merge `-s ours` of origin's 4 S18 commits · ca20479 hooks fix (c730051).
-- Left out on purpose: `.claude/settings.local.json` (NEVER stage) · skill folders (S32-1) · `.playwright-mcp/`.
+- Backend folder: `autonomous` 2 commits ahead of GitHub (0073620 S32 end, 9ae7993 S33 rulings) + this session-end
+  commit — NOT pushed. Gates unchanged since 4 Dec: tsc 0 · 1,831/155 · vite OK · 89/89 · v42.
+- Backup (uncommitted, keep): `plan/backups/S33-prototype-unsaved/` = 7 files + `unsaved-changes.patch` (checked).
+- Never stage: `.claude/settings.local.json` · skill folders · `.playwright-mcp/` · `plan/backups/`.
 
-## Frontend folder = `C:\Users\Admin\Desktop\Book-Buddha-Prototype` (dashes!) — a SEPARATE CLONE, syncs only via GitHub
-- On `Prototype` at 8e84333: **2 unpushed commits (15 Nov) + 19 unsaved changes** (UI design work 15–28 Nov). NOT touched.
-- **Dhruv is reviewing** `plan/Review - Prototype folder design work (4 Dec 2026).md` (KEEP/DROP per row + 5 look
-  questions: colour, fonts, dark mode, icons, row height; and UI-15 vs pilot-first). Main finding: that folder's UI-4..18
-  say green+cream / Schibsted+Nunito / no dark mode = decided; main S19-1 says palette+fonts by eye, Lucide, dark values ready.
-- Writing in that folder needs his explicit OK each time (outside this repo).
+## Frontend folder `C:\Users\Admin\Desktop\Book-Buddha-Prototype` (dashes) — added to the session as a working folder
+- **MID-MERGE** of origin/Prototype (ca20479) into local 8e84333, NOT committed. Unmerged: context/HOT.md,
+  context/decisions.md, context/todos.md. The rest is staged. `index.html` keeps its 2 logo lines (unstaged). 121 untracked
+  (logo SVGs, design notes, QBO notes/PNGs, skill folders) untouched. Safe exit: `git merge --abort`.
+- My resolve command was HARD-BLOCKED by `config/harness.config.json` → Dhruv runs it by hand (do not work around it):
+  `checkout --theirs -- context/HOT.md context/decisions.md` · `add` those two · `rm -- context/todos.md` (S33-2).
+- Its git fetch is refused for subagents by the permission check; the main session's fetch worked.
 
-## NEXT STEP — resume here (session 33)
-1. Take his review answers → record as S33-n in decisions.md (renumber kept UI-n; S20-1 id is taken in main).
-2. In Book-Buddha-Prototype (on his OK): commit ONLY his KEEP rows by exact path (no PNGs, no skill folders) → `git fetch`
-   → `git merge origin/Prototype` (NOT pull on dirty tree; no stash/reset; `merge --abort` = safe exit). Expect conflicts:
-   HOT.md, decisions.md, todos.md (deleted in main b81cdcf), design-system.md, DESIGN.md, App.tsx (424 vs 769 lines).
-   Show each conflict to him. Then npm install (ASK first) → gates → push on his yes.
-3. Then write the two-folder routine into CLAUDE.md (ask) and split HOT/Progress into Backend/Frontend blocks (ask).
-4. BACKEND stage 2 (next repo writer): DEF-6 summary + `/reports/inventory-valuation` asAtDate · DEF-3 + P4 · DEF-4 ·
-   BF-10 · BF-9. Then stage 3 (slice 3 + BF-3/5/4), stage 4 (slice 4), stage 5 (110-card run + report). ~9–12 h left.
-5. Frontend G2–G7 + FE-1 answers still owed (G1 answered by S32-8: Prototype).
+## NEXT STEP — resume here (session 34)
+1. Ask Dhruv: did he run the 3 resolve commands (or abort)? Verify: no unmerged; HOT/decisions = ca20479 blobs.
+2. Show him the result → commit the merge in the Prototype folder (announce; ask before any push).
+3. Fold in his KEEP rows (S33-3/4): re-add the logo lines to the new 769-line App.tsx + styles.css; commit
+   logo SVGs + index.html; Create-menu note (S33-8) and icon licence table; useful bits of A2/A4/A5/A9a into
+   `frontend-report/` QBO + 02-components; 4 live todos (icon set, font files incl. ₹, logo brief, QBO terms warning).
+   NOT kept: UI-BUILD-GUIDE, proposed-hook, design-system note, skill folders, PNGs.
+4. Bring the Prototype branch's context files to the same level as here (S33-9: S32 end + S33 rulings), by hand.
+5. Push both branches — ask first. Then npm install there (ASK) → gates.
+6. Look (colour, fonts, dark mode, icons, row height, shadows) WAITS for his Claude Design share (S33-5); then a pilot
+   screen (S33-6). BACKEND stage 2: DEF-6 summary + asAtDate · DEF-3+P4 · DEF-4 · BF-10 · BF-9; then stages 3–5.
 
 ## Small open items (backend)
-FY-1 no-reason reopen is refused with generic "Request validation failed." (`src/api/error-envelope.ts:33`; 2 tests pin it)
-→ make it plain English. ISO dates left in banking/import messages; paise in 2 internal-fault messages. 11 bare test apps
-still use own error handler. P3 Rent account: ask after slice 3 (needs a migration slot).
+FY-1 no-reason reopen → generic "Request validation failed." (`src/api/error-envelope.ts:33`) → plain English. ISO dates
+in banking/import messages; paise in 2 fault messages. 11 bare test apps own error handler. P3 Rent account after slice 3.
 
 ## Corrections that must not be re-inherited
 `getTrialBalance` = NET (S10-5) · `salesByItem` does NOT spread header discount/GST · a `SALE` stock row is NOT always an
@@ -45,5 +45,5 @@ Receivables − Customer Credits · acceptance harness RECORDS only: compare fig
 ## Workflow
 Gates from `book-buddha/`: `npx tsc --noEmit -p .` · `npx vitest run --root .` · `npx vite build`; READ counts.
 ACCEPTANCE red = STOP. ONE writer in repository.ts/server.ts; orchestrator owns migrations; `git commit -F <file>`.
-Always `git fetch` at session start (S32-9 lesson). CBM `C-Users-Admin-Desktop-Book-Buddha-book-buddha`.
-LF: repository/reports-customers/tests · CRLF: server.ts, export-routes, errors, audit-log, reconciliation, review-queue.
+`git fetch` at session start (S32-9). CBM `C-Users-Admin-Desktop-Book-Buddha-book-buddha`. Line-ending quirk (S33): a
+file restored on Windows can still show "M"; if `git hash-object` = HEAD blob, `git add` that path clears it.

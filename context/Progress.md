@@ -2,9 +2,9 @@
 *Whole file ≤ 60 lines (S17-11). Test details → Testing.md; definitions → architecture.md; rules → decisions.md.*
 
 ## Start here next session
-- **S33 first:** his answers on `plan/Review - Prototype folder design work (4 Dec 2026).md` → commit KEEP rows in
-  Book-Buddha-Prototype → merge origin/Prototype there (HOT "NEXT STEP"). Backend stage 1 of 5 DONE + pushed (ca20479);
-  stage 2 = DEF-6 summary + asAtDate route, DEF-3+P4, DEF-4, BF-10, BF-9. Gates 4 Dec: tsc 0 · 1,831/155 · 89/89 · v42.
+- **S34 first:** finish the open merge in Book-Buddha-Prototype (3 conflicts; Dhruv runs the resolve commands by hand,
+  HOT "NEXT STEP") → commit → fold in KEEP rows (S33-3/4) → level the context files (S33-9) → push (ask). Backend stage 1
+  of 5 DONE; stage 2 = DEF-6 summary + asAtDate route, DEF-3+P4, DEF-4, BF-10, BF-9. Gates 4 Dec: 1,831/155 · 89/89 · v42.
 
 ## Development — by slice
 | Slice | What it does | Built | Tests | Accepted by Dhruv |
@@ -46,14 +46,14 @@
 - DEF-1/2 done (S32). Still open: statement date range (DEF-3), thin audit list (DEF-4); FY-1 generic "Request validation failed.".
 
 ## Last 3 sessions
+- **Session 33 (4 Dec):** Prototype review answered → S33-1..10 (9ae7993); branches parallel, never merged (S33-9); 7 Prototype
+  files backed up (`plan/backups/`) + reset; merge of origin/Prototype started there, 3 conflicts left (hook-blocked resolve).
 - **Session 32 (4 Dec):** rulings S32-1..9; backend stage 1 by Sonnet workers, all checked (1,831/155, 89/89, answer-by-answer
   diff); 8 commits; push fixed and done (autonomous + Prototype = ca20479); Prototype folder review sheet for him.
 - **Session 31 (3 Dec):** S31-1/2; 7 Sonnet workers ran the last 7 areas (54 cards); Claude re-footed all 10 areas + hand-worked
   figures; 89/89 green; report .md. No src change, not committed.
-- **Session 30 (3 Dec):** S30-1/2/3 (Claude runs acceptance; big→small; one page). Built `book-buddha/acceptance/` harness +
-  report; 35 cards (Opening 12, Reports 12, Batch A 11) via 3 Sonnet workers, all checked. Gate 1,726 unchanged.
 
 <!-- END OF SUMMARY: session-start reads only above this line -->
 ## Working area (live briefs, one or two lines each)
-- None live (S32 workers W1–W8 all closed and checked). Acceptance re-run brief: read harness.ts + open.run.ts +
+- None live (S33-W1 closed). Subagents cannot fetch in the Prototype folder (permission check). Acceptance re-run brief: read harness.ts + open.run.ts +
   `acceptance/cards.json` (`--dump-cards`); write ONLY `<area>.run.ts`; record only. Slice 3 plan OK'd (Q1/Q2 recs, S32-2).
