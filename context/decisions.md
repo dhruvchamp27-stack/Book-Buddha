@@ -156,6 +156,50 @@ auto-reply in thread 56c913b2 claims "version 3" fixed it; NOT verified; he said
 
 ## Session decisions (harness convention, newest first)
 
+*S33 answers the Prototype folder review sheet (`plan/Review - Prototype folder design work (4 Dec 2026).md`). Words:
+"Backend folder" = `Book Buddha` (branch autonomous); "Prototype folder" = `Book-Buddha-Prototype` (branch Prototype).*
+- **S33-1 (2026-12-04) — UI BUILD GUIDE DROPPED** (his words: "diascard the UI build guide"). A6 `UI-BUILD-GUIDE.md`
+  (609 lines) is not committed; so A8 (the hook that reminds Claude to read it) is dropped too.
+- **S33-2 (2026-12-04) — CLOSED CONTEXT SET HOLDS ON PROTOTYPE TOO** (his words: "Context files like here, also stays on
+  the Prototype branch of its own and it stays intact! They never change - any context or context files besides it - gets
+  loaded into this files. Same as here, no new files for context without permission on that branch too"). The same ten
+  files (+ `context/design/` until folded) on both branches. The Prototype folder's context edits (B4 HOT, B5 decisions,
+  B6 design-system note, B7 DESIGN.md, B8 todos.md) are NOT committed as files: their live content is folded into the ten.
+- **S33-3 (2026-12-04) — KEEP: LOGO (PLACEHOLDER), ICON LICENCE TABLE, "+ CREATE" MENU.** A1 + B1–B3 (2 SVGs + 6 header
+  lines) kept as a stand-in only ("Keep as placeholder") — final logo with the Claude Design look; UI-8 is not a decision.
+  A3 licence table only. A7 "+ Create" launcher kept; its old id S20-1 (taken here) becomes **S33-8**. A9b screenshots
+  stay on disk, not committed.
+- **S33-4 (2026-12-04) — ONE REFERENCE SET: BACKEND FOLDER'S** (his words: "Keep backend one only, and take useful part
+  from prototype discard rest of it"; component catalogue "Same rule as QBO"). Base = the Backend folder's QBO notes
+  (`frontend-report/reference-screens/qbo/00-qbo-raw-notes.md`, `30-reference-apps-QBO-AppFolio.md`) and
+  `frontend-report/02-components.md`. From the Prototype folder's A2, A4, A5, A9a fold in only what is new and useful
+  (each marked with its source date); the rest is left out. No duplicate files.
+- **S33-5 (2026-12-04) — THE LOOK WAITS FOR CLAUDE DESIGN** (his words: "let me share from claude Design wait until
+  then!"; fonts, dark mode, icons, row height: "Wait for Claude Design"). Open until he shares it: colour, fonts, dark
+  mode, icons (S19-1's Lucide on hold until then, not rejected), table row height. UI-4/5/6/14/17/18 are NOT decisions;
+  UI-7 (3 shadow levels) was left unticked, so shadows are open too.
+- **S33-6 (2026-12-04) — PILOT FIRST, PHASE BY PHASE** (my recommendation; his pick "Yes, pilot first"). One pilot screen
+  on real data once the S33-5 look is settled; he checks it; then phase by phase. UI-15 ("no code until all screens
+  approved") dropped. Why: a real screen shows density, keyboard flow and ₹ alignment that drawings hide.
+- **S33-7 (2026-12-04) — PROTOTYPE DESIGN DECISIONS THAT STAND** (his ticks). (a) UI-1 QBO is the quality bar, own look ·
+  (b) UI-2 shadcn/ui + 21st.dev (Tailwind; install still needs his yes, FE-3) · (c) UI-13 reports behave like QBO
+  (Customize, Refresh), look like AppFolio · (d) UI-10 payment receipt printable · (e) UI-11 every document gets its own
+  print/PDF and Excel layout, designed per screen (S32-4) · (f) UI-12 a posted invoice is labelled "Issued" (settles D7) ·
+  (g) UI-3 design skill stack (no skill folders in git, S32-1) · (h) UI-9 screen list (count to reconcile: ~100 there vs
+  118 here) · (i) UI-16 skills in use: Unslop, Impeccable, UI UX Pro Max; Cube Motion at build. Dropped: UI-0, UI-7,
+  UI-8, UI-15 and the clashing look ids (S33-5).
+- **S33-8 (2026-12-04) — GLOBAL "+ CREATE" LAUNCHER** (was S20-1 in the Prototype folder, 28 Nov; kept by S33-3). A Create
+  button in the app shell with 13 actions in 4 groups; only screens the backend supports.
+- **S33-9 (2026-12-04) — BACKEND AND FRONTEND BRANCHES RUN PARALLEL, NEVER MERGED INTO EACH OTHER** (his words: "They
+  may meet, but never gets merged, they go parallel yet at same level of work from now on. Clear??"; his pick "Kept at
+  same level"). `autonomous/book-buddha-finish` and `Prototype` are never merged into each other; they meet only at `mvp`
+  (S32-8 stands for that). Each keeps its own ten context files, kept at the same level BY HAND: when one branch's
+  context files change, the other's are updated to match (writing in the Prototype folder still needs his OK each time).
+  Withdraws S32-8's "merges one way autonomous → Prototype after each green backend stage".
+- **S33-10 (2026-12-04) — SYNC THE PROTOTYPE FOLDER WITH GITHUB'S PROTOTYPE** (his pick "Yes, sync it"). The folder's
+  local `Prototype` (8e84333) is brought up to `origin/Prototype` (ca20479, already holds backend stage 1 from S32) —
+  same branch with itself, not a cross-branch merge. Its dirty edits that collide get his call first (no stash/reset).
+
 - **S32-10 (2026-12-04) — PROTOTYPE FOLDER WORK: SUMMARY FIRST, NO COMMIT YET** (his words: "No don't save it - can you
   make out a summary of it, cuz I need to review it then will discard unneeded and then will make the commit!"). Done as
   `plan/Review - Prototype folder design work (4 Dec 2026).md`; he answers in S33. Push of S32-9 DONE: autonomous + Prototype
@@ -167,8 +211,8 @@ auto-reply in thread 56c913b2 claims "version 3" fixed it; NOT verified; he said
   force-push. From now on: fetch at every session start and report anything new before working.
 - **S32-8 (2026-12-04) — BRANCH PIPELINE (G1)** (his words: "No branch is needed to be retired! Keep them as it is! Just
   backend on autonomous, frontend on prototype and on mvp both combined and full fledged tested in all sense from end to
-  end."). `autonomous/book-buddha-finish` = backend; `Prototype` = frontend (brought up to date from autonomous,
-  merges one way autonomous → Prototype after each green backend stage); `mvp` = both combined, tested end to end;
+  end."). `autonomous/book-buddha-finish` = backend; `Prototype` = frontend (brought up to date from autonomous;
+  ~~merges one way autonomous → Prototype after each green backend stage~~ WITHDRAWN by S33-9: never merged); `mvp` = both combined, tested end to end;
   then `main` (release) → installable app. No branch is retired. Creating `mvp` still waits for his go at that time.
 - **S32-7 (2026-12-04) — SLICE 4 PLAN OK; CUBE-MOTION IN G2; 11 OLDER SLICES ACCEPTED** (his words: "agreed on the plan,
   yes add cube motion to fronted install list. 11 older features accepted."). Slice 4 plan (`plan/A2-A3 Slice 4 …

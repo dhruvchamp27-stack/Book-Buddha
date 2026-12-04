@@ -2,6 +2,7 @@
 
 **Folder:** `C:\Users\Admin\Desktop\Book-Buddha-Prototype` (branch `Prototype`). Work dated 15–28 Nov.
 **Nothing in that folder has been changed.** This sheet is for you to mark KEEP / DROP per row; then I commit only what you keep.
+**ANSWERED in S33 (4 Dec) — see `context/decisions.md` S33-1 … S33-8.** The rows below are kept as the record.
 "Main" below = this folder (`Book Buddha`), which now holds the backend AND the later frontend research (23 Nov report, 2 Dec master plan).
 
 **In one line:** mostly design notes + a logo + 6 lines of app code. Main later did a bigger design research pass, and the two
