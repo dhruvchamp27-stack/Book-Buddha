@@ -292,7 +292,7 @@ describe("R8: cancelling a customer payment", () => {
       expect(w.repository.listPayments("INV-1")[0]?.cancelledAt).toBeNull();
       expect(balancePaise(w.repository, "RECEIVABLES")).toBe(0);
 
-      w.repository.setFinancialYearLocked(year, false);
+      w.repository.setFinancialYearLocked(year, false, "Test reopen");
       expect(() => w.repository.cancelPayment(payment.id)).not.toThrow();
     } finally {
       w.repository.close();

@@ -20,8 +20,10 @@ import { moveToday, todayAt } from "./test-clock.js";
 
 const OPENING = "2025-03-31";
 const CONFIRM = { confirmBeforeOpening: true } as const;
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const readable = (iso: string): string => `${Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
 const NEEDS_CONFIRM = (date: string): string =>
-  `This is dated ${date}, on or before your opening date (${OPENING}). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway.`;
+  `This is dated ${readable(date)}, on or before your opening date (${readable(OPENING)}). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway.`;
 
 function world() {
   const repository = new AccountingRepository(":memory:", todayAt("2025-03-01"));
@@ -84,7 +86,7 @@ describe("S21-2: ONE opening date per business", () => {
   it("a set on a different date is refused (customer, supplier and general); the same date is fine", () => {
     const w = world();
     w.openCustomer(100_000);
-    const message = `Your opening date is ${OPENING}; every opening balance uses that date. To move it, reverse your opening balances and enter them again on the new date.`;
+    const message = `Your opening date is ${readable(OPENING)}; every opening balance uses that date. To move it, reverse your opening balances and enter them again on the new date.`;
     expect(() => w.repository.saveOpeningSupplierBalance({ id: "OSB-9", businessId: w.businessId, supplierId: w.supplierId, asAt: "2025-06-30", amountPaise: 1 })).toThrow(message);
     expect(() => w.repository.saveOpeningBalances({
       id: "OB-9", businessId: w.businessId, asAt: "2025-04-30",
@@ -141,7 +143,7 @@ describe("S21-3: the hand figure - Rs 10,000 opening balance and a Rs 10,000 inv
       const id = w.draftInvoice(1_000_000, "2025-03-15");
       const refused = await app.inject({ method: "POST", url: `/invoices/${id}/finalize` });
       expect(refused.statusCode).toBe(400);
-      expect(refused.json()).toEqual({ error: NEEDS_CONFIRM("2025-03-15") });
+      expect(refused.json()).toMatchObject({ error: NEEDS_CONFIRM("2025-03-15"), code: "CONFIRMATION_REQUIRED" });
       expect(w.repository.getInvoice(id).status).toBe("DRAFT");
 
       const posted = await app.inject({ method: "POST", url: `/invoices/${id}/finalize`, payload: { confirmBeforeOpening: true } });
@@ -151,17 +153,21 @@ describe("S21-3: the hand figure - Rs 10,000 opening balance and a Rs 10,000 inv
       const pay = { amountPaise: 400_000, paidOn: "2025-03-20" };
       const payRefused = await app.inject({ method: "POST", url: `/invoices/${id}/payments`, payload: pay });
       expect(payRefused.statusCode).toBe(400);
-      expect(payRefused.json()).toEqual({ error: NEEDS_CONFIRM("2025-03-20") });
+      expect(payRefused.json()).toMatchObject({
+        error: NEEDS_CONFIRM("2025-03-20"),
+        code: "CONFIRMATION_REQUIRED",
+        details: { needs: ["BEFORE_OPENING"], openingDate: "2025-03-31" },
+      });
       const paid = await app.inject({ method: "POST", url: `/invoices/${id}/payments`, payload: { ...pay, confirmBeforeOpening: true } });
       expect(paid.statusCode).toBe(201);
       expect(paid.json()).toMatchObject({ beforeOpening: false });
 
       const billId = w.draftBill(300_000, "2025-03-10");
       const billRefused = await app.inject({ method: "POST", url: `/purchase-bills/${billId}/finalize` });
-      expect(billRefused.json()).toEqual({ error: NEEDS_CONFIRM("2025-03-10") });
+      expect(billRefused.json()).toMatchObject({ error: NEEDS_CONFIRM("2025-03-10"), code: "CONFIRMATION_REQUIRED" });
       expect((await app.inject({ method: "POST", url: `/purchase-bills/${billId}/finalize`, payload: { confirmBeforeOpening: true } })).statusCode).toBe(200);
       const sp = { billId, amountPaise: 100_000, paidOn: "2025-03-25" };
-      expect((await app.inject({ method: "POST", url: "/supplier-payments", payload: sp })).json()).toEqual({ error: NEEDS_CONFIRM("2025-03-25") });
+      expect((await app.inject({ method: "POST", url: "/supplier-payments", payload: sp })).json()).toMatchObject({ error: NEEDS_CONFIRM("2025-03-25"), code: "CONFIRMATION_REQUIRED" });
       const spOk = await app.inject({ method: "POST", url: "/supplier-payments", payload: { ...sp, confirmBeforeOpening: true } });
       expect(spOk.statusCode).toBe(201);
     } finally {
@@ -342,7 +348,7 @@ describe("F: opening-balance receipts and settlements - ON the as-at date is alr
   it("refuses a receipt dated on the opening date, accepts the day after", () => {
     const w = world();
     w.openCustomer(1_000_000);
-    const message = `This receipt is dated on or before the opening date (${OPENING}), so it is already included in the opening balance.`;
+    const message = `This receipt is dated on or before the opening date (${readable(OPENING)}), so it is already included in the opening balance.`;
     expect(() => w.repository.recordOpeningBalanceReceipt({
       id: "RC-1", openingCustomerBalanceId: "OCB-1", amountPaise: 100_000, receivedOn: OPENING, paymentAccount: "CASH",
     })).toThrow(message);
@@ -357,7 +363,7 @@ describe("F: opening-balance receipts and settlements - ON the as-at date is alr
   it("refuses a settlement dated on the opening date, accepts the day after", () => {
     const w = world();
     w.openSupplier(500_000);
-    const message = `This settlement is dated on or before the opening date (${OPENING}), so it is already included in the opening balance.`;
+    const message = `This settlement is dated on or before the opening date (${readable(OPENING)}), so it is already included in the opening balance.`;
     expect(() => w.repository.recordOpeningBalanceSettlement({
       id: "ST-1", openingSupplierBalanceId: "OSB-1", amountPaise: 100_000, paidOn: OPENING, paymentAccount: "CASH",
     })).toThrow(message);

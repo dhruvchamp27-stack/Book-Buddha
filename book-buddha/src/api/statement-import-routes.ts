@@ -27,7 +27,7 @@ export interface StatementImportRoutesContext {
 
 const fileFields = {
   fileName: z.string().trim().min(1).max(255),
-  contentBase64: z.string().min(1),
+  contentBase64: z.string().min(1, "The file is empty."),
 };
 const inspectBody = z.object(fileFields);
 const runBody = z.object({
@@ -43,13 +43,14 @@ const importsQuery = z.object({ companyId: z.string().trim().min(1), accountCode
 function parseWith<T>(schema: z.ZodType<T>, value: unknown, where: string): T {
   const result = schema.safeParse(value ?? {});
   if (!result.success) {
-    throw new RepositoryValidationError(result.error.issues.map((i) => `${i.path.join(".") || where}: ${i.message}`).join("; "));
+    throw new RepositoryValidationError(result.error.issues.map((i) => (i.message === "The file is empty." ? i.message : `${i.path.join(".") || where}: ${i.message}`)).join("; "));
   }
   return result.data;
 }
 
 function decode(contentBase64: string): Uint8Array {
   const compact = contentBase64.replace(/\s+/g, "");
+  if (compact === "") throw new RepositoryValidationError("The file is empty.");
   if (!/^[A-Za-z0-9+/]*={0,2}$/.test(compact) || compact.length % 4 !== 0) {
     throw new RepositoryValidationError("contentBase64 is not valid base64.");
   }

@@ -156,8 +156,9 @@ describe("local API", () => {
       });
 
       expect(response.statusCode).toBe(400);
-      expect(response.json()).toEqual({
+      expect(response.json()).toMatchObject({
         error: "Invoice business and customer must belong to the same company.",
+        code: "VALIDATION",
       });
 
       const itemResponse = await app.inject({
@@ -171,8 +172,9 @@ describe("local API", () => {
         },
       });
       expect(itemResponse.statusCode).toBe(400);
-      expect(itemResponse.json()).toEqual({
+      expect(itemResponse.json()).toMatchObject({
         error: "Invoice items must belong to the same company as the business.",
+        code: "VALIDATION",
       });
     } finally {
       await app.close();
@@ -330,7 +332,7 @@ describe("local API", () => {
       const invoiceId = created.json<{ id: string }>().id;
       const finalized = await app.inject({ method: "POST", url: `/invoices/${invoiceId}/finalize` });
       expect(finalized.statusCode).toBe(400);
-      expect(finalized.json()).toEqual({ error: `Insufficient stock for item ${itemId}.` });
+      expect(finalized.json()).toMatchObject({ error: `Insufficient stock for "Tracked Book".`, code: "VALIDATION" });
       const stock = await app.inject({ method: "GET", url: "/inventory/stock" });
       expect(stock.json<Array<{ quantity: number }>>()[0]?.quantity).toBe(1);
     } finally {

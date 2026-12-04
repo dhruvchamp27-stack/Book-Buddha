@@ -120,13 +120,13 @@ describe("DEFECT 1: a credit note must reduce what the customer can still pay", 
       expect(receivablesPaise(w.repository, invoice.id)).toBe(60000);
 
       // THE DEFECT: this used to succeed, leaving RECEIVABLES at -40000.
-      expect(() => w.repository.recordPayment(invoice.id, 100000)).toThrow(/outstanding balance of 60000 paise/);
+      expect(() => w.repository.recordPayment(invoice.id, 100000)).toThrow(/outstanding balance of Rs 600/);
       expect(() => w.repository.recordPayment(invoice.id, 60001)).toThrow(/outstanding balance/);
 
       // The real remainder settles exactly, and the control account lands on zero.
       w.repository.recordPayment(invoice.id, 60000);
       expect(receivablesPaise(w.repository, invoice.id)).toBe(0);
-      expect(() => w.repository.recordPayment(invoice.id, 1)).toThrow(/outstanding balance of 0 paise/);
+      expect(() => w.repository.recordPayment(invoice.id, 1)).toThrow(/outstanding balance of Rs 0/);
     } finally {
       w.repository.close();
     }
@@ -140,7 +140,7 @@ describe("DEFECT 1: a credit note must reduce what the customer can still pay", 
       w.repository.saveCreditNote(creditNote(w, invoice, "cn1", 20000));
       w.repository.finalizeCreditNote("cn1"); // credited after
       // 100000 - 20000 credited - 70000 paid = 10000 left.
-      expect(() => w.repository.recordPayment(invoice.id, 10001)).toThrow(/outstanding balance of 10000 paise/);
+      expect(() => w.repository.recordPayment(invoice.id, 10001)).toThrow(/outstanding balance of Rs 100/);
       w.repository.recordPayment(invoice.id, 10000);
       expect(receivablesPaise(w.repository, invoice.id)).toBe(0);
     } finally {
@@ -155,7 +155,7 @@ describe("DEFECT 1: a credit note must reduce what the customer can still pay", 
       w.repository.saveCreditNote(creditNote(w, invoice, "cn1", 100000));
       w.repository.finalizeCreditNote("cn1"); // fully credited: nothing is owed
       expect(receivablesPaise(w.repository, invoice.id)).toBe(0);
-      expect(() => w.repository.recordPayment(invoice.id, 1)).toThrow(/outstanding balance of 0 paise/);
+      expect(() => w.repository.recordPayment(invoice.id, 1)).toThrow(/outstanding balance of Rs 0/);
 
       // SAME DEFECT in the receivables report: a fully credited invoice used to stay on the list
       // at its full value, because the outstanding figure ignored credit notes.
@@ -200,7 +200,7 @@ describe("DEFECT 1: a credit note must reduce what the customer can still pay", 
       // A full return clears the invoice EXACTLY - never past it.
       expect(receivablesPaise(w.repository, invoice.id)).toBe(0);
       expect(outputTaxPaise(w.repository, invoice.id)).toBe(0);
-      expect(() => w.repository.recordPayment(invoice.id, 1)).toThrow(/outstanding balance of 0 paise/);
+      expect(() => w.repository.recordPayment(invoice.id, 1)).toThrow(/outstanding balance of Rs 0/);
     } finally {
       w.repository.close();
     }
@@ -263,7 +263,7 @@ describe("DEFECT 2: a credit note is capped by what the invoice charged BEFORE t
       // tax-INCLUSIVE total. The note would then have credited 118000 + 21240 GST = 139240
       // against a 118000 invoice — over-credited by exactly the 18%, twice over.
       expect(() => w.repository.saveCreditNote(creditNote(w, invoice, "cn-over", 118000)))
-        .toThrow(/cannot exceed what the invoice charged before tax \(100000 paise\)/);
+        .toThrow(/cannot exceed what the invoice charged before tax \(Rs 1,000\)/);
       expect(() => w.repository.saveCreditNote(creditNote(w, invoice, "cn-over", 100001))).toThrow(/before tax/);
 
       // A full credit at the taxable base is right, and it clears the invoice exactly.
@@ -300,7 +300,7 @@ describe("DEFECT 2: a credit note is capped by what the invoice charged BEFORE t
 
       // THE DEFECT: the old cap was the tax-inclusive 106200, so a 100000 taxable credit — more
       // than the customer was ever charged before tax — passed, discount and all.
-      expect(() => w.repository.saveCreditNote(creditNote(w, invoice, "cn-over", 100000))).toThrow(/\(90000 paise\)/);
+      expect(() => w.repository.saveCreditNote(creditNote(w, invoice, "cn-over", 100000))).toThrow(/\(Rs 900\)/);
       expect(() => w.repository.saveCreditNote(creditNote(w, invoice, "cn-over", 90001))).toThrow(/before tax/);
       w.repository.saveCreditNote(creditNote(w, invoice, "cn-ok", 90000));
       w.repository.finalizeCreditNote("cn-ok");
@@ -318,7 +318,7 @@ describe("DEFECT 2: a credit note is capped by what the invoice charged BEFORE t
       w.repository.finalizeCreditNote("cn1");
       // 300000 taxable charged, 200000 already credited: only 100000 of head-room is left.
       expect(() => w.repository.saveCreditNote(creditNote(w, invoice, "cn2", 100001)))
-        .toThrow(/would take the total credited to 300001 paise/);
+        .toThrow(/would take the total credited to Rs 3,000.01/);
       w.repository.saveCreditNote(creditNote(w, invoice, "cn2", 100000));
       w.repository.finalizeCreditNote("cn2");
       expect(receivablesPaise(w.repository, invoice.id)).toBe(0);
@@ -341,7 +341,7 @@ describe("DEFECT 3: cancelling an invoice that carries a credit note", () => {
       // full, so a 1,000,000 invoice carrying a 400,000 note reversed 1,000,000 of SALES that
       // stood at 600,000 - leaving SALES with a 400,000 DEBIT balance and RECEIVABLES at
       // -400,000, silently, by a route neither earlier cap covered.
-      expect(() => w.repository.cancelInvoice(invoice.id)).toThrow(/400000 paise of credit notes against it/);
+      expect(() => w.repository.cancelInvoice(invoice.id)).toThrow(/Rs 4,000 of credit notes against it/);
 
       // The ledger is untouched and the invoice is still live.
       expect(receivablesPaise(w.repository, invoice.id)).toBe(600000);

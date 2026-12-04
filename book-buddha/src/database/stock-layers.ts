@@ -43,8 +43,10 @@ export interface DatedStockLayer {
  * not do. The dates are therefore looked up from the ledger - one query per kind for the whole item,
  * not one per lot.
  */
-export function datedStockLayers(db: Database.Database, itemId: string): DatedStockLayer[] {
-  const rows = db.prepare(
+export function datedStockLayers(
+  db: Database.Database, itemId: string, asAtDate?: string, stats?: { entryInstantMovements: number },
+): DatedStockLayer[] {
+  const allRows = db.prepare(
     "SELECT id, source_id, movement_type, quantity_delta, unit_cost_paise, occurred_at FROM stock_movements WHERE item_id = ? ORDER BY occurred_at, rowid",
   ).all(itemId) as Array<{
     id: string; source_id: string | null; movement_type: string; quantity_delta: number; unit_cost_paise: number; occurred_at: string;
@@ -98,7 +100,7 @@ export function datedStockLayers(db: Database.Database, itemId: string): DatedSt
     ).all(itemId) as Array<{ movement_id: string; entry_date: string }>).map((row) => [row.movement_id, row.entry_date] as const),
   );
 
-  const dateOf = (row: (typeof rows)[number]): { receivedOn: string; dateBasis: StockLayerDateBasis } => {
+  const dateOf = (row: (typeof allRows)[number]): { receivedOn: string; dateBasis: StockLayerDateBasis } => {
     if (row.movement_type === "ADJUSTMENT_REVERSAL") {
       const reversalDate = writedownReversalDates.get(row.id);
       if (reversalDate !== undefined) return { receivedOn: reversalDate, dateBasis: "JOURNAL" };
@@ -126,6 +128,13 @@ export function datedStockLayers(db: Database.Database, itemId: string): DatedSt
     ).all(itemId) as Array<{ source_id: string }>).map((r) => r.source_id));
     return creditNoteIds.has(id);
   };
+
+  // DEF-6. Only with a date: keep the movements that had HAPPENED by then, in the SAME order. Without
+  // one nothing is filtered or looked up, so every costing path (which never passes a date) is untouched.
+  const businessDateOf = asAtDate === undefined ? undefined : movementDateResolver(db, itemId, allRows, stats);
+  const rows = businessDateOf === undefined || asAtDate === undefined ? allRows : allRows.filter(
+    (row) => businessDateOf(row, dateOf(row)) <= asAtDate,
+  );
 
   const layers: DatedStockLayer[] = [];
   for (const row of rows) {
@@ -192,4 +201,127 @@ export function datedStockLayers(db: Database.Database, itemId: string): DatedSt
     }
   }
   return layers;
+}
+
+type MovementRow = {
+  id: string; source_id: string | null; movement_type: string; quantity_delta: number; unit_cost_paise: number; occurred_at: string;
+};
+
+/**
+ * DEF-6. The BUSINESS day each movement of one item happened on, for "stock as at a date".
+ *
+ * Inflows keep the date `receivedOn` already uses (bill / journal / credit note). Outflows and the
+ * undo rows are dated from the ledger entry that posted them, looked up by the entry ids the
+ * repository derives from the movement's source id:
+ *   SALE            the invoice's entry date; a negative SALE carrying a CREDIT NOTE id (the note was
+ *                   cancelled) is dated by `je-credit-note-cancel-<note>`;
+ *   SALE_REVERSAL   the credit note's entry (as today) or, when an invoice was cancelled, that
+ *                   invoice's reversal entry;
+ *   PURCHASE_REVERSAL / the PURCHASE that restores a cancelled return: the purchase return's entry (or
+ *                   its reversal), or the bill's cancellation entry. A return stamps the BILL's id, so
+ *                   when a bill has several the entry posted closest in time to the movement is used;
+ *   ADJUSTMENT_OUT / ADJUSTMENT_REVERSAL   `je-stock-writedown-<id>` / `je-stock-movement-<id>-reversal`.
+ * A movement no entry can date (a zero-value adjustment posts none) is dated by the IST day it was
+ * inserted, and counted in `stats.entryInstantMovements`.
+ *
+ * Returns a function; every lookup is one query per kind for the whole item, never one per row.
+ */
+function movementDateResolver(
+  db: Database.Database, itemId: string, rows: readonly MovementRow[], stats: { entryInstantMovements: number } | undefined,
+): (row: MovementRow, base: { receivedOn: string; dateBasis: StockLayerDateBasis }) => string {
+
+  const pairs = (sql: string, ...params: unknown[]): Map<string, string> =>
+    new Map((db.prepare(sql).all(...params) as Array<{ k: string; d: string }>).map((r) => [r.k, r.d] as const));
+  const sources = "SELECT source_id FROM stock_movements WHERE item_id = ? AND source_id IS NOT NULL";
+
+  const invoiceDates = pairs(
+    `SELECT source_id AS k, MIN(entry_date) AS d FROM journal_entries
+      WHERE source_type = 'INVOICE' AND is_reversal = 0 AND source_id IN (${sources}) GROUP BY source_id`, itemId);
+  const invoiceReversalDates = pairs(
+    `SELECT source_id AS k, MIN(entry_date) AS d FROM journal_entries
+      WHERE source_type = 'INVOICE' AND is_reversal = 1 AND source_id IN (${sources}) GROUP BY source_id`, itemId);
+  // Entries whose id is derived from a source id: id -> entry date.
+  const entryDates = pairs(
+    `SELECT id AS k, entry_date AS d FROM journal_entries
+      WHERE id IN (SELECT 'je-credit-note-cancel-' || source_id FROM stock_movements WHERE item_id = ? AND movement_type = 'SALE' AND source_id IS NOT NULL
+                   UNION SELECT 'je-stock-writedown-' || source_id FROM stock_movements WHERE item_id = ? AND movement_type = 'ADJUSTMENT_OUT' AND source_id IS NOT NULL
+                   UNION SELECT 'je-stock-movement-' || source_id || '-reversal' FROM stock_movements WHERE item_id = ? AND movement_type = 'ADJUSTMENT_REVERSAL' AND source_id IS NOT NULL)`,
+    itemId, itemId, itemId);
+
+  // Purchase returns stamp the BILL's id, so entries are gathered per bill and the one posted nearest
+  // in time to the movement wins. `kind` keeps a restore (return cancelled) apart from the return itself.
+  type Posted = { date: string; at: number; kind: "OUT" | "BACK" };
+  const postedByBill = new Map<string, Posted[]>();
+  const addPosted = (sql: string, kind: Posted["kind"]): void => {
+    for (const r of db.prepare(sql).all(itemId) as Array<{ bill_id: string; d: string; created_at: string }>) {
+      const list = postedByBill.get(r.bill_id) ?? [];
+      list.push({ date: r.d, at: Date.parse(r.created_at), kind });
+      postedByBill.set(r.bill_id, list);
+    }
+  };
+  addPosted(
+    `SELECT pr.bill_id AS bill_id, je.entry_date AS d, je.created_at AS created_at FROM purchase_returns pr
+       JOIN journal_entries je ON je.id = 'je-purchase-return-' || pr.id
+      WHERE pr.bill_id IN (${sources})`, "OUT");
+  addPosted(
+    `SELECT pr.bill_id AS bill_id, je.entry_date AS d, je.created_at AS created_at FROM purchase_returns pr
+       JOIN journal_entries je ON je.id = 'je-purchase-return-' || pr.id || '-reversal'
+      WHERE pr.bill_id IN (${sources})`, "BACK");
+  addPosted(
+    `SELECT pb.id AS bill_id, je.entry_date AS d, je.created_at AS created_at FROM purchase_bills pb
+       JOIN journal_entries je ON je.id = 'je-bill-' || pb.id || '-reversal'
+      WHERE pb.id IN (${sources})`, "OUT");
+
+  const nearest = (billId: string, kind: Posted["kind"], occurredAt: string): string | undefined => {
+    const target = Date.parse(occurredAt);
+    let best: Posted | undefined;
+    for (const posted of postedByBill.get(billId) ?? []) {
+      if (posted.kind !== kind) continue;
+      if (best === undefined || Math.abs(posted.at - target) < Math.abs(best.at - target)) best = posted;
+    }
+    return best?.date;
+  };
+
+  // A PURCHASE row that follows a PURCHASE_REVERSAL of the same bill is a cancelled return putting goods back.
+  const restoreIds = new Set<string>();
+  const reversedBills = new Set<string>();
+  for (const r of rows) {
+    if (r.source_id === null) continue;
+    if (r.movement_type === "PURCHASE_REVERSAL") reversedBills.add(r.source_id);
+    else if (r.movement_type === "PURCHASE" && reversedBills.has(r.source_id)) restoreIds.add(r.id);
+  }
+
+  return (row, base) => {
+    const source = row.source_id;
+    let date: string | undefined;
+    if (source !== null) {
+      switch (row.movement_type) {
+        case "SALE":
+          date = invoiceDates.get(source) ?? entryDates.get(`je-credit-note-cancel-${source}`);
+          break;
+        case "SALE_REVERSAL":
+          date = invoiceReversalDates.get(source);
+          break;
+        case "PURCHASE_REVERSAL":
+          date = nearest(source, "OUT", row.occurred_at);
+          break;
+        case "PURCHASE":
+          if (restoreIds.has(row.id)) date = nearest(source, "BACK", row.occurred_at);
+          break;
+        case "ADJUSTMENT_OUT":
+          date = entryDates.get(`je-stock-writedown-${source}`);
+          break;
+        case "ADJUSTMENT_REVERSAL":
+          if (row.quantity_delta < 0) date = entryDates.get(`je-stock-movement-${source}-reversal`);
+          break;
+        default:
+      }
+    }
+    if (date !== undefined) return date;
+    // An inflow the ledger dated (a bill, a journal, a credit note) keeps that date.
+    if (row.quantity_delta > 0 && base.dateBasis !== "ENTRY_INSTANT") return base.receivedOn;
+    // Anything else is dated by the IST day the row was inserted, and counted as such.
+    if (stats !== undefined) stats.entryInstantMovements += 1;
+    return istDateOf(row.occurred_at);
+  };
 }

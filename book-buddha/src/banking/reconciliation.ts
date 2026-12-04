@@ -12,6 +12,7 @@
  */
 import type Database from "better-sqlite3";
 import { randomUUID } from "node:crypto";
+import { formatRupees } from "../accounting/format-rupees.js";
 import { isValidIsoDate } from "../accounting/recurrence.js";
 import { appendAuditEvent } from "../database/audit-log.js";
 import { RepositoryValidationError } from "../database/errors.js";
@@ -136,17 +137,8 @@ function reversedEntryIds(db: Database.Database, reconciliationId: string): Set<
   return ids;
 }
 
-/** Rs with Indian grouping, paise only when non-zero: 35400 -> "Rs 354", -15000000 -> "-Rs 1,50,000". */
-export function formatRupees(paise: number): string {
-  const abs = Math.abs(paise);
-  const whole = Math.floor(abs / 100);
-  const frac = abs % 100;
-  const digits = String(whole);
-  const last3 = digits.slice(-3);
-  const rest = digits.slice(0, -3);
-  const grouped = rest === "" ? last3 : `${rest.replace(/\B(?=(\d{2})+(?!\d))/g, ",")},${last3}`;
-  return `${paise < 0 ? "-" : ""}Rs ${grouped}${frac === 0 ? "" : `.${String(frac).padStart(2, "0")}`}`;
-}
+// The one rupee formatter lives in accounting/format-rupees.ts; re-exported here for existing importers.
+export { formatRupees };
 
 const toHeader = (r: HeaderRow): ReconciliationHeader => ({
   id: r.id,
@@ -221,6 +213,60 @@ function hasInProgress(db: Database.Database, companyId: string, accountCode: st
   );
 }
 
+/**
+ * The ONE rule for "arrives ticked": a book line linked to a bank statement line dated on or before
+ * the statement end date is ticked (C), unless a finished reconciliation already holds it. Used by
+ * startReconciliation (all links) and by the review queue when a link is made while a reconciliation
+ * is in progress (just that journal line). Returns how many ticks were added.
+ */
+export function tickStatementLinks(
+  db: Database.Database,
+  rec: { id: string; companyId: string; accountCode: string; statementEndDate: string },
+  journalLineId?: number,
+): number {
+  return db
+    .prepare(
+      `INSERT OR IGNORE INTO bank_reconciliation_lines (reconciliation_id, journal_line_id)
+       SELECT ?, k.journal_line_id
+         FROM bank_statement_line_links k
+         JOIN bank_statement_lines s ON s.id = k.line_id
+         JOIN journal_lines jl ON jl.id = k.journal_line_id
+         JOIN journal_entries je ON je.id = jl.journal_entry_id
+         JOIN businesses b ON b.id = je.business_id
+        WHERE s.company_id = ? AND s.account_code = ? AND s.txn_date <= ?
+          AND jl.account = ? AND b.company_id = ? AND je.entry_date <= ?
+          AND (? IS NULL OR k.journal_line_id = ?)
+          AND k.journal_line_id NOT IN (SELECT l.journal_line_id FROM bank_reconciliation_lines l
+                                          JOIN bank_reconciliations r ON r.id = l.reconciliation_id
+                                         WHERE r.status = 'FINISHED')`,
+    )
+    .run(
+      rec.id,
+      rec.companyId,
+      rec.accountCode,
+      rec.statementEndDate,
+      rec.accountCode,
+      rec.companyId,
+      rec.statementEndDate,
+      journalLineId ?? null,
+      journalLineId ?? null,
+    ).changes;
+}
+
+/** The in-progress reconciliation of a bank account, if any. */
+export function inProgressReconciliation(
+  db: Database.Database,
+  companyId: string,
+  accountCode: string,
+): { id: string; companyId: string; accountCode: string; statementEndDate: string } | undefined {
+  const row = db
+    .prepare(
+      "SELECT id, statement_end_date FROM bank_reconciliations WHERE company_id = ? AND account_code = ? AND status = 'IN_PROGRESS'",
+    )
+    .get(companyId, accountCode) as { id: string; statement_end_date: string } | undefined;
+  return row === undefined ? undefined : { id: row.id, companyId, accountCode, statementEndDate: row.statement_end_date };
+}
+
 /** Starts a reconciliation. See the file header for the sign convention. */
 export function startReconciliation(
   db: Database.Database,
@@ -255,30 +301,12 @@ export function startReconciliation(
     // R12 set two (plan 12f): a book line that a bank statement line was added or matched to has
     // already been seen on the bank's own statement, so it arrives ticked (C) when the statement
     // line is dated on or before this statement's end date. The user can still untick it.
-    const preTicked = db
-      .prepare(
-        `INSERT INTO bank_reconciliation_lines (reconciliation_id, journal_line_id)
-         SELECT ?, k.journal_line_id
-           FROM bank_statement_line_links k
-           JOIN bank_statement_lines s ON s.id = k.line_id
-           JOIN journal_lines jl ON jl.id = k.journal_line_id
-           JOIN journal_entries je ON je.id = jl.journal_entry_id
-           JOIN businesses b ON b.id = je.business_id
-          WHERE s.company_id = ? AND s.account_code = ? AND s.txn_date <= ?
-            AND jl.account = ? AND b.company_id = ? AND je.entry_date <= ?
-            AND k.journal_line_id NOT IN (SELECT l.journal_line_id FROM bank_reconciliation_lines l
-                                            JOIN bank_reconciliations r ON r.id = l.reconciliation_id
-                                           WHERE r.status = 'FINISHED')`,
-      )
-      .run(
-        id,
-        input.companyId,
-        input.accountCode,
-        input.statementEndDate,
-        input.accountCode,
-        input.companyId,
-        input.statementEndDate,
-      ).changes;
+    const preTicked = tickStatementLinks(db, {
+      id,
+      companyId: input.companyId,
+      accountCode: input.accountCode,
+      statementEndDate: input.statementEndDate,
+    });
     appendAuditEvent(db, {
       action: "RECONCILIATION_STARTED",
       entityId: id,

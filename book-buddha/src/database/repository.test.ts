@@ -191,7 +191,7 @@ describe("AccountingRepository", () => {
       expect(repository.listPayments(invoice.id)).toHaveLength(1);
       expect(repository.listJournalEntries()).toHaveLength(2);
       expect(() => repository.recordPayment(invoice.id, 20000)).toThrow(
-        /Payment cannot exceed the invoice outstanding balance of 15000 paise/,
+        /Payment cannot exceed the invoice outstanding balance of Rs 150/,
       );
     } finally {
       repository.close();

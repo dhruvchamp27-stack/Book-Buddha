@@ -8,10 +8,11 @@
  */
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
+import { auditFooterLine } from "../database/audit-log.js";
 import { RepositoryValidationError, type AccountingRepository } from "../database/repository.js";
 import { XLSX_CONTENT_TYPE, encodeXlsx } from "../import-export/codec.js";
 import { EXPORT_DATASETS, buildExport, isExportDataset, toCsv, toJsonExport } from "../import-export/exports.js";
-import { PDF_NOT_AVAILABLE_MESSAGE, PDF_REPORT_TITLES, isPdfReport, renderReportPdf } from "../import-export/pdf-report.js";
+import { PDF_NOT_AVAILABLE_MESSAGE, PDF_REPORT_TITLES, isPdfReport, renderReportPdf, unprintableCharacters } from "../import-export/pdf-report.js";
 
 export interface ExportRoutesContext {
   readonly repository: AccountingRepository;
@@ -31,7 +32,49 @@ const query = z.object({
   basis: z.enum(["CASH", "ACCRUAL"]).optional(),
 });
 
+/** The company a report PDF is printed for: the one asked for, else the business's, else the only one. */
+function pdfCompanyName(repository: AccountingRepository, scope: Record<string, unknown>): string {
+  const businesses = repository.listBusinesses();
+  const companyId = scope["companyId"] as string | undefined
+    ?? businesses.find((b) => b.id === scope["businessId"])?.companyId;
+  const companies = repository.listCompanies();
+  const company = companyId === undefined ? (companies.length === 1 ? companies[0] : undefined) : companies.find((c) => c.id === companyId);
+  return company?.name ?? "";
+}
+
+const PDF_CHECK_MAX_SAMPLES = 10;
+
 export function registerExportRoutes(app: FastifyInstance, context: ExportRoutesContext): void {
+  // BF-7: asked BEFORE the PDF download. Same filters as the PDF, so it sees exactly the table that would print.
+  app.get<{ Params: { dataset: string } }>("/exports/:dataset/pdf-check", async (request) => {
+    const { dataset } = request.params;
+    if (!isExportDataset(dataset)) {
+      throw new RepositoryValidationError(`Unknown export "${dataset}". Choose one of: ${EXPORT_DATASETS.join(", ")}.`);
+    }
+    const parsed = query.safeParse(request.query);
+    if (!parsed.success) {
+      throw new RepositoryValidationError(parsed.error.issues.map((i) => `${i.path.join(".") || "query"}: ${i.message}`).join("; "));
+    }
+    if (!isPdfReport(dataset)) throw new RepositoryValidationError(PDF_NOT_AVAILABLE_MESSAGE);
+    const { format: _format, ...filters } = parsed.data;
+    const scope = Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== undefined));
+    const exported = buildExport(context.repository, dataset, scope);
+    const samples: Array<{ column: string; row: number; text: string; characters: string[] }> = [];
+    let count = 0;
+    const seen = new Set<string>(); // a name repeated on every row of a statement is one problem, reported once, at its first row
+    const check = (column: string, row: number, text: string): void => {
+      const characters = unprintableCharacters(text);
+      if (characters.length === 0 || seen.has(`${column}|${text}`)) return;
+      seen.add(`${column}|${text}`);
+      count += 1;
+      if (samples.length < PDF_CHECK_MAX_SAMPLES) samples.push({ column, row, text, characters });
+    };
+    check("Title", 0, PDF_REPORT_TITLES[dataset]);
+    check("Company name", 0, pdfCompanyName(context.repository, scope));
+    exported.rows.forEach((cells, r) => cells.forEach((cell, c) => check(exported.columns[c] ?? `Column ${c + 1}`, r + 1, cell)));
+    return { ok: count === 0, count, samples };
+  });
+
   app.get<{ Params: { dataset: string } }>("/exports/:dataset", async (request, reply) => {
     const { dataset } = request.params;
     if (!isExportDataset(dataset)) {
@@ -60,18 +103,15 @@ export function registerExportRoutes(app: FastifyInstance, context: ExportRoutes
         .send(Buffer.from(encodeXlsx(exported, dataset)));
     }
     if (format === "pdf" && isPdfReport(dataset)) {
-      const { repository } = context;
-      const businesses = repository.listBusinesses();
-      const companyId = scope["companyId"] as string | undefined
-        ?? businesses.find((b) => b.id === scope["businessId"])?.companyId;
-      const companies = repository.listCompanies();
-      const company = companyId === undefined ? (companies.length === 1 ? companies[0] : undefined) : companies.find((c) => c.id === companyId);
       const { fromDate, toDate, asAtDate } = filters;
       const periodLabel = fromDate !== undefined || toDate !== undefined
         ? `Period: ${fromDate ?? "start"} to ${toDate ?? day}`
         : `As at ${asAtDate ?? exported.rows[0]?.[exported.columns.indexOf("As at")] ?? day}`;
+      const auditLine = auditFooterLine(context.repository.db);
       const pdf = await renderReportPdf({
-        title: PDF_REPORT_TITLES[dataset], companyName: company?.name ?? "", periodLabel, table: exported, dataset,
+        title: PDF_REPORT_TITLES[dataset], companyName: pdfCompanyName(context.repository, scope), periodLabel, table: exported, dataset,
+        // BF-11: the latest audit fingerprint (or the broken-chain warning) on every page.
+        ...(auditLine === undefined ? {} : { auditFingerprint: auditLine }),
       });
       return reply
         .header("Content-Disposition", `attachment; filename="${dataset}-${day}.pdf"`)

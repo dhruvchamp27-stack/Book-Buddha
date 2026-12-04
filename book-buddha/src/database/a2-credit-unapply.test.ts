@@ -95,7 +95,7 @@ describe("A2: undo a credit-note use", () => {
     w.setup();
     w.apply();
     w.r.unapplyCreditNote({ id: "AP-1", reversedOn: "2026-01-05" });
-    expect(() => w.r.unapplyCreditNote({ id: "AP-1", reversedOn: "2026-01-05" })).toThrow("This credit use was already undone on 2026-01-05.");
+    expect(() => w.r.unapplyCreditNote({ id: "AP-1", reversedOn: "2026-01-05" })).toThrow("This credit use was already undone on 5 January 2026.");
   });
 
   it("refuses an undo dated before the use", () => {

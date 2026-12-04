@@ -169,9 +169,9 @@ describe("S23-1 using an opening supplier credit on a later bill", () => {
       w.bill();
       w.bill("bill-small", 100_000);
       expect(() => w.apply({ appliedOn: OPEN })).toThrow(/only be used after the opening date/);
-      expect(() => w.apply({ appliedOn: "2026-04-14" })).toThrow(/before the bill it settles \(2026-04-15\)/);
-      expect(() => w.apply({ amountPaise: 500_001 })).toThrow(/Only 500000 paise is left on this opening credit/);
-      expect(() => w.apply({ billId: "bill-small", amountPaise: 100_001 })).toThrow(/only owes 100000 paise/);
+      expect(() => w.apply({ appliedOn: "2026-04-14" })).toThrow(/before the bill it settles \(15 April 2026\)/);
+      expect(() => w.apply({ amountPaise: 500_001 })).toThrow(/Only Rs 5,000 is left on this opening credit/);
+      expect(() => w.apply({ billId: "bill-small", amountPaise: 100_001 })).toThrow(/only owes Rs 1,000/);
       expect(() => w.apply({ amountPaise: 0 })).toThrow(/above zero/);
       expect(() => w.apply({ appliedOn: "not-a-date" })).toThrow();
       expect(() => w.apply({ confirmBackdatedMonth: undefined })).toThrow();
@@ -179,7 +179,7 @@ describe("S23-1 using an opening supplier credit on a later bill", () => {
       w.apply({ amountPaise: 100_000 });
       expect(() => w.apply({ amountPaise: 100_000 })).toThrow(/already exists/);
       // Credit left is Rs 4,000 now.
-      expect(() => w.apply({ id: "use-2", amountPaise: 400_001 })).toThrow(/Only 400000 paise is left/);
+      expect(() => w.apply({ id: "use-2", amountPaise: 400_001 })).toThrow(/Only Rs 4,000 is left/);
       expect(w.balance("SUPPLIER_CREDITS")).toBe(400_000);
     } finally {
       w.repository.close();
@@ -216,9 +216,9 @@ describe("S23-1 using an opening supplier credit on a later bill", () => {
       w.bill();
       w.apply({ amountPaise: 200_000 });
       expect(() => w.repository.receiveOpeningSupplierCredit({ id: "rec-1", openingSupplierCreditId: "osc-1", amountPaise: 300_001, receivedOn: "2026-04-21", moneyAccount: "CASH", ...CONFIRM }))
-        .toThrow(/Only 300000 paise is outstanding/);
+        .toThrow(/Only Rs 3,000 is outstanding/);
       w.repository.receiveOpeningSupplierCredit({ id: "rec-1", openingSupplierCreditId: "osc-1", amountPaise: 300_000, receivedOn: "2026-04-21", moneyAccount: "CASH", ...CONFIRM });
-      expect(() => w.apply({ id: "use-2", amountPaise: 1 })).toThrow(/Only 0 paise is left on this opening credit/);
+      expect(() => w.apply({ id: "use-2", amountPaise: 1 })).toThrow(/Only Rs 0 is left on this opening credit/);
       expect(w.balance("SUPPLIER_CREDITS")).toBe(0);
     } finally {
       w.repository.close();
@@ -287,7 +287,7 @@ describe("S23-1 undoing a use", () => {
       expect(w.repository.listOpeningSupplierCredits(w.businessId)[0]).toMatchObject({ appliedPaise: 0, outstandingPaise: 500_000 });
       expect(w.repository.listOpeningSupplierCreditApplications(w.businessId)[0]).toMatchObject({ reversedOn: "2026-04-25" });
       // Refused: a second undo.
-      expect(() => w.repository.unapplyOpeningSupplierCredit({ id: "use-1", reversedOn: "2026-04-26", ...CONFIRM })).toThrow(/already undone on 2026-04-25/);
+      expect(() => w.repository.unapplyOpeningSupplierCredit({ id: "use-1", reversedOn: "2026-04-26", ...CONFIRM })).toThrow(/already undone on 25 April 2026/);
       // Now the credit can be reversed and the bill cancelled.
       w.repository.reverseOpeningSupplierCredit({ id: "osc-1", reversedOn: "2026-04-26", ...CONFIRM });
       w.repository.cancelPurchaseBill("bill-1");
@@ -303,7 +303,7 @@ describe("S23-1 undoing a use", () => {
       w.credit();
       w.bill();
       w.apply();
-      expect(() => w.repository.unapplyOpeningSupplierCredit({ id: "use-1", reversedOn: "2026-04-19", ...CONFIRM })).toThrow(/cannot be before the credit was used \(2026-04-20\)/);
+      expect(() => w.repository.unapplyOpeningSupplierCredit({ id: "use-1", reversedOn: "2026-04-19", ...CONFIRM })).toThrow(/cannot be before the credit was used \(20 April 2026\)/);
       expect(() => w.repository.unapplyOpeningSupplierCredit({ id: "nope", reversedOn: "2026-04-25", ...CONFIRM })).toThrow(/was not found/);
     } finally {
       w.repository.close();
@@ -424,7 +424,7 @@ describe("S23-1 API", () => {
         payload: { billId: "bill-1", amountPaise: 200_001, appliedOn: "2026-04-20", confirmBackdatedMonth: true },
       });
       expect(over.statusCode).toBe(400);
-      expect(over.json<{ error: string }>().error).toMatch(/Only 200000 paise is left/);
+      expect(over.json<{ error: string }>().error).toMatch(/Only Rs 2,000 is left/);
 
       const listed = await app.inject({ method: "GET", url: `/opening-supplier-credit-applications?businessId=${w.businessId}` });
       expect(listed.json<Array<{ id: string; amountPaise: number }>>()).toMatchObject([{ id: useId, amountPaise: 300_000 }]);

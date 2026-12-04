@@ -57,7 +57,7 @@ import { itemProfitability, type ItemProfitabilityFilter, type ItemProfitability
 import { datedStockLayers, type DatedStockLayer } from "./stock-layers.js";
 import { advanceRunDate, isValidIsoDate, type RecurrenceFrequency } from "../accounting/recurrence.js";
 import { runMigrations } from "./migrations.js";
-import { RepositoryValidationError } from "./errors.js";
+import { RepositoryNotFoundError, RepositoryValidationError } from "./errors.js";
 import { normaliseBarcode } from "./barcode.js";
 import { assertPeriodOpen, postJournalEntry } from "./ledger.js";
 import { appendAuditEvent, UNAUTHENTICATED_ACTOR, verifyAuditChain, type AuditChainReport, type AuditEventInput } from "./audit-log.js";
@@ -65,7 +65,7 @@ import {
   assertMasterActive as assertMasterActiveRow, fairEndDateReason, fairOpenReasons, inactivationRefusal, readMaster,
   MASTER_LABEL, type MasterKind,
 } from "./master-status.js";
-import { formatRupees } from "../banking/reconciliation.js";
+import { formatRupees } from "../accounting/format-rupees.js";
 import { resolveMoneyFields, legacyAccountFor, DEFAULT_MONEY_ACCOUNT, type MoneyFields, type MoneyFieldsInput } from "./money-account-schema.js";
 import { assertBankOrCashBalanceZero } from "../banking/bank-accounts.js";
 import { financialYearLabel, nextNumberAfter } from "../banking/internal-transfers.js";
@@ -1135,7 +1135,7 @@ export class AccountingRepository {
       const todayAfter = this.today();
       if (todayAfter < todayBefore && reason === undefined) {
         throw new RepositoryValidationError(
-          `Moving today back from ${todayBefore} to ${todayAfter} changes which entries count as back-dated. Give a reason for the change.`,
+          `Moving today back from ${readableDate(todayBefore)} to ${readableDate(todayAfter)} changes which entries count as back-dated. Give a reason for the change.`,
         );
       }
       this.insertAuditEvent({
@@ -1322,6 +1322,13 @@ export class AccountingRepository {
     const found = this.listSuppliers().find((supplier) => supplier.id === supplierId);
     if (found === undefined) throw new RepositoryValidationError(`Supplier ${supplierId} was not found.`);
     return found;
+  }
+
+  /** An item the way a person names it in a refusal: its quoted name, or the id when it has none. */
+  private itemLabel(itemId: string | undefined): string {
+    if (itemId === undefined) return "this item";
+    const row = this.db.prepare("SELECT name FROM items WHERE id = ?").get(itemId) as { name: string } | undefined;
+    return row === undefined ? `item ${itemId}` : `"${row.name}"`;
   }
 
   public getItem(itemId: string): ItemRecord {
@@ -2298,7 +2305,7 @@ export class AccountingRepository {
         continue;
       }
       if (!this.isPeriodOpen(input.businessId, entryDate)) {
-        refused.push({ ...planned, reason: `The financial year covering ${entryDate} is locked.` });
+        refused.push({ ...planned, reason: `The financial year covering ${readableDate(entryDate)} is locked.` });
         continue;
       }
       toPost.push(planned);
@@ -2345,11 +2352,13 @@ export class AccountingRepository {
     if (plan.backdatedCount > 0 && input.confirmBackdatedMonth !== true) {
       throw new RepositoryValidationError(
         `${plan.backdatedCount} of the ${plan.toPost.length} stock entries to post are dated in an earlier month than today, so they change figures already reported. Confirm to post them.`,
+        { code: "CONFIRMATION_REQUIRED", details: { needs: ["BACKDATED_MONTH"], count: plan.backdatedCount } },
       );
     }
     if (plan.beforeOpeningCount > 0 && input.confirmBeforeOpening !== true) {
       throw new RepositoryValidationError(
-        `${plan.beforeOpeningCount} of the ${plan.toPost.length} stock entries to post are dated on or before your opening date (${this.openingDateOf(input.businessId) ?? ""}). Your opening balances already include everything up to that date, so posting them will count them twice — unless you move your opening date back. Confirm to post them anyway.`,
+        `${plan.beforeOpeningCount} of the ${plan.toPost.length} stock entries to post are dated on or before your opening date (${readableDate(this.openingDateOf(input.businessId) ?? "")}). Your opening balances already include everything up to that date, so posting them will count them twice — unless you move your opening date back. Confirm to post them anyway.`,
+        { code: "CONFIRMATION_REQUIRED", details: { needs: ["BEFORE_OPENING"], count: plan.beforeOpeningCount } },
       );
     }
     const now = new Date().toISOString();
@@ -2570,6 +2579,31 @@ export class AccountingRepository {
     return resolveMoneyFields(this.db, this.requireBusinessCompany(businessId).companyId, input);
   }
 
+  /**
+   * S17 keep-on-edit: any of moneyAccount / paymentMode / paymentReference left out of an edit keeps
+   * the stored value. DEF-9, the one exception: a SENT cash account that differs from the stored one
+   * clears a mode / reference that was NOT sent (a cash receipt has no NEFT/UPI mode or bank
+   * reference). Sending them explicitly still wins.
+   */
+  private mergeKeptMoney(
+    businessId: string,
+    stored: { money_account: string; payment_mode: string | null; payment_reference: string | null },
+    sent: MoneyFieldsInput,
+  ): MoneyFieldsInput {
+    let switchedToCash = false;
+    if (sent.moneyAccount !== undefined && sent.moneyAccount !== stored.money_account) {
+      const role = this.db
+        .prepare("SELECT role FROM chart_accounts WHERE code = ? AND (company_id IS NULL OR company_id = ?)")
+        .get(sent.moneyAccount, this.requireBusinessCompany(businessId).companyId) as { role: string | null } | undefined;
+      switchedToCash = role?.role === "CASH";
+    }
+    return {
+      moneyAccount: sent.moneyAccount ?? stored.money_account,
+      paymentMode: sent.paymentMode === undefined ? (switchedToCash ? null : stored.payment_mode) : sent.paymentMode,
+      paymentReference: sent.paymentReference === undefined ? (switchedToCash ? null : stored.payment_reference) : sent.paymentReference,
+    };
+  }
+
   /** R12b. The account a document paid at once settled through (CASH unless a bank was named). */
   private invoiceSettlementAccount(invoice: Invoice): string {
     if (invoice.paymentAccount !== "CASH") return invoice.paymentAccount;
@@ -2746,11 +2780,7 @@ export class AccountingRepository {
         if (invoice.moneyAccount === undefined && invoice.paymentMode === undefined && invoice.paymentReference === undefined) {
           money = { moneyAccount: stored.money_account, paymentMode: stored.payment_mode, paymentReference: stored.payment_reference };
         } else {
-          moneyInput = {
-            moneyAccount: invoice.moneyAccount ?? stored.money_account,
-            paymentMode: invoice.paymentMode === undefined ? stored.payment_mode : invoice.paymentMode,
-            paymentReference: invoice.paymentReference === undefined ? stored.payment_reference : invoice.paymentReference,
-          };
+          moneyInput = this.mergeKeptMoney(invoice.businessId, stored, invoice);
           money = this.resolveDocumentMoney(invoice.businessId, invoice.paymentAccount, moneyInput);
         }
       } else {
@@ -3072,14 +3102,14 @@ export class AccountingRepository {
       this.assertIsoDate("Refund date", input.refundedOn);
       const noteDate = this.creditNoteEntryDate(note.id);
       if (input.refundedOn < noteDate) {
-        throw new RepositoryValidationError(`A refund cannot predate its credit note (${noteDate}).`);
+        throw new RepositoryValidationError(`A refund cannot predate its credit note (${readableDate(noteDate)}).`);
       }
       this.assertOverlapConfirmed(invoice.businessId, input.refundedOn, input.confirmBeforeOpening);
       this.assertPostable(invoice.businessId, input.refundedOn, input.confirmBackdatedMonth, "refund", "record");
       const balance = this.getCreditNoteBalance(note.id);
       if (input.amountPaise > balance.outstandingPaise) {
         throw new RepositoryValidationError(
-          `Credit note ${note.number} has ${balance.outstandingPaise} paise left to give back; a refund of ${input.amountPaise} paise exceeds it.`,
+          `Credit note ${note.number} has ${formatRupees(balance.outstandingPaise)} left to give back; a refund of ${formatRupees(input.amountPaise)} exceeds it.`,
         );
       }
       const entry: JournalEntry = {
@@ -3183,7 +3213,7 @@ export class AccountingRepository {
         .get(refundId) as { id: string; credit_note_id: string; refunded_on: string; cancelled_on: string | null } | undefined;
       if (row === undefined) throw new RepositoryValidationError(`No refund ${refundId}.`);
       if (row.cancelled_on !== null) {
-        throw new RepositoryValidationError(`Refund ${row.id} was already cancelled on ${row.cancelled_on}.`);
+        throw new RepositoryValidationError(`This refund was already cancelled on ${readableDate(row.cancelled_on)}.`);
       }
       const note = this.getCreditNote(row.credit_note_id);
       const invoice = this.getInvoice(note.invoiceId);
@@ -3192,7 +3222,7 @@ export class AccountingRepository {
       assertNotOnBankLine(this.db, originalId, "This refund");
       const cancelledOn = this.today();
       if (cancelledOn < row.refunded_on) {
-        throw new RepositoryValidationError(`This refund is dated ${row.refunded_on}; it can be cancelled from that date.`);
+        throw new RepositoryValidationError(`This refund is dated ${readableDate(row.refunded_on)}; it can be cancelled from that date.`);
       }
       assertPeriodOpen(this.db, invoice.businessId, cancelledOn);
       const reversal = this.reversalOfPostedEntry(
@@ -3296,24 +3326,24 @@ export class AccountingRepository {
       this.assertIsoDate("Application date", input.appliedOn);
       const noteDate = this.creditNoteEntryDate(note.id);
       if (input.appliedOn < noteDate) {
-        throw new RepositoryValidationError(`A credit cannot be applied before its credit note (${noteDate}).`);
+        throw new RepositoryValidationError(`A credit cannot be applied before its credit note (${readableDate(noteDate)}).`);
       }
       const targetDate = target.invoiceDate ?? noteDate;
       if (input.appliedOn < targetDate) {
-        throw new RepositoryValidationError(`A credit cannot be applied before the invoice it settles (${targetDate}).`);
+        throw new RepositoryValidationError(`A credit cannot be applied before the invoice it settles (${readableDate(targetDate)}).`);
       }
       this.assertOverlapConfirmed(target.businessId, input.appliedOn, input.confirmBeforeOpening);
       this.assertPostable(target.businessId, input.appliedOn, input.confirmBackdatedMonth, "credit application", "apply");
       const balance = this.getCreditNoteBalance(note.id);
       if (input.amountPaise > balance.outstandingPaise) {
         throw new RepositoryValidationError(
-          `Credit note ${note.number} has ${balance.outstandingPaise} paise left to give back; applying ${input.amountPaise} paise exceeds it.`,
+          `Credit note ${note.number} has ${formatRupees(balance.outstandingPaise)} left to give back; applying ${formatRupees(input.amountPaise)} exceeds it.`,
         );
       }
       const targetOutstandingPaise = this.invoiceOutstandingPaise(target);
       if (input.amountPaise > targetOutstandingPaise) {
         throw new RepositoryValidationError(
-          `Invoice ${target.number} only owes ${targetOutstandingPaise} paise; applying ${input.amountPaise} paise would take it past settled.`,
+          `Invoice ${target.number} only owes ${formatRupees(targetOutstandingPaise)}; applying ${formatRupees(input.amountPaise)} would take it past settled.`,
         );
       }
       // S5-11: journal dimensions are per ENTRY, so one entry cannot carry two fairs. When the
@@ -3400,14 +3430,14 @@ export class AccountingRepository {
         .get(input.id) as { id: string; credit_note_id: string; invoice_id: string; applied_on: string; reversed_on: string | null } | undefined;
       if (row === undefined) throw new RepositoryValidationError(`No credit-note application ${input.id}.`);
       if (row.reversed_on !== null) {
-        throw new RepositoryValidationError(`This credit use was already undone on ${row.reversed_on}.`);
+        throw new RepositoryValidationError(`This credit use was already undone on ${readableDate(row.reversed_on)}.`);
       }
       const note = this.getCreditNote(row.credit_note_id);
       const target = this.getInvoice(row.invoice_id);
       this.assertMasterActive("customer", target.customerId, "undo this credit use");
       this.assertIsoDate("Undo date", input.reversedOn);
       if (input.reversedOn < row.applied_on) {
-        throw new RepositoryValidationError(`The undo date cannot be before the credit was used (${row.applied_on}).`);
+        throw new RepositoryValidationError(`The undo date cannot be before the credit was used (${readableDate(row.applied_on)}).`);
       }
       this.assertPostable(target.businessId, input.reversedOn, input.confirmBackdatedMonth, "undo", "record");
       const base = `je-credit-apply-${row.id}`;
@@ -3472,7 +3502,7 @@ export class AccountingRepository {
       const balance = this.getCreditNoteBalance(note.id);
       if (balance.dischargedPaise > 0) {
         throw new RepositoryValidationError(
-          `Credit note ${note.number} has ${balance.dischargedPaise} paise already refunded or applied to another invoice. Cancelling it would leave that money unaccounted for, and the way back is to cancel the refund or undo the use first.`,
+          `Credit note ${note.number} has ${formatRupees(balance.dischargedPaise)} already refunded or applied to another invoice. Cancelling it would leave that money unaccounted for, and the way back is to cancel the refund or undo the use first.`,
         );
       }
       // NEWEST FIRST, and newest means LAST FINALIZED - never last drafted. Each note split was
@@ -3523,7 +3553,7 @@ export class AccountingRepository {
           .reduce((sum, layer) => sum + layer.quantity, 0);
         if (onHand < lot.quantity) {
           throw new RepositoryValidationError(
-            `Cancelling credit note ${note.number} needs ${lot.quantity} of item ${lot.itemId} back, but only ${onHand} of the returned goods are still on hand: they have already gone out again.`,
+            `Cancelling credit note ${note.number} needs ${lot.quantity} of ${this.itemLabel(lot.itemId)} back, but only ${onHand} of the returned goods are still on hand: they have already gone out again.`,
           );
         }
       }
@@ -3628,7 +3658,7 @@ export class AccountingRepository {
   public getCreditNote(creditNoteId: string): CreditNote {
     const row = this.db.prepare("SELECT id, invoice_id, number, reason, status, note_date, before_opening, round_off_paise FROM credit_notes WHERE id = ?")
       .get(creditNoteId) as { id: string; invoice_id: string; number: string; reason: string; status: CreditNote["status"]; note_date: string | null; before_opening: number; round_off_paise: number } | undefined;
-    if (row === undefined) throw new Error(`Credit note ${creditNoteId} was not found.`);
+    if (row === undefined) throw new RepositoryNotFoundError(`Credit note ${creditNoteId} was not found.`, creditNoteId);
     const lines = this.db.prepare("SELECT item_id, description, quantity, unit_price_paise, tax_rate_basis_points, invoice_line_id FROM credit_note_lines WHERE credit_note_id = ? ORDER BY id")
       .all(creditNoteId) as Array<{ item_id: string | null; description: string; quantity: number; unit_price_paise: number; tax_rate_basis_points: number | null; invoice_line_id: number | null }>;
     return {
@@ -3656,7 +3686,7 @@ export class AccountingRepository {
       .prepare("SELECT * FROM invoices WHERE id = ?")
       .get(invoiceId) as InvoiceRow | undefined;
     if (row === undefined) {
-      throw new Error(`Invoice ${invoiceId} was not found.`);
+      throw new RepositoryNotFoundError(`Invoice ${invoiceId} was not found.`, invoiceId);
     }
 
     const lines = this.db
@@ -3763,7 +3793,8 @@ export class AccountingRepository {
     const day = date.slice(0, 10);
     if (opening === undefined || day > opening || confirmed === true) return;
     throw new RepositoryValidationError(
-      `This is dated ${day}, on or before your opening date (${opening}). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway.`,
+      `This is dated ${readableDate(day)}, on or before your opening date (${readableDate(opening)}). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway.`,
+      { code: "CONFIRMATION_REQUIRED", details: { needs: ["BEFORE_OPENING"], openingDate: opening } },
     );
   }
 
@@ -3834,7 +3865,7 @@ export class AccountingRepository {
       const creditedPaise = this.invoiceCreditedPaise(invoice);
       if (creditedPaise > 0) {
         throw new RepositoryValidationError(
-          `This invoice has ${creditedPaise} paise of credit notes against it and cannot be cancelled: the cancellation would reverse more than the invoice still owes. Cancel its credit notes first, newest first.`,
+          `This invoice has ${formatRupees(creditedPaise)} of credit notes against it and cannot be cancelled: the cancellation would reverse more than the invoice still owes. Cancel its credit notes first, newest first.`,
         );
       }
       // R8 — the guard above counts credit notes against the SETTLEMENT account, and on an
@@ -3919,7 +3950,7 @@ export class AccountingRepository {
       const outstandingPaise = this.invoiceOutstandingPaise(invoice);
       if (amountPaise > outstandingPaise) {
         throw new RepositoryValidationError(
-          `Payment cannot exceed the invoice outstanding balance of ${outstandingPaise} paise.`,
+          `Payment cannot exceed the invoice outstanding balance of ${formatRupees(outstandingPaise)}.`,
         );
       }
       const settlementDiscountPaise = this.resolveSettlementDiscount(
@@ -3927,7 +3958,7 @@ export class AccountingRepository {
       );
       if (amountPaise + settlementDiscountPaise > outstandingPaise) {
         throw new RepositoryValidationError(
-          `Payment plus settlement discount cannot exceed the invoice outstanding balance of ${outstandingPaise} paise.`,
+          `Payment plus settlement discount cannot exceed the invoice outstanding balance of ${formatRupees(outstandingPaise)}.`,
         );
       }
       const result: Payment & MoneyFields = {
@@ -5462,7 +5493,7 @@ export class AccountingRepository {
     const onDate = filter.asAtDate ?? this.today();
     const year = years.find((candidate) => candidate.startsOn <= onDate && onDate <= candidate.endsOn);
     if (year === undefined) {
-      return unsplit(`No financial year covers ${onDate}, so there is no year boundary to split at.`);
+      return unsplit(`No financial year covers ${readableDate(onDate)}, so there is no year boundary to split at.`);
     }
     // Both parts are measured the same way the total was, with the SAME upper bound, so what the
     // sheet includes is exactly what the two parts add up to.
@@ -5774,7 +5805,7 @@ export class AccountingRepository {
       if (line.itemId !== undefined) {
         const available = (sold.get(line.itemId) ?? 0) - (alreadyReturned.get(line.itemId) ?? 0);
         if (line.quantity > available) {
-          throw new RepositoryValidationError(`Credit note quantity exceeds the sold quantity for item ${line.itemId}.`);
+          throw new RepositoryValidationError(`Credit note quantity exceeds the sold quantity for ${this.itemLabel(line.itemId)}.`);
         }
       }
     }
@@ -5789,7 +5820,7 @@ export class AccountingRepository {
     const taxableBase = this.invoiceTaxableBase(invoice);
     if (creditTotal + alreadyCredited.total > taxableBase) {
       throw new RepositoryValidationError(
-        `Credit notes cannot exceed what the invoice charged before tax (${taxableBase} paise); this note would take the total credited to ${creditTotal + alreadyCredited.total} paise.`,
+        `Credit notes cannot exceed what the invoice charged before tax (${formatRupees(taxableBase)}); this note would take the total credited to ${formatRupees(creditTotal + alreadyCredited.total)}.`,
       );
     }
     // The cap against what is still UNPAID is GONE (S4-1, owner ruling 2026-11-17). It existed
@@ -5851,7 +5882,7 @@ export class AccountingRepository {
         remaining -= quantity;
         segment.quantity -= quantity;
       }
-      if (remaining > 0) throw new RepositoryValidationError(`Credit note exceeds sold stock for item ${line.itemId}.`);
+      if (remaining > 0) throw new RepositoryValidationError(`Credit note exceeds sold stock for ${this.itemLabel(line.itemId)}.`);
     }
     return totalCost;
   }
@@ -5879,7 +5910,7 @@ export class AccountingRepository {
         remaining -= quantity;
       }
       if (remaining > 0) {
-        throw new RepositoryValidationError(`Insufficient stock for item ${line.itemId}.`);
+        throw new RepositoryValidationError(`Insufficient stock for ${this.itemLabel(line.itemId)}.`);
       }
       this.insertAuditEvent({
         action: "stock.sale_consumed",
@@ -6932,7 +6963,7 @@ export class AccountingRepository {
       const returnDate = input.returnDate ?? this.today();
       this.assertIsoDate("Return date", returnDate);
       if (returnDate < bill.billDate) {
-        throw new RepositoryValidationError(`A return cannot predate the bill (${bill.billDate}).`);
+        throw new RepositoryValidationError(`A return cannot predate the bill (${readableDate(bill.billDate)}).`);
       }
       this.assertLineRates(bill.taxType, input.lines);
       this.validatePurchaseReturnLines(bill, input.lines);
@@ -6975,10 +7006,20 @@ export class AccountingRepository {
         description: line.description, quantity: line.quantity, unitPricePaise: line.unit_price_paise,
         ...(line.tax_rate_basis_points === null ? {} : { taxRateBasisPoints: line.tax_rate_basis_points }),
       }));
+    // P5: what the finalize actually posted to stock / expense, net of any bill discount given back,
+    // before GST. Read from that return's own journal entry (a draft has posted nothing: 0).
+    const posted = row.status === "DRAFT" ? 0 : (this.db
+      .prepare(
+        "SELECT COALESCE(SUM(CASE WHEN account IN ('INVENTORY', 'EXPENSE') THEN credit_paise"
+        + " WHEN account = 'PURCHASE_DISCOUNT' THEN -debit_paise ELSE 0 END), 0) AS posted"
+        + " FROM journal_lines WHERE journal_entry_id = ?",
+      )
+      .get(`je-purchase-return-${row.id}`) as { posted: number }).posted;
     return {
       id: row.id, billId: row.bill_id, number: row.number, reason: row.reason,
       returnDate: row.return_date, status: row.status, lines,
       valuePaise: lines.reduce((total, line) => total + line.quantity * line.unitPricePaise, 0),
+      postedValuePaise: posted,
       beforeOpening: row.before_opening === 1,
     };
   }
@@ -7045,7 +7086,10 @@ export class AccountingRepository {
       const postedTaxPaise = taxLines.reduce((sum, line) => sum + line.creditPaise, 0);
       const carriedRoundOffPaise = completesBill ? this.billStandingRoundOffPaise(bill.id) : 0;
       const owedBackPaise = netValuePaise + postedTaxPaise + carriedRoundOffPaise;
-      if (owedBackPaise < 0) {
+      // DEF-7: only a return that does NOT complete the bill is refused (the other lines can still go
+      // back with it). A completing return worth less than a negative round-off posts the party side as
+      // a CREDIT below instead, so a fully returned bill always nets to nil.
+      if (owedBackPaise < 0 && !completesBill) {
         throw new RepositoryValidationError("This return is worth less than the round-off it would carry. Return the other lines together with it.");
       }
 
@@ -7060,11 +7104,18 @@ export class AccountingRepository {
       const outstandingPaise = bill.paymentAccount === "CASH"
         ? 0
         : Math.max(0, bill.totalPaise - this.billReturnedPaise(bill) - bill.paidPaise);
-      const offsetPaise = Math.min(owedBackPaise, outstandingPaise);
-      const creditPaise = owedBackPaise - offsetPaise;
+      const offsetPaise = Math.min(Math.max(owedBackPaise, 0), outstandingPaise);
+      const creditPaise = Math.max(owedBackPaise, 0) - offsetPaise;
+      // DEF-7: a completing return that owes the supplier NOTHING back (owedBackPaise < 0) takes the
+      // shortfall off what the earlier returns left in SUPPLIER_CREDITS first, any rest off PAYABLES.
+      const shortfallPaise = Math.max(-owedBackPaise, 0);
+      const fromCreditsPaise = Math.min(shortfallPaise, this.billLiveSupplierCreditPaise(bill.id));
+      const fromPayablesPaise = shortfallPaise - fromCreditsPaise;
       const settlementLines: JournalEntry["lines"] = [
         ...(offsetPaise > 0 ? [{ account: this.billSettlementAccount(bill), debitPaise: offsetPaise, creditPaise: 0 }] : []),
         ...(creditPaise > 0 ? [{ account: "SUPPLIER_CREDITS", debitPaise: creditPaise, creditPaise: 0 }] : []),
+        ...(fromCreditsPaise > 0 ? [{ account: "SUPPLIER_CREDITS", debitPaise: 0, creditPaise: fromCreditsPaise }] : []),
+        ...(fromPayablesPaise > 0 ? [{ account: this.billSettlementAccount(bill), debitPaise: 0, creditPaise: fromPayablesPaise }] : []),
       ];
 
       const entry: JournalEntry = {
@@ -7218,12 +7269,12 @@ export class AccountingRepository {
       // so it would clear the check below and land straight in entryDate.
       this.assertIsoDate("Refund date", input.refundedOn);
       if (input.refundedOn < ret.returnDate) {
-        throw new RepositoryValidationError(`A refund cannot predate the return (${ret.returnDate}).`);
+        throw new RepositoryValidationError(`A refund cannot predate the return (${readableDate(ret.returnDate)}).`);
       }
       const balance = this.getPurchaseReturnBalance(ret.id);
       if (input.amountPaise > balance.outstandingPaise) {
         throw new RepositoryValidationError(
-          `Purchase return ${ret.number} has ${balance.outstandingPaise} paise left to come back; a refund of ${input.amountPaise} paise exceeds it.`,
+          `Purchase return ${ret.number} has ${formatRupees(balance.outstandingPaise)} left to come back; a refund of ${formatRupees(input.amountPaise)} exceeds it.`,
         );
       }
       const bill = this.getPurchaseBill(ret.billId);
@@ -7315,7 +7366,7 @@ export class AccountingRepository {
         .get(refundId) as { id: string; purchase_return_id: string; refunded_on: string; cancelled_on: string | null } | undefined;
       if (row === undefined) throw new RepositoryValidationError(`No refund ${refundId}.`);
       if (row.cancelled_on !== null) {
-        throw new RepositoryValidationError(`Refund ${row.id} was already cancelled on ${row.cancelled_on}.`);
+        throw new RepositoryValidationError(`This refund was already cancelled on ${readableDate(row.cancelled_on)}.`);
       }
       const ret = this.getPurchaseReturn(row.purchase_return_id);
       const bill = this.getPurchaseBill(ret.billId);
@@ -7325,7 +7376,7 @@ export class AccountingRepository {
       assertNotOnBankLine(this.db, originalId, "This refund");
       const cancelledOn = this.today();
       if (cancelledOn < row.refunded_on) {
-        throw new RepositoryValidationError(`This refund is dated ${row.refunded_on}; it can be cancelled from that date.`);
+        throw new RepositoryValidationError(`This refund is dated ${readableDate(row.refunded_on)}; it can be cancelled from that date.`);
       }
       assertPeriodOpen(this.db, bill.businessId, cancelledOn);
       const reversal: JournalEntry = {
@@ -7452,7 +7503,7 @@ export class AccountingRepository {
         if (take > 0) { chunks.push({ quantity: take, unitCostPaise: lot.unitCostPaise }); need -= take; }
       }
       if (need > 0) {
-        throw new RepositoryValidationError(`Bill ${bill.number} has no more units of item ${line.itemId} at ${line.unitPricePaise} paise to return.`);
+        throw new RepositoryValidationError(`Bill ${bill.number} has no more units of ${this.itemLabel(line.itemId)} at ${formatRupees(line.unitPricePaise)} to return.`);
       }
       plan.push({ line, chunks });
     }
@@ -7502,6 +7553,24 @@ export class AccountingRepository {
       }
     }
     return out;
+  }
+
+  /**
+   * DEF-7: the supplier credit this bill's returns have left standing and not yet refunded - the
+   * SUPPLIER_CREDITS debits less credits over its return entries (cancelled ones net out with their
+   * reversals) less the live supplier refunds against those returns. Never below zero.
+   */
+  private billLiveSupplierCreditPaise(billId: string): number {
+    const posted = this.db.prepare(
+      `SELECT COALESCE(SUM(jl.debit_paise), 0) - COALESCE(SUM(jl.credit_paise), 0) AS credit
+         FROM journal_lines jl JOIN journal_entries je ON je.id = jl.journal_entry_id
+        WHERE je.source_id = ? AND je.id LIKE 'je-purchase-return-%' AND jl.account = 'SUPPLIER_CREDITS'`,
+    ).get(billId) as { credit: number };
+    const refunded = this.db.prepare(
+      `SELECT COALESCE(SUM(amount_paise), 0) AS total FROM supplier_refunds
+        WHERE cancelled_on IS NULL AND purchase_return_id IN (SELECT id FROM purchase_returns WHERE bill_id = ?)`,
+    ).get(billId) as { total: number };
+    return Math.max(0, posted.credit - refunded.total);
   }
 
   /**
@@ -7616,26 +7685,26 @@ export class AccountingRepository {
         const left = onBill - (returnedPlain.get(key) ?? 0);
         if (takenNow > left) {
           throw new RepositoryValidationError(
-            `Purchase return value exceeds what bill ${bill.number} charged for "${line.description.trim()}" (${left} paise left).`,
+            `Purchase return value exceeds what bill ${bill.number} charged for "${line.description.trim()}" (${formatRupees(left)} left).`,
           );
         }
         continue;
       }
       const prices = billedPrices.get(line.itemId);
       if (prices === undefined) {
-        throw new RepositoryValidationError(`Item ${line.itemId} is not on bill ${bill.number}, so it cannot be returned against it.`);
+        throw new RepositoryValidationError(`${this.itemLabel(line.itemId)} is not on bill ${bill.number}, so it cannot be returned against it.`);
       }
       const key = lotKey(line.itemId, line.unitPricePaise);
       const onBill = billed.get(key);
       if (onBill === undefined) {
         throw new RepositoryValidationError(
-          `A return must use the price the bill charged for item ${line.itemId} (${prices.join(" or ")} paise), not ${line.unitPricePaise}.`,
+          `A return must use the price the bill charged for ${this.itemLabel(line.itemId)} (${prices.map((price) => formatRupees(price)).join(" or ")}), not ${formatRupees(line.unitPricePaise)}.`,
         );
       }
       const available = onBill - (alreadyReturned.get(key) ?? 0);
       if (line.quantity > available) {
         throw new RepositoryValidationError(
-          `Purchase return quantity exceeds what bill ${bill.number} bought of item ${line.itemId} (${available} left).`,
+          `Purchase return quantity exceeds what bill ${bill.number} bought of ${this.itemLabel(line.itemId)} (${available} left).`,
         );
       }
     }
@@ -7643,7 +7712,7 @@ export class AccountingRepository {
     const alreadyValue = this.returnedValuePaise(bill.id, excludeReturnId);
     if (value + alreadyValue > bill.subtotalPaise) {
       throw new RepositoryValidationError(
-        `Purchase returns cannot exceed what the bill charged before tax and discount (${bill.subtotalPaise} paise); this return would take the total returned to ${value + alreadyValue} paise.`,
+        `Purchase returns cannot exceed what the bill charged before tax and discount (${formatRupees(bill.subtotalPaise)}); this return would take the total returned to ${formatRupees(value + alreadyValue)}.`,
       );
     }
   }
@@ -7678,7 +7747,7 @@ export class AccountingRepository {
         .reduce((total, layer) => total + layer.quantity, 0);
       if (remainingOfLot < need.quantity) {
         throw new RepositoryValidationError(
-          `Only ${remainingOfLot} of item ${need.itemId} from bill ${bill.number} is still in stock; the rest has been sold, so it cannot be returned to the supplier.`,
+          `Only ${remainingOfLot} of ${this.itemLabel(need.itemId)} from bill ${bill.number} is still in stock; the rest has been sold, so it cannot be returned to the supplier.`,
         );
       }
     }
@@ -8452,7 +8521,7 @@ export class AccountingRepository {
       .get(input.businessId, input.endsOn, input.startsOn) as { starts_on: string; ends_on: string } | undefined;
     if (clash !== undefined) {
       throw new RepositoryValidationError(
-        `That period overlaps the financial year ${clash.starts_on} to ${clash.ends_on}.`,
+        `That period overlaps the financial year ${readableDate(clash.starts_on)} to ${readableDate(clash.ends_on)}.`,
       );
     }
     const id = input.id ?? randomUUID();
@@ -8486,6 +8555,9 @@ export class AccountingRepository {
     if (year === undefined) throw new RepositoryValidationError(`Financial year ${id} was not found.`);
     const wanted = locked ? "LOCKED" : "OPEN";
     if (year.status === wanted) return;
+    if (!locked && (reason === undefined || reason.trim() === "")) {
+      throw new RepositoryValidationError("Say why you are reopening this financial year.");
+    }
     const now = new Date().toISOString();
     this.db.transaction(() => {
       this.db
@@ -8532,7 +8604,7 @@ export class AccountingRepository {
     const opening = this.openingDateOf(businessId);
     if (opening === undefined || opening === asAt) return;
     throw new RepositoryValidationError(
-      `Your opening date is ${opening}; every opening balance uses that date. To move it, reverse your opening balances and enter them again on the new date.`,
+      `Your opening date is ${readableDate(opening)}; every opening balance uses that date. To move it, reverse your opening balances and enter them again on the new date.`,
     );
   }
 
@@ -8577,6 +8649,7 @@ export class AccountingRepository {
     if (count === 0) return;
     throw new RepositoryValidationError(
       `${count} posted ${count === 1 ? "document is" : "documents are"} dated on or before ${readableDate(asAt)} and would be counted twice with this opening set. Confirm to save anyway.`,
+        { code: "CONFIRMATION_REQUIRED", details: { needs: ["OPENING_OVERLAP"], count } },
     );
   }
 
@@ -8704,11 +8777,11 @@ export class AccountingRepository {
       | undefined;
     if (header === undefined) throw new RepositoryValidationError(`Opening balance set ${input.id} was not found.`);
     if (header.reversed_at !== null) {
-      throw new RepositoryValidationError(`Opening balance set ${input.id} has already been reversed on ${header.reversed_at}.`);
+      throw new RepositoryValidationError(`This opening balance set has already been reversed on ${readableDate(header.reversed_at)}.`);
     }
     this.assertIsoDate("The reversal date", input.reversedOn);
     if (input.reversedOn < header.as_at) {
-      throw new RepositoryValidationError(`The reversal date cannot be before the opening balance date ${header.as_at}.`);
+      throw new RepositoryValidationError(`The reversal date cannot be before the opening balance date ${readableDate(header.as_at)}.`);
     }
     this.assertPostable(header.business_id, input.reversedOn, input.confirmBackdatedMonth, "reversal", "record");
     return this.db.transaction(() => {
@@ -8814,7 +8887,7 @@ export class AccountingRepository {
     }
     if (input.incomePaise > input.amountPaise) {
       throw new RepositoryValidationError(
-        `The income behind an opening balance cannot exceed the balance itself (${input.incomePaise} paise of income against ${input.amountPaise} paise owed).`,
+        `The income behind an opening balance cannot exceed the balance itself (${formatRupees(input.incomePaise)} of income against ${formatRupees(input.amountPaise)} owed).`,
       );
     }
     if (input.incomePaise > 0 && input.incomeAccount === undefined) {
@@ -8900,18 +8973,18 @@ export class AccountingRepository {
       .get(input.id) as { id: string; business_id: string; customer_id: string; as_at: string; journal_entry_id: string; reversed_at: string | null } | undefined;
     if (header === undefined) throw new RepositoryValidationError(`Opening customer balance ${input.id} was not found.`);
     if (header.reversed_at !== null) {
-      throw new RepositoryValidationError(`Opening customer balance ${input.id} has already been reversed on ${header.reversed_at}.`);
+      throw new RepositoryValidationError(`This opening customer balance has already been reversed on ${readableDate(header.reversed_at)}.`);
     }
     this.assertIsoDate("The reversal date", input.reversedOn);
     if (input.reversedOn < header.as_at) {
-      throw new RepositoryValidationError(`The reversal date cannot be before the opening balance date ${header.as_at}.`);
+      throw new RepositoryValidationError(`The reversal date cannot be before the opening balance date ${readableDate(header.as_at)}.`);
     }
     this.assertPostable(header.business_id, input.reversedOn, input.confirmBackdatedMonth, "reversal", "record");
     // Once money has been collected, reversing the balance would leave the receipts with nothing to
     // settle and the cash view with income it had already recognised. Nothing is edited or deleted:
     // the way to correct it is to reverse the receipts' effect first, which this slice does not offer.
     if (this.db.prepare("SELECT 1 FROM opening_balance_receipts WHERE opening_customer_balance_id = ?").get(input.id) !== undefined) {
-      throw new RepositoryValidationError(`Opening customer balance ${input.id} has receipts recorded against it, so it can no longer be reversed.`);
+      throw new RepositoryValidationError(`This opening customer balance has receipts recorded against it, so it can no longer be reversed.`);
     }
     return this.db.transaction(() => {
       const reversal = this.reverseOpeningEntry(header.journal_entry_id, `je-opening-customer-reversal-${header.id}`, header.id, `Reversal of opening customer balance as at ${header.as_at}`, header.business_id, input.reversedOn);
@@ -8993,7 +9066,7 @@ export class AccountingRepository {
       const money = resolveMoneyFields(this.db, this.requireBusinessCompany(balance.business_id).companyId, input, input.paymentAccount);
       this.assertIsoDate("The receipt date", input.receivedOn);
       if (input.receivedOn <= balance.as_at) {
-        throw new RepositoryValidationError(`This receipt is dated on or before the opening date (${balance.as_at}), so it is already included in the opening balance.`);
+        throw new RepositoryValidationError(`This receipt is dated on or before the opening date (${readableDate(balance.as_at)}), so it is already included in the opening balance.`);
       }
       this.assertPostable(balance.business_id, input.receivedOn, input.confirmBackdatedMonth, "receipt", "record");
       if (this.db.prepare("SELECT 1 FROM opening_balance_receipts WHERE id = ?").get(input.id) !== undefined) {
@@ -9005,7 +9078,7 @@ export class AccountingRepository {
       const outstanding = balance.amount_paise - received;
       if (input.amountPaise > outstanding) {
         throw new RepositoryValidationError(
-          `Only ${outstanding} paise is outstanding on this opening balance; a receipt of ${input.amountPaise} paise exceeds it.`,
+          `Only ${formatRupees(outstanding)} is outstanding on this opening balance; a receipt of ${formatRupees(input.amountPaise)} exceeds it.`,
         );
       }
       const entry: JournalEntry = {
@@ -9114,15 +9187,15 @@ export class AccountingRepository {
       .get(input.id) as { id: string; business_id: string; supplier_id: string; as_at: string; journal_entry_id: string; reversed_at: string | null } | undefined;
     if (header === undefined) throw new RepositoryValidationError(`Opening supplier balance ${input.id} was not found.`);
     if (header.reversed_at !== null) {
-      throw new RepositoryValidationError(`Opening supplier balance ${input.id} has already been reversed on ${header.reversed_at}.`);
+      throw new RepositoryValidationError(`This opening supplier balance has already been reversed on ${readableDate(header.reversed_at)}.`);
     }
     this.assertIsoDate("The reversal date", input.reversedOn);
     if (input.reversedOn < header.as_at) {
-      throw new RepositoryValidationError(`The reversal date cannot be before the opening balance date ${header.as_at}.`);
+      throw new RepositoryValidationError(`The reversal date cannot be before the opening balance date ${readableDate(header.as_at)}.`);
     }
     this.assertPostable(header.business_id, input.reversedOn, input.confirmBackdatedMonth, "reversal", "record");
     if (this.db.prepare("SELECT 1 FROM opening_balance_settlements WHERE opening_supplier_balance_id = ?").get(input.id) !== undefined) {
-      throw new RepositoryValidationError(`Opening supplier balance ${input.id} has settlements recorded against it, so it can no longer be reversed.`);
+      throw new RepositoryValidationError(`This opening supplier balance has settlements recorded against it, so it can no longer be reversed.`);
     }
     return this.db.transaction(() => {
       const reversal = this.reverseOpeningEntry(header.journal_entry_id, `je-opening-supplier-reversal-${header.id}`, header.id, `Reversal of opening supplier balance as at ${header.as_at}`, header.business_id, input.reversedOn);
@@ -9184,7 +9257,7 @@ export class AccountingRepository {
       const money = resolveMoneyFields(this.db, this.requireBusinessCompany(balance.business_id).companyId, input, input.paymentAccount);
       this.assertIsoDate("The payment date", input.paidOn);
       if (input.paidOn <= balance.as_at) {
-        throw new RepositoryValidationError(`This settlement is dated on or before the opening date (${balance.as_at}), so it is already included in the opening balance.`);
+        throw new RepositoryValidationError(`This settlement is dated on or before the opening date (${readableDate(balance.as_at)}), so it is already included in the opening balance.`);
       }
       this.assertPostable(balance.business_id, input.paidOn, input.confirmBackdatedMonth, "settlement", "record");
       if (this.db.prepare("SELECT 1 FROM opening_balance_settlements WHERE id = ?").get(input.id) !== undefined) {
@@ -9196,7 +9269,7 @@ export class AccountingRepository {
       const outstanding = balance.amount_paise - paid;
       if (input.amountPaise > outstanding) {
         throw new RepositoryValidationError(
-          `Only ${outstanding} paise is outstanding on this opening balance; a settlement of ${input.amountPaise} paise exceeds it.`,
+          `Only ${formatRupees(outstanding)} is outstanding on this opening balance; a settlement of ${formatRupees(input.amountPaise)} exceeds it.`,
         );
       }
       const entry: JournalEntry = {
@@ -9310,18 +9383,18 @@ export class AccountingRepository {
       .get(input.id) as { id: string; business_id: string; as_at: string; journal_entry_id: string; reversed_at: string | null } | undefined;
     if (header === undefined) throw new RepositoryValidationError(`Opening customer credit ${input.id} was not found.`);
     if (header.reversed_at !== null) {
-      throw new RepositoryValidationError(`Opening customer credit ${input.id} has already been reversed on ${header.reversed_at}.`);
+      throw new RepositoryValidationError(`This opening customer credit has already been reversed on ${readableDate(header.reversed_at)}.`);
     }
     this.assertIsoDate("The reversal date", input.reversedOn);
     if (input.reversedOn < header.as_at) {
-      throw new RepositoryValidationError(`The reversal date cannot be before the opening credit date ${header.as_at}.`);
+      throw new RepositoryValidationError(`The reversal date cannot be before the opening credit date ${readableDate(header.as_at)}.`);
     }
     this.assertPostable(header.business_id, input.reversedOn, input.confirmBackdatedMonth, "reversal", "record");
     if (this.db.prepare("SELECT 1 FROM opening_customer_credit_refunds WHERE opening_customer_credit_id = ? AND cancelled_on IS NULL").get(input.id) !== undefined) {
-      throw new RepositoryValidationError(`Opening customer credit ${input.id} has refunds recorded against it, so it can no longer be reversed.`);
+      throw new RepositoryValidationError(`This opening customer credit has refunds recorded against it, so it can no longer be reversed.`);
     }
     if (this.db.prepare("SELECT 1 FROM opening_customer_credit_applications WHERE opening_customer_credit_id = ? AND reversed_on IS NULL").get(input.id) !== undefined) {
-      throw new RepositoryValidationError(`Opening customer credit ${input.id} is used on an invoice. Undo that first, then reverse the credit.`);
+      throw new RepositoryValidationError(`This opening customer credit is used on an invoice. Undo that first, then reverse the credit.`);
     }
     return this.db.transaction(() => {
       const reversal = this.reverseOpeningEntry(header.journal_entry_id, `je-opening-customer-reversal-credit-${header.id}`, header.id, `Reversal of opening customer credit as at ${header.as_at}`, header.business_id, input.reversedOn);
@@ -9387,7 +9460,7 @@ export class AccountingRepository {
       const money = resolveMoneyFields(this.db, this.requireBusinessCompany(credit.business_id).companyId, input, input.paymentAccount);
       this.assertIsoDate("The refund date", input.refundedOn);
       if (input.refundedOn <= credit.as_at) {
-        throw new RepositoryValidationError(`This refund is dated on or before the opening date (${credit.as_at}), so it is already included in the opening credit.`);
+        throw new RepositoryValidationError(`This refund is dated on or before the opening date (${readableDate(credit.as_at)}), so it is already included in the opening credit.`);
       }
       this.assertPostable(credit.business_id, input.refundedOn, input.confirmBackdatedMonth, "refund", "record");
       if (this.db.prepare("SELECT 1 FROM opening_customer_credit_refunds WHERE id = ?").get(input.id) !== undefined) {
@@ -9396,7 +9469,7 @@ export class AccountingRepository {
       const outstanding = this.openingCreditLeftPaise(credit.id, credit.amount_paise);
       if (input.amountPaise > outstanding) {
         throw new RepositoryValidationError(
-          `Only ${outstanding} paise is outstanding on this opening credit; a refund of ${input.amountPaise} paise exceeds it.`,
+          `Only ${formatRupees(outstanding)} is outstanding on this opening credit; a refund of ${formatRupees(input.amountPaise)} exceeds it.`,
         );
       }
       const entry: JournalEntry = {
@@ -9440,7 +9513,7 @@ export class AccountingRepository {
         .get(refundId) as { id: string; opening_customer_credit_id: string; refunded_on: string; journal_entry_id: string; cancelled_on: string | null } | undefined;
       if (row === undefined) throw new RepositoryValidationError(`No refund ${refundId}.`);
       if (row.cancelled_on !== null) {
-        throw new RepositoryValidationError(`Refund ${row.id} was already cancelled on ${row.cancelled_on}.`);
+        throw new RepositoryValidationError(`This refund was already cancelled on ${readableDate(row.cancelled_on)}.`);
       }
       const credit = this.db
         .prepare("SELECT id, business_id, customer_id FROM opening_customer_credits WHERE id = ?")
@@ -9450,7 +9523,7 @@ export class AccountingRepository {
       assertNotOnBankLine(this.db, originalId, "This refund");
       const cancelledOn = this.today();
       if (cancelledOn < row.refunded_on) {
-        throw new RepositoryValidationError(`This refund is dated ${row.refunded_on}; it can be cancelled from that date.`);
+        throw new RepositoryValidationError(`This refund is dated ${readableDate(row.refunded_on)}; it can be cancelled from that date.`);
       }
       assertPeriodOpen(this.db, credit.business_id, cancelledOn);
       const reversal: JournalEntry = {
@@ -9531,14 +9604,14 @@ export class AccountingRepository {
       this.assertMasterActive("customer", credit.customer_id, "use this opening credit");
       this.assertIsoDate("The date the credit is used", input.appliedOn);
       if (input.appliedOn <= credit.as_at) {
-        throw new RepositoryValidationError(`The credit can only be used after the opening date (${credit.as_at}).`);
+        throw new RepositoryValidationError(`The credit can only be used after the opening date (${readableDate(credit.as_at)}).`);
       }
       // The invoice's POSTED date (its own entry), as open-items reads it; invoice_date may be blank.
       const invoiceDate = (this.db
         .prepare("SELECT COALESCE((SELECT entry_date FROM journal_entries WHERE id = 'je-' || i.id), i.invoice_date) AS d FROM invoices i WHERE i.id = ?")
         .get(target.id) as { d: string | null }).d ?? this.invoiceEntryDate(target.id);
       if (input.appliedOn < invoiceDate) {
-        throw new RepositoryValidationError(`A credit cannot be used before the invoice it settles (${invoiceDate}).`);
+        throw new RepositoryValidationError(`A credit cannot be used before the invoice it settles (${readableDate(invoiceDate)}).`);
       }
       this.assertPostable(credit.business_id, input.appliedOn, input.confirmBackdatedMonth, "credit use", "record");
       if (this.db.prepare("SELECT 1 FROM opening_customer_credit_applications WHERE id = ?").get(input.id) !== undefined) {
@@ -9546,11 +9619,11 @@ export class AccountingRepository {
       }
       const left = this.openingCreditLeftPaise(credit.id, credit.amount_paise);
       if (input.amountPaise > left) {
-        throw new RepositoryValidationError(`Only ${left} paise is left on this opening credit; using ${input.amountPaise} paise exceeds it.`);
+        throw new RepositoryValidationError(`Only ${formatRupees(left)} is left on this opening credit; using ${formatRupees(input.amountPaise)} exceeds it.`);
       }
       const owed = this.invoiceOutstandingPaise(target);
       if (input.amountPaise > owed) {
-        throw new RepositoryValidationError(`Invoice ${target.number} only owes ${owed} paise; using ${input.amountPaise} paise would take it past settled.`);
+        throw new RepositoryValidationError(`Invoice ${target.number} only owes ${formatRupees(owed)}; using ${formatRupees(input.amountPaise)} would take it past settled.`);
       }
       const description = `Opening credit used on invoice ${target.number}`;
       const base = `je-opening-credit-apply-${input.id}`;
@@ -9614,11 +9687,11 @@ export class AccountingRepository {
         )
         .get(input.id) as { id: string; applied_on: string; reversed_on: string | null; business_id: string; customer_id: string } | undefined;
       if (row === undefined) throw new RepositoryValidationError(`Credit use ${input.id} was not found.`);
-      if (row.reversed_on !== null) throw new RepositoryValidationError(`Credit use ${input.id} was already undone on ${row.reversed_on}.`);
+      if (row.reversed_on !== null) throw new RepositoryValidationError(`This credit use was already undone on ${readableDate(row.reversed_on)}.`);
       this.assertMasterActive("customer", row.customer_id, "undo this credit use");
       this.assertIsoDate("The undo date", input.reversedOn);
       if (input.reversedOn < row.applied_on) {
-        throw new RepositoryValidationError(`The undo date cannot be before the credit was used (${row.applied_on}).`);
+        throw new RepositoryValidationError(`The undo date cannot be before the credit was used (${readableDate(row.applied_on)}).`);
       }
       this.assertPostable(row.business_id, input.reversedOn, input.confirmBackdatedMonth, "undo", "record");
       const base = `je-opening-credit-apply-${row.id}`;
@@ -9751,18 +9824,18 @@ export class AccountingRepository {
       .get(input.id) as { id: string; business_id: string; as_at: string; journal_entry_id: string; reversed_at: string | null } | undefined;
     if (header === undefined) throw new RepositoryValidationError(`Opening supplier credit ${input.id} was not found.`);
     if (header.reversed_at !== null) {
-      throw new RepositoryValidationError(`Opening supplier credit ${input.id} has already been reversed on ${header.reversed_at}.`);
+      throw new RepositoryValidationError(`This opening supplier credit has already been reversed on ${readableDate(header.reversed_at)}.`);
     }
     this.assertIsoDate("The reversal date", input.reversedOn);
     if (input.reversedOn < header.as_at) {
-      throw new RepositoryValidationError(`The reversal date cannot be before the opening credit date ${header.as_at}.`);
+      throw new RepositoryValidationError(`The reversal date cannot be before the opening credit date ${readableDate(header.as_at)}.`);
     }
     this.assertPostable(header.business_id, input.reversedOn, input.confirmBackdatedMonth, "reversal", "record");
     if (this.db.prepare("SELECT 1 FROM opening_supplier_credit_receipts WHERE opening_supplier_credit_id = ? AND cancelled_on IS NULL").get(input.id) !== undefined) {
-      throw new RepositoryValidationError(`Opening supplier credit ${input.id} has receipts recorded against it, so it can no longer be reversed.`);
+      throw new RepositoryValidationError(`This opening supplier credit has receipts recorded against it, so it can no longer be reversed.`);
     }
     if (this.db.prepare("SELECT 1 FROM opening_supplier_credit_applications WHERE opening_supplier_credit_id = ? AND reversed_on IS NULL").get(input.id) !== undefined) {
-      throw new RepositoryValidationError(`Opening supplier credit ${input.id} is used on a bill. Undo that first, then reverse the credit.`);
+      throw new RepositoryValidationError(`This opening supplier credit is used on a bill. Undo that first, then reverse the credit.`);
     }
     return this.db.transaction(() => {
       const reversal = this.reverseOpeningEntry(header.journal_entry_id, `je-opening-supplier-reversal-credit-${header.id}`, header.id, `Reversal of opening supplier credit as at ${header.as_at}`, header.business_id, input.reversedOn);
@@ -9814,7 +9887,7 @@ export class AccountingRepository {
         .get(receiptId) as { id: string; opening_supplier_credit_id: string; received_on: string; journal_entry_id: string; cancelled_on: string | null } | undefined;
       if (row === undefined) throw new RepositoryValidationError(`No receipt ${receiptId}.`);
       if (row.cancelled_on !== null) {
-        throw new RepositoryValidationError(`Receipt ${row.id} was already cancelled on ${row.cancelled_on}.`);
+        throw new RepositoryValidationError(`This receipt was already cancelled on ${readableDate(row.cancelled_on)}.`);
       }
       const credit = this.db
         .prepare("SELECT id, business_id, supplier_id FROM opening_supplier_credits WHERE id = ?")
@@ -9824,7 +9897,7 @@ export class AccountingRepository {
       assertNotOnBankLine(this.db, originalId, "This receipt");
       const cancelledOn = this.today();
       if (cancelledOn < row.received_on) {
-        throw new RepositoryValidationError(`This receipt is dated ${row.received_on}; it can be cancelled from that date.`);
+        throw new RepositoryValidationError(`This receipt is dated ${readableDate(row.received_on)}; it can be cancelled from that date.`);
       }
       assertPeriodOpen(this.db, credit.business_id, cancelledOn);
       const reversal: JournalEntry = {
@@ -9904,14 +9977,14 @@ export class AccountingRepository {
       this.assertMasterActive("supplier", credit.supplier_id, "use this opening credit");
       this.assertIsoDate("The date the credit is used", input.appliedOn);
       if (input.appliedOn <= credit.as_at) {
-        throw new RepositoryValidationError(`The credit can only be used after the opening date (${credit.as_at}).`);
+        throw new RepositoryValidationError(`The credit can only be used after the opening date (${readableDate(credit.as_at)}).`);
       }
       // The bill's POSTED date (its own entry); bill_date is the fallback.
       const billDate = (this.db
         .prepare("SELECT COALESCE((SELECT entry_date FROM journal_entries WHERE id = 'je-bill-' || b.id), b.bill_date) AS d FROM purchase_bills b WHERE b.id = ?")
         .get(target.id) as { d: string }).d;
       if (input.appliedOn < billDate) {
-        throw new RepositoryValidationError(`A credit cannot be used before the bill it settles (${billDate}).`);
+        throw new RepositoryValidationError(`A credit cannot be used before the bill it settles (${readableDate(billDate)}).`);
       }
       this.assertPostable(credit.business_id, input.appliedOn, input.confirmBackdatedMonth, "credit use", "record");
       if (this.db.prepare("SELECT 1 FROM opening_supplier_credit_applications WHERE id = ?").get(input.id) !== undefined) {
@@ -9919,11 +9992,11 @@ export class AccountingRepository {
       }
       const left = this.openingSupplierCreditLeftPaise(credit.id, credit.amount_paise);
       if (input.amountPaise > left) {
-        throw new RepositoryValidationError(`Only ${left} paise is left on this opening credit; using ${input.amountPaise} paise exceeds it.`);
+        throw new RepositoryValidationError(`Only ${formatRupees(left)} is left on this opening credit; using ${formatRupees(input.amountPaise)} exceeds it.`);
       }
       const owed = target.totalPaise - this.billReturnedPaise(target) - target.paidPaise;
       if (input.amountPaise > owed) {
-        throw new RepositoryValidationError(`Bill ${target.number} only owes ${owed} paise; using ${input.amountPaise} paise would take it past settled.`);
+        throw new RepositoryValidationError(`Bill ${target.number} only owes ${formatRupees(owed)}; using ${formatRupees(input.amountPaise)} would take it past settled.`);
       }
       const description = `Opening credit used on bill ${target.number}`;
       const base = `je-opening-supplier-credit-apply-${input.id}`;
@@ -9987,11 +10060,11 @@ export class AccountingRepository {
         )
         .get(input.id) as { id: string; applied_on: string; reversed_on: string | null; business_id: string; supplier_id: string } | undefined;
       if (row === undefined) throw new RepositoryValidationError(`Credit use ${input.id} was not found.`);
-      if (row.reversed_on !== null) throw new RepositoryValidationError(`Credit use ${input.id} was already undone on ${row.reversed_on}.`);
+      if (row.reversed_on !== null) throw new RepositoryValidationError(`This credit use was already undone on ${readableDate(row.reversed_on)}.`);
       this.assertMasterActive("supplier", row.supplier_id, "undo this credit use");
       this.assertIsoDate("The undo date", input.reversedOn);
       if (input.reversedOn < row.applied_on) {
-        throw new RepositoryValidationError(`The undo date cannot be before the credit was used (${row.applied_on}).`);
+        throw new RepositoryValidationError(`The undo date cannot be before the credit was used (${readableDate(row.applied_on)}).`);
       }
       this.assertPostable(row.business_id, input.reversedOn, input.confirmBackdatedMonth, "undo", "record");
       const base = `je-opening-supplier-credit-apply-${row.id}`;
@@ -10077,7 +10150,7 @@ export class AccountingRepository {
       const money = resolveMoneyFields(this.db, this.requireBusinessCompany(credit.business_id).companyId, input, input.paymentAccount);
       this.assertIsoDate("The receipt date", input.receivedOn);
       if (input.receivedOn <= credit.as_at) {
-        throw new RepositoryValidationError(`This receipt is dated on or before the opening date (${credit.as_at}), so it is already included in the opening credit.`);
+        throw new RepositoryValidationError(`This receipt is dated on or before the opening date (${readableDate(credit.as_at)}), so it is already included in the opening credit.`);
       }
       this.assertPostable(credit.business_id, input.receivedOn, input.confirmBackdatedMonth, "receipt", "record");
       if (this.db.prepare("SELECT 1 FROM opening_supplier_credit_receipts WHERE id = ?").get(input.id) !== undefined) {
@@ -10086,7 +10159,7 @@ export class AccountingRepository {
       const outstanding = this.openingSupplierCreditLeftPaise(credit.id, credit.amount_paise);
       if (input.amountPaise > outstanding) {
         throw new RepositoryValidationError(
-          `Only ${outstanding} paise is outstanding on this opening credit; a receipt of ${input.amountPaise} paise exceeds it.`,
+          `Only ${formatRupees(outstanding)} is outstanding on this opening credit; a receipt of ${formatRupees(input.amountPaise)} exceeds it.`,
         );
       }
       const entry: JournalEntry = {

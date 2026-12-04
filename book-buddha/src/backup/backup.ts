@@ -34,7 +34,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import Database from "better-sqlite3";
 import { z } from "zod";
-import { appendAuditEvent, auditActor, RESTORE_ACTOR } from "../database/audit-log.js";
+import { appendAuditEvent, auditActor, auditFingerprintOf, AUTOMATIC_BACKUP_ACTOR, RESTORE_ACTOR } from "../database/audit-log.js";
 import { AccountingRepository } from "../database/repository.js";
 import { istDateOf } from "../database/ist-date.js";
 
@@ -86,6 +86,8 @@ const manifestSchema = z.object({
   schemaVersion: z.number().nullable(),
   appVersion: z.string(),
   rowCounts: z.record(z.string(), z.number()),
+  /** BF-11: the audit head INSIDE the copy. Optional, so manifests made before it still parse (format stays 1). */
+  auditFingerprint: z.object({ headHash: z.string(), eventCount: z.number() }).optional(),
   files: z.array(z.object({ path: z.string(), sizeBytes: z.number(), sha256: z.string() })),
   included: z.array(z.string()),
   notIncluded: z.array(z.string()),
@@ -143,7 +145,11 @@ function tableExists(db: Database.Database, table: string): boolean {
   return db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").get(table) !== undefined;
 }
 
-function describeDatabase(dbPath: string): { schemaVersion: number | null; rowCounts: Record<string, number> } {
+function describeDatabase(dbPath: string): {
+  schemaVersion: number | null;
+  rowCounts: Record<string, number>;
+  auditFingerprint: { headHash: string; eventCount: number } | null;
+} {
   const db = new Database(dbPath, { readonly: true, fileMustExist: true });
   try {
     let schemaVersion: number | null = null;
@@ -156,7 +162,7 @@ function describeDatabase(dbPath: string): { schemaVersion: number | null; rowCo
       if (!tableExists(db, table)) continue;
       rowCounts[table] = (db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number }).n;
     }
-    return { schemaVersion, rowCounts };
+    return { schemaVersion, rowCounts, auditFingerprint: tableExists(db, "audit_events") ? auditFingerprintOf(db) : null };
   } finally {
     db.close();
   }
@@ -339,7 +345,7 @@ export async function createBackup(db: Database.Database, options: CreateBackupO
   try {
     const dbCopy = path.join(tmp, BACKUP_DB_FILE);
     await db.backup(dbCopy);
-    const { schemaVersion, rowCounts } = describeDatabase(dbCopy);
+    const { schemaVersion, rowCounts, auditFingerprint } = describeDatabase(dbCopy);
 
     const files: Array<{ path: string; sizeBytes: number; sha256: string }> = [];
     let attachmentCount = 0;
@@ -364,6 +370,7 @@ export async function createBackup(db: Database.Database, options: CreateBackupO
       schemaVersion,
       appVersion: readAppVersion(),
       rowCounts,
+      ...(auditFingerprint === null ? {} : { auditFingerprint }),
       files,
       included: lists.included,
       notIncluded: lists.notIncluded,
@@ -383,6 +390,17 @@ export async function createBackup(db: Database.Database, options: CreateBackupO
     if (!result.ok) {
       const failed = result.checks.filter((c) => !c.ok).map((c) => `${c.name}: ${c.detail}`).join("; ");
       throw new BackupVerificationError(`Backup ${id} was written but FAILED its own check (${failed}). It is kept and marked FAILED; do not rely on it.`, manifest);
+    }
+    // P9: taking a backup is itself recorded, in the LIVE books and AFTER the copy, so the copy's own fingerprint is untouched.
+    // The pre-restore safety copy is skipped: it is made from a read-only handle and the restore writes its own event.
+    if (kind !== "PRE_RESTORE" && !db.readonly) {
+      appendAuditEvent(db, {
+        action: "backup.created",
+        entityId: id,
+        entityType: "backup",
+        occurredAt: now.toISOString(),
+        afterValues: { kind, fileName: id, auditFingerprint: auditFingerprint ?? null },
+      });
     }
     return manifest;
   } catch (error) {
@@ -698,7 +716,10 @@ export async function runAutomaticBackup(
   const newestGood = automatic().find((m) => m.status === "OK");
   let created: BackupManifest | null = null;
   if (newestGood === undefined || now.getTime() - Date.parse(newestGood.createdAt) >= AUTOMATIC_BACKUP_INTERVAL_MS) {
-    created = await createBackup(db, { backupsRoot: options.backupsRoot, scope: "DATABASE_ONLY", kind: "AUTOMATIC", label: "Automatic daily backup", now });
+    // P9: the backup.created event needs a name even where the API requires an actor on every event.
+    created = await auditActor.run(auditActor.getStore() ?? AUTOMATIC_BACKUP_ACTOR, () =>
+      createBackup(db, { backupsRoot: options.backupsRoot, scope: "DATABASE_ONLY", kind: "AUTOMATIC", label: "Automatic daily backup", now }),
+    );
   }
   const pruned: string[] = [];
   for (const m of automatic().slice(keep)) {

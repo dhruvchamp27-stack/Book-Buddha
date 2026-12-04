@@ -466,15 +466,14 @@ function customerBalanceDetailTable(repository: AccountingRepository, scope: Exp
   for (const group of report.groups) {
     for (const i of group.items) {
       rows.push([
-        group.customerName, i.kind, i.number, i.date, isoDay(i.dueDate), i.fairId === null ? "" : fairs.get(i.fairId) ?? "",
+        group.customerName, i.kind === "CREDIT_NOTE" ? "Credit note" : i.kind, i.number, i.date, isoDay(i.dueDate), i.fairId === null ? "" : fairs.get(i.fairId) ?? "",
         money(i.totalPaise), money(i.settledPaise), money(i.outstandingPaise),
       ]);
     }
     rows.push([group.customerName, "SUBTOTAL", "Subtotal", "", "", "", "", "", money(group.subtotalPaise)]);
   }
   rows.push(["", "TOTAL", "Report total", "", "", "", "", "", money(report.totalPaise)]);
-  rows.push(["", "TOTAL", "Of which opening credits (minus lines, S22-3)", "", "", "", "", "", money(report.openingCreditsPaise)]);
-  rows.push(["", "TOTAL", "Opening balances left out by the fair filter", "", "", "", "", "", money(report.excludedOpeningBalancesPaise)]);
+  rows.push(["", "TOTAL", "Of which opening credits (minus lines, S22-3)", "", "", "", "", "", money(report.openingCreditsPaise)]);  rows.push(["", "TOTAL", "Opening balances left out by the fair filter", "", "", "", "", "", money(report.excludedOpeningBalancesPaise)]);
   return table(
     ["Customer", "Kind", "Number", "Date", "Due date", "Fair", "Total", "Settled", "Outstanding"], rows,
     ["Date", "Due date", "Total", "Settled", "Outstanding"],

@@ -4,6 +4,8 @@ import os from "node:os";
 import path from "node:path";
 import { z } from "zod";
 import { registerToday } from "../database/ist-date.js";
+import { mapError, RequestValidationError } from "./error-envelope.js";
+import { barcodeWarnings } from "../database/barcode.js";
 import { registerAttachmentRoutes } from "./attachment-routes.js";
 import { registerOcrRoutes } from "./ocr-routes.js";
 import type { ReadTextOptions } from "../ocr/read-text.js";
@@ -130,7 +132,13 @@ const accountInput = z.object({
 const accountRenameInput = z.object({ name: name });
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "must be a date written as YYYY-MM-DD");
 const financialYearInput = z.object({ businessId: id, startsOn: isoDate, endsOn: isoDate });
-const lockInput = z.object({ locked: z.boolean(), reason: z.string().trim().min(1).optional() });
+const lockInput = z
+  .object({ locked: z.boolean(), reason: z.string().trim().min(1).optional() })
+  .superRefine((value, ctx) => {
+    if (!value.locked && value.reason === undefined) {
+      ctx.addIssue({ code: "custom", path: ["reason"], message: "Say why you are reopening this financial year." });
+    }
+  });
 /** R8. Cancelling a payment: an optional reason, recorded on the row beside the reversal. */
 const cancellationInput = z.object({ reason: z.string().trim().min(1).optional() })
   .strict().transform((value) => definedOnly(value));
@@ -642,16 +650,6 @@ function parseBody<T>(schema: z.ZodType<T>, body: unknown): T {
   return result.data;
 }
 
-class RequestValidationError extends Error {
-  public readonly issues: readonly z.core.$ZodIssue[];
-
-  public constructor(issues: readonly z.core.$ZodIssue[]) {
-    super("Request validation failed.");
-    this.name = "RequestValidationError";
-    this.issues = issues;
-  }
-}
-
 /** One registered route, with the authentication decision that applies to it. */
 export interface ApiRouteRecord {
   readonly method: string;
@@ -779,25 +777,11 @@ export function buildApi(
     return { ...parsed, [key]: filled } as T & Record<K, string>;
   };
 
+  // DEF-1 / DEF-2: every status and body comes from the one shared mapError (error-envelope.ts).
   app.setErrorHandler((error, request, reply) => {
-    if (error instanceof RequestValidationError) {
-      return reply.code(400).send({
-        error: error.message,
-        issues: error.issues.map((issue) => ({
-          path: issue.path,
-          message: issue.message,
-        })),
-      });
-    }
-    if (error instanceof AuthenticationError) {
-      return reply.code(error.statusCode).send({ error: error.message });
-    }
-    if (error instanceof RepositoryValidationError) {
-      return reply.code(400).send({ error: error.message });
-    }
-
-    request.log.error(error);
-    return reply.code(500).send({ error: "Internal server error." });
+    const { status, body } = mapError(error, { params: request.params });
+    if (status >= 500) request.log.error(error);
+    return reply.code(status).send(body);
   });
 
   // ---- Auth. Token transport: `Authorization: Bearer <token>` header only.
@@ -1306,13 +1290,16 @@ export function buildApi(
       ...(input.barcode === undefined ? {} : { barcode: input.barcode }),
     });
 
-    return reply.code(201).send({ id: itemId });
+    // BF-8: a bad ISBN-10 check digit is saved as typed; the warning tells the screen to say so.
+    const warnings = input.barcode == null ? [] : barcodeWarnings(input.barcode);
+    return reply.code(201).send(warnings.length === 0 ? { id: itemId } : { id: itemId, warnings });
   });
 
   app.patch<{ Params: { id: string } }>("/items/:id", async (request) => {
     const patch = parseBody(itemPatchInput, request.body);
     repository.updateItem(request.params.id, definedOnly(patch));
-    return { ok: true };
+    const warnings = patch.barcode == null ? [] : barcodeWarnings(patch.barcode);
+    return warnings.length === 0 ? { ok: true } : { ok: true, warnings };
   });
 
   app.post<{ Params: { id: string } }>("/items/:id/active", async (request) => {

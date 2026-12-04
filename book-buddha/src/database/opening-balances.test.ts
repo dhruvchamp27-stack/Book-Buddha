@@ -204,7 +204,7 @@ describe("opening balances", () => {
     expect(r.db.prepare("SELECT COUNT(*) AS n FROM opening_balance_lines").get()).toEqual({ n: 0 });
 
     // Reopen -> accepted -> lock again -> the reversal dated inside the locked year is refused too.
-    r.setFinancialYearLocked(year, false);
+    r.setFinancialYearLocked(year, false, "Test reopen");
     r.saveOpeningBalances({ id: "ob1", businessId, asAt: AS_AT, lines: REALISTIC });
     r.setFinancialYearLocked(year, true);
     expect(() => r.reverseOpeningBalances({ id: "ob1", reversedOn: "2025-03-31" })).toThrow(/locked/);

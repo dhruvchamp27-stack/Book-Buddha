@@ -63,7 +63,7 @@ describe("A2: cancel an opening customer-credit refund", () => {
     const w = world();
     w.customerSide();
     w.r.cancelOpeningCustomerCreditRefund("ref-1");
-    expect(() => w.r.cancelOpeningCustomerCreditRefund("ref-1")).toThrow("Refund ref-1 was already cancelled on 2025-05-02.");
+    expect(() => w.r.cancelOpeningCustomerCreditRefund("ref-1")).toThrow("This refund was already cancelled on 2 May 2025.");
   });
 
   it("refuses an unknown id", () => {
@@ -116,7 +116,7 @@ describe("A2: cancel an opening supplier-credit receipt", () => {
     const w = world();
     w.supplierSide();
     w.r.cancelOpeningSupplierCreditReceipt("rec-1");
-    expect(() => w.r.cancelOpeningSupplierCreditReceipt("rec-1")).toThrow("Receipt rec-1 was already cancelled on 2025-05-02.");
+    expect(() => w.r.cancelOpeningSupplierCreditReceipt("rec-1")).toThrow("This receipt was already cancelled on 2 May 2025.");
     expect(() => w.r.cancelOpeningSupplierCreditReceipt("nope")).toThrow("No receipt nope.");
   });
 

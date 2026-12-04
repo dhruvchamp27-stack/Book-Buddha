@@ -246,7 +246,7 @@ describe("customer statement", () => {
 });
 
 describe("customer balance detail", () => {
-  it("TIE-OUT: the report total equals getReceivables for the same filter, with and without an as-at", () => {
+  it("TIE-OUT: the report total equals getReceivables less unused credits (opening and, DEF-5, credit notes), with and without an as-at", () => {
     const w = world();
     try {
       handExample(w);
@@ -254,20 +254,26 @@ describe("customer balance detail", () => {
       const db = w.repository.db;
       const sum = (rows: ReadonlyArray<{ outstandingPaise: number }>): number => rows.reduce((t, r) => t + r.outstandingPaise, 0);
 
+      // The hand example holds credit note CN-0 with Rs 1,000 still unused (5,000 less 3,000 used, 1,000 refunded):
+      // DEF-5 shows it as a minus line, so every total is Receivables LESS the credits the report itself reports.
+      const net = (report: { totalPaise: number; openingCreditsPaise: number; creditNoteCreditsPaise: number }, receivables: number): number =>
+        receivables + report.openingCreditsPaise + report.creditNoteCreditsPaise;
+
       const all = buildCustomerBalanceDetail(db, {});
-      expect(all.totalPaise).toBe(sum(w.repository.getReceivables()));
-      expect(all.totalPaise).toBe(1500000 + 700000);
-      expect(all.groups.map((g) => [g.customerName, g.subtotalPaise])).toEqual([["Another School", 700000], ["Host School", 1500000]]);
+      expect(all.creditNoteCreditsPaise).toBe(-100000);
+      expect(all.totalPaise).toBe(net(all, sum(w.repository.getReceivables())));
+      expect(all.totalPaise).toBe(1500000 + 700000 - 100000);
+      expect(all.groups.map((g) => [g.customerName, g.subtotalPaise])).toEqual([["Another School", 700000], ["Host School", 1500000 - 100000]]);
 
       const one = buildCustomerBalanceDetail(db, { customerId: w.customerId });
-      expect(one.totalPaise).toBe(sum(w.repository.getReceivables({ customerId: w.customerId })));
+      expect(one.totalPaise).toBe(net(one, sum(w.repository.getReceivables({ customerId: w.customerId }))));
 
       const asAt = buildCustomerBalanceDetail(db, { asAtDate: "2026-04-08" });
-      expect(asAt.totalPaise).toBe(sum(w.repository.getReceivables({ asAtDate: "2026-04-08" })));
+      expect(asAt.totalPaise).toBe(net(asAt, sum(w.repository.getReceivables({ asAtDate: "2026-04-08" }))));
       expect(asAt.groups.flatMap((g) => g.items).some((i) => i.documentId === "invz")).toBe(false);
 
       const business = buildCustomerBalanceDetail(db, { businessId: w.businessId });
-      expect(business.totalPaise).toBe(sum(w.repository.getReceivables({ businessId: w.businessId })));
+      expect(business.totalPaise).toBe(net(business, sum(w.repository.getReceivables({ businessId: w.businessId }))));
       // Each group's subtotal is the sum of its own items, and unapplied credit is not netted in.
       for (const group of all.groups) expect(group.subtotalPaise).toBe(sum(group.items));
     } finally {

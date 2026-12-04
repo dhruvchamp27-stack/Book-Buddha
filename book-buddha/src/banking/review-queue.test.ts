@@ -389,17 +389,22 @@ describe("12f review queue: Exclude and Undo", () => {
     expect((db().prepare("SELECT status FROM internal_transfers").get() as { status: string }).status).toBe("CANCELLED");
   });
 
-  it("12. undo is refused while the linked line is ticked in an IN_PROGRESS reconciliation and while it is in a FINISHED one", () => {
+  it("12. undo while ticked in an IN_PROGRESS reconciliation takes the tick with it (DEF-8); a FINISHED one still refuses", () => {
     const id = seed({ amount: -RS(1_180) });
     confirmed(addLine(r, id, { splits: [{ accountCode: "OFFICE_EXPENSES", amountPaise: RS(1_180) }], confirm: true }));
     const jl = linksOfLine(db(), id)[0]!.journalLineId;
     const rec = startReconciliation(db(), { companyId: companyX, accountCode: "HDFC", statementEndDate: "2025-10-31", statementEndingBalancePaise: -RS(1_180) });
     setTicked(db(), rec.id, [jl], true); // pre-ticked already; ticking again is harmless
-    const before = snapshot(id);
-    const m1 = refusal(() => undoLine(r, id, { reason: "x", confirm: true }));
-    expect(m1).toContain("2025-10-31");
-    expect(m1).toContain("Untick");
-    expect(snapshot(id)).toEqual(before);
+    const ticks = (): number =>
+      (db().prepare("SELECT COUNT(*) AS n FROM bank_reconciliation_lines WHERE reconciliation_id = ?").get(rec.id) as { n: number }).n;
+    expect(ticks()).toBe(1);
+    // DEF-8 (S32-2): undo during an IN_PROGRESS reconciliation is allowed and removes the tick.
+    undoLine(r, id, { reason: "x", confirm: true });
+    expect(linksOfLine(db(), id)).toEqual([]);
+    expect(ticks()).toBe(0);
+    // Add it again: it arrives ticked (DEF-8), so the reconciliation can finish.
+    confirmed(addLine(r, id, { splits: [{ accountCode: "OFFICE_EXPENSES", amountPaise: RS(1_180) }], confirm: true }));
+    expect(ticks()).toBe(1);
     finishReconciliation(db(), rec.id);
     const afterFinish = snapshot(id); // finishing audits itself; the refusal below must change nothing more
     const m2 = refusal(() => undoLine(r, id, { reason: "x", confirm: true }));

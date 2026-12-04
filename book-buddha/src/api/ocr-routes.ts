@@ -141,6 +141,8 @@ export function registerOcrRoutes(app: FastifyInstance, context: OcrRoutesContex
         error:
           `The supplier "${input.newSupplier.name}" is not on file yet. Check its details and confirm ` +
           "(confirmNewSupplier) to create it and save the bill; nothing was created.",
+        code: "CONFIRMATION_REQUIRED",
+        details: { needs: ["NEW_SUPPLIER"], newSupplier: input.newSupplier },
         needsConfirmation: "newSupplier",
         newSupplier: input.newSupplier,
       });

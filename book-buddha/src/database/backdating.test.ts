@@ -359,7 +359,7 @@ const DOORS: readonly Door[] = [
   },
   // ---- statement lines (review queue)
   {
-    name: "statement line: Add", noun: "payment voucher", verb: "post",
+    name: "statement line: Add", noun: "bank entry", verb: "post",
     prepare: (w) => ({}),
     run: (w, _ctx, date, confirm) => {
       const line = insertStatementLine(w.repository.db, {
@@ -369,7 +369,7 @@ const DOORS: readonly Door[] = [
     },
   },
   {
-    name: "statement line: Split", noun: "receipt voucher", verb: "post",
+    name: "statement line: Split", noun: "bank entry", verb: "post",
     run: (w, _ctx, date, confirm) => {
       const line = insertStatementLine(w.repository.db, {
         companyId: w.companyId, accountCode: "HDFC", txnDate: date, description: "NEFT-IN", reference: next("REF"), amountPaise: 3_000, businessId: w.businessId,
@@ -380,7 +380,7 @@ const DOORS: readonly Door[] = [
     },
   },
   {
-    name: "statement line: Uncategorise", noun: "payment voucher", verb: "post",
+    name: "statement line: Uncategorise", noun: "bank entry", verb: "post",
     run: (w, _ctx, date, confirm) => {
       const line = insertStatementLine(w.repository.db, {
         companyId: w.companyId, accountCode: "HDFC", txnDate: date, description: "UPI-X", reference: next("REF"), amountPaise: -500, businessId: w.businessId,

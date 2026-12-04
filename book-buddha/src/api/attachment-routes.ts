@@ -84,7 +84,7 @@ export function registerAttachmentRoutes(app: FastifyInstance, context: Attachme
   app.get<{ Params: { id: string } }>("/attachments/:id", async (request, reply) => {
     const attachment = asRequestError(() => getAttachment(context.db, request.params.id));
     if (attachment === null) {
-      return reply.code(404).send({ error: `Attachment ${request.params.id} was not found.` });
+      return reply.code(404).send({ error: `Attachment ${request.params.id} was not found.`, code: "NOT_FOUND" });
     }
     return attachment;
   });
@@ -129,7 +129,7 @@ export function registerAttachmentRoutes(app: FastifyInstance, context: Attachme
   app.get<{ Params: { id: string } }>("/attachments/:id/content", async (request, reply) => {
     const attachment = asRequestError(() => getAttachment(context.db, request.params.id));
     if (attachment === null) {
-      return reply.code(404).send({ error: `Attachment ${request.params.id} was not found.` });
+      return reply.code(404).send({ error: `Attachment ${request.params.id} was not found.`, code: "NOT_FOUND" });
     }
     // getAttachmentPath re-proves the file sits directly inside storageRoot (defence in depth).
     const filePath = asRequestError(() => getAttachmentPath(context.storageRoot, attachment));
@@ -138,7 +138,7 @@ export function registerAttachmentRoutes(app: FastifyInstance, context: Attachme
       bytes = fs.readFileSync(filePath);
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-        return reply.code(404).send({ error: `The file for attachment ${attachment.id} is missing from disk.` });
+        return reply.code(404).send({ error: `The file for attachment ${attachment.id} is missing from disk.`, code: "NOT_FOUND" });
       }
       throw error;
     }
@@ -152,7 +152,7 @@ export function registerAttachmentRoutes(app: FastifyInstance, context: Attachme
   app.delete<{ Params: { id: string } }>("/attachments/:id", async (request, reply) => {
     const attachment = asRequestError(() => getAttachment(context.db, request.params.id));
     if (attachment === null) {
-      return reply.code(404).send({ error: `Attachment ${request.params.id} was not found.` });
+      return reply.code(404).send({ error: `Attachment ${request.params.id} was not found.`, code: "NOT_FOUND" });
     }
     asRequestError(() => deleteAttachment(context.db, context.storageRoot, attachment.id));
     return reply.code(204).send();

@@ -474,7 +474,7 @@ describe("cash view: credit notes re-base the remainder (S2-2, S4-3, S4-6; figur
       // And paying off the re-based remainder still converges on accrual.
       at("2026-03-10T06:00:00.000Z");
       w.repository.recordPayment("INV-M", 700000); // 1,500,000 billed - 500,000 credited - 300,000 paid
-      expect(() => w.repository.recordPayment("INV-M", 1)).toThrow(/outstanding balance of 0 paise/);
+      expect(() => w.repository.recordPayment("INV-M", 1)).toThrow(/outstanding balance of Rs 0/);
       const accrual = w.repository.getProfitAndLoss({ basis: "ACCRUAL" });
       const cash = w.repository.getProfitAndLoss({ basis: "CASH" });
       expect(cash.totalIncomePaise).toBe(accrual.totalIncomePaise);
@@ -531,7 +531,7 @@ describe("cash view: credit notes re-base the remainder (S2-2, S4-3, S4-6; figur
       expect(cash.totalExpensesPaise).toBe(600000);
       expect(cash.totalExpensesPaise).toBe(accrual.totalExpensesPaise);
       // Nothing is owed, so no later cash could ever have closed the gap.
-      expect(() => w.repository.recordPayment("INV-T", 1)).toThrow(/outstanding balance of 0 paise/);
+      expect(() => w.repository.recordPayment("INV-T", 1)).toThrow(/outstanding balance of Rs 0/);
 
       const period = (fromDate: string, toDate: string) => w.repository.getProfitAndLoss({ basis: "CASH", fromDate, toDate });
       // January is byte-for-byte what it was before the note: S1-6 is not bent to pay for S4-3.
@@ -563,7 +563,7 @@ describe("cash view: credit notes re-base the remainder (S2-2, S4-3, S4-6; figur
       at("2026-02-20T06:00:00.000Z");
       w.repository.recordPayment("INV-1", 354000); // the rest of the 944,000 owed
       // Nothing is left to pay, and nothing further may be paid.
-      expect(() => w.repository.recordPayment("INV-1", 1)).toThrow(/outstanding balance of 0 paise/);
+      expect(() => w.repository.recordPayment("INV-1", 1)).toThrow(/outstanding balance of Rs 0/);
 
       const accrual = w.repository.getProfitAndLoss({ basis: "ACCRUAL" });
       const cash = w.repository.getProfitAndLoss({ basis: "CASH" });
@@ -658,7 +658,7 @@ describe("cash view: credit notes re-base the remainder (S2-2, S4-3, S4-6; figur
       expect(ledger("CUSTOMER_CREDITS")).toBe(0);
       expect(w.repository.getCreditNoteBalance("CN-1").outstandingPaise).toBe(0);
       expect(() => w.repository.recordCreditNoteRefund({ id: "RF-2", creditNoteId: "CN-1", amountPaise: 1, refundedOn: "2026-03-06", paymentAccount: "CASH" }))
-        .toThrow(/0 paise left to give back/);
+        .toThrow(/Rs 0 left to give back/);
     } finally {
       w.repository.close();
     }

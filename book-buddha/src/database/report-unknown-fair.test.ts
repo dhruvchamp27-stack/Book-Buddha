@@ -83,7 +83,7 @@ const ENTRY_POINTS: ReadonlyArray<{ name: string; run: Run; real: (result: any) 
   // Session 12: the four customer / profitability reports, and getReceivables now that it takes a fair.
   { name: "getReceivables (fairId)", run: (w, id) => withUnpaidInvoice(w).repository.getReceivables(f(id)), real: (r) => { expect(r).toHaveLength(1); expect(r[0]).toMatchObject({ invoiceId: "IR", outstandingPaise: 10000 }); } },
   { name: "getCustomerStatement", run: (w, id) => withUnpaidInvoice(w).repository.getCustomerStatement({ customerId: hostCustomer(w), ...f(id) }), real: (r) => expect(r.rows.length).toBeGreaterThan(0) },
-  { name: "getCustomerBalanceDetail", run: (w, id) => withUnpaidInvoice(w).repository.getCustomerBalanceDetail(f(id)), real: (r) => expect(r.totalPaise).toBeGreaterThan(0) },
+  { name: "getCustomerBalanceDetail", run: (w, id) => withUnpaidInvoice(w).repository.getCustomerBalanceDetail(f(id)), real: (r) => { expect(r.groups.flatMap((g: { items: unknown[] }) => g.items).length).toBeGreaterThan(0); expect(r.groups.flatMap((g: { items: Array<{ kind: string }> }) => g.items).some((i: { kind: string }) => i.kind === "INVOICE")).toBe(true); } },
   { name: "getCollections", run: (w, id) => withUnpaidInvoice(w).repository.getCollections(f(id)), real: (r) => expect(r.rows.length).toBeGreaterThan(0) },
   { name: "getItemProfitability", run: (w, id) => w.repository.getItemProfitability(f(id)), real: (r) => expect(r.rows.length).toBeGreaterThan(0) },
 ];

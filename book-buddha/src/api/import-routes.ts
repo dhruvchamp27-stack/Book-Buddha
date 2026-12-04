@@ -36,7 +36,7 @@ export interface ImportRoutesContext {
 const fileFields = {
   kind: z.string().trim().min(1),
   fileName: z.string().trim().min(1).max(255),
-  contentBase64: z.string().min(1),
+  contentBase64: z.string().min(1, "The file is empty."),
 };
 const inspectBody = z.object(fileFields);
 const runBody = z.object({
@@ -54,13 +54,14 @@ const lastQuery = z.object({ companyId: z.string().trim().min(1) });
 function parseBody<T>(schema: z.ZodType<T>, body: unknown): T {
   const result = schema.safeParse(body);
   if (!result.success) {
-    throw new RepositoryValidationError(result.error.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`).join("; "));
+    throw new RepositoryValidationError(result.error.issues.map((i) => (i.message === "The file is empty." ? i.message : `${i.path.join(".") || "body"}: ${i.message}`)).join("; "));
   }
   return result.data;
 }
 
 function readFile(fileName: string, contentBase64: string): ParsedTabular {
   const compact = contentBase64.replace(/\s+/g, "");
+  if (compact === "") throw new RepositoryValidationError("The file is empty.");
   if (!/^[A-Za-z0-9+/]*={0,2}$/.test(compact) || compact.length % 4 !== 0) {
     throw new RepositoryValidationError("contentBase64 is not valid base64.");
   }

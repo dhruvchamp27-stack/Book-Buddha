@@ -273,6 +273,11 @@ export interface PurchaseReturnRecord {
   readonly lines: readonly PurchaseReturnLine[];
   /** The lines: what the goods were billed at. */
   readonly valuePaise: number;
+  /**
+   * P5: the NET value posted to stock / expense when the return was finalized (before GST, after the
+   * bill discount given back). 0 for a draft. Equals `valuePaise` on a bill with no discount.
+   */
+  readonly postedValuePaise: number;
   /** Always false since S21-3 (FIX-2): everything posts; the v33 `before_opening` column stays but is never written. */
   readonly beforeOpening: boolean;
 }

@@ -37,6 +37,9 @@ export const UNAUTHENTICATED_ACTOR = "unauthenticated";
  */
 export const RESTORE_ACTOR = "restore";
 
+/** The actor recorded for an AUTOMATIC backup (P9): no one is signed in, and the trail never has a blank name. */
+export const AUTOMATIC_BACKUP_ACTOR = "automatic-backup";
+
 // #17: databases on which an audit event with no actor is refused. The real API switches this on
 // (buildApi, auth enforced); there is deliberately no way to switch it off again.
 const actorRequired = new WeakSet<Database.Database>();
@@ -261,4 +264,28 @@ export function verifyAuditChain(db: Database.Database): AuditChainReport {
   }
 
   return { ok: true, checked: rows.length, headHash: expectedPrev };
+}
+
+/** BF-11: the latest audit head, as printed on backups and report PDFs. */
+export interface AuditFingerprint {
+  readonly headHash: string;
+  readonly eventCount: number;
+}
+
+/** BF-11 (Q-BF11): head hash and event count of `db`'s audit chain. Null when the chain is empty or fails its check. Read-only. */
+export function auditFingerprintOf(db: Database.Database): AuditFingerprint | null {
+  const report = verifyAuditChain(db);
+  if (!report.ok || report.checked === 0) return null;
+  return { headHash: report.headHash, eventCount: report.checked };
+}
+
+/** What a report PDF prints in place of a fingerprint when the audit history fails its check. */
+export const AUDIT_FOOTER_BROKEN = "Audit history failed its check";
+
+/** BF-11: the PDF footer line for `db`: the fingerprint, the warning if the chain is broken, or undefined when there are no events. */
+export function auditFooterLine(db: Database.Database): string | undefined {
+  const report = verifyAuditChain(db);
+  if (!report.ok) return AUDIT_FOOTER_BROKEN;
+  if (report.checked === 0) return undefined;
+  return `Audit fingerprint: ${report.headHash.slice(0, 16)} (${report.checked} ${report.checked === 1 ? "event" : "events"})`;
 }

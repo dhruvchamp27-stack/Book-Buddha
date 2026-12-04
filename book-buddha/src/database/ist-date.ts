@@ -67,5 +67,6 @@ export function assertBackdatedConfirmed(
   if (!isBackdatedMonth(db, date) || confirmed === true) return;
   throw new RepositoryValidationError(
     `This ${noun} is dated ${readableDate(date)}, in a month that has already passed. Posting it will change the figures already reported for ${readableMonth(date)}. If that is what you want, confirm and ${verb} it again.`,
+    { code: "CONFIRMATION_REQUIRED", details: { needs: ["BACKDATED_MONTH"] } },
   );
 }

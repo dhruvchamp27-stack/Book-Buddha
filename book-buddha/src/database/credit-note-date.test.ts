@@ -112,8 +112,8 @@ describe("a credit note posts on its own date", () => {
       draftNote(w, "CN-1", "INV-1", "2026-02-15");
       w.repository.setFinancialYearLocked(yearId, true);
       // The year lock is absolute: confirming the back-dated month does NOT override it.
-      expect(() => w.repository.finalizeCreditNote("CN-1")).toThrow(/2025-04-01 to 2026-03-31 is locked.*2026-02-15/);
-      expect(() => w.repository.finalizeCreditNote("CN-1", { confirmBackdatedMonth: true })).toThrow(/2025-04-01 to 2026-03-31 is locked.*2026-02-15/);
+      expect(() => w.repository.finalizeCreditNote("CN-1")).toThrow(/1 April 2025 to 31 March 2026 is locked.*15 February 2026/);
+      expect(() => w.repository.finalizeCreditNote("CN-1", { confirmBackdatedMonth: true })).toThrow(/1 April 2025 to 31 March 2026 is locked.*15 February 2026/);
       // The refusal rolled everything back: the note is still a draft and nothing was posted.
       expect(w.repository.getCreditNote("CN-1").status).toBe("DRAFT");
       expect(w.repository.db.prepare("SELECT COUNT(*) AS n FROM journal_entries WHERE id LIKE 'je-credit-note-%'").get()).toEqual({ n: 0 });
@@ -279,7 +279,7 @@ describe("over HTTP", () => {
       // An earlier month: refused (409/400) until confirmed.
       const refused = await app.inject({ method: "POST", url: `/credit-notes/${id}/finalize` });
       expect(refused.statusCode).toBe(400);
-      expect(refused.json()).toEqual({ error: REFUSAL_JAN_20 });
+      expect(refused.json()).toMatchObject({ error: REFUSAL_JAN_20, code: "CONFIRMATION_REQUIRED" });
       const confirmed = await app.inject({ method: "POST", url: `/credit-notes/${id}/finalize`, payload: { confirmBackdatedMonth: true } });
       expect(confirmed.statusCode).toBe(200);
       expect(entryDate(w, id)).toBe("2026-01-20");

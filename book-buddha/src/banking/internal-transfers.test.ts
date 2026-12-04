@@ -134,7 +134,7 @@ describe("internal transfers (R12c)", () => {
     expect(listInternalTransfers(w.r.db, w.companyX)).toEqual([]);
     expect(w.r.db.prepare("SELECT COUNT(*) AS n FROM journal_entries WHERE source_type = 'INTERNAL_TRANSFER'").get()).toEqual({ n: 0 });
     // A refused attempt did not use up number 001.
-    w.r.setFinancialYearLocked(yearId, false);
+    w.r.setFinancialYearLocked(yearId, false, "Test reopen");
     expect(createInternalTransfer(w.r.db, base).number).toBe("TRF-001/25-26");
   });
 
@@ -199,7 +199,7 @@ describe("internal transfers (R12c)", () => {
 
     expect(() => cancelInternalTransfer(w.r.db, t.id, "again")).toThrow(/already been cancelled/);
     // The number of a cancelled transfer is never reused (the year is reopened so a new one can be dated in it).
-    w.r.setFinancialYearLocked(yearId, false);
+    w.r.setFinancialYearLocked(yearId, false, "Test reopen");
     expect(createInternalTransfer(w.r.db, { businessId: w.bizX, date: "2025-12-01", fromAccount: "CASH", toAccount: "HDFC", amountPaise: 1000, confirmBackdatedMonth: true }).number).toBe("TRF-002/25-26");
     // The audit trail holds the post, the cancel (with its reason), and still verifies.
     const actions = w.r.db.prepare("SELECT action, reason FROM audit_events WHERE entity_id = ? ORDER BY id").all(t.id);

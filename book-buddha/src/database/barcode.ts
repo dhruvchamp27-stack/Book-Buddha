@@ -41,3 +41,22 @@ export function normaliseBarcode(raw: string): string | null {
   const code = /^\d{9}x$/.test(stripped) ? `${stripped.slice(0, 9)}X` : stripped;
   return isbn10IsValid(code) ? isbn10ToIsbn13(code) : code;
 }
+
+export interface BarcodeWarning {
+  readonly code: "ISBN10_BAD_CHECK_DIGIT";
+  readonly message: string;
+}
+
+/**
+ * BF-8. A code that looks like an ISBN-10 (nine digits then a digit or X) whose check digit does not match is
+ * still saved as typed; this says so. Pure: strips the same way `normaliseBarcode` does and never throws (a code
+ * `normaliseBarcode` would refuse is its job to refuse). A plain 10-digit in-house code can match by chance.
+ */
+export function barcodeWarnings(raw: string): BarcodeWarning[] {
+  const stripped = raw.trim().replace(/[\s-]+/g, "");
+  if (!/^\d{9}[\dXx]$/.test(stripped) || isbn10IsValid(stripped.toUpperCase())) return [];
+  return [{
+    code: "ISBN10_BAD_CHECK_DIGIT",
+    message: "This looks like an ISBN-10 but its check digit does not match. Check it against the book. You can still save it.",
+  }];
+}

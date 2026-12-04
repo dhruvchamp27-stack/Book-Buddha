@@ -87,7 +87,7 @@ describe("S22-3 using an opening customer credit on a later invoice", () => {
       ]);
       // A receipt can now take at most the Rs 3,000 still owed.
       expect(() => w.repository.recordPayment("inv-1", 300_001, "2026-04-25", { moneyAccount: "SBI" }, CONFIRM))
-        .toThrow(/outstanding balance of 300000 paise/);
+        .toThrow(/outstanding balance of Rs 3,000/);
     } finally {
       w.repository.close();
     }
@@ -163,9 +163,9 @@ describe("S22-3 using an opening customer credit on a later invoice", () => {
       w.invoice();
       w.apply({ amountPaise: 200_000 });
       expect(() => w.repository.refundOpeningCustomerCredit({ id: "ref-1", openingCustomerCreditId: "occ-1", amountPaise: 300_001, refundedOn: "2026-04-21", moneyAccount: "SBI", ...CONFIRM }))
-        .toThrow(/Only 300000 paise is outstanding/);
+        .toThrow(/Only Rs 3,000 is outstanding/);
       w.repository.refundOpeningCustomerCredit({ id: "ref-1", openingCustomerCreditId: "occ-1", amountPaise: 300_000, refundedOn: "2026-04-21", moneyAccount: "SBI", ...CONFIRM });
-      expect(() => w.apply({ id: "use-2", amountPaise: 1 })).toThrow(/Only 0 paise is left on this opening credit/);
+      expect(() => w.apply({ id: "use-2", amountPaise: 1 })).toThrow(/Only Rs 0 is left on this opening credit/);
       expect(w.balance("CUSTOMER_CREDITS")).toBe(0);
     } finally {
       w.repository.close();
@@ -180,9 +180,9 @@ describe("S22-3 using an opening customer credit on a later invoice", () => {
       w.invoice("inv-other", 100_000, "2026-04-15", { customerId: w.otherCustomerId });
       w.invoice("inv-small", 100_000);
       expect(() => w.apply({ invoiceId: "inv-other" })).toThrow("An opening credit can only be used on an invoice for the same customer.");
-      expect(() => w.apply({ invoiceId: "inv-small", amountPaise: 100_001 })).toThrow(/only owes 100000 paise/);
+      expect(() => w.apply({ invoiceId: "inv-small", amountPaise: 100_001 })).toThrow(/only owes Rs 1,000/);
       expect(() => w.apply({ appliedOn: OPEN })).toThrow(/only be used after the opening date/);
-      expect(() => w.apply({ appliedOn: "2026-04-14" })).toThrow(/before the invoice it settles \(2026-04-15\)/);
+      expect(() => w.apply({ appliedOn: "2026-04-14" })).toThrow(/before the invoice it settles \((15 April 2026)\)/);
       expect(() => w.apply({ amountPaise: 0 })).toThrow(/above zero/);
       expect(() => w.apply({ confirmBackdatedMonth: undefined })).toThrow();
       w.apply({ amountPaise: 100_000 });
@@ -244,7 +244,7 @@ describe("S22-3 undoing a use", () => {
       expect(statement.rows.map((r) => r.type)).toEqual(["OPENING_CREDIT", "INVOICE"]);
       expect(statement.closingBalancePaise).toBe(300_000);
       // Refused: a second undo, and an undo dated before the use.
-      expect(() => w.repository.unapplyOpeningCustomerCredit({ id: "use-1", reversedOn: "2026-04-26", ...CONFIRM })).toThrow(/already undone on 2026-04-25/);
+      expect(() => w.repository.unapplyOpeningCustomerCredit({ id: "use-1", reversedOn: "2026-04-26", ...CONFIRM })).toThrow(/already undone on 25 April 2026/);
       // Now the credit can be reversed and the invoice cancelled.
       w.repository.reverseOpeningCustomerCredit({ id: "occ-1", reversedOn: "2026-04-26", ...CONFIRM });
       w.repository.cancelInvoice("inv-1");
@@ -283,7 +283,7 @@ describe("S22-3 undoing a use", () => {
       w.credit();
       w.invoice();
       w.apply();
-      expect(() => w.repository.unapplyOpeningCustomerCredit({ id: "use-1", reversedOn: "2026-04-19", ...CONFIRM })).toThrow(/cannot be before the credit was used \(2026-04-20\)/);
+      expect(() => w.repository.unapplyOpeningCustomerCredit({ id: "use-1", reversedOn: "2026-04-19", ...CONFIRM })).toThrow(/cannot be before the credit was used \(20 April 2026\)/);
       expect(() => w.repository.unapplyOpeningCustomerCredit({ id: "nope", reversedOn: "2026-04-25", ...CONFIRM })).toThrow(/was not found/);
     } finally {
       w.repository.close();
@@ -384,7 +384,7 @@ describe("S22-3 API", () => {
         payload: { invoiceId: "inv-1", amountPaise: 300_001, appliedOn: "2026-04-20", confirmBackdatedMonth: true },
       });
       expect(over.statusCode).toBe(400);
-      expect(over.json<{ error: string }>().error).toMatch(/Only 300000 paise is left/);
+      expect(over.json<{ error: string }>().error).toMatch(/Only Rs 3,000 is left/);
 
       const listed = await app.inject({ method: "GET", url: `/opening-credit-applications?businessId=${w.businessId}` });
       expect(listed.json<Array<{ id: string; amountPaise: number }>>()).toMatchObject([{ id: useId, amountPaise: 200_000 }]);

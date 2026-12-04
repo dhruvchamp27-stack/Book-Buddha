@@ -6,7 +6,7 @@ import type { AccountingRepository } from "../database/repository.js";
 import { normaliseName } from "../import-export/codec.js";
 import { cancelInternalTransfer, createInternalTransfer } from "./internal-transfers.js";
 import { companyOfBusiness } from "./money-accounts.js";
-import { formatRupees } from "./reconciliation.js";
+import { formatRupees, inProgressReconciliation, tickStatementLinks } from "./reconciliation.js";
 import {
   getStatementLine,
   linksOfLine,
@@ -279,6 +279,9 @@ function insertLink(
        (line_id, journal_line_id, journal_entry_id, link_kind, document_id, posted_by_feed, created_at)
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
   ).run(line.id, journalLineId, journalEntryId, kind, documentId, postedByFeed ? 1 : 0, new Date().toISOString());
+  // DEF-8: if a reconciliation of this bank account is in progress, the new link arrives ticked.
+  const rec = inProgressReconciliation(db, line.companyId, line.accountCode);
+  if (rec !== undefined) tickStatementLinks(db, rec, journalLineId);
 }
 
 function setStatus(
@@ -362,19 +365,31 @@ function addWork(db: Database.Database, id: string, input: AddLineInput, uncateg
         `The splits add up to ${rupees(sum)} but the bank line is ${rupees(target)}. They must add up to the same amount.`,
       );
     }
-    const voucher = createVoucher(db, {
-      kind: line.amountPaise > 0 ? "RECEIPT" : "PAYMENT",
-      businessId,
-      date: line.txnDate,
-      moneyAccount: line.accountCode,
-      lines: input.splits.map((s) => ({ account: s.accountCode, amountPaise: s.amountPaise, description: s.description })),
-      paymentMode: input.paymentMode,
-      paymentReference: line.reference ?? undefined,
-      partyName: input.partyName,
-      narration: input.narration,
-      fairId: line.fairId ?? undefined,
-      confirmBackdatedMonth: forceBackdated || input.confirmBackdatedMonth === true ? true : input.confirmBackdatedMonth,
-    });
+    let voucher: ReturnType<typeof createVoucher>;
+    try {
+      voucher = createVoucher(db, {
+        kind: line.amountPaise > 0 ? "RECEIPT" : "PAYMENT",
+        businessId,
+        date: line.txnDate,
+        moneyAccount: line.accountCode,
+        lines: input.splits.map((s) => ({ account: s.accountCode, amountPaise: s.amountPaise, description: s.description })),
+        paymentMode: input.paymentMode,
+        paymentReference: line.reference ?? undefined,
+        partyName: input.partyName,
+        narration: input.narration,
+        fairId: line.fairId ?? undefined,
+        confirmBackdatedMonth: forceBackdated || input.confirmBackdatedMonth === true ? true : input.confirmBackdatedMonth,
+      });
+    } catch (error) {
+      // DEF-2 (G-3): the person is adding a bank entry, not a "payment voucher"; say so in the refusal.
+      if (error instanceof RepositoryValidationError && error.code === "CONFIRMATION_REQUIRED") {
+        throw new RepositoryValidationError(
+          error.message.replace(/^This (payment|receipt) voucher /, "This bank entry "),
+          { code: error.code, ...(error.details === undefined ? {} : { details: error.details }) },
+        );
+      }
+      throw error;
+    }
     insertLink(db, line, bankJournalLineId(db, voucher.journalEntryId, line.accountCode), voucher.journalEntryId, "VOUCHER", voucher.id, true);
     setStatus(db, id, "ADDED");
     audit(db, "BANK_LINE_ADDED", line, {
@@ -784,6 +799,12 @@ export function undoLine(ctx: ReviewContext, id: string, input: { reason?: strin
   const work = (): void => {
     const line = getStatementLine(db, id);
     const links = linksOfLine(db, id);
+    // DEF-8: a tick in a reconciliation still in progress goes with the link (a finished one still refuses).
+    const untick = db.prepare(
+      `DELETE FROM bank_reconciliation_lines WHERE journal_line_id = ?
+         AND reconciliation_id IN (SELECT id FROM bank_reconciliations WHERE status = 'IN_PROGRESS')`,
+    );
+    for (const link of links) untick.run(link.journalLineId);
     assertNotReconciled(db, links);
     const reason = input.reason?.trim() ?? "";
     if (posted && reason === "") {

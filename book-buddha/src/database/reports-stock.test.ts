@@ -304,14 +304,16 @@ describe("stock ageing and inventory valuation detail", () => {
       w.repository.close();
     }
   });
-  it("an as-at date before a layer's date ages it as 0 and counts it, rather than dropping it", () => {
+  it("an as-at date before a layer's date leaves that layer out (DEF-6: the stock held on that date)", () => {
     const w = world();
     try {
       stockTheWorld(w);
       const report = stockAgeing(w.repository.db, { asAtDate: "2026-05-01" });
-      // Received after 1 May: the bill (1 June), the adjustment (31 May) and Globe's row (1 July).
-      expect(report.futureDatedLayerCount).toBe(3);
-      expect(report.totals.valuePaise).toBe(185000 + 8000); // still ties to the valuation
+      // The bill (1 June), the adjustment (31 May), Globe's row (1 July) and INV-1's sale had not happened by 1 May:
+      // only the 10 opening Atlas at Rs 50 are on the shelf, and nothing is "received in the future".
+      expect(report.futureDatedLayerCount).toBe(0);
+      expect(report.totals.quantity).toBe(10);
+      expect(report.totals.valuePaise).toBe(50000);
     } finally {
       w.repository.close();
     }

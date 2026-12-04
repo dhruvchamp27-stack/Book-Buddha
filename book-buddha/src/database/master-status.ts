@@ -1,5 +1,6 @@
 import type Database from "better-sqlite3";
 import { RepositoryValidationError } from "./errors.js";
+import { readableDate } from "./ist-date.js";
 
 /**
  * R14: Active / Inactive on every master (rulings S18-2, S19-3).
@@ -74,7 +75,7 @@ const datePart = (value: string | null): string | null => (value === null || val
 export function fairEndDateReason(endsAt: string | null, today: string): string | undefined {
   const end = datePart(endsAt);
   if (end === null) return "it has no end date: set an end date first";
-  if (end >= today) return `it has not ended yet (it ends on ${end}); it can be made inactive after that date`;
+  if (end >= today) return `it has not ended yet (it ends on ${readableDate(end)}); it can be made inactive after that date`;
   return undefined;
 }
 

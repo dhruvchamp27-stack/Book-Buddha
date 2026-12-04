@@ -12,11 +12,16 @@ import { datedStockLayers, type StockLayerDateBasis } from "./stock-layers.js";
  * only grouped differently, so each ties to the valuation summary by construction and the tests
  * prove it. Integer paise only; every total is the sum of its own rows.
  *
- * WHAT `asAtDate` DOES, AND DOES NOT. Layers are the stock on the shelf NOW; there is no history
- * of past FIFO states to replay. `asAtDate` therefore only moves the date ages are measured FROM
- * ("how old would today's stock look on that date"). It does not reconstruct what was on the shelf
- * then. A layer received after `asAtDate` cannot have a negative age, so it is aged as 0 and counted
- * in `futureDatedLayerCount`, rather than being hidden or dropped (the tie-out would break).
+ * WHAT `asAtDate` DOES (DEF-6). It is the date the stock is AS AT. The FIFO replay keeps only the
+ * movements whose business date (invoice, bill, credit note, return, adjustment entry date) is on or
+ * before it, in the SAME insertion order, so "as at 1 Oct" shows the lots held on 1 Oct, not today's.
+ * A date of today or later (or none) replays everything, exactly as before. Ages are measured from the
+ * date too. `futureDatedLayerCount` stays in the output for compatibility and is 0 whenever the date
+ * is in the past, because a lot received after the date is no longer in the replay.
+ *
+ * LEDGER TIE-OUT. `ledgerInventoryPaise` is the Inventory account at the date and `differencePaise` is
+ * stock value minus that. Costs are fixed when a movement is INSERTED, so a purchase back-dated behind
+ * a later sale leaves the layers and the ledger apart; the difference makes that visible.
  *
  * NO FAIR OR BUSINESS FILTER, deliberately. A layer has no business dimension (items belong to a
  * company, and `stock_movements.fair_id` is a reporting tag that FIFO never reads); inventing one
@@ -60,6 +65,12 @@ export interface StockAgeingReport {
   readonly entryInstantLayerCount: number;
   /** Layers received AFTER `asAtDate`, aged as 0 days. Zero unless an as-at date in the past was asked for. */
   readonly futureDatedLayerCount: number;
+  /** The Inventory account balance in the ledger at the as-at date. */
+  readonly ledgerInventoryPaise: number;
+  /** totals.valuePaise less ledgerInventoryPaise. Not 0 only where a back-dated entry was costed at insertion time. */
+  readonly differencePaise: number;
+  /** Stock movements no ledger entry could date (dated by their insertion day). */
+  readonly entryInstantMovementCount: number;
 }
 
 export interface InventoryValuationDetailRow {
@@ -83,6 +94,9 @@ export interface InventoryValuationDetailReport {
   readonly rows: readonly InventoryValuationDetailRow[];
   readonly totals: { readonly quantity: number; readonly valuePaise: number };
   readonly entryInstantLayerCount: number;
+  readonly ledgerInventoryPaise: number;
+  readonly differencePaise: number;
+  readonly entryInstantMovementCount: number;
 }
 
 /** Same rule, same wording as the shared report-filter module's date check. */
@@ -100,12 +114,33 @@ function daysBetween(fromDate: string, toDate: string): number {
   return Math.round((toMs(toDate) - toMs(fromDate)) / 86_400_000);
 }
 
-/** Same item list and order as getInventoryValuation, with each item's surviving dated layers. */
-function stockItemsWithLayers(db: Database.Database) {
+/**
+ * The Inventory account balance (debits less credits) of every entry dated on or before `asAtDate`.
+ * Exported so the valuation summary can show the same tie-out.
+ */
+export function ledgerInventoryPaise(db: Database.Database, asAtDate: string): number {
+  const row = db.prepare(
+    `SELECT COALESCE(SUM(jl.debit_paise - jl.credit_paise), 0) AS balance
+       FROM journal_lines jl JOIN journal_entries je ON je.id = jl.journal_entry_id
+      WHERE jl.account = 'INVENTORY' AND je.entry_date <= ?`,
+  ).get(asAtDate) as { balance: number };
+  return row.balance;
+}
+
+/**
+ * Same item list and order as getInventoryValuation, with each item's surviving dated layers.
+ * A past as-at date replays only what had happened by then; today, a future date or none replays all.
+ */
+function stockItemsWithLayers(db: Database.Database, asAtDate: string, filter: StockReportFilter) {
+  const replayAsAt = filter.asAtDate !== undefined && asAtDate < todayOf(db) ? asAtDate : undefined;
+  const stats = { entryInstantMovements: 0 };
   const items = db
     .prepare("SELECT id, name, unit FROM items WHERE track_stock = 1 ORDER BY name, rowid")
     .all() as Array<{ id: string; name: string; unit: string }>;
-  return items.map((item) => ({ ...item, layers: datedStockLayers(db, item.id) }));
+  return {
+    stats,
+    items: items.map((item) => ({ ...item, layers: datedStockLayers(db, item.id, replayAsAt, stats) })),
+  };
 }
 
 export function stockAgeing(db: Database.Database, filter: StockReportFilter = {}): StockAgeingReport {
@@ -115,7 +150,8 @@ export function stockAgeing(db: Database.Database, filter: StockReportFilter = {
   const emptyTotals = (): Array<{ quantity: number; valuePaise: number }> => AGEING_BANDS.map(() => ({ quantity: 0, valuePaise: 0 }));
   const grandTotals = emptyTotals();
 
-  const rows = stockItemsWithLayers(db).map((item): StockAgeingRow => {
+  const stock = stockItemsWithLayers(db, asAtDate, filter);
+  const rows = stock.items.map((item): StockAgeingRow => {
     const itemTotals = emptyTotals();
     for (const layer of item.layers) {
       if (layer.dateBasis === "ENTRY_INSTANT") entryInstantLayerCount += 1;
@@ -149,6 +185,8 @@ export function stockAgeing(db: Database.Database, filter: StockReportFilter = {
     quantity: grandTotals[index]?.quantity ?? 0,
     valuePaise: grandTotals[index]?.valuePaise ?? 0,
   }));
+  const stockValuePaise = totalBuckets.reduce((sum, bucket) => sum + bucket.valuePaise, 0);
+  const ledgerPaise = ledgerInventoryPaise(db, asAtDate);
   return {
     asAtDate,
     rows,
@@ -159,13 +197,17 @@ export function stockAgeing(db: Database.Database, filter: StockReportFilter = {
     },
     entryInstantLayerCount,
     futureDatedLayerCount,
+    ledgerInventoryPaise: ledgerPaise,
+    differencePaise: stockValuePaise - ledgerPaise,
+    entryInstantMovementCount: stock.stats.entryInstantMovements,
   };
 }
 
 export function inventoryValuationDetail(db: Database.Database, filter: StockReportFilter = {}): InventoryValuationDetailReport {
   const asAtDate = resolveAsAt(db, filter);
   const rows: InventoryValuationDetailRow[] = [];
-  for (const item of stockItemsWithLayers(db)) {
+  const stock = stockItemsWithLayers(db, asAtDate, filter);
+  for (const item of stock.items) {
     for (const layer of item.layers) {
       rows.push({
         itemId: item.id, itemName: item.name, unit: item.unit,
@@ -182,13 +224,18 @@ export function inventoryValuationDetail(db: Database.Database, filter: StockRep
   const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
   rows.sort((a, b) =>
     compare(a.itemName, b.itemName) || compare(a.itemId, b.itemId) || compare(a.receivedOn, b.receivedOn) || compare(a.movementId, b.movementId));
+  const valuePaise = rows.reduce((sum, row) => sum + row.valuePaise, 0);
+  const ledgerPaise = ledgerInventoryPaise(db, asAtDate);
   return {
     asAtDate,
     rows,
     totals: {
       quantity: rows.reduce((sum, row) => sum + row.quantity, 0),
-      valuePaise: rows.reduce((sum, row) => sum + row.valuePaise, 0),
+      valuePaise,
     },
     entryInstantLayerCount: rows.filter((row) => row.dateBasis === "ENTRY_INSTANT").length,
+    ledgerInventoryPaise: ledgerPaise,
+    differencePaise: valuePaise - ledgerPaise,
+    entryInstantMovementCount: stock.stats.entryInstantMovements,
   };
 }

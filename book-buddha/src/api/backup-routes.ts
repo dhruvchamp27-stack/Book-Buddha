@@ -56,7 +56,7 @@ export function registerBackupRoutes(app: FastifyInstance, context: BackupRoutes
       return reply.code(201).send(manifest);
     } catch (error) {
       // A copy that failed its own check is a server-side problem, not a bad request.
-      if (error instanceof BackupVerificationError) return reply.code(500).send({ error: error.message, manifest: error.manifest });
+      if (error instanceof BackupVerificationError) return reply.code(500).send({ error: error.message, code: "INTERNAL", details: { manifest: error.manifest } });
       if (error instanceof BackupError) throw new RepositoryValidationError(error.message);
       throw error;
     }
@@ -69,7 +69,7 @@ export function registerBackupRoutes(app: FastifyInstance, context: BackupRoutes
       const folder = resolveBackupFolder(context.backupsRoot, request.params.id);
       return verifyBackup(folder);
     } catch (error) {
-      if (error instanceof BackupNotFoundError) return reply.code(404).send({ error: error.message });
+      if (error instanceof BackupNotFoundError) return reply.code(404).send({ error: error.message, code: "NOT_FOUND" });
       if (error instanceof BackupError) throw new RepositoryValidationError(error.message);
       throw error;
     }

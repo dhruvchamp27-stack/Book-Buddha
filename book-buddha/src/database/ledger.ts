@@ -3,6 +3,7 @@ import { rateTagOf, type JournalEntry } from "../accounting/types.js";
 import { isValidIsoDate } from "../accounting/recurrence.js";
 import { AccountingError } from "../accounting/engine.js";
 import { RepositoryValidationError } from "./errors.js";
+import { readableDate } from "./ist-date.js";
 import { assertNotOnBankLine, reversedEntryIdOf } from "../banking/statement-lines.js";
 
 /**
@@ -55,7 +56,7 @@ export function assertPeriodOpen(db: Database.Database, businessId: string, entr
     .get(businessId, entryDate) as { starts_on: string; ends_on: string } | undefined;
   if (locked !== undefined) {
     throw new RepositoryValidationError(
-      `The financial year ${locked.starts_on} to ${locked.ends_on} is locked, so nothing can be posted dated ${entryDate}. Reopen the year, or date the entry in an open period.`,
+      `The financial year ${readableDate(locked.starts_on)} to ${readableDate(locked.ends_on)} is locked, so nothing can be posted dated ${readableDate(entryDate)}. Reopen the year, or date the entry in an open period.`,
     );
   }
 }

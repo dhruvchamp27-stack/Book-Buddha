@@ -46,6 +46,8 @@ export interface PdfReportInput {
   readonly dataset?: string;
   /** Tests pass false so the page text can be read straight from the bytes. Default true. */
   readonly compress?: boolean;
+  /** BF-11: footer line printed on every page ("Audit fingerprint: ..." or the broken-chain warning). */
+  readonly auditFingerprint?: string;
 }
 
 const MONEY = /^-?\d+\.\d{2}$/;
@@ -67,7 +69,16 @@ const SCRIPT_FONTS = {
 
 /** Latin-1, Devanagari and Gujarati: the rupee sign becomes "Rs"; any other character becomes "?". */
 export function pdfSafe(text: string): string {
-  return text.replace(/₹\s*/g, "Rs ").replace(/[^\t\n\r\x20-\x7e\xa0-\xff\u0900-\u097f\u0a80-\u0aff\u200c\u200d]/g, "?");
+  return text.replace(/₹\s*/g, "Rs ").replace(new RegExp(PDF_UNPRINTABLE_CLASS, "g"), "?");
+}
+
+/** The one character rule (BF-7): anything outside Latin-1, Devanagari, Gujarati and the joiners prints as "?". */
+const PDF_UNPRINTABLE_CLASS = "[^\\t\\n\\r\\x20-\\x7e\\xa0-\\xff\\u0900-\\u097f\\u0a80-\\u0aff\\u200c\\u200d]";
+
+/** The distinct characters in `text` that `pdfSafe` would turn into "?" (the rupee sign is not one: it prints as "Rs"). Whole characters, so an emoji counts once. */
+export function unprintableCharacters(text: string): string[] {
+  const found = text.replace(/\u20b9/g, "").match(new RegExp(PDF_UNPRINTABLE_CLASS, "gu"));
+  return found === null ? [] : [...new Set(found)];
 }
 
 function scriptOf(ch: string): Script | "neutral" {
@@ -260,6 +271,11 @@ export function renderReportPdf(input: PdfReportInput): Promise<Buffer> {
     doc.font("Helvetica").fontSize(8).fillColor("#555555").text(`Page ${i + 1} of ${range.count}`, left, doc.page.height - 30, {
       width: usable, align: "center", lineBreak: false,
     });
+    if (input.auditFingerprint !== undefined) {
+      doc.font("Helvetica").fontSize(7).fillColor("#555555").text(pdfSafe(input.auditFingerprint), left, doc.page.height - 19, {
+        width: usable, align: "center", lineBreak: false,
+      });
+    }
     doc.page.margins.bottom = savedBottom;
   }
   doc.end();

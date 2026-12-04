@@ -304,8 +304,10 @@ export interface CustomerBalanceItem {
    * S22-3: OPENING_CREDIT is a customer in credit at the opening date (we owe them), shown the
    * QuickBooks way as a MINUS line: total, settled and outstanding are negative, and outstanding is
    * what is still unused and unrefunded. It nets into the customer's subtotal.
+   * DEF-5 (S31-4): CREDIT_NOTE is the same minus line for a finalized credit note whose value is not
+   * yet refunded or used on another invoice (number = the note's number, fair = its invoice's fair).
    */
-  readonly kind: "INVOICE" | "OPENING" | "OPENING_CREDIT";
+  readonly kind: "INVOICE" | "OPENING" | "OPENING_CREDIT" | "CREDIT_NOTE";
   readonly number: string;
   readonly date: string;
   readonly dueDate: string | null;
@@ -329,11 +331,14 @@ export interface CustomerBalanceDetail {
   readonly groups: readonly CustomerBalanceGroup[];
   /**
    * The net of every line: `getReceivables` for the same business, customer and as-at, LESS the
-   * unused opening credits (S22-3). Equals `getReceivables` exactly when no opening credit is open.
+   * unused opening credits (S22-3) and unused credit-note credits (DEF-5). Equals `getReceivables`
+   * exactly when neither is open.
    */
   readonly totalPaise: number;
   /** S22-3: the opening-credit minus lines in `totalPaise`, as a negative figure (0 when none). */
   readonly openingCreditsPaise: number;
+  /** DEF-5: the credit-note minus lines in `totalPaise`, as a negative figure (0 when none). */
+  readonly creditNoteCreditsPaise: number;
   readonly excludedOpeningBalancesPaise: number;
 }
 
@@ -385,6 +390,12 @@ export function buildCustomerBalanceDetail(db: Database.Database, filter: Custom
     list.push(item);
     byCustomer.set(customerId, list);
   }
+  const noteLines = creditNoteCreditLines(db, filter);
+  for (const { customerId, item } of noteLines) {
+    const list = byCustomer.get(customerId) ?? [];
+    list.push(item);
+    byCustomer.set(customerId, list);
+  }
   const names = customerNames(db, byCustomer.keys());
   const groups: CustomerBalanceGroup[] = [...byCustomer.entries()]
     .map(([customerId, list]) => ({
@@ -399,6 +410,7 @@ export function buildCustomerBalanceDetail(db: Database.Database, filter: Custom
     groups,
     totalPaise: groups.reduce((sum, group) => sum + group.subtotalPaise, 0),
     openingCreditsPaise: creditLines.reduce((sum, line) => sum + line.item.outstandingPaise, 0),
+    creditNoteCreditsPaise: noteLines.reduce((sum, line) => sum + line.item.outstandingPaise, 0),
     excludedOpeningBalancesPaise: excludedOpeningBalances(db, filter),
   };
 }
@@ -434,6 +446,43 @@ function openingCreditLines(
       item: {
         documentId: r.id, kind: "OPENING_CREDIT" as const, number: "Opening credit", date: r.as_at, dueDate: null, fairId: null,
         totalPaise: -r.amount_paise, settledPaise: -r.used_paise, outstandingPaise: -(r.amount_paise - r.used_paise),
+      },
+    }));
+}
+
+/**
+ * DEF-5 (S31-4): each FINALIZED credit note with value still unused, as a minus line, so the report
+ * agrees with Receivables less Customer Credits. Unused = refundable less live refunds less live
+ * applications (the arithmetic of `unappliedCredit` and `getCreditNoteBalance`). Scoped like
+ * `unappliedCredit`: business and fair through the note's invoice, plus the customer filter. An as-at
+ * leaves out a note dated after it and, like the open items, reads what is left NOW.
+ */
+function creditNoteCreditLines(
+  db: Database.Database, filter: CustomerBalanceFilter,
+): Array<{ customerId: string; item: CustomerBalanceItem }> {
+  const conditions = ["cn.status = 'FINALIZED'", "cn.before_opening = 0"];
+  const params: string[] = [];
+  if (filter.businessId !== undefined) { conditions.push("i.business_id = ?"); params.push(filter.businessId); }
+  if (filter.customerId !== undefined) { conditions.push("i.customer_id = ?"); params.push(filter.customerId); }
+  if (filter.fairId !== undefined) { conditions.push("i.fair_id = ?"); params.push(filter.fairId); }
+  if (filter.asAtDate !== undefined) { conditions.push("cn.note_date <= ?"); params.push(filter.asAtDate); }
+  const rows = db.prepare(
+    `SELECT cn.id, cn.number, cn.note_date, cn.refundable_paise, i.customer_id, i.fair_id,
+            COALESCE((SELECT SUM(r.amount_paise) FROM credit_note_refunds r WHERE r.credit_note_id = cn.id AND r.cancelled_on IS NULL), 0)
+          + COALESCE((SELECT SUM(a.amount_paise) FROM credit_note_applications a WHERE a.credit_note_id = cn.id AND a.reversed_on IS NULL), 0) AS used_paise
+       FROM credit_notes cn JOIN invoices i ON i.id = cn.invoice_id
+      WHERE ${conditions.join(" AND ")}
+      ORDER BY cn.note_date, cn.rowid`,
+  ).all(...params) as Array<{
+    id: string; number: string; note_date: string; refundable_paise: number; customer_id: string; fair_id: string | null; used_paise: number;
+  }>;
+  return rows
+    .filter((r) => r.refundable_paise - r.used_paise > 0)
+    .map((r) => ({
+      customerId: r.customer_id,
+      item: {
+        documentId: r.id, kind: "CREDIT_NOTE" as const, number: r.number, date: r.note_date, dueDate: null, fairId: r.fair_id,
+        totalPaise: -r.refundable_paise, settledPaise: -r.used_paise, outstandingPaise: -(r.refundable_paise - r.used_paise),
       },
     }));
 }

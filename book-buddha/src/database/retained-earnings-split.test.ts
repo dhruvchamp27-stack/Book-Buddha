@@ -180,7 +180,7 @@ describe("retained earnings split at the financial-year boundary", () => {
       // A date no financial year covers.
       const uncovered = w.repository.getBalanceSheet({ businessId: w.businessId, asAtDate: "2030-01-01" });
       expect(uncovered.retainedEarnings.split).toBeNull();
-      expect(uncovered.retainedEarnings.unsplitReason).toMatch(/No financial year covers 2030-01-01/);
+      expect(uncovered.retainedEarnings.unsplitReason).toMatch(/No financial year covers 1 January 2030/);
 
       // A business with no financial years at all.
       const other = w.repository.createBusiness({ companyId: w.companyId, name: "Other" });

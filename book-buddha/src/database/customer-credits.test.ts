@@ -263,7 +263,7 @@ describe("refunding a credit note", () => {
       const refund = (amountPaise: number, refundedOn: string) =>
         w.repository.recordCreditNoteRefund({ id: `rf-${amountPaise}-${refundedOn}`, creditNoteId: "cn1", amountPaise, refundedOn, paymentAccount: "CASH" });
       expect(() => refund(10000, "2020-01-01")).toThrow(/cannot predate its credit note/);
-      expect(() => refund(50001, "2026-02-01")).toThrow(/50000 paise left to give back/);
+      expect(() => refund(50001, "2026-02-01")).toThrow(/Rs 500 left to give back/);
       expect(() => refund(0, "2026-02-01")).toThrow(/whole number of paise above zero/);
       expect(() => refund(-5, "2026-02-01")).toThrow(/whole number of paise above zero/);
       assertCreditsAgree(w);
@@ -460,7 +460,7 @@ describe("applying a credit note to a later invoice", () => {
 
       // Fully settled by credit: no further payment, and it cannot be cancelled either. Counting
       // only the payments table would have let this invoice be cancelled while the credit stood.
-      expect(() => w.repository.recordPayment("B", 1, "2026-02-12", {}, { confirmBackdatedMonth: true })).toThrow(/outstanding balance of 0 paise/);
+      expect(() => w.repository.recordPayment("B", 1, "2026-02-12", {}, { confirmBackdatedMonth: true })).toThrow(/outstanding balance of Rs 0/);
       expect(() => w.repository.cancelInvoice("B")).toThrow(/payments or applied credits/);
       expect(w.repository.getReceivables().filter((r) => r.invoiceId === "B")).toHaveLength(0);
     } finally {
@@ -492,7 +492,7 @@ describe("applying a credit note to a later invoice", () => {
       expect(() => apply("C", 50000, "2026-02-11")).toThrow(/same customer/);
       expect(() => apply("D", 50000, "2026-02-11")).toThrow(/same business/);
       expect(() => apply("A", 50000, "2026-02-11")).toThrow(/its own invoice/);
-      expect(() => apply("B", 100001, "2026-02-11")).toThrow(/100000 paise left to give back/);
+      expect(() => apply("B", 100001, "2026-02-11")).toThrow(/Rs 1,000 left to give back/);
       expect(() => apply("B", 50000, "2026-01-01")).toThrow(/before its credit note/);
       expect(() => apply("B", 0, "2026-02-11")).toThrow(/whole number of paise above zero/);
 
@@ -502,7 +502,7 @@ describe("applying a credit note to a later invoice", () => {
 
       // A target that owes less than the credit is refused rather than pushed past settled.
       w.repository.recordPayment("B", 90000, "2026-02-11", {}, { confirmBackdatedMonth: true });
-      expect(() => apply("B", 50000, "2026-02-12")).toThrow(/only owes 10000 paise/);
+      expect(() => apply("B", 50000, "2026-02-12")).toThrow(/only owes Rs 100/);
     } finally {
       w.repository.close();
     }
@@ -955,7 +955,7 @@ describe("ACCEPTANCE S4-8: an UNDATED credit note is dated at FINALIZE, so a rep
       // credited less 600,000 already paid leaves 400,000, and paying it lands on accrual.
       vi.setSystemTime(new Date("2026-03-10T06:00:00.000Z"));
       repository.recordPayment("INV", 400000, "2026-03-10", {}, { confirmBackdatedMonth: true });
-      expect(() => repository.recordPayment("INV", 1, "2026-03-10", {}, { confirmBackdatedMonth: true })).toThrow(/outstanding balance of 0 paise/);
+      expect(() => repository.recordPayment("INV", 1, "2026-03-10", {}, { confirmBackdatedMonth: true })).toThrow(/outstanding balance of Rs 0/);
       const accrual = repository.getProfitAndLoss({ basis: "ACCRUAL" });
       const cash = repository.getProfitAndLoss({ basis: "CASH" });
       expect(accrual).toMatchObject({ totalIncomePaise: 1000000, totalExpensesPaise: 600000 });

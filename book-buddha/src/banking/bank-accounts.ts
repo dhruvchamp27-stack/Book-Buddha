@@ -1,3 +1,4 @@
+import { formatRupees } from "../accounting/format-rupees.js";
 import type Database from "better-sqlite3";
 import { appendAuditEvent } from "../database/audit-log.js";
 import { RepositoryValidationError } from "../database/errors.js";
@@ -69,18 +70,8 @@ const DETAIL_SELECT = `SELECT c.code, c.name, c.type, c.active, c.company_id,
               b.kind, b.bank_name, b.branch, b.account_number_last4, b.ifsc, b.part_of_cash_management, b.sanctioned_limit_paise
          FROM chart_accounts c LEFT JOIN bank_accounts b ON b.account_code = c.code`;
 
-/** Whole paise as Indian-grouped rupees: 15000000 -> "Rs 1,50,000", 150050 -> "Rs 1,500.50". */
-export function formatRupees(paise: number): string {
-  const sign = paise < 0 ? "-" : "";
-  const abs = Math.abs(paise);
-  const whole = Math.floor(abs / 100);
-  const frac = abs % 100;
-  const digits = String(whole);
-  const last3 = digits.slice(-3);
-  const rest = digits.slice(0, -3);
-  const grouped = rest === "" ? last3 : `${rest.replace(/\B(?=(\d{2})+(?!\d))/g, ",")},${last3}`;
-  return `${sign}Rs ${grouped}${frac === 0 ? "" : `.${String(frac).padStart(2, "0")}`}`;
-}
+// The one rupee formatter lives in accounting/format-rupees.ts; re-exported here for existing importers.
+export { formatRupees };
 
 export function createBankAccount(db: Database.Database, input: CreateBankAccountInput): string {
   requireCompany(db, input.companyId);

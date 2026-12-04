@@ -111,7 +111,7 @@ describe("FIX-3c opening customer credit", () => {
       expect(() => refund({ refundedOn: OPEN })).toThrow(/on or before the opening date/);
       expect(() => refund({ amountPaise: 500_001 })).toThrow(/exceeds it/);
       refund({ amountPaise: 400_000 });
-      expect(() => refund({ amountPaise: 100_001 })).toThrow(/Only 100000 paise is outstanding/);
+      expect(() => refund({ amountPaise: 100_001 })).toThrow(/Only Rs 1,000 is outstanding/);
       // Nothing was posted by the refused ones.
       expect(w.trial("CUSTOMER_CREDITS")?.creditPaise).toBe(100_000);
     } finally {
@@ -177,12 +177,12 @@ describe("FIX-3c opening customer credit", () => {
         taxType: "NONE", taxRateBasisPoints: 0, invoiceDate: "2026-03-15",
         lines: [{ itemId: w.item, description: "Line", quantity: 1, unitPricePaise: 100_000 }],
       });
-      expect(() => w.repository.finalizeInvoice("inv-1", { confirmBackdatedMonth: true })).toThrow(/on or before your opening date \(2026-03-31\)/);
+      expect(() => w.repository.finalizeInvoice("inv-1", { confirmBackdatedMonth: true })).toThrow(/on or before your opening date \(31 March 2026\)/);
       expect(() => w.repository.finalizeInvoice("inv-1", { confirmBackdatedMonth: true, confirmBeforeOpening: true })).not.toThrow();
 
       expect(() =>
         w.repository.saveOpeningBalances({ id: "ob-1", businessId: w.businessId, asAt: "2026-04-30", lines: [{ account: "CASH", debitPaise: 100, creditPaise: 0 }], ...CONFIRM }),
-      ).toThrow(/Your opening date is 2026-03-31/);
+      ).toThrow(/Your opening date is 31 March 2026/);
       // The same date is fine.
       w.repository.saveOpeningBalances({ id: "ob-2", businessId: w.businessId, asAt: OPEN, lines: [{ account: "CASH", debitPaise: 100, creditPaise: 0 }], confirmOpeningOverlap: true, ...CONFIRM });
     } finally {
@@ -194,7 +194,7 @@ describe("FIX-3c opening customer credit", () => {
     const w = world();
     try {
       w.repository.saveOpeningBalances({ id: "ob-1", businessId: w.businessId, asAt: OPEN, lines: [{ account: "CASH", debitPaise: 100, creditPaise: 0 }], ...CONFIRM });
-      expect(() => w.saveCustomerCredit("occ-1", 500_000, "2026-04-30")).toThrow(/Your opening date is 2026-03-31/);
+      expect(() => w.saveCustomerCredit("occ-1", 500_000, "2026-04-30")).toThrow(/Your opening date is 31 March 2026/);
     } finally {
       w.repository.close();
     }

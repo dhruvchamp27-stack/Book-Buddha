@@ -137,7 +137,7 @@ describe("FIX-3a (S21-3): a refund dated on or before the opening date needs the
     w.setOpening();
     const before = w.entryCount();
     expect(() => w.r.recordCreditNoteRefund({ id: "R-1", creditNoteId: noteId, amountPaise: 40_000, refundedOn: "2025-03-12", moneyAccount: "CASH" }))
-      .toThrow(/on or before your opening date \(2025-03-31\)/);
+      .toThrow(/on or before your opening date \(31 March 2025\)/);
     expect(w.entryCount()).toBe(before);
     w.r.recordCreditNoteRefund({ id: "R-1", creditNoteId: noteId, amountPaise: 40_000, refundedOn: "2025-03-12", moneyAccount: "CASH", confirmBeforeOpening: true });
     expect(w.entryCount()).toBe(before + 1);
@@ -150,7 +150,7 @@ describe("FIX-3a (S21-3): a refund dated on or before the opening date needs the
     w.setOpening();
     const before = w.entryCount();
     expect(() => w.r.recordSupplierRefund({ purchaseReturnId: returnId, amountPaise: 20_000, refundedOn: "2025-03-12", moneyAccount: "CASH" }))
-      .toThrow(/on or before your opening date \(2025-03-31\)/);
+      .toThrow(/on or before your opening date \(31 March 2025\)/);
     expect(w.entryCount()).toBe(before);
     w.r.recordSupplierRefund({ purchaseReturnId: returnId, amountPaise: 20_000, refundedOn: "2025-03-12", moneyAccount: "CASH", confirmBeforeOpening: true });
     expect(w.entryCount()).toBe(before + 1);

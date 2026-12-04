@@ -417,7 +417,7 @@ describe("R4c - opening stock and stock adjustments post to the ledger", () => {
         // Every refusal is NAMED with its reason, rather than the run stopping at the first.
         const refusals = result.refused.map((row) => ({ movementId: row.movementId, reason: row.reason }));
         expect(refusals).toEqual([
-          { movementId: lockedId, reason: "The financial year covering 2025-06-01 is locked." },
+          { movementId: lockedId, reason: "The financial year covering 1 June 2025 is locked." },
           { movementId: otherId, reason: "The item belongs to another company than this business." },
         ]);
         expect(journalCount(r)).toBe(1);
@@ -496,7 +496,7 @@ describe("R4c - opening stock and stock adjustments post to the ledger", () => {
         const apply = (confirms: { confirmBackdatedMonth?: boolean; confirmBeforeOpening?: boolean }) =>
           r.backfillStockJournals({ businessId: w.businessId, dryRun: false, ...confirms });
         expect(() => apply({})).toThrow("2 of the 3 stock entries to post are dated in an earlier month");
-        expect(() => apply({ confirmBackdatedMonth: true })).toThrow("1 of the 3 stock entries to post are dated on or before your opening date (2025-02-28)");
+        expect(() => apply({ confirmBackdatedMonth: true })).toThrow("1 of the 3 stock entries to post are dated on or before your opening date (28 February 2025)");
         expect(journalCount(r)).toBe(journalsBefore); // refusals post nothing
         expect(apply({ confirmBackdatedMonth: true, confirmBeforeOpening: true }).postedCount).toBe(3);
         expect(journalCount(r)).toBe(journalsBefore + 3);
