@@ -1,0 +1,2209 @@
+{
+  "area": "mast",
+  "ranAt": "2026-12-04T05:08:02.520Z",
+  "cards": [
+    {
+      "id": "TST-BC-1",
+      "area": "mast",
+      "how": "API",
+      "today": "2025-12-01",
+      "steps": [
+        {
+          "text": "Create company \"Test Co\" (accrual basis)",
+          "method": "POST",
+          "url": "/companies",
+          "sent": {
+            "name": "Test Co",
+            "accountingBasis": "ACCRUAL"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create business \"Books\"",
+          "method": "POST",
+          "url": "/businesses",
+          "sent": {
+            "companyId": "0be5474e-c2c4-4835-ab39-bd14ca212e07",
+            "name": "Books"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Save item B1 with barcode \"0-306-40615-2\"",
+          "method": "POST",
+          "url": "/items",
+          "sent": {
+            "companyId": "0be5474e-c2c4-4835-ab39-bd14ca212e07",
+            "name": "B1",
+            "unit": "each",
+            "barcode": "0-306-40615-2"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Save item B2 with barcode \"0 8044 2957 X\"",
+          "method": "POST",
+          "url": "/items",
+          "sent": {
+            "companyId": "0be5474e-c2c4-4835-ab39-bd14ca212e07",
+            "name": "B2",
+            "unit": "each",
+            "barcode": "0 8044 2957 X"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Save item B3 with barcode \"978-0-306-40615-7\"",
+          "method": "POST",
+          "url": "/items",
+          "sent": {
+            "companyId": "0be5474e-c2c4-4835-ab39-bd14ca212e07",
+            "name": "B3",
+            "unit": "each",
+            "barcode": "978-0-306-40615-7"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Save item B4 with barcode \"0306406153\"",
+          "method": "POST",
+          "url": "/items",
+          "sent": {
+            "companyId": "0be5474e-c2c4-4835-ab39-bd14ca212e07",
+            "name": "B4",
+            "unit": "each",
+            "barcode": "0306406153"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Save item B5 with barcode \"96385074\"",
+          "method": "POST",
+          "url": "/items",
+          "sent": {
+            "companyId": "0be5474e-c2c4-4835-ab39-bd14ca212e07",
+            "name": "B5",
+            "unit": "each",
+            "barcode": "96385074"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Save item B6 with barcode \"036000291452\"",
+          "method": "POST",
+          "url": "/items",
+          "sent": {
+            "companyId": "0be5474e-c2c4-4835-ab39-bd14ca212e07",
+            "name": "B6",
+            "unit": "each",
+            "barcode": "036000291452"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Save item B7 with barcode \"SHELF-A12\"",
+          "method": "POST",
+          "url": "/items",
+          "sent": {
+            "companyId": "0be5474e-c2c4-4835-ab39-bd14ca212e07",
+            "name": "B7",
+            "unit": "each",
+            "barcode": "SHELF-A12"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the items list",
+          "method": "GET",
+          "url": "/items?companyId=0be5474e-c2c4-4835-ab39-bd14ca212e07",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the items list",
+          "method": "GET",
+          "url": "/items?companyId=0be5474e-c2c4-4835-ab39-bd14ca212e07",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Save an item with a 65-character barcode (create)",
+          "method": "POST",
+          "url": "/items",
+          "sent": {
+            "companyId": "0be5474e-c2c4-4835-ab39-bd14ca212e07",
+            "name": "Long",
+            "unit": "each",
+            "barcode": "11111111111111111111111111111111111111111111111111111111111111111"
+          },
+          "status": 400,
+          "outcome": "refused",
+          "message": "A barcode can be at most 64 characters long."
+        },
+        {
+          "text": "Save an item with barcode 12*34 (create)",
+          "method": "POST",
+          "url": "/items",
+          "sent": {
+            "companyId": "0be5474e-c2c4-4835-ab39-bd14ca212e07",
+            "name": "Star",
+            "unit": "each",
+            "barcode": "12*34"
+          },
+          "status": 400,
+          "outcome": "refused",
+          "message": "A barcode can contain only letters and digits (spaces and hyphens are ignored)."
+        },
+        {
+          "text": "Change B5's barcode to 65 characters (patch)",
+          "method": "PATCH",
+          "url": "/items/017c9d56-cae0-4c4a-8da0-4a12c463c515",
+          "sent": {
+            "barcode": "11111111111111111111111111111111111111111111111111111111111111111"
+          },
+          "status": 400,
+          "outcome": "refused",
+          "message": "A barcode can be at most 64 characters long."
+        },
+        {
+          "text": "Change B5's barcode to 12*34 (patch)",
+          "method": "PATCH",
+          "url": "/items/017c9d56-cae0-4c4a-8da0-4a12c463c515",
+          "sent": {
+            "barcode": "12*34"
+          },
+          "status": 400,
+          "outcome": "refused",
+          "message": "A barcode can contain only letters and digits (spaces and hyphens are ignored)."
+        },
+        {
+          "text": "Open the items list",
+          "method": "GET",
+          "url": "/items?companyId=0be5474e-c2c4-4835-ab39-bd14ca212e07",
+          "status": 200,
+          "outcome": "done"
+        }
+      ],
+      "got": [
+        {
+          "label": "Save barcode \"0-306-40615-2\"",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Save barcode \"0 8044 2957 X\"",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Save barcode \"978-0-306-40615-7\"",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Save barcode \"0306406153\"",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Save barcode \"96385074\"",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Save barcode \"036000291452\"",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Save barcode \"SHELF-A12\"",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "65-character barcode on create",
+          "value": "Refused (400): A barcode can be at most 64 characters long."
+        },
+        {
+          "label": "12*34 on create",
+          "value": "Refused (400): A barcode can contain only letters and digits (spaces and hyphens are ignored)."
+        },
+        {
+          "label": "65-character barcode on patch",
+          "value": "Refused (400): A barcode can be at most 64 characters long."
+        },
+        {
+          "label": "12*34 on patch",
+          "value": "Refused (400): A barcode can contain only letters and digits (spaces and hyphens are ignored)."
+        },
+        {
+          "label": "Items before / after the refused saves",
+          "value": "7 / 7"
+        },
+        {
+          "label": "B5 barcode after the refused patches",
+          "value": "96385074"
+        }
+      ],
+      "tables": [
+        {
+          "title": "Barcodes as stored",
+          "columns": [
+            "Item",
+            "Typed",
+            "Stored"
+          ],
+          "rows": [
+            [
+              "B1",
+              "0-306-40615-2",
+              "9780306406157"
+            ],
+            [
+              "B2",
+              "0 8044 2957 X",
+              "9780804429573"
+            ],
+            [
+              "B3",
+              "978-0-306-40615-7",
+              "9780306406157"
+            ],
+            [
+              "B4",
+              "0306406153",
+              "0306406153"
+            ],
+            [
+              "B5",
+              "96385074",
+              "96385074"
+            ],
+            [
+              "B6",
+              "036000291452",
+              "036000291452"
+            ],
+            [
+              "B7",
+              "SHELF-A12",
+              "SHELFA12"
+            ]
+          ]
+        }
+      ],
+      "journals": [],
+      "notes": [],
+      "files": [],
+      "ranAt": "2026-12-04T05:08:01.879Z"
+    },
+    {
+      "id": "TST-BC-2",
+      "area": "mast",
+      "how": "API",
+      "today": "2025-12-01",
+      "steps": [
+        {
+          "text": "Create company \"Test Co\" (accrual basis)",
+          "method": "POST",
+          "url": "/companies",
+          "sent": {
+            "name": "Test Co",
+            "accountingBasis": "ACCRUAL"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create business \"Books\"",
+          "method": "POST",
+          "url": "/businesses",
+          "sent": {
+            "companyId": "a19aeb23-6ff4-4490-82e0-5e299aa2dfe0",
+            "name": "Books"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create item \"Atlas\"",
+          "method": "POST",
+          "url": "/items",
+          "sent": {
+            "companyId": "a19aeb23-6ff4-4490-82e0-5e299aa2dfe0",
+            "name": "Atlas",
+            "unit": "each",
+            "trackStock": true,
+            "barcode": "9780306406157",
+            "sellingPricePaise": 45000,
+            "costPricePaise": 30000,
+            "mrpPaise": 50000,
+            "defaultTaxRateBasisPoints": 500
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Put 12 Atlas in stock at 300.00",
+          "method": "POST",
+          "url": "/inventory/movements",
+          "sent": {
+            "itemId": "4cff24f3-76dc-4a18-bf71-97b6d44621d6",
+            "movementType": "OPENING",
+            "quantity": 12,
+            "unitCostPaise": 30000,
+            "businessId": "56c5ad44-0149-429e-94b4-d3fbe093b1c3",
+            "occurredOn": "2025-11-01",
+            "confirmBackdatedMonth": true
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Scan 0 306 40615 2",
+          "method": "GET",
+          "url": "/items/by-barcode?companyId=a19aeb23-6ff4-4490-82e0-5e299aa2dfe0&code=0%20306%2040615%202",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Create a second company",
+          "method": "POST",
+          "url": "/companies",
+          "sent": {
+            "name": "Other Co",
+            "accountingBasis": "ACCRUAL"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Second company's own item with the same barcode",
+          "method": "POST",
+          "url": "/items",
+          "sent": {
+            "companyId": "36d217da-519d-4024-82a0-f3fa43581b80",
+            "name": "Theirs",
+            "unit": "each",
+            "barcode": "9780306406157"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Scan the same code asking about the second company",
+          "method": "GET",
+          "url": "/items/by-barcode?companyId=36d217da-519d-4024-82a0-f3fa43581b80&code=9780306406157",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Scan with no company given",
+          "method": "GET",
+          "url": "/items/by-barcode?code=9780306406157",
+          "status": 400,
+          "outcome": "refused",
+          "message": "companyId is required."
+        }
+      ],
+      "got": [
+        {
+          "label": "Scan answer",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Raw scan answer",
+          "value": "[{\"id\":\"4cff24f3-76dc-4a18-bf71-97b6d44621d6\",\"name\":\"Atlas\",\"unit\":\"each\",\"barcode\":\"9780306406157\",\"sellingPricePaise\":45000,\"costPricePaise\":30000,\"mrpPaise\":50000,\"defaultTaxRateBasisPoints\":500,\"stockOnHand\":12,\"active\":true}]"
+        },
+        {
+          "label": "Scan with no company",
+          "value": "Refused (400): companyId is required."
+        }
+      ],
+      "tables": [
+        {
+          "title": "Scan result",
+          "columns": [
+            "Name",
+            "Unit",
+            "Barcode",
+            "Selling paise",
+            "Cost paise",
+            "MRP paise",
+            "GST basis points",
+            "Stock",
+            "Active"
+          ],
+          "rows": [
+            [
+              "Atlas",
+              "each",
+              "9780306406157",
+              "45000",
+              "30000",
+              "50000",
+              "500",
+              "12",
+              "true"
+            ]
+          ]
+        },
+        {
+          "title": "Scan asking about the second company",
+          "columns": [
+            "Name"
+          ],
+          "rows": [
+            [
+              "Theirs"
+            ]
+          ]
+        }
+      ],
+      "journals": [],
+      "notes": [],
+      "files": [],
+      "ranAt": "2026-12-04T05:08:02.049Z"
+    },
+    {
+      "id": "TST-BC-3",
+      "area": "mast",
+      "how": "API",
+      "today": "2025-12-01",
+      "steps": [
+        {
+          "text": "Create company \"Test Co\" (accrual basis)",
+          "method": "POST",
+          "url": "/companies",
+          "sent": {
+            "name": "Test Co",
+            "accountingBasis": "ACCRUAL"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create business \"Books\"",
+          "method": "POST",
+          "url": "/businesses",
+          "sent": {
+            "companyId": "fc08b021-d04c-4907-949d-09e022c70cda",
+            "name": "Books"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create item \"Zed Atlas\"",
+          "method": "POST",
+          "url": "/items",
+          "sent": {
+            "companyId": "fc08b021-d04c-4907-949d-09e022c70cda",
+            "name": "Zed Atlas",
+            "unit": "each",
+            "trackStock": false,
+            "barcode": "9780306406157"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Save Aaa Old Atlas with the same barcode",
+          "method": "POST",
+          "url": "/items",
+          "sent": {
+            "companyId": "fc08b021-d04c-4907-949d-09e022c70cda",
+            "name": "Aaa Old Atlas",
+            "unit": "each",
+            "trackStock": false,
+            "barcode": "9780306406157"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Make Aaa Old Atlas inactive",
+          "method": "POST",
+          "url": "/items/8bf1bdce-892e-4323-9112-06a35c798ff4/active",
+          "sent": {
+            "active": false
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Scan the code",
+          "method": "GET",
+          "url": "/items/by-barcode?companyId=fc08b021-d04c-4907-949d-09e022c70cda&code=9780306406157",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Duplicate check for the code (nothing excluded)",
+          "method": "GET",
+          "url": "/items/duplicates?companyId=fc08b021-d04c-4907-949d-09e022c70cda&barcode=9780306406157",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Duplicate check while editing Zed Atlas",
+          "method": "GET",
+          "url": "/items/duplicates?companyId=fc08b021-d04c-4907-949d-09e022c70cda&barcode=9780306406157&excludeItemId=549d00b6-d878-44f5-bb14-2f4331b3ba0e",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Duplicate check while editing Aaa Old Atlas",
+          "method": "GET",
+          "url": "/items/duplicates?companyId=fc08b021-d04c-4907-949d-09e022c70cda&barcode=9780306406157&excludeItemId=8bf1bdce-892e-4323-9112-06a35c798ff4",
+          "status": 200,
+          "outcome": "done"
+        }
+      ],
+      "got": [
+        {
+          "label": "Second item with the same barcode",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Make Aaa Old Atlas inactive",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Make Aaa Old Atlas inactive - journal entries posted",
+          "value": "0"
+        }
+      ],
+      "tables": [
+        {
+          "title": "Scan result (in the order the app gave)",
+          "columns": [
+            "Name",
+            "Active"
+          ],
+          "rows": [
+            [
+              "Zed Atlas",
+              "true"
+            ],
+            [
+              "Aaa Old Atlas",
+              "false"
+            ]
+          ]
+        },
+        {
+          "title": "Duplicate check, nothing excluded",
+          "columns": [
+            "Name"
+          ],
+          "rows": [
+            [
+              "Aaa Old Atlas"
+            ],
+            [
+              "Zed Atlas"
+            ]
+          ]
+        },
+        {
+          "title": "Duplicate check while editing Zed Atlas",
+          "columns": [
+            "Name"
+          ],
+          "rows": [
+            [
+              "Aaa Old Atlas"
+            ]
+          ]
+        },
+        {
+          "title": "Duplicate check while editing Aaa Old Atlas",
+          "columns": [
+            "Name"
+          ],
+          "rows": [
+            [
+              "Zed Atlas"
+            ]
+          ]
+        }
+      ],
+      "journals": [],
+      "notes": [],
+      "files": [],
+      "ranAt": "2026-12-04T05:08:02.204Z"
+    },
+    {
+      "id": "TST-BC-4",
+      "area": "mast",
+      "how": "API (/imports/inspect, /imports/commit, /exports/items)",
+      "today": "2025-12-01",
+      "steps": [
+        {
+          "text": "Create company \"Test Co\" (accrual basis)",
+          "method": "POST",
+          "url": "/companies",
+          "sent": {
+            "name": "Test Co",
+            "accountingBasis": "ACCRUAL"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create business \"Books\"",
+          "method": "POST",
+          "url": "/businesses",
+          "sent": {
+            "companyId": "b766cc25-36c6-4431-bef9-03d728f1b9a2",
+            "name": "Books"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Upload items file for \"Atlas with Barcode 0-306-40615-2\" (the app suggests which column is which)",
+          "method": "POST",
+          "url": "/imports/inspect",
+          "sent": {
+            "kind": "items",
+            "fileName": "items.csv",
+            "contentBase64": "TmFtZSxVbml0LEJhcmNvZGUNCkF0bGFzLGVhY2gsMC0zMDYtNDA2MTUtMg0K"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Import items: Atlas with Barcode 0-306-40615-2",
+          "method": "POST",
+          "url": "/imports/commit",
+          "sent": {
+            "kind": "items",
+            "fileName": "items.csv",
+            "contentBase64": "TmFtZSxVbml0LEJhcmNvZGUNCkF0bGFzLGVhY2gsMC0zMDYtNDA2MTUtMg0K",
+            "columnMap": {
+              "name": "Name",
+              "unit": "Unit",
+              "barcode": "Barcode"
+            },
+            "companyId": "b766cc25-36c6-4431-bef9-03d728f1b9a2",
+            "businessId": "23cd2989-c78f-475a-b257-1017f87fc99b",
+            "dateFormat": "YYYY-MM-DD"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the items list",
+          "method": "GET",
+          "url": "/items?companyId=b766cc25-36c6-4431-bef9-03d728f1b9a2",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Upload items file for \"Atlas again, price 99, blank Barcode cell\" (the app suggests which column is which)",
+          "method": "POST",
+          "url": "/imports/inspect",
+          "sent": {
+            "kind": "items",
+            "fileName": "items.csv",
+            "contentBase64": "TmFtZSxTZWxsaW5nIHByaWNlLEJhcmNvZGUNCkF0bGFzLDk5LA0K"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Import items: Atlas again, price 99, blank Barcode cell",
+          "method": "POST",
+          "url": "/imports/commit",
+          "sent": {
+            "kind": "items",
+            "fileName": "items.csv",
+            "contentBase64": "TmFtZSxTZWxsaW5nIHByaWNlLEJhcmNvZGUNCkF0bGFzLDk5LA0K",
+            "columnMap": {
+              "name": "Name",
+              "sellingPrice": "Selling price",
+              "barcode": "Barcode"
+            },
+            "companyId": "b766cc25-36c6-4431-bef9-03d728f1b9a2",
+            "businessId": "23cd2989-c78f-475a-b257-1017f87fc99b",
+            "dateFormat": "YYYY-MM-DD"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the items list",
+          "method": "GET",
+          "url": "/items?companyId=b766cc25-36c6-4431-bef9-03d728f1b9a2",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Export items (CSV)",
+          "method": "GET",
+          "url": "/exports/items?companyId=b766cc25-36c6-4431-bef9-03d728f1b9a2",
+          "status": 200,
+          "outcome": "done"
+        }
+      ],
+      "got": [
+        {
+          "label": "Atlas with Barcode 0-306-40615-2 - import answer",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Atlas again, price 99, blank Barcode cell - import answer",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Export answer",
+          "value": "ACCEPTED (text/csv; charset=utf-8)"
+        },
+        {
+          "label": "Export header row",
+          "value": "Name,Unit,Track stock,Description,Selling price,Cost price,MRP,Reorder level,Active,Default tax rate,Barcode"
+        },
+        {
+          "label": "Export first item row",
+          "value": "Atlas,each,No,,99.00,,,,Yes,,9780306406157"
+        }
+      ],
+      "tables": [
+        {
+          "title": "Import outcome: Atlas with Barcode 0-306-40615-2",
+          "columns": [
+            "Row reference",
+            "Status",
+            "Message"
+          ],
+          "rows": [
+            [
+              "Atlas",
+              "CREATED",
+              ""
+            ]
+          ]
+        },
+        {
+          "title": "Items after the first import",
+          "columns": [
+            "Name",
+            "Barcode"
+          ],
+          "rows": [
+            [
+              "Atlas",
+              "9780306406157"
+            ]
+          ]
+        },
+        {
+          "title": "Import outcome: Atlas again, price 99, blank Barcode cell",
+          "columns": [
+            "Row reference",
+            "Status",
+            "Message"
+          ],
+          "rows": [
+            [
+              "Atlas",
+              "UPDATED",
+              ""
+            ]
+          ]
+        },
+        {
+          "title": "Items after the blank-barcode import",
+          "columns": [
+            "Name",
+            "Selling price paise",
+            "Barcode"
+          ],
+          "rows": [
+            [
+              "Atlas",
+              "9900",
+              "9780306406157"
+            ]
+          ]
+        }
+      ],
+      "journals": [],
+      "notes": [],
+      "files": [
+        {
+          "label": "Items export (CSV)",
+          "path": "files/TST-BC-4-items.csv"
+        }
+      ],
+      "ranAt": "2026-12-04T05:08:02.358Z"
+    },
+    {
+      "id": "TST-R14-1",
+      "area": "mast",
+      "how": "API",
+      "today": "2025-12-01",
+      "steps": [
+        {
+          "text": "Create company \"Test Co\" (accrual basis)",
+          "method": "POST",
+          "url": "/companies",
+          "sent": {
+            "name": "Test Co",
+            "accountingBasis": "ACCRUAL"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create business \"Books\"",
+          "method": "POST",
+          "url": "/businesses",
+          "sent": {
+            "companyId": "557ab0ba-689e-4274-8a21-969ab762680c",
+            "name": "Books"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create customer \"Acme Books\"",
+          "method": "POST",
+          "url": "/customers",
+          "sent": {
+            "companyId": "557ab0ba-689e-4274-8a21-969ab762680c",
+            "name": "Acme Books"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create a draft invoice of Rs 1000 dated 1 Dec 2025",
+          "method": "POST",
+          "url": "/invoices",
+          "sent": {
+            "businessId": "ed230cd2-edd0-413b-87e5-09be5eb883b8",
+            "customerId": "d8fec4fe-9a1b-4e79-97fd-204422ca6a68",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2025-12-01",
+            "lines": [
+              {
+                "description": "Books",
+                "quantity": 1,
+                "unitPricePaise": 100000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Make Acme Books inactive (open draft invoice)",
+          "method": "POST",
+          "url": "/customers/d8fec4fe-9a1b-4e79-97fd-204422ca6a68/active",
+          "sent": {
+            "active": false
+          },
+          "status": 400,
+          "outcome": "refused",
+          "message": "Customer 'Acme Books' cannot be made inactive yet. Open item: 1 draft or quotation names it. Clear it first, then try again."
+        },
+        {
+          "text": "Finalise the invoice (1,000 unpaid)",
+          "method": "POST",
+          "url": "/invoices/e941d0d2-d881-4b4d-8fdc-8385aa65a7ba/finalize",
+          "sent": {
+            "confirmBackdatedMonth": true
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Make Acme Books inactive (invoice unpaid)",
+          "method": "POST",
+          "url": "/customers/d8fec4fe-9a1b-4e79-97fd-204422ca6a68/active",
+          "sent": {
+            "active": false
+          },
+          "status": 400,
+          "outcome": "refused",
+          "message": "Customer 'Acme Books' cannot be made inactive yet. Open item: a balance of Rs 1,000 across 1 open invoice or opening balance. Clear it first, then try again."
+        },
+        {
+          "text": "Receive 1,000 on the invoice",
+          "method": "POST",
+          "url": "/invoices/e941d0d2-d881-4b4d-8fdc-8385aa65a7ba/payments",
+          "sent": {
+            "amountPaise": 100000,
+            "paidOn": "2025-12-01",
+            "confirmBackdatedMonth": true
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Make Acme Books inactive (invoice fully paid)",
+          "method": "POST",
+          "url": "/customers/d8fec4fe-9a1b-4e79-97fd-204422ca6a68/active",
+          "sent": {
+            "active": false
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the audit log for Acme Books",
+          "method": "GET",
+          "url": "/audit-events?entityId=d8fec4fe-9a1b-4e79-97fd-204422ca6a68",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the customer",
+          "method": "GET",
+          "url": "/customers?companyId=557ab0ba-689e-4274-8a21-969ab762680c",
+          "status": 200,
+          "outcome": "done"
+        }
+      ],
+      "got": [
+        {
+          "label": "Draft invoice created",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Make inactive with an open draft invoice",
+          "value": "Refused (400): Customer 'Acme Books' cannot be made inactive yet. Open item: 1 draft or quotation names it. Clear it first, then try again."
+        },
+        {
+          "label": "Make inactive with an open draft invoice - journal entries posted",
+          "value": "0"
+        },
+        {
+          "label": "Make inactive with the invoice unpaid",
+          "value": "Refused (400): Customer 'Acme Books' cannot be made inactive yet. Open item: a balance of Rs 1,000 across 1 open invoice or opening balance. Clear it first, then try again."
+        },
+        {
+          "label": "Make inactive with the invoice unpaid - journal entries posted",
+          "value": "0"
+        },
+        {
+          "label": "Make inactive after the receipt",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Make inactive after the receipt - journal entries posted",
+          "value": "0"
+        },
+        {
+          "label": "Acme Books active flag after the steps",
+          "value": "false"
+        }
+      ],
+      "tables": [
+        {
+          "title": "Audit log for Acme Books",
+          "columns": [
+            "Action"
+          ],
+          "rows": [
+            [
+              "customer.created"
+            ],
+            [
+              "customer.deactivated"
+            ]
+          ]
+        }
+      ],
+      "journals": [
+        {
+          "label": "Invoice finalised (unpaid)",
+          "entryId": "je-e941d0d2-d881-4b4d-8fdc-8385aa65a7ba",
+          "date": "2025-12-01",
+          "lines": [
+            {
+              "account": "RECEIVABLES",
+              "dr": "Rs 1,000",
+              "cr": ""
+            },
+            {
+              "account": "SALES",
+              "dr": "",
+              "cr": "Rs 1,000"
+            }
+          ]
+        },
+        {
+          "label": "Receipt of 1,000",
+          "entryId": "je-payment-27585c3c-9da2-463d-805c-9c97b4daf358",
+          "date": "2025-12-01",
+          "lines": [
+            {
+              "account": "CASH",
+              "dr": "Rs 1,000",
+              "cr": ""
+            },
+            {
+              "account": "RECEIVABLES",
+              "dr": "",
+              "cr": "Rs 1,000"
+            }
+          ]
+        }
+      ],
+      "notes": [],
+      "files": [],
+      "ranAt": "2026-12-04T05:08:00.830Z"
+    },
+    {
+      "id": "TST-R14-2",
+      "area": "mast",
+      "how": "API",
+      "today": "2025-12-01",
+      "steps": [
+        {
+          "text": "Create company \"Test Co\" (accrual basis)",
+          "method": "POST",
+          "url": "/companies",
+          "sent": {
+            "name": "Test Co",
+            "accountingBasis": "ACCRUAL"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create business \"Books\"",
+          "method": "POST",
+          "url": "/businesses",
+          "sent": {
+            "companyId": "25abcece-0a02-4309-a28d-7fa3fdda7aa6",
+            "name": "Books"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create customer \"Acme Books\"",
+          "method": "POST",
+          "url": "/customers",
+          "sent": {
+            "companyId": "25abcece-0a02-4309-a28d-7fa3fdda7aa6",
+            "name": "Acme Books"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Make Acme Books inactive",
+          "method": "POST",
+          "url": "/customers/74566318-93ba-465b-9a7f-e4d6f91ab98a/active",
+          "sent": {
+            "active": false
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Try a new invoice for inactive Acme",
+          "method": "POST",
+          "url": "/invoices",
+          "sent": {
+            "businessId": "7d330bc3-50ab-48ca-ac82-c8a73ee6ac3d",
+            "customerId": "74566318-93ba-465b-9a7f-e4d6f91ab98a",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2025-12-01",
+            "lines": [
+              {
+                "description": "Books",
+                "quantity": 1,
+                "unitPricePaise": 100000
+              }
+            ]
+          },
+          "status": 400,
+          "outcome": "refused",
+          "message": "Customer 'Acme Books' is inactive. Reactivate it first to save an invoice or quotation that names it."
+        },
+        {
+          "text": "Rename inactive Acme to Acme Renamed",
+          "method": "PATCH",
+          "url": "/customers/74566318-93ba-465b-9a7f-e4d6f91ab98a",
+          "sent": {
+            "name": "Acme Renamed"
+          },
+          "status": 400,
+          "outcome": "refused",
+          "message": "Customer 'Acme Books' is inactive. Reactivate it first to edit it."
+        },
+        {
+          "text": "Reactivate Acme Books",
+          "method": "POST",
+          "url": "/customers/74566318-93ba-465b-9a7f-e4d6f91ab98a/active",
+          "sent": {
+            "active": true
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "New invoice after reactivating",
+          "method": "POST",
+          "url": "/invoices",
+          "sent": {
+            "businessId": "7d330bc3-50ab-48ca-ac82-c8a73ee6ac3d",
+            "customerId": "74566318-93ba-465b-9a7f-e4d6f91ab98a",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2025-12-01",
+            "lines": [
+              {
+                "description": "Books",
+                "quantity": 1,
+                "unitPricePaise": 100000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create item \"Atlas\"",
+          "method": "POST",
+          "url": "/items",
+          "sent": {
+            "companyId": "25abcece-0a02-4309-a28d-7fa3fdda7aa6",
+            "name": "Atlas",
+            "unit": "each",
+            "trackStock": true
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Put 3 Atlas in stock (opening stock at 1.00 each)",
+          "method": "POST",
+          "url": "/inventory/movements",
+          "sent": {
+            "itemId": "720d257b-c281-4a09-a790-e88676643809",
+            "movementType": "OPENING",
+            "quantity": 3,
+            "unitCostPaise": 100,
+            "businessId": "7d330bc3-50ab-48ca-ac82-c8a73ee6ac3d",
+            "occurredOn": "2025-11-01",
+            "confirmBackdatedMonth": true
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create item \"Delivery service\"",
+          "method": "POST",
+          "url": "/items",
+          "sent": {
+            "companyId": "25abcece-0a02-4309-a28d-7fa3fdda7aa6",
+            "name": "Delivery service",
+            "unit": "each",
+            "trackStock": false
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Make Atlas inactive",
+          "method": "POST",
+          "url": "/items/720d257b-c281-4a09-a790-e88676643809/active",
+          "sent": {
+            "active": false
+          },
+          "status": 400,
+          "outcome": "refused",
+          "message": "Item 'Atlas' cannot be made inactive yet. Open item: 3 in stock (stock on hand must be nil). Clear it first, then try again."
+        },
+        {
+          "text": "Make the service item inactive",
+          "method": "POST",
+          "url": "/items/06f4ed54-3b7f-4a56-a81f-f793524612d6/active",
+          "sent": {
+            "active": false
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the items list (active only)",
+          "method": "GET",
+          "url": "/items?companyId=25abcece-0a02-4309-a28d-7fa3fdda7aa6&activeOnly=true",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the items list",
+          "method": "GET",
+          "url": "/items?companyId=25abcece-0a02-4309-a28d-7fa3fdda7aa6",
+          "status": 200,
+          "outcome": "done"
+        }
+      ],
+      "got": [
+        {
+          "label": "Make Acme inactive (nothing open)",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Make Acme inactive (nothing open) - journal entries posted",
+          "value": "0"
+        },
+        {
+          "label": "New invoice for inactive customer",
+          "value": "Refused (400): Customer 'Acme Books' is inactive. Reactivate it first to save an invoice or quotation that names it."
+        },
+        {
+          "label": "Rename inactive Acme",
+          "value": "Refused (400): Customer 'Acme Books' is inactive. Reactivate it first to edit it."
+        },
+        {
+          "label": "Rename inactive Acme - journal entries posted",
+          "value": "0"
+        },
+        {
+          "label": "Reactivate Acme",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Reactivate Acme - journal entries posted",
+          "value": "0"
+        },
+        {
+          "label": "New invoice after reactivating",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Opening stock for Atlas",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Make Atlas (3 in stock) inactive",
+          "value": "Refused (400): Item 'Atlas' cannot be made inactive yet. Open item: 3 in stock (stock on hand must be nil). Clear it first, then try again."
+        },
+        {
+          "label": "Make Atlas (3 in stock) inactive - journal entries posted",
+          "value": "0"
+        },
+        {
+          "label": "Make the service item inactive",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Make the service item inactive - journal entries posted",
+          "value": "0"
+        }
+      ],
+      "tables": [
+        {
+          "title": "Active items list",
+          "columns": [
+            "Name",
+            "Active"
+          ],
+          "rows": [
+            [
+              "Atlas",
+              "true"
+            ]
+          ]
+        },
+        {
+          "title": "Full items list",
+          "columns": [
+            "Name",
+            "Active"
+          ],
+          "rows": [
+            [
+              "Atlas",
+              "true"
+            ],
+            [
+              "Delivery service",
+              "false"
+            ]
+          ]
+        }
+      ],
+      "journals": [],
+      "notes": [],
+      "files": [],
+      "ranAt": "2026-12-04T05:08:01.211Z"
+    },
+    {
+      "id": "TST-R14-3",
+      "area": "mast",
+      "how": "API",
+      "today": "2025-12-01",
+      "steps": [
+        {
+          "text": "Create company \"Test Co\" (accrual basis)",
+          "method": "POST",
+          "url": "/companies",
+          "sent": {
+            "name": "Test Co",
+            "accountingBasis": "ACCRUAL"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create business \"Books\"",
+          "method": "POST",
+          "url": "/businesses",
+          "sent": {
+            "companyId": "b400128a-30be-4727-a8fb-b3a5c68ad992",
+            "name": "Books"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create customer \"Host School\"",
+          "method": "POST",
+          "url": "/customers",
+          "sent": {
+            "companyId": "b400128a-30be-4727-a8fb-b3a5c68ad992",
+            "name": "Host School"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create fair \"No end fair\" with no end date",
+          "method": "POST",
+          "url": "/fairs",
+          "sent": {
+            "companyId": "b400128a-30be-4727-a8fb-b3a5c68ad992",
+            "hostCustomerId": "62a5b590-18e1-416e-91bf-b338ff1cabf6",
+            "name": "No end fair"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create fair \"Future fair\" ending 1 Jan 2027",
+          "method": "POST",
+          "url": "/fairs",
+          "sent": {
+            "companyId": "b400128a-30be-4727-a8fb-b3a5c68ad992",
+            "hostCustomerId": "62a5b590-18e1-416e-91bf-b338ff1cabf6",
+            "name": "Future fair",
+            "endsAt": "2027-01-01"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create fair \"Over fair\" ending 1 Jan 2025",
+          "method": "POST",
+          "url": "/fairs",
+          "sent": {
+            "companyId": "b400128a-30be-4727-a8fb-b3a5c68ad992",
+            "hostCustomerId": "62a5b590-18e1-416e-91bf-b338ff1cabf6",
+            "name": "Over fair",
+            "endsAt": "2025-01-01"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Make 'No end fair' inactive",
+          "method": "POST",
+          "url": "/fairs/5e906f69-8983-45ef-8169-6df976d9ce85/active",
+          "sent": {
+            "active": false
+          },
+          "status": 400,
+          "outcome": "refused",
+          "message": "Fair 'No end fair' cannot be made inactive yet. Open item: it has no end date: set an end date first. Clear it first, then try again."
+        },
+        {
+          "text": "Make 'Future fair' inactive",
+          "method": "POST",
+          "url": "/fairs/954f1c66-c3aa-4082-80db-eb99b0233157/active",
+          "sent": {
+            "active": false
+          },
+          "status": 400,
+          "outcome": "refused",
+          "message": "Fair 'Future fair' cannot be made inactive yet. Open item: it has not ended yet (it ends on 2027-01-01); it can be made inactive after that date. Clear it first, then try again."
+        },
+        {
+          "text": "Make 'Over fair' inactive",
+          "method": "POST",
+          "url": "/fairs/e45085d9-a6af-46ae-8bad-4c19a49b211a/active",
+          "sent": {
+            "active": false
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the active fairs list",
+          "method": "GET",
+          "url": "/fairs?companyId=b400128a-30be-4727-a8fb-b3a5c68ad992&activeOnly=true",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the full fairs list",
+          "method": "GET",
+          "url": "/fairs?companyId=b400128a-30be-4727-a8fb-b3a5c68ad992",
+          "status": 200,
+          "outcome": "done"
+        }
+      ],
+      "got": [
+        {
+          "label": "Make the fair with no end date inactive",
+          "value": "Refused (400): Fair 'No end fair' cannot be made inactive yet. Open item: it has no end date: set an end date first. Clear it first, then try again."
+        },
+        {
+          "label": "Make the fair with no end date inactive - journal entries posted",
+          "value": "0"
+        },
+        {
+          "label": "Make the fair ending 1 Jan 2027 inactive",
+          "value": "Refused (400): Fair 'Future fair' cannot be made inactive yet. Open item: it has not ended yet (it ends on 2027-01-01); it can be made inactive after that date. Clear it first, then try again."
+        },
+        {
+          "label": "Make the fair ending 1 Jan 2027 inactive - journal entries posted",
+          "value": "0"
+        },
+        {
+          "label": "Make the fair ended 1 Jan 2025 inactive",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Make the fair ended 1 Jan 2025 inactive - journal entries posted",
+          "value": "0"
+        }
+      ],
+      "tables": [
+        {
+          "title": "Active fairs list",
+          "columns": [
+            "Name",
+            "Active"
+          ],
+          "rows": [
+            [
+              "Future fair",
+              "true"
+            ],
+            [
+              "No end fair",
+              "true"
+            ]
+          ]
+        },
+        {
+          "title": "Full fairs list",
+          "columns": [
+            "Name",
+            "Active"
+          ],
+          "rows": [
+            [
+              "Future fair",
+              "true"
+            ],
+            [
+              "No end fair",
+              "true"
+            ],
+            [
+              "Over fair",
+              "false"
+            ]
+          ]
+        }
+      ],
+      "journals": [],
+      "notes": [],
+      "files": [],
+      "ranAt": "2026-12-04T05:08:01.383Z"
+    },
+    {
+      "id": "TST-R14-4",
+      "area": "mast",
+      "how": "API (/imports/inspect and /imports/commit, as the import screen uses them)",
+      "today": "2025-12-01",
+      "steps": [
+        {
+          "text": "Create company \"Test Co\" (accrual basis)",
+          "method": "POST",
+          "url": "/companies",
+          "sent": {
+            "name": "Test Co",
+            "accountingBasis": "ACCRUAL"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create business \"Books\"",
+          "method": "POST",
+          "url": "/businesses",
+          "sent": {
+            "companyId": "5390c5f1-8611-427c-9493-69f0680cc596",
+            "name": "Books"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Upload items file for \"Atlas with Active = no\" (the app suggests which column is which)",
+          "method": "POST",
+          "url": "/imports/inspect",
+          "sent": {
+            "kind": "items",
+            "fileName": "items.csv",
+            "contentBase64": "TmFtZSxVbml0LEFjdGl2ZQ0KQXRsYXMsZWFjaCxubw0K"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Import items: Atlas with Active = no",
+          "method": "POST",
+          "url": "/imports/commit",
+          "sent": {
+            "kind": "items",
+            "fileName": "items.csv",
+            "contentBase64": "TmFtZSxVbml0LEFjdGl2ZQ0KQXRsYXMsZWFjaCxubw0K",
+            "columnMap": {
+              "name": "Name",
+              "unit": "Unit",
+              "active": "Active"
+            },
+            "companyId": "5390c5f1-8611-427c-9493-69f0680cc596",
+            "businessId": "5e79ab99-119b-4e4e-9045-3e8ff24af696",
+            "dateFormat": "YYYY-MM-DD"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the items list",
+          "method": "GET",
+          "url": "/items?companyId=5390c5f1-8611-427c-9493-69f0680cc596",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Upload items file for \"Active Atlas, price 99, Active = no\" (the app suggests which column is which)",
+          "method": "POST",
+          "url": "/imports/inspect",
+          "sent": {
+            "kind": "items",
+            "fileName": "items.csv",
+            "contentBase64": "TmFtZSxTZWxsaW5nIHByaWNlLEFjdGl2ZQ0KQXRsYXMsOTksbm8NCg=="
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Import items: Active Atlas, price 99, Active = no",
+          "method": "POST",
+          "url": "/imports/commit",
+          "sent": {
+            "kind": "items",
+            "fileName": "items.csv",
+            "contentBase64": "TmFtZSxTZWxsaW5nIHByaWNlLEFjdGl2ZQ0KQXRsYXMsOTksbm8NCg==",
+            "columnMap": {
+              "name": "Name",
+              "sellingPrice": "Selling price",
+              "active": "Active"
+            },
+            "companyId": "5390c5f1-8611-427c-9493-69f0680cc596",
+            "businessId": "5e79ab99-119b-4e4e-9045-3e8ff24af696",
+            "dateFormat": "YYYY-MM-DD"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the items list",
+          "method": "GET",
+          "url": "/items?companyId=5390c5f1-8611-427c-9493-69f0680cc596",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Make Atlas inactive by hand",
+          "method": "POST",
+          "url": "/items/b747f75e-5aa7-42bc-abd2-0c94b512e573/active",
+          "sent": {
+            "active": false
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Upload items file for \"Inactive Atlas row, price 99, Active = yes\" (the app suggests which column is which)",
+          "method": "POST",
+          "url": "/imports/inspect",
+          "sent": {
+            "kind": "items",
+            "fileName": "items.csv",
+            "contentBase64": "TmFtZSxTZWxsaW5nIHByaWNlLEFjdGl2ZQ0KQXRsYXMsOTgseWVzDQo="
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Import items: Inactive Atlas row, price 99, Active = yes",
+          "method": "POST",
+          "url": "/imports/commit",
+          "sent": {
+            "kind": "items",
+            "fileName": "items.csv",
+            "contentBase64": "TmFtZSxTZWxsaW5nIHByaWNlLEFjdGl2ZQ0KQXRsYXMsOTgseWVzDQo=",
+            "columnMap": {
+              "name": "Name",
+              "sellingPrice": "Selling price",
+              "active": "Active"
+            },
+            "companyId": "5390c5f1-8611-427c-9493-69f0680cc596",
+            "businessId": "5e79ab99-119b-4e4e-9045-3e8ff24af696",
+            "dateFormat": "YYYY-MM-DD"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the items list",
+          "method": "GET",
+          "url": "/items?companyId=5390c5f1-8611-427c-9493-69f0680cc596",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Create customer \"Acme Books\"",
+          "method": "POST",
+          "url": "/customers",
+          "sent": {
+            "companyId": "5390c5f1-8611-427c-9493-69f0680cc596",
+            "name": "Acme Books"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Make Acme Books inactive",
+          "method": "POST",
+          "url": "/customers/a57b4249-acfa-440f-b799-bcaee2d59151/active",
+          "sent": {
+            "active": false
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Upload invoices file for \"Invoice naming inactive Acme Books\" (the app suggests which column is which)",
+          "method": "POST",
+          "url": "/imports/inspect",
+          "sent": {
+            "kind": "invoices",
+            "fileName": "invoices.csv",
+            "contentBase64": "TnVtYmVyLEludm9pY2UgZGF0ZSxDdXN0b21lcixEZXNjcmlwdGlvbixRdWFudGl0eSxVbml0IHByaWNlDQpJTVAtMSwyMDI1LTEyLTAxLEFjbWUgQm9va3MsQm9va3MsMSwxMDAwDQo="
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Import invoices: Invoice naming inactive Acme Books",
+          "method": "POST",
+          "url": "/imports/commit",
+          "sent": {
+            "kind": "invoices",
+            "fileName": "invoices.csv",
+            "contentBase64": "TnVtYmVyLEludm9pY2UgZGF0ZSxDdXN0b21lcixEZXNjcmlwdGlvbixRdWFudGl0eSxVbml0IHByaWNlDQpJTVAtMSwyMDI1LTEyLTAxLEFjbWUgQm9va3MsQm9va3MsMSwxMDAwDQo=",
+            "columnMap": {
+              "number": "Number",
+              "invoiceDate": "Invoice date",
+              "customer": "Customer",
+              "description": "Description",
+              "quantity": "Quantity",
+              "unitPrice": "Unit price"
+            },
+            "companyId": "5390c5f1-8611-427c-9493-69f0680cc596",
+            "businessId": "5e79ab99-119b-4e4e-9045-3e8ff24af696",
+            "dateFormat": "YYYY-MM-DD"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Upload customers file for \"Customer with Active = maybe\" (the app suggests which column is which)",
+          "method": "POST",
+          "url": "/imports/inspect",
+          "sent": {
+            "kind": "customers",
+            "fileName": "customers.csv",
+            "contentBase64": "TmFtZSxBY3RpdmUNCk1heWJlIFNjaG9vbCxtYXliZQ0K"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Import customers: Customer with Active = maybe",
+          "method": "POST",
+          "url": "/imports/commit",
+          "sent": {
+            "kind": "customers",
+            "fileName": "customers.csv",
+            "contentBase64": "TmFtZSxBY3RpdmUNCk1heWJlIFNjaG9vbCxtYXliZQ0K",
+            "columnMap": {
+              "name": "Name",
+              "active": "Active"
+            },
+            "companyId": "5390c5f1-8611-427c-9493-69f0680cc596",
+            "businessId": "5e79ab99-119b-4e4e-9045-3e8ff24af696",
+            "dateFormat": "YYYY-MM-DD"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Upload customers file for \"New customer with Active = no\" (the app suggests which column is which)",
+          "method": "POST",
+          "url": "/imports/inspect",
+          "sent": {
+            "kind": "customers",
+            "fileName": "customers.csv",
+            "contentBase64": "TmFtZSxBY3RpdmUNCk5vIFNjaG9vbCxubw0K"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Import customers: New customer with Active = no",
+          "method": "POST",
+          "url": "/imports/commit",
+          "sent": {
+            "kind": "customers",
+            "fileName": "customers.csv",
+            "contentBase64": "TmFtZSxBY3RpdmUNCk5vIFNjaG9vbCxubw0K",
+            "columnMap": {
+              "name": "Name",
+              "active": "Active"
+            },
+            "companyId": "5390c5f1-8611-427c-9493-69f0680cc596",
+            "businessId": "5e79ab99-119b-4e4e-9045-3e8ff24af696",
+            "dateFormat": "YYYY-MM-DD"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Upload suppliers file for \"New supplier with Active = no\" (the app suggests which column is which)",
+          "method": "POST",
+          "url": "/imports/inspect",
+          "sent": {
+            "kind": "suppliers",
+            "fileName": "suppliers.csv",
+            "contentBase64": "TmFtZSxBY3RpdmUNCk5vIFN1cHBsaWVyLG5vDQo="
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Import suppliers: New supplier with Active = no",
+          "method": "POST",
+          "url": "/imports/commit",
+          "sent": {
+            "kind": "suppliers",
+            "fileName": "suppliers.csv",
+            "contentBase64": "TmFtZSxBY3RpdmUNCk5vIFN1cHBsaWVyLG5vDQo=",
+            "columnMap": {
+              "name": "Name",
+              "active": "Active"
+            },
+            "companyId": "5390c5f1-8611-427c-9493-69f0680cc596",
+            "businessId": "5e79ab99-119b-4e4e-9045-3e8ff24af696",
+            "dateFormat": "YYYY-MM-DD"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the customers list",
+          "method": "GET",
+          "url": "/customers?companyId=5390c5f1-8611-427c-9493-69f0680cc596",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the suppliers list",
+          "method": "GET",
+          "url": "/suppliers?companyId=5390c5f1-8611-427c-9493-69f0680cc596",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Create company \"Test Co 2\" (accrual basis)",
+          "method": "POST",
+          "url": "/companies",
+          "sent": {
+            "name": "Test Co 2",
+            "accountingBasis": "ACCRUAL"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create business \"Books\"",
+          "method": "POST",
+          "url": "/businesses",
+          "sent": {
+            "companyId": "94fe3340-9498-4cc7-9de5-9b0edea25a92",
+            "name": "Books"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Upload items file for \"Atlas with Active = no, opening stock 40 at 300\" (the app suggests which column is which)",
+          "method": "POST",
+          "url": "/imports/inspect",
+          "sent": {
+            "kind": "items",
+            "fileName": "items.csv",
+            "contentBase64": "TmFtZSxVbml0LFRyYWNrIHN0b2NrLEFjdGl2ZSxPcGVuaW5nIHF1YW50aXR5LE9wZW5pbmcgdW5pdCBjb3N0DQpBdGxhcyxlYWNoLHllcyxubyw0MCwzMDANCg=="
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Import items: Atlas with Active = no, opening stock 40 at 300",
+          "method": "POST",
+          "url": "/imports/commit",
+          "sent": {
+            "kind": "items",
+            "fileName": "items.csv",
+            "contentBase64": "TmFtZSxVbml0LFRyYWNrIHN0b2NrLEFjdGl2ZSxPcGVuaW5nIHF1YW50aXR5LE9wZW5pbmcgdW5pdCBjb3N0DQpBdGxhcyxlYWNoLHllcyxubyw0MCwzMDANCg==",
+            "columnMap": {
+              "name": "Name",
+              "unit": "Unit",
+              "trackStock": "Track stock",
+              "active": "Active",
+              "openingQuantity": "Opening quantity",
+              "openingUnitCost": "Opening unit cost"
+            },
+            "companyId": "94fe3340-9498-4cc7-9de5-9b0edea25a92",
+            "businessId": "f777577d-42bc-41e5-89fe-9f518a6055ed",
+            "dateFormat": "YYYY-MM-DD"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the items list",
+          "method": "GET",
+          "url": "/items?companyId=94fe3340-9498-4cc7-9de5-9b0edea25a92",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open stock balances",
+          "method": "GET",
+          "url": "/inventory/stock",
+          "status": 200,
+          "outcome": "done"
+        }
+      ],
+      "got": [
+        {
+          "label": "Atlas with Active = no - import answer",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Active Atlas, price 99, Active = no - import answer",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Make Atlas inactive by hand",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Make Atlas inactive by hand - journal entries posted",
+          "value": "0"
+        },
+        {
+          "label": "Inactive Atlas row, price 99, Active = yes - import answer",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Make Acme inactive",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Make Acme inactive - journal entries posted",
+          "value": "0"
+        },
+        {
+          "label": "Invoice naming inactive Acme Books - import answer",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Journal entries posted by the invoice import",
+          "value": "0"
+        },
+        {
+          "label": "Customer with Active = maybe - import answer",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "New customer with Active = no - import answer",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "New supplier with Active = no - import answer",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Atlas with Active = no, opening stock 40 at 300 - import answer",
+          "value": "ACCEPTED"
+        }
+      ],
+      "tables": [
+        {
+          "title": "Import outcome: Atlas with Active = no",
+          "columns": [
+            "Row reference",
+            "Status",
+            "Message"
+          ],
+          "rows": [
+            [
+              "Atlas",
+              "CREATED",
+              "Imported as Active. Make it inactive by hand if needed."
+            ]
+          ]
+        },
+        {
+          "title": "Items after Atlas Active=no import",
+          "columns": [
+            "Name",
+            "Active"
+          ],
+          "rows": [
+            [
+              "Atlas",
+              "true"
+            ]
+          ]
+        },
+        {
+          "title": "Import outcome: Active Atlas, price 99, Active = no",
+          "columns": [
+            "Row reference",
+            "Status",
+            "Message"
+          ],
+          "rows": [
+            [
+              "Atlas",
+              "UPDATED",
+              "Not made inactive. Make it inactive by hand if needed."
+            ]
+          ]
+        },
+        {
+          "title": "Items after price update with Active=no",
+          "columns": [
+            "Name",
+            "Selling price paise",
+            "Active"
+          ],
+          "rows": [
+            [
+              "Atlas",
+              "9900",
+              "true"
+            ]
+          ]
+        },
+        {
+          "title": "Import outcome: Inactive Atlas row, price 99, Active = yes",
+          "columns": [
+            "Row reference",
+            "Status",
+            "Message"
+          ],
+          "rows": [
+            [
+              "Row 2",
+              "FAILED",
+              "Item 'Atlas' is inactive. Reactivate it first to edit it."
+            ]
+          ]
+        },
+        {
+          "title": "Items after import on inactive Atlas",
+          "columns": [
+            "Name",
+            "Selling price paise",
+            "Active"
+          ],
+          "rows": [
+            [
+              "Atlas",
+              "9900",
+              "false"
+            ]
+          ]
+        },
+        {
+          "title": "Import outcome: Invoice naming inactive Acme Books",
+          "columns": [
+            "Row reference",
+            "Status",
+            "Message"
+          ],
+          "rows": [
+            [
+              "IMP-1",
+              "FAILED",
+              "Customer 'Acme Books' is inactive. Reactivate it first to save an invoice or quotation that names it."
+            ]
+          ]
+        },
+        {
+          "title": "Import outcome: Customer with Active = maybe",
+          "columns": [
+            "Row reference",
+            "Status",
+            "Message"
+          ],
+          "rows": [
+            [
+              "Row 2",
+              "FAILED",
+              "Row 2: Active: \"maybe\" is not a yes or no. Use yes, no, y, n, true, false, 1 or 0."
+            ]
+          ]
+        },
+        {
+          "title": "Import outcome: New customer with Active = no",
+          "columns": [
+            "Row reference",
+            "Status",
+            "Message"
+          ],
+          "rows": [
+            [
+              "No School",
+              "CREATED",
+              "Imported as Active. Make it inactive by hand if needed."
+            ]
+          ]
+        },
+        {
+          "title": "Import outcome: New supplier with Active = no",
+          "columns": [
+            "Row reference",
+            "Status",
+            "Message"
+          ],
+          "rows": [
+            [
+              "No Supplier",
+              "CREATED",
+              "Imported as Active. Make it inactive by hand if needed."
+            ]
+          ]
+        },
+        {
+          "title": "Customers after imports",
+          "columns": [
+            "Name",
+            "Active"
+          ],
+          "rows": [
+            [
+              "Acme Books",
+              "false"
+            ],
+            [
+              "No School",
+              "true"
+            ]
+          ]
+        },
+        {
+          "title": "Suppliers after imports",
+          "columns": [
+            "Name",
+            "Active"
+          ],
+          "rows": [
+            [
+              "No Supplier",
+              "true"
+            ]
+          ]
+        },
+        {
+          "title": "Import outcome: Atlas with Active = no, opening stock 40 at 300",
+          "columns": [
+            "Row reference",
+            "Status",
+            "Message"
+          ],
+          "rows": [
+            [
+              "Atlas",
+              "CREATED",
+              "Imported as Active. Make it inactive by hand if needed."
+            ]
+          ]
+        },
+        {
+          "title": "Items after import with opening stock",
+          "columns": [
+            "Name",
+            "Active"
+          ],
+          "rows": [
+            [
+              "Atlas",
+              "true"
+            ]
+          ]
+        },
+        {
+          "title": "Stock balances",
+          "columns": [
+            "Item",
+            "Quantity"
+          ],
+          "rows": [
+            [
+              "Atlas",
+              "40"
+            ]
+          ]
+        }
+      ],
+      "journals": [],
+      "notes": [],
+      "files": [],
+      "ranAt": "2026-12-04T05:08:01.548Z"
+    }
+  ]
+}

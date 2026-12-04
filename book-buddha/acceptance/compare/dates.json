@@ -1,0 +1,109 @@
+{
+  "TST-G-1": {
+    "verdict": "same",
+    "checks": [
+      { "sheet": "Feb: refused, nothing posted; with the confirm it posts.", "app": "Today 15 Mar. Invoice dated 10 Feb, no confirm: refused (400) \"This invoice is dated 10 February 2026, in a month that has already passed... confirm and finalize it again\"; 0 journals posted. With the confirm: accepted, posted Dr Receivables Rs 1,000 / Cr Sales Rs 1,000 dated 10 Feb.", "result": "same" },
+      { "sheet": "Mar: posts, no question.", "app": "Invoice dated 10 Mar, no confirm: accepted, Dr Receivables Rs 1,000 / Cr Sales Rs 1,000 dated 10 Mar.", "result": "same" },
+      { "sheet": "Feb with the year locked: refused \"year locked\", still refused with the confirm.", "app": "FY 2025-26 locked. Feb invoice (12 Feb), no confirm: refused \"The financial year 2025-04-01 to 2026-03-31 is locked, so nothing can be posted dated 2026-02-12\". With the confirm: the same refusal. Nothing posted either time. The lock message comes first, not the month question.", "result": "same" },
+      { "sheet": "Cancelling never asks (the reversal is dated today).", "app": "Cancel of the Feb invoice with no confirm: accepted. Reversal dated 15 Mar (today): Dr Sales Rs 1,000 / Cr Receivables Rs 1,000.", "result": "same" }
+    ],
+    "comment": "Every journal balances (debits equal credits) and the booking is the QuickBooks one: Receivables against Sales on credit sale, mirror-image reversal on cancel. The cancel here was done before the lock; what a cancel does after the lock is in TST-FY-1."
+  },
+  "TST-G-2": {
+    "verdict": "same",
+    "checks": [
+      { "sheet": "1 Dec / 30 Nov: asks.", "app": "Today 1 Dec 2026, invoice dated 30 Nov, no confirm: refused \"This invoice is dated 30 November 2026, in a month that has already passed\"; nothing posted (one day old, but a different calendar month).", "result": "same" },
+      { "sheet": "31 Dec / 1 Dec: does not ask.", "app": "Today moved forward to 31 Dec 2026 (no reason needed going forward); invoice dated 1 Dec, no confirm: accepted, Dr Receivables Rs 1,000 / Cr Sales Rs 1,000 dated 1 Dec (30 days old, same calendar month).", "result": "same" }
+    ],
+    "comment": "Run in one world, moving today forward between the two steps, so it is the same app answering both."
+  },
+  "TST-G-3": {
+    "verdict": "same",
+    "checks": [
+      { "sheet": "Internal transfer in an earlier month asks for the confirm.", "app": "Cash to HDFC Rs 1,000 dated 10 Feb, today 15 Mar: refused \"This internal transfer is dated 10 February 2026, in a month that has already passed\", nothing posted. With the confirm: Dr HDFC Rs 1,000 / Cr Cash Rs 1,000 dated 10 Feb.", "result": "same" },
+      { "sheet": "Money voucher in an earlier month asks for the confirm.", "app": "Payment voucher Rs 500 dated 11 Feb: refused \"This payment voucher is dated 11 February 2026...\", nothing posted. With the confirm: Dr Expense Rs 500 / Cr Cash Rs 500 dated 11 Feb.", "result": "same" },
+      { "sheet": "Bank-feed Add in an earlier month asks for the confirm.", "app": "Add of a 12 Feb bank line (Rs 2,000 as expense): refused (even with the bank-feed confirm) until confirmBackdatedMonth was sent; then Dr Expense Rs 2,000 / Cr HDFC Rs 2,000 dated 12 Feb.", "result": "same" },
+      { "sheet": "30 entry points are covered by the tests", "app": "Only these three entry points were run here; invoices and the cancel are in TST-G-1. The other entry points (bills, expenses, payments, credit notes, refunds and so on) were not run.", "result": "no-figure" }
+    ],
+    "comment": "All three journals balance and use sensible accounts. Wording quirk, not a figure: the refusal for the bank-feed Add says \"This payment voucher is dated 12 February 2026\", although the user did a bank-feed Add."
+  },
+  "TST-N2-1": {
+    "verdict": "same",
+    "checks": [
+      { "sheet": "No reason: refused (\"Moving today back from 2026-03-15 to 2026-03-01 ... give a reason\").", "app": "Refused (400): \"Moving today back from 2026-03-15 to 2026-03-01 changes which entries count as back-dated. Give a reason for the change.\" Today stayed 15 Mar.", "result": "same" },
+      { "sheet": "With reason: saved and audited with before and after.", "app": "Saved, today now 1 Mar. Audit event 2: settings.today_changed, reason \"Catching up February\", before {today 2026-03-15}, after {today 2026-03-01}.", "result": "same" },
+      { "sheet": "20 Mar: saved and audited, no reason needed.", "app": "Saved, today now 20 Mar. Audit event 3: before 2026-03-01, after 2026-03-20, no reason. Audit verify ok, 3 events checked.", "result": "same" }
+    ],
+    "comment": "Script note: the test harness pins today in memory, which beats the stored setting, so for this card the pin was swapped for the app's own default clock and today was first set to 15 Mar through the same route (with a reason, since the real date is later). The actor column is blank because these test worlds run with sign-in switched off; with sign-in on the actor is filled (see TST-R6-3)."
+  },
+  "TST-N2-2": {
+    "verdict": "same",
+    "checks": [
+      { "sheet": "Without confirm refused", "app": "Import commit of a Feb row and a Mar row, no confirm: refused (400) \"1 row is dated in a month already reported... Nothing was imported. Confirm to import it.\" 0 journals posted. The preview alone said created 2, failed 0, backdated 1 and posted nothing.", "result": "same" },
+      { "sheet": "with it posts and is counted in the result", "app": "With confirm: created 2, failed 0, skipped 0, backdated 1. Two journals posted: Dr Receivables Rs 100 / Cr Sales Rs 100 dated 10 Feb and the same dated 10 Mar. An import.committed audit event records backdated 1.", "result": "same" },
+      { "sheet": "Restoring a backup clears a set today", "app": "Today stored as 20 Mar, backup taken, restored. Right after restore: today is the real date (2026-12-03), source system. Warning: the backup had today set to 2026-03-20 and it was cleared. Audit: backup.restored (actor restore) then settings.today_changed (actor restore, reason \"Cleared by restoring a backup\", before 2026-03-20, after none).", "result": "same" },
+      { "sheet": "the change survives a restart", "app": "Restored books closed and re-opened: today still the real date, source system. Audit verify ok (7 events).", "result": "same" }
+    ],
+    "comment": "There is deliberately no restore route in the app, so the restore step called the app's own restore function on the backup the route made. Rs 100 invoice amounts come from the import file (price 100)."
+  },
+  "TST-N4": {
+    "verdict": "same",
+    "checks": [
+      { "sheet": "The reason appears in the audit event (bill and expense cancel).", "app": "purchase_bill.cancelled carries reason \"Entered twice\"; expense.cancelled carries reason \"Wrong amount\". Reversals dated 15 Mar: bill Dr Payables Rs 2,000 / Cr Expense Rs 2,000; expense Dr Cash Rs 500 / Cr Expense Rs 500.", "result": "same" },
+      { "sheet": "The fair opens and edits", "app": "GET /fairs/:id returned the fair (Pune Book Fair, 10 to 12 Mar). Edit to name \"Pune Book Fair 2026\" and end 14 Mar accepted; re-open shows the new values; audit fair.updated has before and after.", "result": "same" },
+      { "sheet": "the list shows every payment", "app": "Customer list showed both receipts, newest first: Rs 1,000 (12 Mar) live and Rs 2,000 (11 Mar) flagged cancelled with reason \"Cheque bounced\". Supplier list (kind=supplier) showed the Rs 1,000 payment of 13 Mar on PB-2.", "result": "same" },
+      { "sheet": "The overlap asks for a confirm (see TST-F-3).", "app": "Opening set dated 20 Mar with documents already posted: refused \"2 posted documents are dated on or before 20 March 2026 and would be counted twice with this opening set. Confirm to save anyway.\" With confirmOpeningOverlap: saved, Dr Cash Rs 10,000 / Cr Opening Balance Equity Rs 10,000 dated 20 Mar.", "result": "same" }
+    ],
+    "comment": "The count of 2 counts the live invoice and the live second bill; the cancelled bill and cancelled expense are rightly not counted. Minor point: a cancelled payment's cancelledAt stamp shows the real clock (3 Dec 2026), not the app's set today (15 Mar); the reversal journal itself is dated 15 Mar."
+  },
+  "TST-FY-1": {
+    "verdict": "partly",
+    "checks": [
+      { "sheet": "Invoice and payment: refused \"year locked\".", "app": "Today 20 Jan 2026, FY 2025-26 locked. Finalise invoice dated 10 Jan: refused \"The financial year 2025-04-01 to 2026-03-31 is locked, so nothing can be posted dated 2026-01-10\". Payment of Rs 500 dated 12 Jan: refused with the same wording. Nothing posted.", "result": "same" },
+      { "sheet": "Cancel: allowed, the reversal is dated today.", "app": "Cancelling a Jan invoice with today = 20 Jan (inside the locked year): REFUSED, \"nothing can be posted dated 2026-01-20\". With today moved to 10 Apr 2026 (after the year end): accepted, reversal dated 10 Apr, Dr Sales Rs 1,000 / Cr Receivables Rs 1,000.", "result": "different" },
+      { "sheet": "After reopening it posts; lock and reopen are both in the audit log.", "app": "After reopen, invoice A (10 Jan) posted: Dr Receivables Rs 2,000 / Cr Sales Rs 2,000 (past-month confirm given because today was by then 10 Apr). Audit has FINANCIAL_YEAR_LOCKED and FINANCIAL_YEAR_REOPENED events with before/after status; the reopen given a reason (\"Late bill to post\") stores it; verify ok, 11 events.", "result": "same" },
+      { "sheet": "Locking one business leaves another business free", "app": "While the first business was locked, a Jan invoice of Rs 3,000 in the second business finalised: Dr Receivables Rs 3,000 / Cr Sales Rs 3,000 dated 11 Jan.", "result": "same" },
+      { "sheet": "an import lists each refused row", "app": "Import of two Jan rows into the locked business returned 200 with failed 2, created 0, and one outcome per row, each FAILED with the lock message (IMP-L1 dated 11 Jan, IMP-L2 dated 12 Jan).", "result": "same" }
+    ],
+    "comment": "The sheet does not say where today is. The reversal of a cancel is dated today, so the cancel works only when today falls outside the locked year, which is the normal case after year-end. Cancelling inside the locked year while today is still inside it is refused. That is correct for the lock, so the sheet should say 'today after the year end'. Extra finding: reopening with no reason was accepted and the audit event for that reopen has no reason; the sheet's source note says reason-required-to-reopen is a later fix, so it is not built here.",
+    "extra": "Reopen with no reason accepted (event 8 has an empty reason). Re-locking an already open year and reopening an already open year are silently accepted with no new event."
+  },
+  "TST-FY-2": {
+    "verdict": "same",
+    "checks": [
+      { "sheet": "Refused (mentions lock)", "app": "After locking FY 2025-26, the Rs 500 cash expense dated 31 Oct 2025: the draft was accepted, finalise refused (400) \"The financial year 2025-04-01 to 2026-03-31 is locked, so nothing can be posted dated 2025-10-31\". 0 journals posted.", "result": "same" },
+      { "sheet": "the Trial Balance is unchanged", "app": "Trial balance identical before and after (Cash Rs 8,550; HDFC Rs 71,966; Receivables Rs 5,000; Inventory Rs 15,550; Sales Rs 35,600; Opening Balance Equity Rs 87,900 and so on). It balances: debits Rs 1,23,860 and credits Rs 1,23,860.", "result": "same" },
+      { "sheet": "the audit chain verifies ok", "app": "Verify before the lock: ok, 49 events. After the lock and the refusal: ok, 51 events (the lock and the expense draft).", "result": "same" }
+    ],
+    "comment": "The refused expense leaves a draft behind (the lock stops posting, not drafting). That is normal, it affects no ledger."
+  },
+  "TST-R6-1": {
+    "verdict": "same",
+    "checks": [
+      { "sheet": "Clean: \"ok\" with the count checked.", "app": "GET /audit/verify on a clean log: {ok: true, checked: 4}.", "result": "same" },
+      { "sheet": "After the change: not ok, naming that event.", "app": "Reason of event 3 changed to \"forged\" on the in-memory copy: {ok: false, firstBrokenId: 3, failure HASH_MISMATCH, \"Audit event #3 (position 3) was edited: its contents no longer match its hash.\"}. The edit was first blocked by the append-only guard (\"audit_events is append-only: rows cannot be changed\"); the guards were dropped on the copy to simulate a tamperer.", "result": "same" },
+      { "sheet": "edit event 3 gives \"broken at event 3, hash mismatch\"", "app": "Five-event log, event 3 edited: broken at event 3, HASH_MISMATCH.", "result": "same" },
+      { "sheet": "delete event 3 gives broken at event 4", "app": "Five-event log, event 3 deleted: broken at event 4, PREV_LINK_BROKEN (\"does not link to the event before it\").", "result": "same" },
+      { "sheet": "a row with no fingerprint gives \"unchained row\"", "app": "Row appended with no hash: broken at event 6, UNCHAINED_ROW (\"has no hash\").", "result": "same" }
+    ],
+    "comment": "Tampering was done by SQL on the throwaway in-memory database (the copy); there is no route that edits the audit log. The five-event logs were built by five real Set-today calls."
+  },
+  "TST-R6-2": {
+    "verdict": "same",
+    "checks": [
+      { "sheet": "Each is refused (\"immutable\" for the journal) - amount or account of a posted line, delete of a posted entry", "app": "Amount change: \"journal_lines is immutable: correct with a reversal, never an edit\". Account change: same. Delete line: \"journal_lines is immutable: ... never a delete\". Delete entry: \"journal_entries is immutable: correct with a reversal, never a delete\". Date change: \"journal_entries is immutable: a value already recorded cannot be rewritten\". Row counts unchanged (2 lines, 1 entry).", "result": "same" },
+      { "sheet": "\"append-only\" for the audit log", "app": "Edit of an audit row: \"audit_events is append-only: rows cannot be changed\". Delete: \"audit_events is append-only: rows cannot be deleted\". Audit verify still ok.", "result": "same" }
+    ],
+    "comment": "No HTTP route exists to edit or delete a journal entry or audit row (PUT, PATCH, DELETE all answered 404), so the only way in is the database, where the guards refuse."
+  },
+  "TST-R6-3": {
+    "verdict": "same",
+    "checks": [
+      { "sheet": "attachment.uploaded, attachment.deleted with the actor", "app": "Signed in as the admin: attachment.uploaded (event 4) and attachment.deleted (event 5), actor = the admin's id, with filename, entity and checksum in the values. No reason can be given on these two, so none is stored.", "result": "same" },
+      { "sheet": "backup.restored (restore uses actor \"restore\") and a reason where given", "app": "backup.restored (event 6 in the restored books), actor \"restore\", reason = the backup's label \"r6-3 backup\".", "result": "same" },
+      { "sheet": "no event has an empty actor", "app": "Live books: 0 events with an empty actor. Restored books: all 6 events carry an actor (the admin id or \"restore\"); audit verify ok.", "result": "same" }
+    ],
+    "comment": "Run with sign-in switched on, in its own app. Restore has no route, so the restore function was called on a backup made by POST /backups.",
+    "extra": "Taking a backup (POST /backups) wrote no audit event of its own in this log; the card does not ask for one."
+  }
+}

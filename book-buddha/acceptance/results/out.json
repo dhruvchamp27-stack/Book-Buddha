@@ -1,0 +1,2288 @@
+{
+  "area": "out",
+  "ranAt": "2026-12-04T05:08:10.088Z",
+  "cards": [
+    {
+      "id": "TST-C6-1",
+      "area": "out",
+      "how": "API",
+      "today": "2025-04-01",
+      "steps": [
+        {
+          "text": "Create company \"Book Buddha Test Co\" (accrual basis)",
+          "method": "POST",
+          "url": "/companies",
+          "sent": {
+            "name": "Book Buddha Test Co",
+            "accountingBasis": "ACCRUAL"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create business \"Books\"",
+          "method": "POST",
+          "url": "/businesses",
+          "sent": {
+            "companyId": "07adb312-4fa0-4be6-949d-262187b5b735",
+            "name": "Books"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create item \"Atlas\"",
+          "method": "POST",
+          "url": "/items",
+          "sent": {
+            "companyId": "07adb312-4fa0-4be6-949d-262187b5b735",
+            "name": "Atlas",
+            "unit": "each",
+            "trackStock": true
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Enter opening stock: 10 at Rs 100.00",
+          "method": "POST",
+          "url": "/inventory/movements",
+          "sent": {
+            "itemId": "4f475a01-c655-45b4-94af-5ea0903432c4",
+            "movementType": "OPENING",
+            "quantity": 10,
+            "unitCostPaise": 10000,
+            "businessId": "05b60d71-6bb1-4dfb-80ff-24ab3777f397"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Stock-in adjustment: 5 at Rs 120.00",
+          "method": "POST",
+          "url": "/inventory/movements",
+          "sent": {
+            "itemId": "4f475a01-c655-45b4-94af-5ea0903432c4",
+            "movementType": "ADJUSTMENT",
+            "quantity": 5,
+            "unitCostPaise": 12000,
+            "businessId": "05b60d71-6bb1-4dfb-80ff-24ab3777f397"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "List the stock movements (Before the write-down)",
+          "method": "GET",
+          "url": "/inventory/movements?itemId=4f475a01-c655-45b4-94af-5ea0903432c4",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the inventory valuation (Before the write-down)",
+          "method": "GET",
+          "url": "/reports/inventory-valuation",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the stock layers detail (Before the write-down; current layers only)",
+          "method": "GET",
+          "url": "/reports/inventory-valuation-detail",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the trial balance",
+          "method": "GET",
+          "url": "/reports/trial-balance?businessId=05b60d71-6bb1-4dfb-80ff-24ab3777f397",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the trial balance (Before the write-down)",
+          "method": "GET",
+          "url": "/reports/trial-balance?businessId=05b60d71-6bb1-4dfb-80ff-24ab3777f397",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Write down 12 units (water damage)",
+          "method": "POST",
+          "url": "/inventory/write-downs",
+          "sent": {
+            "itemId": "4f475a01-c655-45b4-94af-5ea0903432c4",
+            "quantity": 12,
+            "reason": "water damage",
+            "businessId": "05b60d71-6bb1-4dfb-80ff-24ab3777f397"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "List the stock movements (After the write-down)",
+          "method": "GET",
+          "url": "/inventory/movements?itemId=4f475a01-c655-45b4-94af-5ea0903432c4",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the inventory valuation (After the write-down)",
+          "method": "GET",
+          "url": "/reports/inventory-valuation",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the stock layers detail (After the write-down; current layers only)",
+          "method": "GET",
+          "url": "/reports/inventory-valuation-detail",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the trial balance",
+          "method": "GET",
+          "url": "/reports/trial-balance?businessId=05b60d71-6bb1-4dfb-80ff-24ab3777f397",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the trial balance (After the write-down)",
+          "method": "GET",
+          "url": "/reports/trial-balance?businessId=05b60d71-6bb1-4dfb-80ff-24ab3777f397",
+          "status": 200,
+          "outcome": "done"
+        }
+      ],
+      "got": [
+        {
+          "label": "Opening stock 10 at Rs 100",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Stock-in adjustment 5 at Rs 120",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Before the write-down: stock on hand",
+          "value": "15 units, value Rs 1,600"
+        },
+        {
+          "label": "Before the write-down: INVENTORY ledger (trial balance)",
+          "value": "Dr Rs 1,600"
+        },
+        {
+          "label": "Before the write-down: OPENING_BALANCE_EQUITY ledger",
+          "value": "Cr Rs 1,000"
+        },
+        {
+          "label": "Before the write-down: STOCK_ADJUSTMENT ledger",
+          "value": "Cr Rs 600"
+        },
+        {
+          "label": "Before the write-down: COGS ledger",
+          "value": "nil"
+        },
+        {
+          "label": "Write down 12 (water damage)",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Write-down result",
+          "value": "value Rs 1,240; 2 stock rows"
+        },
+        {
+          "label": "After the write-down: stock on hand",
+          "value": "3 units, value Rs 360"
+        },
+        {
+          "label": "After the write-down: INVENTORY ledger (trial balance)",
+          "value": "Dr Rs 360"
+        },
+        {
+          "label": "After the write-down: OPENING_BALANCE_EQUITY ledger",
+          "value": "Cr Rs 1,000"
+        },
+        {
+          "label": "After the write-down: STOCK_ADJUSTMENT ledger",
+          "value": "Dr Rs 640"
+        },
+        {
+          "label": "After the write-down: COGS ledger",
+          "value": "nil"
+        }
+      ],
+      "tables": [
+        {
+          "title": "Stock movements Before the write-down",
+          "columns": [
+            "Type",
+            "Qty change",
+            "Unit cost",
+            "Value",
+            "Source"
+          ],
+          "rows": [
+            [
+              "OPENING",
+              "10",
+              "Rs 100",
+              "Rs 1,000",
+              ""
+            ],
+            [
+              "ADJUSTMENT",
+              "5",
+              "Rs 120",
+              "Rs 600",
+              ""
+            ]
+          ]
+        },
+        {
+          "title": "Stock layers Before the write-down (valuation detail)",
+          "columns": [
+            "Received",
+            "Qty",
+            "Unit cost",
+            "Value"
+          ],
+          "rows": [
+            [
+              "1 Apr 2025",
+              "10",
+              "Rs 100",
+              "Rs 1,000"
+            ],
+            [
+              "1 Apr 2025",
+              "5",
+              "Rs 120",
+              "Rs 600"
+            ]
+          ]
+        },
+        {
+          "title": "Stock movements After the write-down",
+          "columns": [
+            "Type",
+            "Qty change",
+            "Unit cost",
+            "Value",
+            "Source"
+          ],
+          "rows": [
+            [
+              "OPENING",
+              "10",
+              "Rs 100",
+              "Rs 1,000",
+              ""
+            ],
+            [
+              "ADJUSTMENT",
+              "5",
+              "Rs 120",
+              "Rs 600",
+              ""
+            ],
+            [
+              "ADJUSTMENT_OUT",
+              "-10",
+              "Rs 100",
+              "-Rs 1,000",
+              "658614e3-1112-467e-99a7-db2f81364fcd"
+            ],
+            [
+              "ADJUSTMENT_OUT",
+              "-2",
+              "Rs 120",
+              "-Rs 240",
+              "658614e3-1112-467e-99a7-db2f81364fcd"
+            ]
+          ]
+        },
+        {
+          "title": "Stock layers After the write-down (valuation detail)",
+          "columns": [
+            "Received",
+            "Qty",
+            "Unit cost",
+            "Value"
+          ],
+          "rows": [
+            [
+              "1 Apr 2025",
+              "3",
+              "Rs 120",
+              "Rs 360"
+            ]
+          ]
+        }
+      ],
+      "journals": [
+        {
+          "label": "Opening stock 10 at Rs 100",
+          "entryId": "je-stock-movement-3a269ac9-9c46-4b9e-b888-6fe6d4bb69db",
+          "date": "2025-04-01",
+          "lines": [
+            {
+              "account": "INVENTORY",
+              "dr": "Rs 1,000",
+              "cr": ""
+            },
+            {
+              "account": "OPENING_BALANCE_EQUITY",
+              "dr": "",
+              "cr": "Rs 1,000"
+            }
+          ]
+        },
+        {
+          "label": "Stock-in adjustment 5 at Rs 120",
+          "entryId": "je-stock-movement-42b030a3-f01c-4d3e-b75f-a5f049809287",
+          "date": "2025-04-01",
+          "lines": [
+            {
+              "account": "INVENTORY",
+              "dr": "Rs 600",
+              "cr": ""
+            },
+            {
+              "account": "STOCK_ADJUSTMENT",
+              "dr": "",
+              "cr": "Rs 600"
+            }
+          ]
+        },
+        {
+          "label": "Write down 12 (water damage)",
+          "entryId": "je-stock-writedown-658614e3-1112-467e-99a7-db2f81364fcd",
+          "date": "2025-04-01",
+          "lines": [
+            {
+              "account": "STOCK_ADJUSTMENT",
+              "dr": "Rs 1,240",
+              "cr": ""
+            },
+            {
+              "account": "INVENTORY",
+              "dr": "",
+              "cr": "Rs 1,240"
+            }
+          ]
+        }
+      ],
+      "notes": [],
+      "files": [],
+      "ranAt": "2026-12-04T05:08:09.714Z"
+    },
+    {
+      "id": "TST-C6-2",
+      "area": "out",
+      "how": "API",
+      "today": "2025-04-01",
+      "steps": [
+        {
+          "text": "Create company \"Book Buddha Test Co\" (accrual basis)",
+          "method": "POST",
+          "url": "/companies",
+          "sent": {
+            "name": "Book Buddha Test Co",
+            "accountingBasis": "ACCRUAL"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create business \"Books\"",
+          "method": "POST",
+          "url": "/businesses",
+          "sent": {
+            "companyId": "3762b0c2-2cb0-4719-ba79-9e4d393c54e8",
+            "name": "Books"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create customer \"Host School\"",
+          "method": "POST",
+          "url": "/customers",
+          "sent": {
+            "companyId": "3762b0c2-2cb0-4719-ba79-9e4d393c54e8",
+            "name": "Host School"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create item \"Atlas\"",
+          "method": "POST",
+          "url": "/items",
+          "sent": {
+            "companyId": "3762b0c2-2cb0-4719-ba79-9e4d393c54e8",
+            "name": "Atlas",
+            "unit": "each",
+            "trackStock": true
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Stock-in adjustment: 3 at Rs 50.00 (untouched)",
+          "method": "POST",
+          "url": "/inventory/movements",
+          "sent": {
+            "itemId": "08c1039e-91ed-4490-a9e3-ba89913cd525",
+            "movementType": "ADJUSTMENT",
+            "quantity": 3,
+            "unitCostPaise": 5000,
+            "businessId": "1e334a2c-6302-42e7-9f2a-6d0a907116ec"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Reverse the untouched adjustment lot",
+          "method": "POST",
+          "url": "/inventory/movements/87d612ce-f1cb-426e-a1d1-bdc19a330d48/reverse",
+          "sent": {
+            "reason": "typed by mistake"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "List the stock movements (After reversing the untouched lot)",
+          "method": "GET",
+          "url": "/inventory/movements?itemId=08c1039e-91ed-4490-a9e3-ba89913cd525",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the inventory valuation (After reversing the untouched lot)",
+          "method": "GET",
+          "url": "/reports/inventory-valuation",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the stock layers detail (After reversing the untouched lot; current layers only)",
+          "method": "GET",
+          "url": "/reports/inventory-valuation-detail",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the trial balance",
+          "method": "GET",
+          "url": "/reports/trial-balance?businessId=1e334a2c-6302-42e7-9f2a-6d0a907116ec",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Opening stock: 10 at Rs 100.00",
+          "method": "POST",
+          "url": "/inventory/movements",
+          "sent": {
+            "itemId": "08c1039e-91ed-4490-a9e3-ba89913cd525",
+            "movementType": "OPENING",
+            "quantity": 10,
+            "unitCostPaise": 10000,
+            "businessId": "1e334a2c-6302-42e7-9f2a-6d0a907116ec"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Draft a cash invoice selling 4 Atlas at Rs 900",
+          "method": "POST",
+          "url": "/invoices",
+          "sent": {
+            "businessId": "1e334a2c-6302-42e7-9f2a-6d0a907116ec",
+            "customerId": "6b7c1630-59da-4c03-88ac-7b8a8eed6017",
+            "paymentAccount": "CASH",
+            "invoiceDate": "2025-04-01",
+            "lines": [
+              {
+                "itemId": "08c1039e-91ed-4490-a9e3-ba89913cd525",
+                "description": "Atlas",
+                "quantity": 4,
+                "unitPricePaise": 90000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise the invoice",
+          "method": "POST",
+          "url": "/invoices/af1e2cb3-83b9-4ead-b574-c8547aeefa38/finalize",
+          "sent": {
+            "confirmBackdatedMonth": true
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Try to reverse the opening lot that has been partly sold",
+          "method": "POST",
+          "url": "/inventory/movements/e38f93e0-353c-4201-b4fa-2021eb11e681/reverse",
+          "sent": {
+            "reason": "try"
+          },
+          "status": 400,
+          "outcome": "refused",
+          "message": "4 of the 10 units from this entry have already gone out (sold or written down), so it cannot be reversed. Write down what is left instead."
+        },
+        {
+          "text": "Write down the 6 units left",
+          "method": "POST",
+          "url": "/inventory/write-downs",
+          "sent": {
+            "itemId": "08c1039e-91ed-4490-a9e3-ba89913cd525",
+            "quantity": 6,
+            "reason": "damage",
+            "businessId": "1e334a2c-6302-42e7-9f2a-6d0a907116ec"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Try to reverse the opening lot that has been written down",
+          "method": "POST",
+          "url": "/inventory/movements/e38f93e0-353c-4201-b4fa-2021eb11e681/reverse",
+          "sent": {
+            "reason": "try"
+          },
+          "status": 400,
+          "outcome": "refused",
+          "message": "10 of the 10 units from this entry have already gone out (sold or written down), so it cannot be reversed. Write down what is left instead."
+        },
+        {
+          "text": "Opening stock: 4 free samples at Rs 0.00",
+          "method": "POST",
+          "url": "/inventory/movements",
+          "sent": {
+            "itemId": "08c1039e-91ed-4490-a9e3-ba89913cd525",
+            "movementType": "OPENING",
+            "quantity": 4,
+            "unitCostPaise": 0,
+            "businessId": "1e334a2c-6302-42e7-9f2a-6d0a907116ec"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create a financial year covering today (Jan 2024 to Dec 2026)",
+          "method": "POST",
+          "url": "/financial-years",
+          "sent": {
+            "businessId": "1e334a2c-6302-42e7-9f2a-6d0a907116ec",
+            "startsOn": "2024-01-01",
+            "endsOn": "2026-12-31"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Lock that year",
+          "method": "POST",
+          "url": "/financial-years/662c0d3e-35c7-482f-b5da-222f71927561/lock",
+          "sent": {
+            "locked": true,
+            "reason": "filed"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Try a zero-cost write-down of 1 unit in the locked year",
+          "method": "POST",
+          "url": "/inventory/write-downs",
+          "sent": {
+            "itemId": "08c1039e-91ed-4490-a9e3-ba89913cd525",
+            "quantity": 1,
+            "reason": "sample",
+            "businessId": "1e334a2c-6302-42e7-9f2a-6d0a907116ec"
+          },
+          "status": 400,
+          "outcome": "refused",
+          "message": "The financial year 2024-01-01 to 2026-12-31 is locked, so nothing can be posted dated 2025-04-01. Reopen the year, or date the entry in an open period."
+        },
+        {
+          "text": "List the stock movements (End of card)",
+          "method": "GET",
+          "url": "/inventory/movements?itemId=08c1039e-91ed-4490-a9e3-ba89913cd525",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the inventory valuation (End of card)",
+          "method": "GET",
+          "url": "/reports/inventory-valuation",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the stock layers detail (End of card; current layers only)",
+          "method": "GET",
+          "url": "/reports/inventory-valuation-detail",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the trial balance",
+          "method": "GET",
+          "url": "/reports/trial-balance?businessId=1e334a2c-6302-42e7-9f2a-6d0a907116ec",
+          "status": 200,
+          "outcome": "done"
+        }
+      ],
+      "got": [
+        {
+          "label": "1. Reverse the untouched adjustment lot",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "After reversing the untouched lot: stock on hand",
+          "value": "0 units, value Rs 0"
+        },
+        {
+          "label": "After reversing the untouched lot: INVENTORY ledger (trial balance)",
+          "value": "nil"
+        },
+        {
+          "label": "2a. Reverse the lot after 4 of its 10 were sold",
+          "value": "Refused (400): 4 of the 10 units from this entry have already gone out (sold or written down), so it cannot be reversed. Write down what is left instead."
+        },
+        {
+          "label": "Write down the remaining 6",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "2b. Reverse the lot after it was written down",
+          "value": "Refused (400): 10 of the 10 units from this entry have already gone out (sold or written down), so it cannot be reversed. Write down what is left instead."
+        },
+        {
+          "label": "Free-sample lot id",
+          "value": "69ecd111-59d2-4153-a806-a882aaa7ed92"
+        },
+        {
+          "label": "3. Zero-cost write-down of 1 in the locked year",
+          "value": "Refused (400): The financial year 2024-01-01 to 2026-12-31 is locked, so nothing can be posted dated 2025-04-01. Reopen the year, or date the entry in an open period."
+        },
+        {
+          "label": "3. Journal entries posted by that attempt",
+          "value": "0"
+        },
+        {
+          "label": "3. Refused as a locked year?",
+          "value": "Yes"
+        },
+        {
+          "label": "End of card: stock on hand",
+          "value": "4 units, value Rs 0"
+        },
+        {
+          "label": "End of card: INVENTORY ledger (trial balance)",
+          "value": "nil"
+        }
+      ],
+      "tables": [
+        {
+          "title": "Stock movements After reversing the untouched lot",
+          "columns": [
+            "Type",
+            "Qty change",
+            "Unit cost",
+            "Value",
+            "Source"
+          ],
+          "rows": [
+            [
+              "ADJUSTMENT",
+              "3",
+              "Rs 50",
+              "Rs 150",
+              ""
+            ],
+            [
+              "ADJUSTMENT_REVERSAL",
+              "-3",
+              "Rs 50",
+              "-Rs 150",
+              "87d612ce-f1cb-426e-a1d1-bdc19a330d48"
+            ]
+          ]
+        },
+        {
+          "title": "Stock layers After reversing the untouched lot (valuation detail)",
+          "columns": [
+            "Received",
+            "Qty",
+            "Unit cost",
+            "Value"
+          ],
+          "rows": []
+        },
+        {
+          "title": "Stock movements End of card",
+          "columns": [
+            "Type",
+            "Qty change",
+            "Unit cost",
+            "Value",
+            "Source"
+          ],
+          "rows": [
+            [
+              "ADJUSTMENT",
+              "3",
+              "Rs 50",
+              "Rs 150",
+              ""
+            ],
+            [
+              "ADJUSTMENT_REVERSAL",
+              "-3",
+              "Rs 50",
+              "-Rs 150",
+              "87d612ce-f1cb-426e-a1d1-bdc19a330d48"
+            ],
+            [
+              "OPENING",
+              "10",
+              "Rs 100",
+              "Rs 1,000",
+              ""
+            ],
+            [
+              "SALE",
+              "-4",
+              "Rs 100",
+              "-Rs 400",
+              "af1e2cb3-83b9-4ead-b574-c8547aeefa38"
+            ],
+            [
+              "ADJUSTMENT_OUT",
+              "-6",
+              "Rs 100",
+              "-Rs 600",
+              "35df0ff5-e7c0-4d27-834f-1358f857f32f"
+            ],
+            [
+              "OPENING",
+              "4",
+              "Rs 0",
+              "Rs 0",
+              ""
+            ]
+          ]
+        },
+        {
+          "title": "Stock layers End of card (valuation detail)",
+          "columns": [
+            "Received",
+            "Qty",
+            "Unit cost",
+            "Value"
+          ],
+          "rows": [
+            [
+              "4 Dec 2026",
+              "4",
+              "Rs 0",
+              "Rs 0"
+            ]
+          ]
+        }
+      ],
+      "journals": [
+        {
+          "label": "1. Reverse the untouched adjustment lot",
+          "entryId": "je-stock-movement-87d612ce-f1cb-426e-a1d1-bdc19a330d48-reversal",
+          "date": "2025-04-01",
+          "lines": [
+            {
+              "account": "INVENTORY",
+              "dr": "",
+              "cr": "Rs 150"
+            },
+            {
+              "account": "STOCK_ADJUSTMENT",
+              "dr": "Rs 150",
+              "cr": ""
+            }
+          ]
+        },
+        {
+          "label": "2a. Reverse the lot after 4 of its 10 were sold: posted nothing",
+          "entryId": "",
+          "date": null,
+          "lines": []
+        },
+        {
+          "label": "Write down the remaining 6",
+          "entryId": "je-stock-writedown-35df0ff5-e7c0-4d27-834f-1358f857f32f",
+          "date": "2025-04-01",
+          "lines": [
+            {
+              "account": "STOCK_ADJUSTMENT",
+              "dr": "Rs 600",
+              "cr": ""
+            },
+            {
+              "account": "INVENTORY",
+              "dr": "",
+              "cr": "Rs 600"
+            }
+          ]
+        },
+        {
+          "label": "2b. Reverse the lot after it was written down: posted nothing",
+          "entryId": "",
+          "date": null,
+          "lines": []
+        },
+        {
+          "label": "3. Zero-cost write-down of 1 in the locked year: posted nothing",
+          "entryId": "",
+          "date": null,
+          "lines": []
+        }
+      ],
+      "notes": [],
+      "files": [],
+      "ranAt": "2026-12-04T05:08:09.887Z"
+    },
+    {
+      "id": "TST-H-1",
+      "area": "out",
+      "how": "API (bill-discount.test.ts worlds)",
+      "today": "2026-05-20",
+      "steps": [
+        {
+          "text": "Create company \"Book Buddha Test Co\" (accrual basis)",
+          "method": "POST",
+          "url": "/companies",
+          "sent": {
+            "name": "Book Buddha Test Co",
+            "accountingBasis": "ACCRUAL"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create business \"Books\"",
+          "method": "POST",
+          "url": "/businesses",
+          "sent": {
+            "companyId": "20db1771-7131-4bac-8f13-8191d4861df0",
+            "name": "Books"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create supplier \"Paper Co\"",
+          "method": "POST",
+          "url": "/suppliers",
+          "sent": {
+            "companyId": "20db1771-7131-4bac-8f13-8191d4861df0",
+            "name": "Paper Co"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create item \"Novel\"",
+          "method": "POST",
+          "url": "/items",
+          "sent": {
+            "companyId": "20db1771-7131-4bac-8f13-8191d4861df0",
+            "name": "Novel",
+            "unit": "each",
+            "trackStock": true
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create a draft purchase bill H1 (7 x Rs 100, discount Rs 150) dated 10 May 2026 with a bill discount of Rs 150",
+          "method": "POST",
+          "url": "/purchase-bills",
+          "sent": {
+            "businessId": "52e13d59-7739-4867-b3aa-6b5f4c2e9397",
+            "supplierId": "6783446d-ad2b-4213-8333-f06894c028fa",
+            "number": "PB-3",
+            "billDate": "2026-05-10",
+            "paymentAccount": "PAYABLES",
+            "discountPaise": 15000,
+            "lines": [
+              {
+                "itemId": "3c4d2205-5c93-4e40-906c-a49629a8ce2c",
+                "description": "Novel",
+                "quantity": 7,
+                "unitPricePaise": 10000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise purchase bill H1 (7 x Rs 100, discount Rs 150)",
+          "method": "POST",
+          "url": "/purchase-bills/cef967b3-ed5f-4b08-9c7d-84bded50c9de/finalize",
+          "sent": {
+            "confirmBackdatedMonth": true
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open purchase bill H1 (7 x Rs 100, discount Rs 150)",
+          "method": "GET",
+          "url": "/purchase-bills/cef967b3-ed5f-4b08-9c7d-84bded50c9de",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "List the stock movements (H1 after the bill)",
+          "method": "GET",
+          "url": "/inventory/movements?itemId=3c4d2205-5c93-4e40-906c-a49629a8ce2c",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the inventory valuation (H1 after the bill)",
+          "method": "GET",
+          "url": "/reports/inventory-valuation",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the stock layers detail (H1 after the bill; current layers only)",
+          "method": "GET",
+          "url": "/reports/inventory-valuation-detail",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the trial balance",
+          "method": "GET",
+          "url": "/reports/trial-balance?businessId=52e13d59-7739-4867-b3aa-6b5f4c2e9397",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the trial balance (H1 after the bill)",
+          "method": "GET",
+          "url": "/reports/trial-balance?businessId=52e13d59-7739-4867-b3aa-6b5f4c2e9397",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Draft a purchase return of 2 of the 7 units (priced at Rs 100 each)",
+          "method": "POST",
+          "url": "/purchase-returns",
+          "sent": {
+            "billId": "cef967b3-ed5f-4b08-9c7d-84bded50c9de",
+            "reason": "Damaged",
+            "returnDate": "2026-05-12",
+            "lines": [
+              {
+                "itemId": "3c4d2205-5c93-4e40-906c-a49629a8ce2c",
+                "description": "Novel",
+                "quantity": 2,
+                "unitPricePaise": 10000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise the purchase return",
+          "method": "POST",
+          "url": "/purchase-returns/98b58c77-24c2-4d64-adf4-8498125e9d10/finalize",
+          "sent": {
+            "confirmBackdatedMonth": true
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the purchase return",
+          "method": "GET",
+          "url": "/purchase-returns/98b58c77-24c2-4d64-adf4-8498125e9d10",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "List the stock movements (H1 after the return)",
+          "method": "GET",
+          "url": "/inventory/movements?itemId=3c4d2205-5c93-4e40-906c-a49629a8ce2c",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the inventory valuation (H1 after the return)",
+          "method": "GET",
+          "url": "/reports/inventory-valuation",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the stock layers detail (H1 after the return; current layers only)",
+          "method": "GET",
+          "url": "/reports/inventory-valuation-detail",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the trial balance",
+          "method": "GET",
+          "url": "/reports/trial-balance?businessId=52e13d59-7739-4867-b3aa-6b5f4c2e9397",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the trial balance (H1 after the return)",
+          "method": "GET",
+          "url": "/reports/trial-balance?businessId=52e13d59-7739-4867-b3aa-6b5f4c2e9397",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Create company \"Book Buddha Test Co\" (accrual basis)",
+          "method": "POST",
+          "url": "/companies",
+          "sent": {
+            "name": "Book Buddha Test Co",
+            "accountingBasis": "ACCRUAL"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create business \"Books\"",
+          "method": "POST",
+          "url": "/businesses",
+          "sent": {
+            "companyId": "f8cba094-1a7a-4566-bd0d-a665cf071eba",
+            "name": "Books"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create supplier \"Paper Co\"",
+          "method": "POST",
+          "url": "/suppliers",
+          "sent": {
+            "companyId": "f8cba094-1a7a-4566-bd0d-a665cf071eba",
+            "name": "Paper Co"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create item \"Novel\"",
+          "method": "POST",
+          "url": "/items",
+          "sent": {
+            "companyId": "f8cba094-1a7a-4566-bd0d-a665cf071eba",
+            "name": "Novel",
+            "unit": "each",
+            "trackStock": true
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create a draft purchase bill H2 (10 x Rs 100 = Rs 1,000, discount Rs 150) dated 10 May 2026 with a bill discount of Rs 150",
+          "method": "POST",
+          "url": "/purchase-bills",
+          "sent": {
+            "businessId": "f85e8939-3ebf-478a-ae4c-ab34f1e5dc43",
+            "supplierId": "ea8f6b72-8cdc-4ed5-9e5e-fd0108a458bb",
+            "number": "PB-4",
+            "billDate": "2026-05-10",
+            "paymentAccount": "PAYABLES",
+            "discountPaise": 15000,
+            "lines": [
+              {
+                "itemId": "4bf662b2-9ab3-41a8-928d-9a4c353409c8",
+                "description": "Novel",
+                "quantity": 10,
+                "unitPricePaise": 10000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise purchase bill H2 (10 x Rs 100 = Rs 1,000, discount Rs 150)",
+          "method": "POST",
+          "url": "/purchase-bills/241059b0-b61b-49a4-b558-ea30873fc5ec/finalize",
+          "sent": {
+            "confirmBackdatedMonth": true
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open purchase bill H2 (10 x Rs 100 = Rs 1,000, discount Rs 150)",
+          "method": "GET",
+          "url": "/purchase-bills/241059b0-b61b-49a4-b558-ea30873fc5ec",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "List the stock movements (H2)",
+          "method": "GET",
+          "url": "/inventory/movements?itemId=4bf662b2-9ab3-41a8-928d-9a4c353409c8",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the inventory valuation (H2)",
+          "method": "GET",
+          "url": "/reports/inventory-valuation",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the stock layers detail (H2; current layers only)",
+          "method": "GET",
+          "url": "/reports/inventory-valuation-detail",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the trial balance",
+          "method": "GET",
+          "url": "/reports/trial-balance?businessId=f85e8939-3ebf-478a-ae4c-ab34f1e5dc43",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the trial balance (H2)",
+          "method": "GET",
+          "url": "/reports/trial-balance?businessId=f85e8939-3ebf-478a-ae4c-ab34f1e5dc43",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Create company \"Book Buddha Test Co\" (accrual basis)",
+          "method": "POST",
+          "url": "/companies",
+          "sent": {
+            "name": "Book Buddha Test Co",
+            "accountingBasis": "ACCRUAL"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create business \"Books\"",
+          "method": "POST",
+          "url": "/businesses",
+          "sent": {
+            "companyId": "9779a0ad-0c3b-4dad-bba0-c986ba3b5937",
+            "name": "Books"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create supplier \"Paper Co\"",
+          "method": "POST",
+          "url": "/suppliers",
+          "sent": {
+            "companyId": "9779a0ad-0c3b-4dad-bba0-c986ba3b5937",
+            "name": "Paper Co"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create item \"Novel\"",
+          "method": "POST",
+          "url": "/items",
+          "sent": {
+            "companyId": "9779a0ad-0c3b-4dad-bba0-c986ba3b5937",
+            "name": "Novel",
+            "unit": "each",
+            "trackStock": true
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create a draft purchase bill H3 (7 x Rs 100 = Rs 700, discount Rs 100.03) dated 10 May 2026 with a bill discount of Rs 100.03",
+          "method": "POST",
+          "url": "/purchase-bills",
+          "sent": {
+            "businessId": "cd8c0e69-bb09-4d75-9455-6c23e2e612b2",
+            "supplierId": "4ce1719c-a523-4c1e-98e4-287e4eef7010",
+            "number": "PB-5",
+            "billDate": "2026-05-10",
+            "paymentAccount": "PAYABLES",
+            "discountPaise": 10003,
+            "lines": [
+              {
+                "itemId": "0bf7e6dd-11ca-4bf2-a540-122f1c5e9957",
+                "description": "Novel",
+                "quantity": 7,
+                "unitPricePaise": 10000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise purchase bill H3 (7 x Rs 100 = Rs 700, discount Rs 100.03)",
+          "method": "POST",
+          "url": "/purchase-bills/c815be2c-0f6f-4159-a30e-6ba5010fb52e/finalize",
+          "sent": {
+            "confirmBackdatedMonth": true
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open purchase bill H3 (7 x Rs 100 = Rs 700, discount Rs 100.03)",
+          "method": "GET",
+          "url": "/purchase-bills/c815be2c-0f6f-4159-a30e-6ba5010fb52e",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "List the stock movements (H3)",
+          "method": "GET",
+          "url": "/inventory/movements?itemId=0bf7e6dd-11ca-4bf2-a540-122f1c5e9957",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the inventory valuation (H3)",
+          "method": "GET",
+          "url": "/reports/inventory-valuation",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the stock layers detail (H3; current layers only)",
+          "method": "GET",
+          "url": "/reports/inventory-valuation-detail",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the trial balance",
+          "method": "GET",
+          "url": "/reports/trial-balance?businessId=cd8c0e69-bb09-4d75-9455-6c23e2e612b2",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the trial balance (H3)",
+          "method": "GET",
+          "url": "/reports/trial-balance?businessId=cd8c0e69-bb09-4d75-9455-6c23e2e612b2",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Create company \"Book Buddha Test Co\" (accrual basis)",
+          "method": "POST",
+          "url": "/companies",
+          "sent": {
+            "name": "Book Buddha Test Co",
+            "accountingBasis": "ACCRUAL"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create business \"Books\"",
+          "method": "POST",
+          "url": "/businesses",
+          "sent": {
+            "companyId": "f3770bf4-7240-4953-ad25-494800bb4b03",
+            "name": "Books"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create supplier \"Paper Co\"",
+          "method": "POST",
+          "url": "/suppliers",
+          "sent": {
+            "companyId": "f3770bf4-7240-4953-ad25-494800bb4b03",
+            "name": "Paper Co"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create bank account \"SBI\"",
+          "method": "POST",
+          "url": "/bank-accounts",
+          "sent": {
+            "companyId": "f3770bf4-7240-4953-ad25-494800bb4b03",
+            "name": "SBI",
+            "kind": "CURRENT"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create a draft purchase bill H4 (Rs 1,000 service) dated 10 May 2026",
+          "method": "POST",
+          "url": "/purchase-bills",
+          "sent": {
+            "businessId": "f9a0501b-ff37-4d63-a56d-0be7564b7d4b",
+            "supplierId": "c947c2a1-9e32-477e-b003-2a9be2ca0bfe",
+            "number": "PB-6",
+            "billDate": "2026-05-10",
+            "paymentAccount": "PAYABLES",
+            "lines": [
+              {
+                "description": "Design",
+                "quantity": 1,
+                "unitPricePaise": 100000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise purchase bill H4 (Rs 1,000 service)",
+          "method": "POST",
+          "url": "/purchase-bills/9a8132a4-073e-4b71-91e7-1426b5c53358/finalize",
+          "sent": {
+            "confirmBackdatedMonth": true
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open purchase bill H4 (Rs 1,000 service)",
+          "method": "GET",
+          "url": "/purchase-bills/9a8132a4-073e-4b71-91e7-1426b5c53358",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Pay Rs 980 plus a settlement discount of Rs 20",
+          "method": "POST",
+          "url": "/supplier-payments",
+          "sent": {
+            "billId": "9a8132a4-073e-4b71-91e7-1426b5c53358",
+            "amountPaise": 98000,
+            "settlementDiscountPaise": 2000,
+            "moneyAccount": "BANK_SBI",
+            "paidOn": "2026-05-20"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the payables list",
+          "method": "GET",
+          "url": "/reports/payables?businessId=f9a0501b-ff37-4d63-a56d-0be7564b7d4b",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the trial balance (H4)",
+          "method": "GET",
+          "url": "/reports/trial-balance?businessId=f9a0501b-ff37-4d63-a56d-0be7564b7d4b",
+          "status": 200,
+          "outcome": "done"
+        }
+      ],
+      "got": [
+        {
+          "label": "Bill H1 (7 x Rs 100, discount Rs 150) as saved",
+          "value": "subtotal/taxable Rs 550; discount Rs 150; total Rs 550; paid Rs 0; status FINALIZED"
+        },
+        {
+          "label": "H1 after the bill: stock on hand",
+          "value": "7 units, value Rs 550"
+        },
+        {
+          "label": "H1 after the bill: INVENTORY ledger (trial balance)",
+          "value": "Dr Rs 550"
+        },
+        {
+          "label": "H1 after the bill: PAYABLES ledger",
+          "value": "Cr Rs 550"
+        },
+        {
+          "label": "H1 after the bill: PURCHASE_DISCOUNT ledger",
+          "value": "nil"
+        },
+        {
+          "label": "H1 after the bill: EXPENSE ledger",
+          "value": "nil"
+        },
+        {
+          "label": "Return of 2 finalised",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Return as saved",
+          "value": "valuePaise Rs 200"
+        },
+        {
+          "label": "H1 after the return: stock on hand",
+          "value": "5 units, value Rs 392.86"
+        },
+        {
+          "label": "H1 after the return: INVENTORY ledger (trial balance)",
+          "value": "Dr Rs 392.86"
+        },
+        {
+          "label": "H1 after the return: PAYABLES ledger",
+          "value": "Cr Rs 392.86"
+        },
+        {
+          "label": "H1 after the return: PURCHASE_DISCOUNT ledger",
+          "value": "nil"
+        },
+        {
+          "label": "Bill H2 (10 x Rs 100 = Rs 1,000, discount Rs 150) as saved",
+          "value": "subtotal/taxable Rs 850; discount Rs 150; total Rs 850; paid Rs 0; status FINALIZED"
+        },
+        {
+          "label": "H2: stock on hand",
+          "value": "10 units, value Rs 850"
+        },
+        {
+          "label": "H2: INVENTORY ledger (trial balance)",
+          "value": "Dr Rs 850"
+        },
+        {
+          "label": "H2: PAYABLES ledger",
+          "value": "Cr Rs 850"
+        },
+        {
+          "label": "H2: PURCHASE_DISCOUNT ledger",
+          "value": "nil"
+        },
+        {
+          "label": "Bill H3 (7 x Rs 100 = Rs 700, discount Rs 100.03) as saved",
+          "value": "subtotal/taxable Rs 599.97; discount Rs 100.03; total Rs 599.97; paid Rs 0; status FINALIZED"
+        },
+        {
+          "label": "H3: stock on hand",
+          "value": "7 units, value Rs 599.97"
+        },
+        {
+          "label": "H3: INVENTORY ledger (trial balance)",
+          "value": "Dr Rs 599.97"
+        },
+        {
+          "label": "H3: PAYABLES ledger",
+          "value": "Cr Rs 599.97"
+        },
+        {
+          "label": "H3: PURCHASE_DISCOUNT ledger",
+          "value": "nil"
+        },
+        {
+          "label": "Bill H4 (Rs 1,000 service) as saved",
+          "value": "subtotal/taxable Rs 1,000; discount Rs 0; total Rs 1,000; paid Rs 0; status FINALIZED"
+        },
+        {
+          "label": "Pay Rs 980 with a Rs 20 settlement discount",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "H4: still owed on the payables list",
+          "value": "Not on the list (owes nothing)"
+        },
+        {
+          "label": "H4: PAYABLES ledger",
+          "value": "nil"
+        },
+        {
+          "label": "H4: PURCHASE_DISCOUNT ledger",
+          "value": "Cr Rs 20"
+        },
+        {
+          "label": "H4: BANK_SBI ledger",
+          "value": "Cr Rs 980"
+        }
+      ],
+      "tables": [
+        {
+          "title": "Bill H1 (7 x Rs 100, discount Rs 150) lines",
+          "columns": [
+            "Description",
+            "Qty",
+            "Unit price",
+            "Line total"
+          ],
+          "rows": [
+            [
+              "Novel",
+              "7",
+              "Rs 100",
+              "Rs 700"
+            ]
+          ]
+        },
+        {
+          "title": "Stock movements H1 after the bill",
+          "columns": [
+            "Type",
+            "Qty change",
+            "Unit cost",
+            "Value",
+            "Source"
+          ],
+          "rows": [
+            [
+              "PURCHASE",
+              "6",
+              "Rs 78.57",
+              "Rs 471.42",
+              "cef967b3-ed5f-4b08-9c7d-84bded50c9de"
+            ],
+            [
+              "PURCHASE",
+              "1",
+              "Rs 78.58",
+              "Rs 78.58",
+              "cef967b3-ed5f-4b08-9c7d-84bded50c9de"
+            ]
+          ]
+        },
+        {
+          "title": "Stock layers H1 after the bill (valuation detail)",
+          "columns": [
+            "Received",
+            "Qty",
+            "Unit cost",
+            "Value"
+          ],
+          "rows": [
+            [
+              "10 May 2026",
+              "1",
+              "Rs 78.58",
+              "Rs 78.58"
+            ],
+            [
+              "10 May 2026",
+              "6",
+              "Rs 78.57",
+              "Rs 471.42"
+            ]
+          ]
+        },
+        {
+          "title": "Stock movements H1 after the return",
+          "columns": [
+            "Type",
+            "Qty change",
+            "Unit cost",
+            "Value",
+            "Source"
+          ],
+          "rows": [
+            [
+              "PURCHASE",
+              "6",
+              "Rs 78.57",
+              "Rs 471.42",
+              "cef967b3-ed5f-4b08-9c7d-84bded50c9de"
+            ],
+            [
+              "PURCHASE",
+              "1",
+              "Rs 78.58",
+              "Rs 78.58",
+              "cef967b3-ed5f-4b08-9c7d-84bded50c9de"
+            ],
+            [
+              "PURCHASE_REVERSAL",
+              "-2",
+              "Rs 78.57",
+              "-Rs 157.14",
+              "cef967b3-ed5f-4b08-9c7d-84bded50c9de"
+            ]
+          ]
+        },
+        {
+          "title": "Stock layers H1 after the return (valuation detail)",
+          "columns": [
+            "Received",
+            "Qty",
+            "Unit cost",
+            "Value"
+          ],
+          "rows": [
+            [
+              "10 May 2026",
+              "1",
+              "Rs 78.58",
+              "Rs 78.58"
+            ],
+            [
+              "10 May 2026",
+              "4",
+              "Rs 78.57",
+              "Rs 314.28"
+            ]
+          ]
+        },
+        {
+          "title": "Bill H2 (10 x Rs 100 = Rs 1,000, discount Rs 150) lines",
+          "columns": [
+            "Description",
+            "Qty",
+            "Unit price",
+            "Line total"
+          ],
+          "rows": [
+            [
+              "Novel",
+              "10",
+              "Rs 100",
+              "Rs 1,000"
+            ]
+          ]
+        },
+        {
+          "title": "Stock movements H2",
+          "columns": [
+            "Type",
+            "Qty change",
+            "Unit cost",
+            "Value",
+            "Source"
+          ],
+          "rows": [
+            [
+              "PURCHASE",
+              "10",
+              "Rs 85",
+              "Rs 850",
+              "241059b0-b61b-49a4-b558-ea30873fc5ec"
+            ]
+          ]
+        },
+        {
+          "title": "Stock layers H2 (valuation detail)",
+          "columns": [
+            "Received",
+            "Qty",
+            "Unit cost",
+            "Value"
+          ],
+          "rows": [
+            [
+              "10 May 2026",
+              "10",
+              "Rs 85",
+              "Rs 850"
+            ]
+          ]
+        },
+        {
+          "title": "Bill H3 (7 x Rs 100 = Rs 700, discount Rs 100.03) lines",
+          "columns": [
+            "Description",
+            "Qty",
+            "Unit price",
+            "Line total"
+          ],
+          "rows": [
+            [
+              "Novel",
+              "7",
+              "Rs 100",
+              "Rs 700"
+            ]
+          ]
+        },
+        {
+          "title": "Stock movements H3",
+          "columns": [
+            "Type",
+            "Qty change",
+            "Unit cost",
+            "Value",
+            "Source"
+          ],
+          "rows": [
+            [
+              "PURCHASE",
+              "7",
+              "Rs 85.71",
+              "Rs 599.97",
+              "c815be2c-0f6f-4159-a30e-6ba5010fb52e"
+            ]
+          ]
+        },
+        {
+          "title": "Stock layers H3 (valuation detail)",
+          "columns": [
+            "Received",
+            "Qty",
+            "Unit cost",
+            "Value"
+          ],
+          "rows": [
+            [
+              "10 May 2026",
+              "7",
+              "Rs 85.71",
+              "Rs 599.97"
+            ]
+          ]
+        },
+        {
+          "title": "Bill H4 (Rs 1,000 service) lines",
+          "columns": [
+            "Description",
+            "Qty",
+            "Unit price",
+            "Line total"
+          ],
+          "rows": [
+            [
+              "Design",
+              "1",
+              "Rs 1,000",
+              "Rs 1,000"
+            ]
+          ]
+        }
+      ],
+      "journals": [
+        {
+          "label": "Purchase bill H1 (7 x Rs 100, discount Rs 150)",
+          "entryId": "je-bill-cef967b3-ed5f-4b08-9c7d-84bded50c9de",
+          "date": "2026-05-10",
+          "lines": [
+            {
+              "account": "INVENTORY",
+              "dr": "Rs 550",
+              "cr": ""
+            },
+            {
+              "account": "PAYABLES",
+              "dr": "",
+              "cr": "Rs 550"
+            }
+          ]
+        },
+        {
+          "label": "Purchase return of 2 of 7",
+          "entryId": "je-purchase-return-98b58c77-24c2-4d64-adf4-8498125e9d10",
+          "date": "2026-05-12",
+          "lines": [
+            {
+              "account": "PAYABLES",
+              "dr": "Rs 157.14",
+              "cr": ""
+            },
+            {
+              "account": "INVENTORY",
+              "dr": "",
+              "cr": "Rs 157.14"
+            }
+          ]
+        },
+        {
+          "label": "Purchase bill H2 (10 x Rs 100 = Rs 1,000, discount Rs 150)",
+          "entryId": "je-bill-241059b0-b61b-49a4-b558-ea30873fc5ec",
+          "date": "2026-05-10",
+          "lines": [
+            {
+              "account": "INVENTORY",
+              "dr": "Rs 850",
+              "cr": ""
+            },
+            {
+              "account": "PAYABLES",
+              "dr": "",
+              "cr": "Rs 850"
+            }
+          ]
+        },
+        {
+          "label": "Purchase bill H3 (7 x Rs 100 = Rs 700, discount Rs 100.03)",
+          "entryId": "je-bill-c815be2c-0f6f-4159-a30e-6ba5010fb52e",
+          "date": "2026-05-10",
+          "lines": [
+            {
+              "account": "INVENTORY",
+              "dr": "Rs 599.97",
+              "cr": ""
+            },
+            {
+              "account": "PAYABLES",
+              "dr": "",
+              "cr": "Rs 599.97"
+            }
+          ]
+        },
+        {
+          "label": "Purchase bill H4 (Rs 1,000 service)",
+          "entryId": "je-bill-9a8132a4-073e-4b71-91e7-1426b5c53358",
+          "date": "2026-05-10",
+          "lines": [
+            {
+              "account": "EXPENSE",
+              "dr": "Rs 1,000",
+              "cr": ""
+            },
+            {
+              "account": "PAYABLES",
+              "dr": "",
+              "cr": "Rs 1,000"
+            }
+          ]
+        },
+        {
+          "label": "Pay Rs 980 with a Rs 20 settlement discount",
+          "entryId": "je-supplier-payment-359b0bd7-9cd3-4665-b84d-7a673aa0dc1e",
+          "date": "2026-05-20",
+          "lines": [
+            {
+              "account": "PAYABLES",
+              "dr": "Rs 1,000",
+              "cr": ""
+            },
+            {
+              "account": "SBI",
+              "dr": "",
+              "cr": "Rs 980"
+            },
+            {
+              "account": "PURCHASE_DISCOUNT",
+              "dr": "",
+              "cr": "Rs 20"
+            }
+          ]
+        }
+      ],
+      "notes": [],
+      "files": [],
+      "ranAt": "2026-12-04T05:08:09.047Z"
+    },
+    {
+      "id": "TST-SD",
+      "area": "out",
+      "how": "API",
+      "today": "2026-05-20",
+      "steps": [
+        {
+          "text": "Create company \"Book Buddha Test Co\" (accrual basis)",
+          "method": "POST",
+          "url": "/companies",
+          "sent": {
+            "name": "Book Buddha Test Co",
+            "accountingBasis": "ACCRUAL"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create business \"Books\"",
+          "method": "POST",
+          "url": "/businesses",
+          "sent": {
+            "companyId": "3eeaa119-976f-446f-a73b-61f6f13c46ab",
+            "name": "Books"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create supplier \"Paper Co\"",
+          "method": "POST",
+          "url": "/suppliers",
+          "sent": {
+            "companyId": "3eeaa119-976f-446f-a73b-61f6f13c46ab",
+            "name": "Paper Co"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create bank account \"SBI\"",
+          "method": "POST",
+          "url": "/bank-accounts",
+          "sent": {
+            "companyId": "3eeaa119-976f-446f-a73b-61f6f13c46ab",
+            "name": "SBI",
+            "kind": "CURRENT"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create a draft purchase bill PB-A (answer: discount) dated 10 May 2026",
+          "method": "POST",
+          "url": "/purchase-bills",
+          "sent": {
+            "businessId": "b43fc53e-cd8d-4fcf-8b97-c8ee4b5c3e84",
+            "supplierId": "dcd241a7-6c89-4095-a8df-8ee2f8fe3879",
+            "number": "PB-1",
+            "billDate": "2026-05-10",
+            "paymentAccount": "PAYABLES",
+            "lines": [
+              {
+                "description": "Paper",
+                "quantity": 1,
+                "unitPricePaise": 100000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise purchase bill PB-A (answer: discount)",
+          "method": "POST",
+          "url": "/purchase-bills/dc55d22b-283f-427a-a6c1-7406a93aeca4/finalize",
+          "sent": {
+            "confirmBackdatedMonth": true
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open purchase bill PB-A (answer: discount)",
+          "method": "GET",
+          "url": "/purchase-bills/dc55d22b-283f-427a-a6c1-7406a93aeca4",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Pay Rs 980 on bill A, remainder answered \"discount\"",
+          "method": "POST",
+          "url": "/supplier-payments",
+          "sent": {
+            "billId": "dc55d22b-283f-427a-a6c1-7406a93aeca4",
+            "amountPaise": 98000,
+            "moneyAccount": "BANK_SBI",
+            "paidOn": "2026-05-20",
+            "remainder": "DISCOUNT"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Open bill A",
+          "method": "GET",
+          "url": "/purchase-bills/dc55d22b-283f-427a-a6c1-7406a93aeca4",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the payables list",
+          "method": "GET",
+          "url": "/reports/payables?businessId=b43fc53e-cd8d-4fcf-8b97-c8ee4b5c3e84",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the trial balance (After bill A paid with discount)",
+          "method": "GET",
+          "url": "/reports/trial-balance?businessId=b43fc53e-cd8d-4fcf-8b97-c8ee4b5c3e84",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Create a draft purchase bill PB-B (answer: still owed) dated 10 May 2026",
+          "method": "POST",
+          "url": "/purchase-bills",
+          "sent": {
+            "businessId": "b43fc53e-cd8d-4fcf-8b97-c8ee4b5c3e84",
+            "supplierId": "dcd241a7-6c89-4095-a8df-8ee2f8fe3879",
+            "number": "PB-2",
+            "billDate": "2026-05-10",
+            "paymentAccount": "PAYABLES",
+            "lines": [
+              {
+                "description": "Paper",
+                "quantity": 1,
+                "unitPricePaise": 100000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise purchase bill PB-B (answer: still owed)",
+          "method": "POST",
+          "url": "/purchase-bills/89c0544a-4631-4f5a-b2b1-62e48effc389/finalize",
+          "sent": {
+            "confirmBackdatedMonth": true
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open purchase bill PB-B (answer: still owed)",
+          "method": "GET",
+          "url": "/purchase-bills/89c0544a-4631-4f5a-b2b1-62e48effc389",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Pay Rs 980 on bill B, remainder answered \"still owed\"",
+          "method": "POST",
+          "url": "/supplier-payments",
+          "sent": {
+            "billId": "89c0544a-4631-4f5a-b2b1-62e48effc389",
+            "amountPaise": 98000,
+            "moneyAccount": "BANK_SBI",
+            "paidOn": "2026-05-20",
+            "remainder": "STILL_OWED"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Open bill B",
+          "method": "GET",
+          "url": "/purchase-bills/89c0544a-4631-4f5a-b2b1-62e48effc389",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the payables list",
+          "method": "GET",
+          "url": "/reports/payables?businessId=b43fc53e-cd8d-4fcf-8b97-c8ee4b5c3e84",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the trial balance (After both bills)",
+          "method": "GET",
+          "url": "/reports/trial-balance?businessId=b43fc53e-cd8d-4fcf-8b97-c8ee4b5c3e84",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the supplier statement",
+          "method": "GET",
+          "url": "/reports/supplier-statement?supplierId=dcd241a7-6c89-4095-a8df-8ee2f8fe3879",
+          "status": 200,
+          "outcome": "done"
+        }
+      ],
+      "got": [
+        {
+          "label": "Bill PB-A (answer: discount) as saved",
+          "value": "subtotal/taxable Rs 1,000; discount Rs 0; total Rs 1,000; paid Rs 0; status FINALIZED"
+        },
+        {
+          "label": "Pay Rs 980 of the Rs 1,000 bill, remainder answered DISCOUNT",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Entry text, bill A payment",
+          "value": "20 May 2026: Supplier payment for PB-1 (settlement discount Rs 20.00)"
+        },
+        {
+          "label": "Bill A: paid / status",
+          "value": "paid Rs 1,000 of Rs 1,000; status FINALIZED"
+        },
+        {
+          "label": "Bill A: still owed on the payables list",
+          "value": "Not on the list (owes nothing)"
+        },
+        {
+          "label": "Payment record A",
+          "value": "amount Rs 980; settlement discount Rs 20"
+        },
+        {
+          "label": "After bill A paid with discount: PAYABLES ledger",
+          "value": "nil"
+        },
+        {
+          "label": "After bill A paid with discount: PURCHASE_DISCOUNT ledger",
+          "value": "Cr Rs 20"
+        },
+        {
+          "label": "After bill A paid with discount: BANK_SBI ledger",
+          "value": "Cr Rs 980"
+        },
+        {
+          "label": "Bill PB-B (answer: still owed) as saved",
+          "value": "subtotal/taxable Rs 1,000; discount Rs 0; total Rs 1,000; paid Rs 0; status FINALIZED"
+        },
+        {
+          "label": "Pay Rs 980 of the Rs 1,000 bill, remainder answered STILL_OWED",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Entry text, bill B payment",
+          "value": "20 May 2026: Supplier payment for PB-2"
+        },
+        {
+          "label": "Bill B: paid / status",
+          "value": "paid Rs 980 of Rs 1,000; status FINALIZED"
+        },
+        {
+          "label": "Bill B: still owed on the payables list",
+          "value": "Rs 20"
+        },
+        {
+          "label": "Payment record B",
+          "value": "amount Rs 980; settlement discount Rs 0"
+        },
+        {
+          "label": "After both bills: PAYABLES ledger",
+          "value": "Cr Rs 20"
+        },
+        {
+          "label": "After both bills: PURCHASE_DISCOUNT ledger",
+          "value": "Cr Rs 20"
+        },
+        {
+          "label": "After both bills: BANK_SBI ledger",
+          "value": "Cr Rs 1,960"
+        },
+        {
+          "label": "Supplier statement closing balance",
+          "value": "Rs 20"
+        }
+      ],
+      "tables": [
+        {
+          "title": "Bill PB-A (answer: discount) lines",
+          "columns": [
+            "Description",
+            "Qty",
+            "Unit price",
+            "Line total"
+          ],
+          "rows": [
+            [
+              "Paper",
+              "1",
+              "Rs 1,000",
+              "Rs 1,000"
+            ]
+          ]
+        },
+        {
+          "title": "Bill PB-B (answer: still owed) lines",
+          "columns": [
+            "Description",
+            "Qty",
+            "Unit price",
+            "Line total"
+          ],
+          "rows": [
+            [
+              "Paper",
+              "1",
+              "Rs 1,000",
+              "Rs 1,000"
+            ]
+          ]
+        }
+      ],
+      "journals": [
+        {
+          "label": "Purchase bill PB-A (answer: discount)",
+          "entryId": "je-bill-dc55d22b-283f-427a-a6c1-7406a93aeca4",
+          "date": "2026-05-10",
+          "lines": [
+            {
+              "account": "EXPENSE",
+              "dr": "Rs 1,000",
+              "cr": ""
+            },
+            {
+              "account": "PAYABLES",
+              "dr": "",
+              "cr": "Rs 1,000"
+            }
+          ]
+        },
+        {
+          "label": "Pay Rs 980 of the Rs 1,000 bill, remainder answered DISCOUNT",
+          "entryId": "je-supplier-payment-546e931e-b0b7-467c-bb64-530191a614a0",
+          "date": "2026-05-20",
+          "lines": [
+            {
+              "account": "PAYABLES",
+              "dr": "Rs 1,000",
+              "cr": ""
+            },
+            {
+              "account": "SBI",
+              "dr": "",
+              "cr": "Rs 980"
+            },
+            {
+              "account": "PURCHASE_DISCOUNT",
+              "dr": "",
+              "cr": "Rs 20"
+            }
+          ]
+        },
+        {
+          "label": "Purchase bill PB-B (answer: still owed)",
+          "entryId": "je-bill-89c0544a-4631-4f5a-b2b1-62e48effc389",
+          "date": "2026-05-10",
+          "lines": [
+            {
+              "account": "EXPENSE",
+              "dr": "Rs 1,000",
+              "cr": ""
+            },
+            {
+              "account": "PAYABLES",
+              "dr": "",
+              "cr": "Rs 1,000"
+            }
+          ]
+        },
+        {
+          "label": "Pay Rs 980 of the Rs 1,000 bill, remainder answered STILL_OWED",
+          "entryId": "je-supplier-payment-5adc128f-730d-4af4-9b9b-3043769267fa",
+          "date": "2026-05-20",
+          "lines": [
+            {
+              "account": "PAYABLES",
+              "dr": "Rs 980",
+              "cr": ""
+            },
+            {
+              "account": "SBI",
+              "dr": "",
+              "cr": "Rs 980"
+            }
+          ]
+        }
+      ],
+      "notes": [],
+      "files": [],
+      "ranAt": "2026-12-04T05:08:08.649Z"
+    }
+  ]
+}

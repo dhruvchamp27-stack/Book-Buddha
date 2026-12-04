@@ -1,0 +1,288 @@
+{
+  "TST-OC1": {
+    "verdict": "same",
+    "checks": [
+      {
+        "sheet": "Statement: -5,000, then +3,000, closing -2,000 (still in credit by Rs 2,000)",
+        "app": "-Rs 5,000 on 31 Mar, +Rs 3,000 on 10 Apr, closing -Rs 2,000",
+        "result": "same"
+      },
+      {
+        "sheet": "Customer not on the receivables list",
+        "app": "Not on the list",
+        "result": "same"
+      },
+      {
+        "sheet": "Refund with no account is refused and nothing posts",
+        "app": "Refused: \"Pick the account the refund was paid from.\" 0 entries posted",
+        "result": "same"
+      },
+      {
+        "sheet": "A full refund brings the statement back to nil",
+        "app": "After refunding the last Rs 2,000 the statement closes at Rs 0",
+        "result": "same"
+      },
+      {
+        "sheet": "Journals: Dr Opening Balance Equity 5,000 / Cr Customer Credits 5,000; refund Dr Customer Credits 3,000 / Cr SBI 3,000",
+        "app": "Exactly those lines, dated 31 Mar and 10 Apr",
+        "result": "same"
+      }
+    ]
+  },
+  "TST-OC2": {
+    "verdict": "same",
+    "checks": [
+      {
+        "sheet": "Supplier statement back to nil; outstanding 0",
+        "app": "-Rs 2,000 then +Rs 2,000 on 5 Apr, closing Rs 0; credit left Rs 0",
+        "result": "same"
+      },
+      {
+        "sheet": "Refused: no account",
+        "app": "Refused: \"Pick the account the money was received into.\"",
+        "result": "same"
+      },
+      {
+        "sheet": "Refused: a date on or before the opening date",
+        "app": "31 Mar and 15 Mar both refused: \"already included in the opening credit\"",
+        "result": "same"
+      },
+      {
+        "sheet": "Refused: an amount over the outstanding",
+        "app": "Rs 2,500 refused",
+        "result": "same"
+      },
+      {
+        "sheet": "Journals: Dr Supplier Credits 2,000 / Cr Opening Balance Equity 2,000; Dr Cash 2,000 / Cr Supplier Credits 2,000",
+        "app": "Exactly those lines",
+        "result": "same"
+      }
+    ],
+    "comment": "Wording point (not a figure): the over-the-amount refusal says \"Only 200000 paise is outstanding\". It quotes paise, not rupees. That is already on the backend plan as DEF-2 (error wording)."
+  },
+  "TST-OC3": {
+    "verdict": "same",
+    "checks": [
+      {
+        "sheet": "After the use the invoice owes Rs 3,000; a receipt is capped at Rs 3,000",
+        "app": "Owes Rs 3,000. Rs 5,000 receipt refused; Rs 3,000 accepted",
+        "result": "same"
+      },
+      {
+        "sheet": "Statement: -5,000 opening credit, +8,000 invoice, -5,000 used, +5,000 credit used up; closes Rs 3,000",
+        "app": "-5,000 / +8,000 / -5,000 / +5,000, closes Rs 3,000",
+        "result": "same"
+      },
+      {
+        "sheet": "After the undo the invoice owes Rs 8,000 again",
+        "app": "Rs 8,000 (when nothing else was received). If the Rs 3,000 receipt is taken first, Rs 5,000",
+        "result": "same"
+      },
+      {
+        "sheet": "Using 2,000 leaves only 3,000 to refund",
+        "app": "Rs 3,500 refund refused; Rs 3,000 accepted",
+        "result": "same"
+      },
+      {
+        "sheet": "While a use stands the credit cannot be reversed and the invoice cannot be cancelled",
+        "app": "Both refused",
+        "result": "same"
+      },
+      {
+        "sheet": "Journals: use Dr Customer Credits 5,000 / Cr Receivables 5,000; undo the reverse",
+        "app": "Exactly those lines, 20 Apr and 25 Apr",
+        "result": "same"
+      }
+    ],
+    "comment": "The card's steps put the Rs 3,000 receipt before the undo, so I ran it both ways. With the receipt, the undo leaves the invoice owing Rs 5,000 and the credit back at Rs 5,000, so the statement nets to Rs 0. That looks right to me, but please confirm. After an undo, the two 'credit used' rows drop off the statement rather than showing a reversal pair. That is the same rule as a cancelled payment (no statement row). Wording: two refusals quote paise, and one names the credit by its internal id."
+  },
+  "TST-OC4": {
+    "verdict": "same",
+    "checks": [
+      {
+        "sheet": "Customer owes Rs 5,000 again",
+        "app": "Invoice owes Rs 5,000; Receivables ledger Dr Rs 5,000",
+        "result": "same"
+      },
+      {
+        "sheet": "We owe back Rs 10,000 (5,000 opening credit + 5,000 of the note)",
+        "app": "Customer Credits ledger Cr Rs 10,000 (opening credit Rs 5,000 left + note Rs 5,000 undischarged)",
+        "result": "same"
+      },
+      {
+        "sheet": "Both show until you apply one against the other",
+        "app": "Statement shows both: closes at -Rs 5,000 (5,000 owed less 10,000 owed back)",
+        "result": "same"
+      }
+    ],
+    "extra": "Customer Balance Detail shows a total of Rs 0 here. It lists the opening credit (-Rs 5,000) and the invoice (+Rs 5,000) but not the credit note's unused Rs 5,000. The statement and the ledgers show the customer Rs 5,000 in credit (Receivables 5,000 less Customer Credits 10,000). This gap was already noted in the A2-A3 slice 2 plan as waiting for your review. Should Balance Detail show the note's credit as a minus line, giving -Rs 5,000?",
+    "comment": "Journal for the full note: Dr Sales 8,000; Cr Receivables 3,000 (what the invoice still owed); Cr Customer Credits 5,000 (the part already settled by the opening credit)."
+  },
+  "TST-OC5": {
+    "verdict": "same",
+    "checks": [
+      {
+        "sheet": "Invoice 6,000; a minus line of 3,000; subtotal 3,000",
+        "app": "Invoice Rs 6,000; opening credit -Rs 3,000; subtotal Rs 3,000. Statement also closes Rs 3,000",
+        "result": "same"
+      }
+    ]
+  },
+  "TST-OC6": {
+    "verdict": "same",
+    "checks": [
+      {
+        "sheet": "After the use you owe Rs 5,000 and credit left is Rs 2,000",
+        "app": "Bill owes Rs 5,000; credit left Rs 2,000",
+        "result": "same"
+      },
+      {
+        "sheet": "Paying 5,500 is refused; 5,000 settles the bill",
+        "app": "Rs 5,500 refused (\"Payment cannot exceed the outstanding balance.\"); Rs 5,000 accepted, bill off the list",
+        "result": "same"
+      },
+      {
+        "sheet": "Statement closes at Rs 3,000 before and after the use",
+        "app": "Rs 3,000 before; Rs 3,000 after (the use is -3,000 and +3,000)",
+        "result": "same"
+      },
+      {
+        "sheet": "Journals: use Dr Payables 3,000 / Cr Supplier Credits 3,000; pay Dr Payables 5,000 / Cr Bank 5,000",
+        "app": "Exactly those lines (bank = SBI)",
+        "result": "same"
+      }
+    ],
+    "comment": "After the payment the supplier statement closes at -Rs 2,000: the supplier still owes us the Rs 2,000 credit left."
+  },
+  "TST-OC7": {
+    "verdict": "same",
+    "checks": [
+      {
+        "sheet": "Undo posts a reversal and deletes nothing",
+        "app": "A reversal entry (Dr Supplier Credits 3,000 / Cr Payables 3,000); the use stays on file marked 'undone on 25 Apr'",
+        "result": "same"
+      },
+      {
+        "sheet": "Bill owes the full Rs 8,000 again; credit back at Rs 5,000 (derived, write your own figure)",
+        "app": "Bill owes Rs 8,000; credit left Rs 5,000",
+        "result": "same"
+      },
+      {
+        "sheet": "The return after the use goes to Supplier Credits",
+        "app": "Rs 8,000 return: Dr Payables 5,000 (what the bill still owed) and Dr Supplier Credits 3,000 (the part already settled by the credit); Cr Expense 8,000",
+        "result": "same"
+      }
+    ],
+    "comment": "After that return the supplier owes us Rs 5,000 in total, and the statement and Supplier Credits ledger both say so. The opening-credit list still says 'left Rs 2,000' because it counts only the opening credit. The other Rs 3,000 comes from the return. Both figures are right, but two different 'left' numbers could confuse on a screen."
+  },
+  "TST-S21-4579": {
+    "verdict": "same",
+    "checks": [
+      {
+        "sheet": "Warning \"counted twice ... move your opening date back\"; posts only after you confirm (two confirms)",
+        "app": "Refused with that warning until BOTH the before-opening and the past-month confirms are given; then it posts. Same for invoice, payment, credit note, refund, bill, supplier payment and expense",
+        "result": "same"
+      },
+      {
+        "sheet": "Ramesh then shows Rs 20,000 owed (double)",
+        "app": "Statement Rs 20,000; Receivables ledger Dr Rs 20,000",
+        "result": "same"
+      },
+      {
+        "sheet": "The app never corrects the opening balance for you",
+        "app": "Opening balance stays Rs 10,000 on 31 Mar",
+        "result": "same"
+      },
+      {
+        "sheet": "Journals: Dr Receivables 10,000 / Cr Opening Balance Equity 10,000; invoice Dr Receivables 10,000 / Cr Sales 10,000",
+        "app": "Exactly those lines",
+        "result": "same"
+      }
+    ],
+    "comment": "The warning shows dates as 2026-03-15, while the past-month warning writes '15 March 2026'. That is a wording point only."
+  },
+  "TST-F-2": {
+    "verdict": "same",
+    "checks": [
+      {
+        "sheet": "31 Mar needs the confirm; 1 Apr posts with none",
+        "app": "31 Mar refused until confirmed; 1 Apr posted with no question",
+        "result": "same"
+      },
+      {
+        "sheet": "Opening receipt or settlement dated on the opening date is refused; the day after, accepted",
+        "app": "31 Mar refused for both; 1 Apr accepted for both",
+        "result": "same"
+      },
+      {
+        "sheet": "With no opening set, nothing dated early is asked for anything",
+        "app": "No opening-date question at all. A 2 Apr invoice (today 20 Apr) posted with no confirm. A 1 Jan invoice was asked only the usual past-month question (a different rule) and posted with that confirm",
+        "result": "same"
+      }
+    ],
+    "comment": "This card used three scratch books: 'today' was 1 Apr 2026 for the opening-date tests and 20 Apr 2026 for the same-month test."
+  },
+  "TST-S21-9b": {
+    "verdict": "same",
+    "checks": [
+      {
+        "sheet": "That row fails with \"move your opening date back first\"; the later rows post",
+        "app": "15 Mar and 31 Mar rows FAILED with \"Move your opening date back first, then import it.\"; 5 Apr and 6 Apr rows posted",
+        "result": "same"
+      },
+      {
+        "sheet": "Old 'Before opening' column in a file is ignored",
+        "app": "Ignored (the 5 Apr row carried 'Yes' and was treated like any other)",
+        "result": "same"
+      },
+      {
+        "sheet": "None of the five document exports has it",
+        "app": "Invoices, payments, purchase bills, supplier payments, credit notes: none has the column",
+        "result": "same"
+      }
+    ],
+    "comment": "The payments import also failed its 25 Mar row and posted the 10 Apr row."
+  },
+  "TST-S21-6": {
+    "verdict": "different",
+    "checks": [
+      {
+        "sheet": "Credit note dated before the opening date is refused: \"date it after the opening date\"",
+        "app": "NOT refused outright. Refused only until both confirms (before-opening + past-month) are given, then it posts",
+        "result": "different"
+      },
+      {
+        "sheet": "Purchase return dated before the opening date is refused",
+        "app": "Same as the credit note: confirm, then it posts",
+        "result": "different"
+      },
+      {
+        "sheet": "After re-dating, the customer owes the reduced amount (no figure on file; use your own)",
+        "app": "A note dated 5 Apr posts with only the past-month confirm. At the end the invoice owes Rs 7,000 (10,000 - 1,000 note on 20 Mar - 1,000 payment - 1,000 note on 5 Apr); statement Rs 17,000 incl. the Rs 10,000 opening",
+        "result": "no-figure"
+      }
+    ],
+    "comment": "The two rulings conflict. The card follows S21-2 (refuse until re-dated). The app follows the later S21-3 (everything posts; on or before the opening date it needs a confirm). The payment dated before opening also posts after the confirm, which agrees with the older test. Your ruling needed: should a credit note or purchase return dated on or before the opening date be REFUSED, or CONFIRMED and posted, as the app does today?"
+  },
+  "TST-F-3": {
+    "verdict": "same",
+    "checks": [
+      {
+        "sheet": "A warning with the count of documents; a confirm is needed",
+        "app": "\"1 posted document is dated on or before 31 March 2026 and would be counted twice ... Confirm to save anyway.\" Saved after the confirm",
+        "result": "same"
+      },
+      {
+        "sheet": "A set on a different date is refused (customer, supplier and general); the same date is fine",
+        "app": "All refused on 30 Apr / 28 Feb with \"every opening balance uses that date\": supplier, general, customer balance (Ramesh) and customer credit (City Library). Supplier on 31 Mar accepted",
+        "result": "same"
+      },
+      {
+        "sheet": "After every live set is reversed, a new date can be fixed",
+        "app": "Both reversed; a new opening on 15 Mar accepted",
+        "result": "same"
+      }
+    ],
+    "comment": "Host School's own credit attempt on 30 Apr was refused for another reason (it already had an owing balance). So I also tried two fresh customers, and both were refused for the date. The count says '1 posted document', but two were posted before the opening (an invoice on 10 Mar and a bill on 12 Mar). That is by design: a customer's opening balance counts only that customer's documents, and the bill belongs to the supplier side."
+  }
+}

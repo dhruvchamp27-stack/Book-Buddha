@@ -1,0 +1,4420 @@
+{
+  "area": "dates",
+  "ranAt": "2026-12-04T05:07:52.378Z",
+  "cards": [
+    {
+      "id": "TST-FY-1",
+      "area": "dates",
+      "how": "API",
+      "today": "2026-01-20",
+      "steps": [
+        {
+          "text": "Create company \"Book Buddha Test Co\" (accrual basis)",
+          "method": "POST",
+          "url": "/companies",
+          "sent": {
+            "name": "Book Buddha Test Co",
+            "accountingBasis": "ACCRUAL"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create business \"Books\"",
+          "method": "POST",
+          "url": "/businesses",
+          "sent": {
+            "companyId": "8e236329-dc6e-4268-838e-6d9388eedc68",
+            "name": "Books"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create customer \"Host School\"",
+          "method": "POST",
+          "url": "/customers",
+          "sent": {
+            "companyId": "8e236329-dc6e-4268-838e-6d9388eedc68",
+            "name": "Host School"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Add the financial year 2025-26",
+          "method": "POST",
+          "url": "/financial-years",
+          "sent": {
+            "businessId": "d72859e3-5cab-4cfe-a91f-4907a20f14a4",
+            "startsOn": "2025-04-01",
+            "endsOn": "2026-03-31"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create a second business \"Stationery\"",
+          "method": "POST",
+          "url": "/businesses",
+          "sent": {
+            "companyId": "8e236329-dc6e-4268-838e-6d9388eedc68",
+            "name": "Stationery"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create a draft invoice of Rs 1,000 dated 5 Jan 2026",
+          "method": "POST",
+          "url": "/invoices",
+          "sent": {
+            "businessId": "d72859e3-5cab-4cfe-a91f-4907a20f14a4",
+            "customerId": "5ed0c4cf-41a4-4a59-9794-452e2a0b8918",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2026-01-05",
+            "lines": [
+              {
+                "description": "Books",
+                "quantity": 1,
+                "unitPricePaise": 100000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise invoice B dated 5 Jan 2026",
+          "method": "POST",
+          "url": "/invoices/9e54f7a5-9479-489c-9b57-766d6494ff48/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Create a draft invoice of Rs 2,000 dated 10 Jan 2026",
+          "method": "POST",
+          "url": "/invoices",
+          "sent": {
+            "businessId": "d72859e3-5cab-4cfe-a91f-4907a20f14a4",
+            "customerId": "5ed0c4cf-41a4-4a59-9794-452e2a0b8918",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2026-01-10",
+            "lines": [
+              {
+                "description": "Books",
+                "quantity": 1,
+                "unitPricePaise": 200000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create a draft invoice of Rs 3,000 dated 11 Jan 2026",
+          "method": "POST",
+          "url": "/invoices",
+          "sent": {
+            "businessId": "a75c9e32-1c85-40a1-9932-b7dad4bc20fa",
+            "customerId": "5ed0c4cf-41a4-4a59-9794-452e2a0b8918",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2026-01-11",
+            "lines": [
+              {
+                "description": "Books",
+                "quantity": 1,
+                "unitPricePaise": 300000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Lock FY 2025-26 (first business)",
+          "method": "POST",
+          "url": "/financial-years/7f9aeb8d-154b-421a-842c-9b54009dc05e/lock",
+          "sent": {
+            "locked": true
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise the invoice dated 10 Jan 2026 in the locked year",
+          "method": "POST",
+          "url": "/invoices/c0c36d5c-62cb-4f93-8fb2-f928b01b20d5/finalize",
+          "sent": {},
+          "status": 400,
+          "outcome": "refused",
+          "message": "The financial year 2025-04-01 to 2026-03-31 is locked, so nothing can be posted dated 2026-01-10. Reopen the year, or date the entry in an open period."
+        },
+        {
+          "text": "Record a payment of Rs 500 on invoice B dated 12 Jan 2026 in the locked year",
+          "method": "POST",
+          "url": "/invoices/9e54f7a5-9479-489c-9b57-766d6494ff48/payments",
+          "sent": {
+            "amountPaise": 50000,
+            "paidOn": "2026-01-12"
+          },
+          "status": 400,
+          "outcome": "refused",
+          "message": "The financial year 2025-04-01 to 2026-03-31 is locked, so nothing can be posted dated 2026-01-12. Reopen the year, or date the entry in an open period."
+        },
+        {
+          "text": "Cancel invoice B today (20 Jan 2026)",
+          "method": "POST",
+          "url": "/invoices/9e54f7a5-9479-489c-9b57-766d6494ff48/cancel",
+          "sent": {},
+          "status": 400,
+          "outcome": "refused",
+          "message": "The financial year 2025-04-01 to 2026-03-31 is locked, so nothing can be posted dated 2026-01-20. Reopen the year, or date the entry in an open period."
+        },
+        {
+          "text": "Finalise a Jan invoice for the second business",
+          "method": "POST",
+          "url": "/invoices/920ff4f2-ff87-4333-a6da-a51915f447ff/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Import two January rows into the locked business",
+          "method": "POST",
+          "url": "/imports/commit",
+          "sent": {
+            "kind": "invoices",
+            "fileName": "inv.csv",
+            "contentBase64": "TnVtYmVyLERhdGUsQ3VzdG9tZXIsRGVzY3JpcHRpb24sUXR5LFByaWNlCklNUC1MMSwyMDI2LTAxLTExLEhvc3QgU2Nob29sLERlc2lnbiwxLDEwMApJTVAtTDIsMjAyNi0wMS0xMixIb3N0IFNjaG9vbCxEZXNpZ24sMSwyMDA=",
+            "companyId": "8e236329-dc6e-4268-838e-6d9388eedc68",
+            "businessId": "d72859e3-5cab-4cfe-a91f-4907a20f14a4",
+            "dateFormat": "YYYY-MM-DD",
+            "columnMap": {
+              "number": "Number",
+              "invoiceDate": "Date",
+              "customer": "Customer",
+              "description": "Description",
+              "quantity": "Qty",
+              "unitPrice": "Price"
+            }
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "App's \"today\" moved to 10 Apr 2026"
+        },
+        {
+          "text": "Cancel invoice B today (10 Apr 2026)",
+          "method": "POST",
+          "url": "/invoices/9e54f7a5-9479-489c-9b57-766d6494ff48/cancel",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Reopen FY 2025-26 with no reason",
+          "method": "POST",
+          "url": "/financial-years/7f9aeb8d-154b-421a-842c-9b54009dc05e/lock",
+          "sent": {
+            "locked": false
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Lock FY 2025-26 again",
+          "method": "POST",
+          "url": "/financial-years/7f9aeb8d-154b-421a-842c-9b54009dc05e/lock",
+          "sent": {
+            "locked": true
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Reopen FY 2025-26, reason \"Late bill to post\"",
+          "method": "POST",
+          "url": "/financial-years/7f9aeb8d-154b-421a-842c-9b54009dc05e/lock",
+          "sent": {
+            "locked": false,
+            "reason": "Late bill to post"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise invoice A dated 10 Jan 2026 again, with the past-month confirm",
+          "method": "POST",
+          "url": "/invoices/c0c36d5c-62cb-4f93-8fb2-f928b01b20d5/finalize",
+          "sent": {
+            "confirmBackdatedMonth": true
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Verify the audit chain",
+          "method": "GET",
+          "url": "/audit/verify",
+          "status": 200,
+          "outcome": "done"
+        }
+      ],
+      "got": [
+        {
+          "label": "Setup: invoice B (5 Jan) finalised before the lock",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Finalise invoice A dated 10 Jan, year locked",
+          "value": "Refused (400): The financial year 2025-04-01 to 2026-03-31 is locked, so nothing can be posted dated 2026-01-10. Reopen the year, or date the entry in an open period."
+        },
+        {
+          "label": "Payment dated 12 Jan, year locked",
+          "value": "Refused (400): The financial year 2025-04-01 to 2026-03-31 is locked, so nothing can be posted dated 2026-01-12. Reopen the year, or date the entry in an open period."
+        },
+        {
+          "label": "Cancel invoice B (Jan 2026 invoice) today, year locked",
+          "value": "Refused (400): The financial year 2025-04-01 to 2026-03-31 is locked, so nothing can be posted dated 2026-01-20. Reopen the year, or date the entry in an open period."
+        },
+        {
+          "label": "Other business: finalise an invoice dated 11 Jan while the first business is locked",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Import into the locked year",
+          "value": "ACCEPTED {\"mode\":\"COMMIT\",\"kind\":\"invoices\",\"totalRows\":2,\"units\":2,\"created\":0,\"updated\":0,\"skipped\":0,\"failed\":2,\"backdatedRows\":0,\"outcomes\":[{\"rowNumbers\":[2],\"reference\":\"IMP-L1\",\"status\":\"FAILED\",\"message\":\"The financial year 2025-04-01 to 2026-03-31 is locked, so nothing can be posted dated 2026-01-11. Reopen the year, or date the entry in an open period.\"},{\"rowNumbers\":[3],\"reference\":\"IMP-L2\",\"status\":\"FAILED\",\"message\":\"The financial year 2025-04-01 to 2026-03-31 is locked, so nothing can be posted dated 2026-01-12. Reopen the year, or date the entry in an open period.\"}],\"backdated\":0}"
+        },
+        {
+          "label": "Cancel invoice B with today moved to 10 Apr 2026 (after the year end), year locked",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Reopen the year with NO reason",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Lock the year again",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Reopen the year WITH a reason",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Finalise invoice A after reopening (today is now April, so the past-month confirm is given)",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Audit verify",
+          "value": "{\"ok\":true,\"checked\":11}"
+        }
+      ],
+      "tables": [
+        {
+          "title": "Audit events for the financial year (lock and reopen)",
+          "columns": [
+            "Event id",
+            "Action",
+            "Actor",
+            "Entity type",
+            "Entity id",
+            "Reason",
+            "Before",
+            "After"
+          ],
+          "rows": [
+            [
+              "2",
+              "FINANCIAL_YEAR_CREATED",
+              "(blank)",
+              "financial_year",
+              "7f9aeb8d-154b-421a-842c-9b54009dc05e",
+              "",
+              "",
+              "{\"businessId\":\"d72859e3-5cab-4cfe-a91f-4907a20f14a4\",\"endsOn\":\"2026-03-31\",\"startsOn\":\"2025-04-01\",\"status\":\"OPEN\"}"
+            ],
+            [
+              "4",
+              "FINANCIAL_YEAR_LOCKED",
+              "(blank)",
+              "financial_year",
+              "7f9aeb8d-154b-421a-842c-9b54009dc05e",
+              "",
+              "{\"status\":\"OPEN\"}",
+              "{\"endsOn\":\"2026-03-31\",\"startsOn\":\"2025-04-01\",\"status\":\"LOCKED\"}"
+            ],
+            [
+              "8",
+              "FINANCIAL_YEAR_REOPENED",
+              "(blank)",
+              "financial_year",
+              "7f9aeb8d-154b-421a-842c-9b54009dc05e",
+              "",
+              "{\"status\":\"LOCKED\"}",
+              "{\"endsOn\":\"2026-03-31\",\"startsOn\":\"2025-04-01\",\"status\":\"OPEN\"}"
+            ],
+            [
+              "9",
+              "FINANCIAL_YEAR_LOCKED",
+              "(blank)",
+              "financial_year",
+              "7f9aeb8d-154b-421a-842c-9b54009dc05e",
+              "",
+              "{\"status\":\"OPEN\"}",
+              "{\"endsOn\":\"2026-03-31\",\"startsOn\":\"2025-04-01\",\"status\":\"LOCKED\"}"
+            ],
+            [
+              "10",
+              "FINANCIAL_YEAR_REOPENED",
+              "(blank)",
+              "financial_year",
+              "7f9aeb8d-154b-421a-842c-9b54009dc05e",
+              "Late bill to post",
+              "{\"status\":\"LOCKED\"}",
+              "{\"endsOn\":\"2026-03-31\",\"startsOn\":\"2025-04-01\",\"status\":\"OPEN\"}"
+            ]
+          ]
+        }
+      ],
+      "journals": [
+        {
+          "label": "Setup: invoice B (5 Jan) finalised before the lock",
+          "entryId": "je-9e54f7a5-9479-489c-9b57-766d6494ff48",
+          "date": "2026-01-05",
+          "lines": [
+            {
+              "account": "RECEIVABLES",
+              "dr": "Rs 1,000",
+              "cr": ""
+            },
+            {
+              "account": "SALES",
+              "dr": "",
+              "cr": "Rs 1,000"
+            }
+          ]
+        },
+        {
+          "label": "Finalise invoice A dated 10 Jan, year locked: posted nothing",
+          "entryId": "",
+          "date": null,
+          "lines": []
+        },
+        {
+          "label": "Payment dated 12 Jan, year locked: posted nothing",
+          "entryId": "",
+          "date": null,
+          "lines": []
+        },
+        {
+          "label": "Cancel invoice B (Jan 2026 invoice) today, year locked: posted nothing",
+          "entryId": "",
+          "date": null,
+          "lines": []
+        },
+        {
+          "label": "Other business: finalise an invoice dated 11 Jan while the first business is locked",
+          "entryId": "je-920ff4f2-ff87-4333-a6da-a51915f447ff",
+          "date": "2026-01-11",
+          "lines": [
+            {
+              "account": "RECEIVABLES",
+              "dr": "Rs 3,000",
+              "cr": ""
+            },
+            {
+              "account": "SALES",
+              "dr": "",
+              "cr": "Rs 3,000"
+            }
+          ]
+        },
+        {
+          "label": "Cancel invoice B with today moved to 10 Apr 2026 (after the year end), year locked",
+          "entryId": "je-9e54f7a5-9479-489c-9b57-766d6494ff48-reversal",
+          "date": "2026-04-10",
+          "lines": [
+            {
+              "account": "RECEIVABLES",
+              "dr": "",
+              "cr": "Rs 1,000"
+            },
+            {
+              "account": "SALES",
+              "dr": "Rs 1,000",
+              "cr": ""
+            }
+          ]
+        },
+        {
+          "label": "Reopen the year with NO reason: posted nothing",
+          "entryId": "",
+          "date": null,
+          "lines": []
+        },
+        {
+          "label": "Lock the year again: posted nothing",
+          "entryId": "",
+          "date": null,
+          "lines": []
+        },
+        {
+          "label": "Reopen the year WITH a reason: posted nothing",
+          "entryId": "",
+          "date": null,
+          "lines": []
+        },
+        {
+          "label": "Finalise invoice A after reopening (today is now April, so the past-month confirm is given)",
+          "entryId": "je-c0c36d5c-62cb-4f93-8fb2-f928b01b20d5",
+          "date": "2026-01-10",
+          "lines": [
+            {
+              "account": "RECEIVABLES",
+              "dr": "Rs 2,000",
+              "cr": ""
+            },
+            {
+              "account": "SALES",
+              "dr": "",
+              "cr": "Rs 2,000"
+            }
+          ]
+        }
+      ],
+      "notes": [],
+      "files": [],
+      "ranAt": "2026-12-04T05:07:50.848Z"
+    },
+    {
+      "id": "TST-FY-2",
+      "area": "dates",
+      "how": "API",
+      "today": "2025-10-31",
+      "steps": [
+        {
+          "text": "Create company \"Demo Books\" (accrual basis)",
+          "method": "POST",
+          "url": "/companies",
+          "sent": {
+            "name": "Demo Books",
+            "accountingBasis": "ACCRUAL"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create business \"Books\"",
+          "method": "POST",
+          "url": "/businesses",
+          "sent": {
+            "companyId": "0226ae64-4763-42b4-853f-eb1acee60ab3",
+            "name": "Books"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Add the financial year 2025-26",
+          "method": "POST",
+          "url": "/financial-years",
+          "sent": {
+            "businessId": "e5269ee3-e2b9-4a9a-9563-4419186e3aaa",
+            "startsOn": "2025-04-01",
+            "endsOn": "2026-03-31"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create customer \"Raman Books\"",
+          "method": "POST",
+          "url": "/customers",
+          "sent": {
+            "companyId": "0226ae64-4763-42b4-853f-eb1acee60ab3",
+            "name": "Raman Books"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create customer \"Sunrise School\"",
+          "method": "POST",
+          "url": "/customers",
+          "sent": {
+            "companyId": "0226ae64-4763-42b4-853f-eb1acee60ab3",
+            "name": "Sunrise School"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create supplier \"Om Publishers\"",
+          "method": "POST",
+          "url": "/suppliers",
+          "sent": {
+            "companyId": "0226ae64-4763-42b4-853f-eb1acee60ab3",
+            "name": "Om Publishers"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create supplier \"Print Hub\"",
+          "method": "POST",
+          "url": "/suppliers",
+          "sent": {
+            "companyId": "0226ae64-4763-42b4-853f-eb1acee60ab3",
+            "name": "Print Hub"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create item \"Novel A\"",
+          "method": "POST",
+          "url": "/items",
+          "sent": {
+            "companyId": "0226ae64-4763-42b4-853f-eb1acee60ab3",
+            "name": "Novel A",
+            "unit": "each",
+            "trackStock": true
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create item \"Notebook\"",
+          "method": "POST",
+          "url": "/items",
+          "sent": {
+            "companyId": "0226ae64-4763-42b4-853f-eb1acee60ab3",
+            "name": "Notebook",
+            "unit": "each",
+            "trackStock": true
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Add expense account \"Printing\"",
+          "method": "POST",
+          "url": "/accounts",
+          "sent": {
+            "companyId": "0226ae64-4763-42b4-853f-eb1acee60ab3",
+            "code": "PRINTING",
+            "name": "Printing",
+            "type": "EXPENSE"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Add expense account \"Bank Charges\"",
+          "method": "POST",
+          "url": "/accounts",
+          "sent": {
+            "companyId": "0226ae64-4763-42b4-853f-eb1acee60ab3",
+            "code": "BANK_CHARGES",
+            "name": "Bank Charges",
+            "type": "EXPENSE"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create bank account \"HDFC Current\"",
+          "method": "POST",
+          "url": "/bank-accounts",
+          "sent": {
+            "companyId": "0226ae64-4763-42b4-853f-eb1acee60ab3",
+            "name": "HDFC Current",
+            "kind": "CURRENT"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create the fair \"Pune Book Fair\" (20-22 Oct 2025), hosted by Sunrise School",
+          "method": "POST",
+          "url": "/fairs",
+          "sent": {
+            "companyId": "0226ae64-4763-42b4-853f-eb1acee60ab3",
+            "hostCustomerId": "3ca80059-c873-4324-924a-d33cb509fe22",
+            "name": "Pune Book Fair",
+            "startsAt": "2025-10-20",
+            "endsAt": "2025-10-22"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Event 1: opening balances at 1 Oct 2025: HDFC Rs 50,000, Cash Rs 20,000",
+          "method": "POST",
+          "url": "/opening-balances",
+          "sent": {
+            "businessId": "e5269ee3-e2b9-4a9a-9563-4419186e3aaa",
+            "asAt": "2025-10-01",
+            "lines": [
+              {
+                "account": "BANK_HDFC_CURRENT",
+                "debitPaise": 5000000,
+                "creditPaise": 0
+              },
+              {
+                "account": "CASH",
+                "debitPaise": 2000000,
+                "creditPaise": 0
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Event 2: Raman Books owes Rs 5,900 at 1 Oct 2025 (opening balance)",
+          "method": "POST",
+          "url": "/opening-customer-balances",
+          "sent": {
+            "businessId": "e5269ee3-e2b9-4a9a-9563-4419186e3aaa",
+            "customerId": "4f9e91f5-118b-4881-a682-4472127a000f",
+            "asAt": "2025-10-01",
+            "amountPaise": 590000,
+            "incomePaise": 0
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Event 3: we owe Om Publishers Rs 3,000 at 1 Oct 2025 (opening balance)",
+          "method": "POST",
+          "url": "/opening-supplier-balances",
+          "sent": {
+            "businessId": "e5269ee3-e2b9-4a9a-9563-4419186e3aaa",
+            "supplierId": "fb76ec31-08a8-4d08-8842-57521e24e8de",
+            "asAt": "2025-10-01",
+            "amountPaise": 300000
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Event 4: opening stock, 150 Novel A at Rs 100 each",
+          "method": "POST",
+          "url": "/inventory/movements",
+          "sent": {
+            "itemId": "88503056-8478-49d3-adec-fecc7174e59e",
+            "movementType": "OPENING",
+            "quantity": 150,
+            "unitCostPaise": 10000,
+            "businessId": "e5269ee3-e2b9-4a9a-9563-4419186e3aaa",
+            "occurredOn": "2025-10-01"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Event 5: invoice INV-001 to Raman Books on credit, 118 Novel A at Rs 200, 2 Oct 2025",
+          "method": "POST",
+          "url": "/invoices",
+          "sent": {
+            "id": "inv-001",
+            "businessId": "e5269ee3-e2b9-4a9a-9563-4419186e3aaa",
+            "customerId": "4f9e91f5-118b-4881-a682-4472127a000f",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2025-10-02",
+            "taxType": "NONE",
+            "taxRateBasisPoints": 0,
+            "lines": [
+              {
+                "itemId": "88503056-8478-49d3-adec-fecc7174e59e",
+                "description": "Novel A",
+                "quantity": 118,
+                "unitPricePaise": 20000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise INV-001",
+          "method": "POST",
+          "url": "/invoices/inv-001/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Event 6: fair cash banked, Rs 12,000 moved from Cash to HDFC on 3 Oct 2025",
+          "method": "POST",
+          "url": "/internal-transfers",
+          "sent": {
+            "businessId": "e5269ee3-e2b9-4a9a-9563-4419186e3aaa",
+            "date": "2025-10-03",
+            "fromAccount": "CASH",
+            "toAccount": "BANK_HDFC_CURRENT",
+            "amountPaise": 1200000,
+            "memo": "Fair cash banked"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Event 7: the opening balance owed to Om Publishers paid in cash, Rs 3,000, 6 Oct 2025",
+          "method": "POST",
+          "url": "/opening-supplier-balances/afc144c9-2a49-4727-81e9-05d8876d836c/settlements",
+          "sent": {
+            "amountPaise": 300000,
+            "paidOn": "2025-10-06",
+            "moneyAccount": "CASH"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Read the HDFC October bank statement file (4 lines)",
+          "method": "POST",
+          "url": "/bank-statements/inspect",
+          "sent": {
+            "fileName": "hdfc-oct.csv",
+            "contentBase64": "RGF0ZSxOYXJyYXRpb24sQ2hxLi9SZWYuTm8uLFZhbHVlIER0LFdpdGhkcmF3YWwgQW10LixEZXBvc2l0IEFtdC4sQ2xvc2luZyBCYWxhbmNlDQowMy8xMC8yNSxDQVNIIERFUE9TSVQtRkFJUiwsMDMvMTAvMjUsLCIxMiwwMDAuMDAiLCI2MiwwMDAuMDAiDQowOC8xMC8yNSxORUZUIENSLVJBTUFOIEJPT0tTLFVUUjEyMywwOC8xMC8yNSwsIjIzLDYwMC4wMCIsIjg1LDYwMC4wMCINCjIwLzEwLzI1LFVQSS1QUklOVElORyBIT1VTRSxVUEktMjBPQ1QsMjAvMTAvMjUsIjEsMTgwLjAwIiwsIjg0LDQyMC4wMCINCjMxLzEwLzI1LENIR1MgSU5DTCBHU1QsLDMxLzEwLzI1LDM1NC4wMCwsIjg0LDA2Ni4wMCI="
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Load the HDFC October statement into the bank feed",
+          "method": "POST",
+          "url": "/bank-statements/commit",
+          "sent": {
+            "fileName": "hdfc-oct.csv",
+            "contentBase64": "RGF0ZSxOYXJyYXRpb24sQ2hxLi9SZWYuTm8uLFZhbHVlIER0LFdpdGhkcmF3YWwgQW10LixEZXBvc2l0IEFtdC4sQ2xvc2luZyBCYWxhbmNlDQowMy8xMC8yNSxDQVNIIERFUE9TSVQtRkFJUiwsMDMvMTAvMjUsLCIxMiwwMDAuMDAiLCI2MiwwMDAuMDAiDQowOC8xMC8yNSxORUZUIENSLVJBTUFOIEJPT0tTLFVUUjEyMywwOC8xMC8yNSwsIjIzLDYwMC4wMCIsIjg1LDYwMC4wMCINCjIwLzEwLzI1LFVQSS1QUklOVElORyBIT1VTRSxVUEktMjBPQ1QsMjAvMTAvMjUsIjEsMTgwLjAwIiwsIjg0LDQyMC4wMCINCjMxLzEwLzI1LENIR1MgSU5DTCBHU1QsLDMxLzEwLzI1LDM1NC4wMCwsIjg0LDA2Ni4wMCI=",
+            "companyId": "0226ae64-4763-42b4-853f-eb1acee60ab3",
+            "accountCode": "BANK_HDFC_CURRENT",
+            "businessId": "e5269ee3-e2b9-4a9a-9563-4419186e3aaa",
+            "columnMap": {
+              "date": "Date",
+              "description": "Narration",
+              "withdrawal": "Withdrawal Amt.",
+              "deposit": "Deposit Amt.",
+              "reference": "Chq./Ref.No.",
+              "balance": "Closing Balance"
+            },
+            "dateFormat": "DD/MM/YYYY"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the bank feed for HDFC (to find the 8 Oct 2025 line)",
+          "method": "GET",
+          "url": "/bank-feed/lines?companyId=0226ae64-4763-42b4-853f-eb1acee60ab3&accountCode=BANK_HDFC_CURRENT",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Event 8: the Rs 23,600 NEFT of 8 Oct 2025 matched to INV-001 as its payment",
+          "method": "POST",
+          "url": "/bank-feed/lines/c1abb8ee-015c-43af-8963-35a905b6df87/match",
+          "sent": {
+            "documents": [
+              {
+                "kind": "INVOICE",
+                "id": "inv-001",
+                "amountPaise": 2360000
+              }
+            ],
+            "paymentMode": "NEFT",
+            "confirm": true
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Event 9: bill PB-001 from Om Publishers on credit, 120 Novel A at Rs 150, 10 Oct 2025",
+          "method": "POST",
+          "url": "/purchase-bills",
+          "sent": {
+            "businessId": "e5269ee3-e2b9-4a9a-9563-4419186e3aaa",
+            "supplierId": "fb76ec31-08a8-4d08-8842-57521e24e8de",
+            "number": "PB-001",
+            "billDate": "2025-10-10",
+            "paymentAccount": "PAYABLES",
+            "lines": [
+              {
+                "itemId": "88503056-8478-49d3-adec-fecc7174e59e",
+                "description": "Novel A",
+                "quantity": 120,
+                "unitPricePaise": 15000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise PB-001",
+          "method": "POST",
+          "url": "/purchase-bills/e0fe3aaa-2608-411f-882e-3d9796250de7/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Event 10: PB-001 paid by HDFC cheque Rs 18,000 on 15 Oct 2025",
+          "method": "POST",
+          "url": "/supplier-payments",
+          "sent": {
+            "billId": "e0fe3aaa-2608-411f-882e-3d9796250de7",
+            "amountPaise": 1800000,
+            "paidOn": "2025-10-15",
+            "moneyAccount": "BANK_HDFC_CURRENT",
+            "paymentMode": "CHEQUE",
+            "paymentReference": "CHQ 000451"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Event 11: bill PB-002 from Print Hub paid in cash, 100 Notebooks at Rs 25 plus 18% GST, 16 Oct 2025",
+          "method": "POST",
+          "url": "/purchase-bills",
+          "sent": {
+            "businessId": "e5269ee3-e2b9-4a9a-9563-4419186e3aaa",
+            "supplierId": "957de31d-a478-4e68-9c72-957eb26936b0",
+            "number": "PB-002",
+            "billDate": "2025-10-16",
+            "paymentAccount": "CASH",
+            "moneyAccount": "CASH",
+            "taxType": "CGST_SGST",
+            "taxRateBasisPoints": 1800,
+            "lines": [
+              {
+                "itemId": "e34e9362-f2c6-4787-80bb-cb44eeeb6a19",
+                "description": "Notebook",
+                "quantity": 100,
+                "unitPricePaise": 2500
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise PB-002",
+          "method": "POST",
+          "url": "/purchase-bills/0d56f0f4-0c7f-4ad1-87ef-2fca6779379e/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Event 12: purchase return PR-001, 10 Novel A at Rs 150 back to Om, 18 Oct 2025",
+          "method": "POST",
+          "url": "/purchase-returns",
+          "sent": {
+            "billId": "e0fe3aaa-2608-411f-882e-3d9796250de7",
+            "reason": "Damaged copies",
+            "returnDate": "2025-10-18",
+            "lines": [
+              {
+                "itemId": "88503056-8478-49d3-adec-fecc7174e59e",
+                "description": "Novel A",
+                "quantity": 10,
+                "unitPricePaise": 15000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise PR-001",
+          "method": "POST",
+          "url": "/purchase-returns/eaf591ef-1264-421d-84a6-935e2cd4db6b/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the bank feed for HDFC (to find the 20 Oct 2025 line)",
+          "method": "GET",
+          "url": "/bank-feed/lines?companyId=0226ae64-4763-42b4-853f-eb1acee60ab3&accountCode=BANK_HDFC_CURRENT",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Event 13: the Rs 1,180 UPI payment of 20 Oct 2025 added as Printing Rs 1,000 plus GST Rs 180",
+          "method": "POST",
+          "url": "/bank-feed/lines/e6193d67-1783-4ddc-940b-9d9e6fde9ec4/add",
+          "sent": {
+            "splits": [
+              {
+                "accountCode": "PRINTING",
+                "amountPaise": 100000
+              },
+              {
+                "accountCode": "INPUT_CGST",
+                "amountPaise": 9000
+              },
+              {
+                "accountCode": "INPUT_SGST",
+                "amountPaise": 9000
+              }
+            ],
+            "partyName": "Printing House",
+            "paymentMode": "UPI",
+            "confirm": true
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Event 14: fair cash sale INV-002, 30 Novel A at Rs 200, 21 Oct 2025",
+          "method": "POST",
+          "url": "/invoices",
+          "sent": {
+            "id": "inv-002",
+            "businessId": "e5269ee3-e2b9-4a9a-9563-4419186e3aaa",
+            "customerId": "3ca80059-c873-4324-924a-d33cb509fe22",
+            "buyerName": "Walk-in buyer",
+            "paymentAccount": "CASH",
+            "moneyAccount": "CASH",
+            "fairId": "e673896e-30c7-4dba-affd-7d99db3acd2c",
+            "invoiceDate": "2025-10-21",
+            "taxType": "NONE",
+            "taxRateBasisPoints": 0,
+            "lines": [
+              {
+                "itemId": "88503056-8478-49d3-adec-fecc7174e59e",
+                "description": "Novel A",
+                "quantity": 30,
+                "unitPricePaise": 20000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise INV-002",
+          "method": "POST",
+          "url": "/invoices/inv-002/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Event 15: fair cash sale INV-003, 50 Notebooks at Rs 40 plus 18% GST, 21 Oct 2025",
+          "method": "POST",
+          "url": "/invoices",
+          "sent": {
+            "id": "inv-003",
+            "businessId": "e5269ee3-e2b9-4a9a-9563-4419186e3aaa",
+            "customerId": "3ca80059-c873-4324-924a-d33cb509fe22",
+            "buyerName": "Walk-in buyer",
+            "paymentAccount": "CASH",
+            "moneyAccount": "CASH",
+            "fairId": "e673896e-30c7-4dba-affd-7d99db3acd2c",
+            "invoiceDate": "2025-10-21",
+            "taxType": "CGST_SGST",
+            "taxRateBasisPoints": 1800,
+            "lines": [
+              {
+                "itemId": "e34e9362-f2c6-4787-80bb-cb44eeeb6a19",
+                "description": "Notebook",
+                "quantity": 50,
+                "unitPricePaise": 4000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise INV-003",
+          "method": "POST",
+          "url": "/invoices/inv-003/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Event 16: fair stall rent paid in cash Rs 2,000 plus 18% GST, 21 Oct 2025",
+          "method": "POST",
+          "url": "/expenses",
+          "sent": {
+            "businessId": "e5269ee3-e2b9-4a9a-9563-4419186e3aaa",
+            "number": "EXP-001",
+            "expenseDate": "2025-10-21",
+            "description": "Fair stall rent",
+            "amountPaise": 200000,
+            "paymentAccount": "CASH",
+            "moneyAccount": "CASH",
+            "taxType": "CGST_SGST",
+            "taxRateBasisPoints": 1800,
+            "fairId": "e673896e-30c7-4dba-affd-7d99db3acd2c"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise the stall rent expense",
+          "method": "POST",
+          "url": "/expenses/41e18686-4114-4968-bcdf-f58a980bedb8/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Event 17: 5 Novel A returned on INV-002 and Rs 1,000 given back in cash, 22 Oct 2025 (credit note and refund together)",
+          "method": "POST",
+          "url": "/credit-notes/return-and-refund",
+          "sent": {
+            "invoiceId": "inv-002",
+            "reason": "Customer returned 5 books",
+            "noteDate": "2025-10-22",
+            "paymentAccount": "CASH",
+            "moneyAccount": "CASH",
+            "lines": [
+              {
+                "itemId": "88503056-8478-49d3-adec-fecc7174e59e",
+                "description": "Novel A",
+                "quantity": 5,
+                "unitPricePaise": 20000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Event 18: INV-004 to Sunrise School on credit, 20 Novel A at Rs 250, 22 Oct 2025",
+          "method": "POST",
+          "url": "/invoices",
+          "sent": {
+            "id": "inv-004",
+            "businessId": "e5269ee3-e2b9-4a9a-9563-4419186e3aaa",
+            "customerId": "3ca80059-c873-4324-924a-d33cb509fe22",
+            "paymentAccount": "RECEIVABLES",
+            "fairId": "e673896e-30c7-4dba-affd-7d99db3acd2c",
+            "invoiceDate": "2025-10-22",
+            "taxType": "NONE",
+            "taxRateBasisPoints": 0,
+            "lines": [
+              {
+                "itemId": "88503056-8478-49d3-adec-fecc7174e59e",
+                "description": "Novel A",
+                "quantity": 20,
+                "unitPricePaise": 25000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise INV-004",
+          "method": "POST",
+          "url": "/invoices/inv-004/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Event 19: Om Publishers refunds the PR-001 credit in cash, Rs 1,500, 24 Oct 2025",
+          "method": "POST",
+          "url": "/purchase-returns/eaf591ef-1264-421d-84a6-935e2cd4db6b/refunds",
+          "sent": {
+            "amountPaise": 150000,
+            "refundedOn": "2025-10-24",
+            "moneyAccount": "CASH"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Event 20: Sunrise School pays INV-004 Rs 5,000 in cash on 25 Oct 2025 (recorded in error)",
+          "method": "POST",
+          "url": "/invoices/inv-004/payments",
+          "sent": {
+            "amountPaise": 500000,
+            "paidOn": "2025-10-25",
+            "moneyAccount": "CASH"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Event 21: Raman pays his opening balance Rs 5,900 by cheque into HDFC, 28 Oct 2025",
+          "method": "POST",
+          "url": "/opening-customer-balances/660d691e-88e9-4fa9-8c2a-791e9bf53352/receipts",
+          "sent": {
+            "amountPaise": 590000,
+            "receivedOn": "2025-10-28",
+            "moneyAccount": "BANK_HDFC_CURRENT",
+            "paymentMode": "CHEQUE"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Event 22: the 25 Oct 2025 payment of Rs 5,000 cancelled by reversal (today is 31 Oct 2025)",
+          "method": "POST",
+          "url": "/payments/45160f51-cdbe-4cf8-a80a-ecdcc696bade/cancel",
+          "sent": {
+            "reason": "Recorded in error"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the bank feed for HDFC (to find the 31 Oct 2025 line)",
+          "method": "GET",
+          "url": "/bank-feed/lines?companyId=0226ae64-4763-42b4-853f-eb1acee60ab3&accountCode=BANK_HDFC_CURRENT",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Event 23: the Rs 354 bank charges of 31 Oct 2025 added as Bank Charges Rs 300 plus GST Rs 54",
+          "method": "POST",
+          "url": "/bank-feed/lines/1a368d18-f776-4a2a-b797-d2d85a4b1509/add",
+          "sent": {
+            "splits": [
+              {
+                "accountCode": "BANK_CHARGES",
+                "amountPaise": 30000
+              },
+              {
+                "accountCode": "INPUT_CGST",
+                "amountPaise": 2700
+              },
+              {
+                "accountCode": "INPUT_SGST",
+                "amountPaise": 2700
+              }
+            ],
+            "partyName": "HDFC Bank",
+            "confirm": true
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the trial balance (before the lock (October world))",
+          "method": "GET",
+          "url": "/reports/trial-balance?businessId=e5269ee3-e2b9-4a9a-9563-4419186e3aaa",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Verify the audit chain before the lock",
+          "method": "GET",
+          "url": "/audit/verify",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Find the financial year",
+          "method": "GET",
+          "url": "/financial-years?businessId=e5269ee3-e2b9-4a9a-9563-4419186e3aaa",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Lock FY 2025-26",
+          "method": "POST",
+          "url": "/financial-years/a75aaf75-dc14-4111-b2ea-9457b4c8e811/lock",
+          "sent": {
+            "locked": true
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Create a draft cash expense of Rs 500 dated 31 Oct 2025",
+          "method": "POST",
+          "url": "/expenses",
+          "sent": {
+            "id": "exp-locked",
+            "businessId": "e5269ee3-e2b9-4a9a-9563-4419186e3aaa",
+            "number": "EXP-LOCKED",
+            "expenseDate": "2025-10-31",
+            "description": "Late cash expense",
+            "amountPaise": 50000,
+            "paymentAccount": "CASH",
+            "moneyAccount": "CASH"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise the cash expense",
+          "method": "POST",
+          "url": "/expenses/exp-locked/finalize",
+          "sent": {},
+          "status": 400,
+          "outcome": "refused",
+          "message": "The financial year 2025-04-01 to 2026-03-31 is locked, so nothing can be posted dated 2025-10-31. Reopen the year, or date the entry in an open period."
+        },
+        {
+          "text": "Open the trial balance (after the refused expense)",
+          "method": "GET",
+          "url": "/reports/trial-balance?businessId=e5269ee3-e2b9-4a9a-9563-4419186e3aaa",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Verify the audit chain",
+          "method": "GET",
+          "url": "/audit/verify",
+          "status": 200,
+          "outcome": "done"
+        }
+      ],
+      "got": [
+        {
+          "label": "Audit verify before the lock",
+          "value": "{\"ok\":true,\"checked\":49}"
+        },
+        {
+          "label": "Creating the draft expense in the locked year",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Finalising the cash expense in the locked year",
+          "value": "Refused (400): The financial year 2025-04-01 to 2026-03-31 is locked, so nothing can be posted dated 2025-10-31. Reopen the year, or date the entry in an open period."
+        },
+        {
+          "label": "Trial balance identical before and after",
+          "value": "Yes, identical"
+        },
+        {
+          "label": "Audit verify after",
+          "value": "{\"ok\":true,\"checked\":51}"
+        }
+      ],
+      "tables": [
+        {
+          "title": "Trial balance before the lock (October world)",
+          "columns": [
+            "Account",
+            "Debit",
+            "Credit"
+          ],
+          "rows": [
+            [
+              "BANK_CHARGES",
+              "Rs 300",
+              "Rs 0"
+            ],
+            [
+              "BANK_HDFC_CURRENT",
+              "Rs 71,966",
+              "Rs 0"
+            ],
+            [
+              "CASH",
+              "Rs 8,550",
+              "Rs 0"
+            ],
+            [
+              "COGS",
+              "Rs 18,450",
+              "Rs 0"
+            ],
+            [
+              "CUSTOMER_CREDITS",
+              "Rs 0",
+              "Rs 0"
+            ],
+            [
+              "EXPENSE",
+              "Rs 2,000",
+              "Rs 0"
+            ],
+            [
+              "INPUT_CGST",
+              "Rs 522",
+              "Rs 0"
+            ],
+            [
+              "INPUT_SGST",
+              "Rs 522",
+              "Rs 0"
+            ],
+            [
+              "INVENTORY",
+              "Rs 15,550",
+              "Rs 0"
+            ],
+            [
+              "OPENING_BALANCE_EQUITY",
+              "Rs 0",
+              "Rs 87,900"
+            ],
+            [
+              "OUTPUT_CGST",
+              "Rs 0",
+              "Rs 180"
+            ],
+            [
+              "OUTPUT_SGST",
+              "Rs 0",
+              "Rs 180"
+            ],
+            [
+              "PAYABLES",
+              "Rs 0",
+              "Rs 0"
+            ],
+            [
+              "PRINTING",
+              "Rs 1,000",
+              "Rs 0"
+            ],
+            [
+              "RECEIVABLES",
+              "Rs 5,000",
+              "Rs 0"
+            ],
+            [
+              "SALES",
+              "Rs 0",
+              "Rs 35,600"
+            ],
+            [
+              "SUPPLIER_CREDITS",
+              "Rs 0",
+              "Rs 0"
+            ]
+          ]
+        },
+        {
+          "title": "Trial balance after the refused expense",
+          "columns": [
+            "Account",
+            "Debit",
+            "Credit"
+          ],
+          "rows": [
+            [
+              "BANK_CHARGES",
+              "Rs 300",
+              "Rs 0"
+            ],
+            [
+              "BANK_HDFC_CURRENT",
+              "Rs 71,966",
+              "Rs 0"
+            ],
+            [
+              "CASH",
+              "Rs 8,550",
+              "Rs 0"
+            ],
+            [
+              "COGS",
+              "Rs 18,450",
+              "Rs 0"
+            ],
+            [
+              "CUSTOMER_CREDITS",
+              "Rs 0",
+              "Rs 0"
+            ],
+            [
+              "EXPENSE",
+              "Rs 2,000",
+              "Rs 0"
+            ],
+            [
+              "INPUT_CGST",
+              "Rs 522",
+              "Rs 0"
+            ],
+            [
+              "INPUT_SGST",
+              "Rs 522",
+              "Rs 0"
+            ],
+            [
+              "INVENTORY",
+              "Rs 15,550",
+              "Rs 0"
+            ],
+            [
+              "OPENING_BALANCE_EQUITY",
+              "Rs 0",
+              "Rs 87,900"
+            ],
+            [
+              "OUTPUT_CGST",
+              "Rs 0",
+              "Rs 180"
+            ],
+            [
+              "OUTPUT_SGST",
+              "Rs 0",
+              "Rs 180"
+            ],
+            [
+              "PAYABLES",
+              "Rs 0",
+              "Rs 0"
+            ],
+            [
+              "PRINTING",
+              "Rs 1,000",
+              "Rs 0"
+            ],
+            [
+              "RECEIVABLES",
+              "Rs 5,000",
+              "Rs 0"
+            ],
+            [
+              "SALES",
+              "Rs 0",
+              "Rs 35,600"
+            ],
+            [
+              "SUPPLIER_CREDITS",
+              "Rs 0",
+              "Rs 0"
+            ]
+          ]
+        }
+      ],
+      "journals": [
+        {
+          "label": "Cash expense in the locked year: posted nothing",
+          "entryId": "",
+          "date": null,
+          "lines": []
+        }
+      ],
+      "notes": [],
+      "files": [],
+      "ranAt": "2026-12-04T05:07:51.018Z"
+    },
+    {
+      "id": "TST-G-1",
+      "area": "dates",
+      "how": "API",
+      "today": "2026-03-15",
+      "steps": [
+        {
+          "text": "Create company \"Book Buddha Test Co\" (accrual basis)",
+          "method": "POST",
+          "url": "/companies",
+          "sent": {
+            "name": "Book Buddha Test Co",
+            "accountingBasis": "ACCRUAL"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create business \"Books\"",
+          "method": "POST",
+          "url": "/businesses",
+          "sent": {
+            "companyId": "f51aac39-eac4-4c99-bdec-04d6b0b79bb2",
+            "name": "Books"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create customer \"Host School\"",
+          "method": "POST",
+          "url": "/customers",
+          "sent": {
+            "companyId": "f51aac39-eac4-4c99-bdec-04d6b0b79bb2",
+            "name": "Host School"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Add the financial year 2025-26",
+          "method": "POST",
+          "url": "/financial-years",
+          "sent": {
+            "businessId": "2497f16b-9529-4f22-851f-d53869e2af4f",
+            "startsOn": "2025-04-01",
+            "endsOn": "2026-03-31"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create a draft invoice of Rs 10,000 dated 10 Mar 2026 (paid at once in cash)",
+          "method": "POST",
+          "url": "/invoices",
+          "sent": {
+            "businessId": "2497f16b-9529-4f22-851f-d53869e2af4f",
+            "customerId": "05fd724d-4bd2-41c7-b62e-86b386ec65fa",
+            "paymentAccount": "CASH",
+            "moneyAccount": "CASH",
+            "invoiceDate": "2026-03-10",
+            "lines": [
+              {
+                "description": "Books",
+                "quantity": 1,
+                "unitPricePaise": 1000000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise the cash sale",
+          "method": "POST",
+          "url": "/invoices/b5884331-8361-40fd-870c-1147ed8fc9ed/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Create a draft invoice of Rs 1,000 dated 10 Feb 2026",
+          "method": "POST",
+          "url": "/invoices",
+          "sent": {
+            "businessId": "2497f16b-9529-4f22-851f-d53869e2af4f",
+            "customerId": "05fd724d-4bd2-41c7-b62e-86b386ec65fa",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2026-02-10",
+            "lines": [
+              {
+                "description": "Books",
+                "quantity": 1,
+                "unitPricePaise": 100000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create a draft invoice of Rs 1,000 dated 10 Mar 2026",
+          "method": "POST",
+          "url": "/invoices",
+          "sent": {
+            "businessId": "2497f16b-9529-4f22-851f-d53869e2af4f",
+            "customerId": "05fd724d-4bd2-41c7-b62e-86b386ec65fa",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2026-03-10",
+            "lines": [
+              {
+                "description": "Books",
+                "quantity": 1,
+                "unitPricePaise": 100000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create a draft invoice of Rs 1,000 dated 12 Feb 2026",
+          "method": "POST",
+          "url": "/invoices",
+          "sent": {
+            "businessId": "2497f16b-9529-4f22-851f-d53869e2af4f",
+            "customerId": "05fd724d-4bd2-41c7-b62e-86b386ec65fa",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2026-02-12",
+            "lines": [
+              {
+                "description": "Books",
+                "quantity": 1,
+                "unitPricePaise": 100000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise the invoice dated 10 Feb 2026 with no confirm",
+          "method": "POST",
+          "url": "/invoices/234b9b4b-05c9-498c-a9db-2ebdd2016aaf/finalize",
+          "sent": {},
+          "status": 400,
+          "outcome": "refused",
+          "message": "This invoice is dated 10 February 2026, in a month that has already passed. Posting it will change the figures already reported for February 2026. If that is what you want, confirm and finalize it again."
+        },
+        {
+          "text": "Finalise the same invoice with confirmBackdatedMonth",
+          "method": "POST",
+          "url": "/invoices/234b9b4b-05c9-498c-a9db-2ebdd2016aaf/finalize",
+          "sent": {
+            "confirmBackdatedMonth": true
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise the invoice dated 10 Mar 2026 with no confirm",
+          "method": "POST",
+          "url": "/invoices/83136a35-a36b-4c89-9e03-e0c003a0a38b/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Cancel the Feb invoice with no confirm (the reversal is dated today)",
+          "method": "POST",
+          "url": "/invoices/234b9b4b-05c9-498c-a9db-2ebdd2016aaf/cancel",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Lock the financial year 2025-26",
+          "method": "POST",
+          "url": "/financial-years/56a015f6-35ce-4bad-9fe8-b1f6bb249b3c/lock",
+          "sent": {
+            "locked": true
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise the second Feb invoice (12 Feb) with the year locked, no confirm",
+          "method": "POST",
+          "url": "/invoices/83e7020a-3f33-4bc2-ae42-6fb12ac0adad/finalize",
+          "sent": {},
+          "status": 400,
+          "outcome": "refused",
+          "message": "The financial year 2025-04-01 to 2026-03-31 is locked, so nothing can be posted dated 2026-02-12. Reopen the year, or date the entry in an open period."
+        },
+        {
+          "text": "Finalise the second Feb invoice with the year locked AND confirmBackdatedMonth",
+          "method": "POST",
+          "url": "/invoices/83e7020a-3f33-4bc2-ae42-6fb12ac0adad/finalize",
+          "sent": {
+            "confirmBackdatedMonth": true
+          },
+          "status": 400,
+          "outcome": "refused",
+          "message": "The financial year 2025-04-01 to 2026-03-31 is locked, so nothing can be posted dated 2026-02-12. Reopen the year, or date the entry in an open period."
+        }
+      ],
+      "got": [
+        {
+          "label": "Setup: cash sale dated 10 Mar (so the till holds money)",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Feb invoice (dated 10 Feb), no confirm",
+          "value": "Refused (400): This invoice is dated 10 February 2026, in a month that has already passed. Posting it will change the figures already reported for February 2026. If that is what you want, confirm and finalize it again."
+        },
+        {
+          "label": "Feb invoice (dated 10 Feb), with the confirm",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Mar invoice (dated 10 Mar), no confirm",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Cancel the Feb invoice (no confirm)",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Second Feb invoice, year locked, no confirm",
+          "value": "Refused (400): The financial year 2025-04-01 to 2026-03-31 is locked, so nothing can be posted dated 2026-02-12. Reopen the year, or date the entry in an open period."
+        },
+        {
+          "label": "Second Feb invoice, year locked, WITH confirm",
+          "value": "Refused (400): The financial year 2025-04-01 to 2026-03-31 is locked, so nothing can be posted dated 2026-02-12. Reopen the year, or date the entry in an open period."
+        }
+      ],
+      "tables": [],
+      "journals": [
+        {
+          "label": "Setup: cash sale dated 10 Mar (so the till holds money)",
+          "entryId": "je-b5884331-8361-40fd-870c-1147ed8fc9ed",
+          "date": "2026-03-10",
+          "lines": [
+            {
+              "account": "CASH",
+              "dr": "Rs 10,000",
+              "cr": ""
+            },
+            {
+              "account": "SALES",
+              "dr": "",
+              "cr": "Rs 10,000"
+            }
+          ]
+        },
+        {
+          "label": "Feb invoice (dated 10 Feb), no confirm: posted nothing",
+          "entryId": "",
+          "date": null,
+          "lines": []
+        },
+        {
+          "label": "Feb invoice (dated 10 Feb), with the confirm",
+          "entryId": "je-234b9b4b-05c9-498c-a9db-2ebdd2016aaf",
+          "date": "2026-02-10",
+          "lines": [
+            {
+              "account": "RECEIVABLES",
+              "dr": "Rs 1,000",
+              "cr": ""
+            },
+            {
+              "account": "SALES",
+              "dr": "",
+              "cr": "Rs 1,000"
+            }
+          ]
+        },
+        {
+          "label": "Mar invoice (dated 10 Mar), no confirm",
+          "entryId": "je-83136a35-a36b-4c89-9e03-e0c003a0a38b",
+          "date": "2026-03-10",
+          "lines": [
+            {
+              "account": "RECEIVABLES",
+              "dr": "Rs 1,000",
+              "cr": ""
+            },
+            {
+              "account": "SALES",
+              "dr": "",
+              "cr": "Rs 1,000"
+            }
+          ]
+        },
+        {
+          "label": "Cancel the Feb invoice (no confirm)",
+          "entryId": "je-234b9b4b-05c9-498c-a9db-2ebdd2016aaf-reversal",
+          "date": "2026-03-15",
+          "lines": [
+            {
+              "account": "RECEIVABLES",
+              "dr": "",
+              "cr": "Rs 1,000"
+            },
+            {
+              "account": "SALES",
+              "dr": "Rs 1,000",
+              "cr": ""
+            }
+          ]
+        },
+        {
+          "label": "Second Feb invoice, year locked, no confirm: posted nothing",
+          "entryId": "",
+          "date": null,
+          "lines": []
+        },
+        {
+          "label": "Second Feb invoice, year locked, WITH confirm: posted nothing",
+          "entryId": "",
+          "date": null,
+          "lines": []
+        }
+      ],
+      "notes": [],
+      "files": [],
+      "ranAt": "2026-12-04T05:07:49.473Z"
+    },
+    {
+      "id": "TST-G-2",
+      "area": "dates",
+      "how": "API",
+      "today": "2026-12-01",
+      "steps": [
+        {
+          "text": "Create company \"Book Buddha Test Co\" (accrual basis)",
+          "method": "POST",
+          "url": "/companies",
+          "sent": {
+            "name": "Book Buddha Test Co",
+            "accountingBasis": "ACCRUAL"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create business \"Books\"",
+          "method": "POST",
+          "url": "/businesses",
+          "sent": {
+            "companyId": "8b8435cb-5e55-4415-bed5-7f963185147a",
+            "name": "Books"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create customer \"Host School\"",
+          "method": "POST",
+          "url": "/customers",
+          "sent": {
+            "companyId": "8b8435cb-5e55-4415-bed5-7f963185147a",
+            "name": "Host School"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create a draft invoice of Rs 1,000 dated 30 Nov 2026",
+          "method": "POST",
+          "url": "/invoices",
+          "sent": {
+            "businessId": "8d59a98c-10b6-4392-b89f-a9efb1735b9f",
+            "customerId": "0069d9d9-d7b5-42c1-bd5f-f42828cdcf98",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2026-11-30",
+            "lines": [
+              {
+                "description": "Books",
+                "quantity": 1,
+                "unitPricePaise": 100000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create a draft invoice of Rs 1,000 dated 1 Dec 2026",
+          "method": "POST",
+          "url": "/invoices",
+          "sent": {
+            "businessId": "8d59a98c-10b6-4392-b89f-a9efb1735b9f",
+            "customerId": "0069d9d9-d7b5-42c1-bd5f-f42828cdcf98",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2026-12-01",
+            "lines": [
+              {
+                "description": "Books",
+                "quantity": 1,
+                "unitPricePaise": 100000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "With today 1 Dec 2026, finalise the invoice dated 30 Nov 2026, no confirm",
+          "method": "POST",
+          "url": "/invoices/a61c0976-3216-4f19-aaa7-aca9247539c9/finalize",
+          "sent": {},
+          "status": 400,
+          "outcome": "refused",
+          "message": "This invoice is dated 30 November 2026, in a month that has already passed. Posting it will change the figures already reported for November 2026. If that is what you want, confirm and finalize it again."
+        },
+        {
+          "text": "App's \"today\" moved to 31 Dec 2026"
+        },
+        {
+          "text": "With today 31 Dec 2026, finalise the invoice dated 1 Dec 2026, no confirm",
+          "method": "POST",
+          "url": "/invoices/4420d75e-bae8-4c09-a7ab-b2b515d0f44c/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Read the app's today",
+          "method": "GET",
+          "url": "/settings/today",
+          "status": 200,
+          "outcome": "done"
+        }
+      ],
+      "got": [
+        {
+          "label": "Today 1 Dec, entry dated 30 Nov, no confirm",
+          "value": "Refused (400): This invoice is dated 30 November 2026, in a month that has already passed. Posting it will change the figures already reported for November 2026. If that is what you want, confirm and finalize it again."
+        },
+        {
+          "label": "Today 31 Dec, entry dated 1 Dec, no confirm",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "App's today at the second step",
+          "value": "{\"today\":\"2026-12-31\",\"source\":\"system\"}"
+        }
+      ],
+      "tables": [],
+      "journals": [
+        {
+          "label": "Today 1 Dec, entry dated 30 Nov, no confirm: posted nothing",
+          "entryId": "",
+          "date": null,
+          "lines": []
+        },
+        {
+          "label": "Today 31 Dec, entry dated 1 Dec, no confirm",
+          "entryId": "je-4420d75e-bae8-4c09-a7ab-b2b515d0f44c",
+          "date": "2026-12-01",
+          "lines": [
+            {
+              "account": "RECEIVABLES",
+              "dr": "Rs 1,000",
+              "cr": ""
+            },
+            {
+              "account": "SALES",
+              "dr": "",
+              "cr": "Rs 1,000"
+            }
+          ]
+        }
+      ],
+      "notes": [],
+      "files": [],
+      "ranAt": "2026-12-04T05:07:49.870Z"
+    },
+    {
+      "id": "TST-G-3",
+      "area": "dates",
+      "how": "API",
+      "today": "2026-03-15",
+      "steps": [
+        {
+          "text": "Create company \"Book Buddha Test Co\" (accrual basis)",
+          "method": "POST",
+          "url": "/companies",
+          "sent": {
+            "name": "Book Buddha Test Co",
+            "accountingBasis": "ACCRUAL"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create business \"Books\"",
+          "method": "POST",
+          "url": "/businesses",
+          "sent": {
+            "companyId": "fe986da0-e0cd-4e97-a4a4-e8f3bd7122de",
+            "name": "Books"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create customer \"Host School\"",
+          "method": "POST",
+          "url": "/customers",
+          "sent": {
+            "companyId": "fe986da0-e0cd-4e97-a4a4-e8f3bd7122de",
+            "name": "Host School"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create bank account \"HDFC\"",
+          "method": "POST",
+          "url": "/bank-accounts",
+          "sent": {
+            "companyId": "fe986da0-e0cd-4e97-a4a4-e8f3bd7122de",
+            "name": "HDFC",
+            "kind": "CURRENT"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create a draft invoice of Rs 10,000 dated 10 Mar 2026 (paid at once in cash)",
+          "method": "POST",
+          "url": "/invoices",
+          "sent": {
+            "businessId": "a5d7378f-0311-41cc-9971-a761572da1cd",
+            "customerId": "8524c376-5053-43ab-867d-a51d09c9f294",
+            "paymentAccount": "CASH",
+            "moneyAccount": "CASH",
+            "invoiceDate": "2026-03-10",
+            "lines": [
+              {
+                "description": "Books",
+                "quantity": 1,
+                "unitPricePaise": 1000000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise the cash sale so the till holds money",
+          "method": "POST",
+          "url": "/invoices/c215287d-cd5f-4b45-80a4-2a74a48b14bd/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Move Rs 1,000 from Cash to HDFC dated 10 Feb, no confirm",
+          "method": "POST",
+          "url": "/internal-transfers",
+          "sent": {
+            "businessId": "a5d7378f-0311-41cc-9971-a761572da1cd",
+            "date": "2026-02-10",
+            "fromAccount": "CASH",
+            "toAccount": "BANK_HDFC",
+            "amountPaise": 100000,
+            "memo": "Back-dated transfer"
+          },
+          "status": 400,
+          "outcome": "refused",
+          "message": "This internal transfer is dated 10 February 2026, in a month that has already passed. Posting it will change the figures already reported for February 2026. If that is what you want, confirm and post it again."
+        },
+        {
+          "text": "Same transfer with confirmBackdatedMonth",
+          "method": "POST",
+          "url": "/internal-transfers",
+          "sent": {
+            "businessId": "a5d7378f-0311-41cc-9971-a761572da1cd",
+            "date": "2026-02-10",
+            "fromAccount": "CASH",
+            "toAccount": "BANK_HDFC",
+            "amountPaise": 100000,
+            "memo": "Back-dated transfer",
+            "confirmBackdatedMonth": true
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Pay Rs 500 out of Cash by voucher dated 11 Feb, no confirm",
+          "method": "POST",
+          "url": "/vouchers",
+          "sent": {
+            "kind": "PAYMENT",
+            "businessId": "a5d7378f-0311-41cc-9971-a761572da1cd",
+            "date": "2026-02-11",
+            "moneyAccount": "CASH",
+            "lines": [
+              {
+                "account": "EXPENSE",
+                "amountPaise": 50000,
+                "description": "Stationery"
+              }
+            ],
+            "partyName": "Shop",
+            "narration": "Back-dated voucher"
+          },
+          "status": 400,
+          "outcome": "refused",
+          "message": "This payment voucher is dated 11 February 2026, in a month that has already passed. Posting it will change the figures already reported for February 2026. If that is what you want, confirm and post it again."
+        },
+        {
+          "text": "Same voucher with confirmBackdatedMonth",
+          "method": "POST",
+          "url": "/vouchers",
+          "sent": {
+            "kind": "PAYMENT",
+            "businessId": "a5d7378f-0311-41cc-9971-a761572da1cd",
+            "date": "2026-02-11",
+            "moneyAccount": "CASH",
+            "lines": [
+              {
+                "account": "EXPENSE",
+                "amountPaise": 50000,
+                "description": "Stationery"
+              }
+            ],
+            "partyName": "Shop",
+            "narration": "Back-dated voucher",
+            "confirmBackdatedMonth": true
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Read the HDFC February statement file (1 line)",
+          "method": "POST",
+          "url": "/bank-statements/inspect",
+          "sent": {
+            "fileName": "hdfc-feb.csv",
+            "contentBase64": "RGF0ZSxOYXJyYXRpb24sQ2hxLi9SZWYuTm8uLFZhbHVlIER0LFdpdGhkcmF3YWwgQW10LixEZXBvc2l0IEFtdC4sQ2xvc2luZyBCYWxhbmNlDQoxMi8wMi8yMDI2LFVQSS1PRkZJQ0UsUkVGLTEsMTIvMDIvMjAyNiwiMiwwMDAuMDAiLCwiMSwwMDAuMDAi"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Load the statement into the bank feed",
+          "method": "POST",
+          "url": "/bank-statements/commit",
+          "sent": {
+            "fileName": "hdfc-feb.csv",
+            "contentBase64": "RGF0ZSxOYXJyYXRpb24sQ2hxLi9SZWYuTm8uLFZhbHVlIER0LFdpdGhkcmF3YWwgQW10LixEZXBvc2l0IEFtdC4sQ2xvc2luZyBCYWxhbmNlDQoxMi8wMi8yMDI2LFVQSS1PRkZJQ0UsUkVGLTEsMTIvMDIvMjAyNiwiMiwwMDAuMDAiLCwiMSwwMDAuMDAi",
+            "companyId": "fe986da0-e0cd-4e97-a4a4-e8f3bd7122de",
+            "accountCode": "BANK_HDFC",
+            "businessId": "a5d7378f-0311-41cc-9971-a761572da1cd",
+            "columnMap": {
+              "date": "Date",
+              "description": "Narration",
+              "withdrawal": "Withdrawal Amt.",
+              "deposit": "Deposit Amt.",
+              "reference": "Chq./Ref.No.",
+              "balance": "Closing Balance"
+            },
+            "dateFormat": "DD/MM/YYYY"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the bank feed for HDFC",
+          "method": "GET",
+          "url": "/bank-feed/lines?companyId=fe986da0-e0cd-4e97-a4a4-e8f3bd7122de&accountCode=BANK_HDFC",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Add the 12 Feb bank line as an expense, no back-dated confirm",
+          "method": "POST",
+          "url": "/bank-feed/lines/f7cca134-3c11-49c8-b9ef-b59485582e32/add",
+          "sent": {
+            "splits": [
+              {
+                "accountCode": "EXPENSE",
+                "amountPaise": 200000
+              }
+            ],
+            "partyName": "Office",
+            "paymentMode": "UPI",
+            "confirm": true
+          },
+          "status": 400,
+          "outcome": "refused",
+          "message": "This payment voucher is dated 12 February 2026, in a month that has already passed. Posting it will change the figures already reported for February 2026. If that is what you want, confirm and post it again."
+        },
+        {
+          "text": "Add the same line with confirmBackdatedMonth",
+          "method": "POST",
+          "url": "/bank-feed/lines/f7cca134-3c11-49c8-b9ef-b59485582e32/add",
+          "sent": {
+            "splits": [
+              {
+                "accountCode": "EXPENSE",
+                "amountPaise": 200000
+              }
+            ],
+            "partyName": "Office",
+            "paymentMode": "UPI",
+            "confirm": true,
+            "confirmBackdatedMonth": true
+          },
+          "status": 200,
+          "outcome": "done"
+        }
+      ],
+      "got": [
+        {
+          "label": "Setup: cash sale dated 10 Mar",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Internal transfer dated 10 Feb, no confirm",
+          "value": "Refused (400): This internal transfer is dated 10 February 2026, in a month that has already passed. Posting it will change the figures already reported for February 2026. If that is what you want, confirm and post it again."
+        },
+        {
+          "label": "Internal transfer dated 10 Feb, with confirm",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Money voucher dated 11 Feb, no confirm",
+          "value": "Refused (400): This payment voucher is dated 11 February 2026, in a month that has already passed. Posting it will change the figures already reported for February 2026. If that is what you want, confirm and post it again."
+        },
+        {
+          "label": "Money voucher dated 11 Feb, with confirm",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Bank-feed Add of the 12 Feb line, no confirm",
+          "value": "Refused (400): This payment voucher is dated 12 February 2026, in a month that has already passed. Posting it will change the figures already reported for February 2026. If that is what you want, confirm and post it again."
+        },
+        {
+          "label": "Bank-feed Add of the 12 Feb line, with confirm",
+          "value": "ACCEPTED"
+        }
+      ],
+      "tables": [],
+      "journals": [
+        {
+          "label": "Setup: cash sale dated 10 Mar",
+          "entryId": "je-c215287d-cd5f-4b45-80a4-2a74a48b14bd",
+          "date": "2026-03-10",
+          "lines": [
+            {
+              "account": "CASH",
+              "dr": "Rs 10,000",
+              "cr": ""
+            },
+            {
+              "account": "SALES",
+              "dr": "",
+              "cr": "Rs 10,000"
+            }
+          ]
+        },
+        {
+          "label": "Internal transfer dated 10 Feb, no confirm: posted nothing",
+          "entryId": "",
+          "date": null,
+          "lines": []
+        },
+        {
+          "label": "Internal transfer dated 10 Feb, with confirm",
+          "entryId": "je-trf-18119b9d-7e2b-4f3c-bbd2-33be2a5d7455",
+          "date": "2026-02-10",
+          "lines": [
+            {
+              "account": "HDFC",
+              "dr": "Rs 1,000",
+              "cr": ""
+            },
+            {
+              "account": "CASH",
+              "dr": "",
+              "cr": "Rs 1,000"
+            }
+          ]
+        },
+        {
+          "label": "Money voucher dated 11 Feb, no confirm: posted nothing",
+          "entryId": "",
+          "date": null,
+          "lines": []
+        },
+        {
+          "label": "Money voucher dated 11 Feb, with confirm",
+          "entryId": "je-voucher-f2de9c8e-05a5-4c8d-bc27-1f19a11606ee",
+          "date": "2026-02-11",
+          "lines": [
+            {
+              "account": "CASH",
+              "dr": "",
+              "cr": "Rs 500"
+            },
+            {
+              "account": "EXPENSE",
+              "dr": "Rs 500",
+              "cr": ""
+            }
+          ]
+        },
+        {
+          "label": "Bank-feed Add of the 12 Feb line, no confirm: posted nothing",
+          "entryId": "",
+          "date": null,
+          "lines": []
+        },
+        {
+          "label": "Bank-feed Add of the 12 Feb line, with confirm",
+          "entryId": "je-voucher-e8b0e8f8-a00e-4a85-8da2-ca7caa520f27",
+          "date": "2026-02-12",
+          "lines": [
+            {
+              "account": "HDFC",
+              "dr": "",
+              "cr": "Rs 2,000"
+            },
+            {
+              "account": "EXPENSE",
+              "dr": "Rs 2,000",
+              "cr": ""
+            }
+          ]
+        }
+      ],
+      "notes": [],
+      "files": [],
+      "ranAt": "2026-12-04T05:07:50.036Z"
+    },
+    {
+      "id": "TST-N2-1",
+      "area": "dates",
+      "how": "API",
+      "today": "2026-03-15",
+      "steps": [
+        {
+          "text": "Set today to 15 Mar 2026 (set-up for the card, reason given because it moves back from the real date)",
+          "method": "PUT",
+          "url": "/settings/today",
+          "sent": {
+            "today": "2026-03-15",
+            "reason": "Set up the card: start at 15 Mar"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Read today",
+          "method": "GET",
+          "url": "/settings/today",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Set today to 1 Mar 2026 with NO reason",
+          "method": "PUT",
+          "url": "/settings/today",
+          "sent": {
+            "today": "2026-03-01"
+          },
+          "status": 400,
+          "outcome": "refused",
+          "message": "Moving today back from 2026-03-15 to 2026-03-01 changes which entries count as back-dated. Give a reason for the change."
+        },
+        {
+          "text": "Read today",
+          "method": "GET",
+          "url": "/settings/today",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Set today to 1 Mar 2026 WITH a reason",
+          "method": "PUT",
+          "url": "/settings/today",
+          "sent": {
+            "today": "2026-03-01",
+            "reason": "Catching up February"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Set today to 20 Mar 2026 with no reason",
+          "method": "PUT",
+          "url": "/settings/today",
+          "sent": {
+            "today": "2026-03-20"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Verify the audit chain",
+          "method": "GET",
+          "url": "/audit/verify",
+          "status": 200,
+          "outcome": "done"
+        }
+      ],
+      "got": [
+        {
+          "label": "Today at the start",
+          "value": "{\"today\":\"2026-03-15\",\"source\":\"set\"}"
+        },
+        {
+          "label": "1 Mar, no reason",
+          "value": "Refused (400): Moving today back from 2026-03-15 to 2026-03-01 changes which entries count as back-dated. Give a reason for the change."
+        },
+        {
+          "label": "Today after the refusal",
+          "value": "{\"today\":\"2026-03-15\",\"source\":\"set\"}"
+        },
+        {
+          "label": "1 Mar, with reason",
+          "value": "ACCEPTED {\"today\":\"2026-03-01\",\"source\":\"set\"}"
+        },
+        {
+          "label": "20 Mar, no reason",
+          "value": "ACCEPTED {\"today\":\"2026-03-20\",\"source\":\"set\"}"
+        },
+        {
+          "label": "Audit verify",
+          "value": "{\"ok\":true,\"checked\":3}"
+        }
+      ],
+      "tables": [
+        {
+          "title": "Audit log: today changes",
+          "columns": [
+            "Event id",
+            "Action",
+            "Actor",
+            "Entity type",
+            "Entity id",
+            "Reason",
+            "Before",
+            "After"
+          ],
+          "rows": [
+            [
+              "1",
+              "settings.today_changed",
+              "(blank)",
+              "app_setting",
+              "today_override",
+              "Set up the card: start at 15 Mar",
+              "{\"today\":null}",
+              "{\"today\":\"2026-03-15\"}"
+            ],
+            [
+              "2",
+              "settings.today_changed",
+              "(blank)",
+              "app_setting",
+              "today_override",
+              "Catching up February",
+              "{\"today\":\"2026-03-15\"}",
+              "{\"today\":\"2026-03-01\"}"
+            ],
+            [
+              "3",
+              "settings.today_changed",
+              "(blank)",
+              "app_setting",
+              "today_override",
+              "",
+              "{\"today\":\"2026-03-01\"}",
+              "{\"today\":\"2026-03-20\"}"
+            ]
+          ]
+        }
+      ],
+      "journals": [],
+      "notes": [
+        "Script workaround: the harness's in-memory pin of today was replaced by the repository's own default clock (stored setting, else the real date) for this card, because a pinned clock wins over the stored setting. Today was then SET to 15 Mar 2026 through the same route, with a reason because the real date is later."
+      ],
+      "files": [],
+      "ranAt": "2026-12-04T05:07:50.220Z"
+    },
+    {
+      "id": "TST-N2-2",
+      "area": "dates",
+      "how": "API",
+      "today": "2026-03-15",
+      "steps": [
+        {
+          "text": "Create company \"Book Buddha Test Co\" (accrual basis)",
+          "method": "POST",
+          "url": "/companies",
+          "sent": {
+            "name": "Book Buddha Test Co",
+            "accountingBasis": "ACCRUAL"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create business \"Books\"",
+          "method": "POST",
+          "url": "/businesses",
+          "sent": {
+            "companyId": "277e8bb4-32ac-4ef2-8b02-87f23c440e48",
+            "name": "Books"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create customer \"Host School\"",
+          "method": "POST",
+          "url": "/customers",
+          "sent": {
+            "companyId": "277e8bb4-32ac-4ef2-8b02-87f23c440e48",
+            "name": "Host School"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Preview the import (a Feb row and a Mar row)",
+          "method": "POST",
+          "url": "/imports/preview",
+          "sent": {
+            "kind": "invoices",
+            "fileName": "inv.csv",
+            "contentBase64": "TnVtYmVyLERhdGUsQ3VzdG9tZXIsRGVzY3JpcHRpb24sUXR5LFByaWNlCklNUC1GRUIsMjAyNi0wMi0xMCxIb3N0IFNjaG9vbCxEZXNpZ24sMSwxMDAKSU1QLU1BUiwyMDI2LTAzLTEwLEhvc3QgU2Nob29sLERlc2lnbiwxLDEwMA==",
+            "companyId": "277e8bb4-32ac-4ef2-8b02-87f23c440e48",
+            "businessId": "07b26a8f-7176-4b4f-99ee-02a5451c0271",
+            "dateFormat": "YYYY-MM-DD",
+            "columnMap": {
+              "number": "Number",
+              "invoiceDate": "Date",
+              "customer": "Customer",
+              "description": "Description",
+              "quantity": "Qty",
+              "unitPrice": "Price"
+            }
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Commit the import with no confirm",
+          "method": "POST",
+          "url": "/imports/commit",
+          "sent": {
+            "kind": "invoices",
+            "fileName": "inv.csv",
+            "contentBase64": "TnVtYmVyLERhdGUsQ3VzdG9tZXIsRGVzY3JpcHRpb24sUXR5LFByaWNlCklNUC1GRUIsMjAyNi0wMi0xMCxIb3N0IFNjaG9vbCxEZXNpZ24sMSwxMDAKSU1QLU1BUiwyMDI2LTAzLTEwLEhvc3QgU2Nob29sLERlc2lnbiwxLDEwMA==",
+            "companyId": "277e8bb4-32ac-4ef2-8b02-87f23c440e48",
+            "businessId": "07b26a8f-7176-4b4f-99ee-02a5451c0271",
+            "dateFormat": "YYYY-MM-DD",
+            "columnMap": {
+              "number": "Number",
+              "invoiceDate": "Date",
+              "customer": "Customer",
+              "description": "Description",
+              "quantity": "Qty",
+              "unitPrice": "Price"
+            }
+          },
+          "status": 400,
+          "outcome": "refused",
+          "message": "1 row is dated in a month already reported, so importing it changes figures you have already reported. Nothing was imported. Confirm to import it."
+        },
+        {
+          "text": "Commit the import with confirmBackdatedMonth",
+          "method": "POST",
+          "url": "/imports/commit",
+          "sent": {
+            "kind": "invoices",
+            "fileName": "inv.csv",
+            "contentBase64": "TnVtYmVyLERhdGUsQ3VzdG9tZXIsRGVzY3JpcHRpb24sUXR5LFByaWNlCklNUC1GRUIsMjAyNi0wMi0xMCxIb3N0IFNjaG9vbCxEZXNpZ24sMSwxMDAKSU1QLU1BUiwyMDI2LTAzLTEwLEhvc3QgU2Nob29sLERlc2lnbiwxLDEwMA==",
+            "companyId": "277e8bb4-32ac-4ef2-8b02-87f23c440e48",
+            "businessId": "07b26a8f-7176-4b4f-99ee-02a5451c0271",
+            "dateFormat": "YYYY-MM-DD",
+            "columnMap": {
+              "number": "Number",
+              "invoiceDate": "Date",
+              "customer": "Customer",
+              "description": "Description",
+              "quantity": "Qty",
+              "unitPrice": "Price"
+            },
+            "confirmBackdatedMonth": true
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Set today to 20 Mar 2026 (the stored setting)",
+          "method": "PUT",
+          "url": "/settings/today",
+          "sent": {
+            "today": "2026-03-20"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Take a backup (database only)",
+          "method": "POST",
+          "url": "/backups",
+          "sent": {
+            "scope": "DATABASE_ONLY",
+            "label": "n2-2"
+          },
+          "status": 201,
+          "outcome": "done"
+        }
+      ],
+      "got": [
+        {
+          "label": "Preview",
+          "value": "ACCEPTED {\"created\":2,\"failed\":0,\"backdated\":1}"
+        },
+        {
+          "label": "Commit without confirm",
+          "value": "Refused (400): 1 row is dated in a month already reported, so importing it changes figures you have already reported. Nothing was imported. Confirm to import it."
+        },
+        {
+          "label": "Journal entries posted by the refused commit",
+          "value": "0"
+        },
+        {
+          "label": "Commit with confirm",
+          "value": "ACCEPTED {\"created\":2,\"skipped\":0,\"failed\":0,\"backdated\":1}"
+        },
+        {
+          "label": "Today stored before the backup",
+          "value": "{\"today\":\"2026-03-15\",\"source\":\"set\"}"
+        },
+        {
+          "label": "Backup",
+          "value": "ACCEPTED id bk-20261204T050750550Z-d8a8a6"
+        },
+        {
+          "label": "Restore warnings",
+          "value": "Anything entered after 2026-12-04 (when this backup was made) is no longer in the books. | The backup had \"today\" set to 2026-03-20. That was cleared: the restored books use the real date again. | Everyone will need to sign in again: sign-in sessions saved inside a backup are discarded on restore."
+        },
+        {
+          "label": "Today right after the restore",
+          "value": "{\"today\":\"2026-12-04\",\"source\":\"system\"}"
+        },
+        {
+          "label": "Restored books: audit verify",
+          "value": "{\"ok\":true,\"checked\":7,\"headHash\":\"78b807927196298ff77c4170ba9e384e52890e09d8168d00e116030935962cb5\"}"
+        },
+        {
+          "label": "Today after closing and re-opening the restored books (a restart)",
+          "value": "{\"today\":\"2026-12-04\",\"source\":\"system\"}"
+        }
+      ],
+      "tables": [
+        {
+          "title": "Audit log: import events",
+          "columns": [
+            "Event id",
+            "Action",
+            "Actor",
+            "Entity type",
+            "Entity id",
+            "Reason",
+            "Before",
+            "After"
+          ],
+          "rows": [
+            [
+              "4",
+              "import.committed",
+              "(blank)",
+              "import",
+              "invoices",
+              "",
+              "",
+              "{\"backdated\":1,\"created\":2,\"failed\":0,\"fileName\":\"inv.csv\",\"kind\":\"invoices\",\"skipped\":0}"
+            ]
+          ]
+        },
+        {
+          "title": "Restored books: today and restore audit events",
+          "columns": [
+            "Event id",
+            "Action",
+            "Actor",
+            "Entity type",
+            "Entity id",
+            "Reason",
+            "Before",
+            "After"
+          ],
+          "rows": [
+            [
+              "5",
+              "settings.today_changed",
+              "(blank)",
+              "app_setting",
+              "today_override",
+              "",
+              "{\"today\":null}",
+              "{\"today\":\"2026-03-20\"}"
+            ],
+            [
+              "6",
+              "backup.restored",
+              "restore",
+              "backup",
+              "bk-20261204T050750550Z-d8a8a6",
+              "n2-2",
+              "",
+              "{\"backupDate\":\"2026-12-04\",\"backupFolder\":\"bk-20261204T050750550Z-d8a8a6\",\"manifestId\":\"bk-20261204T050750550Z-d8a8a6\"}"
+            ],
+            [
+              "7",
+              "settings.today_changed",
+              "restore",
+              "app_setting",
+              "today_override",
+              "Cleared by restoring a backup",
+              "{\"today\":\"2026-03-20\"}",
+              "{\"today\":null}"
+            ]
+          ]
+        }
+      ],
+      "journals": [
+        {
+          "label": "Import commit (1 of 2)",
+          "entryId": "je-972c4e6f-6092-4908-96ea-1aa30da8dec9",
+          "date": "2026-02-10",
+          "lines": [
+            {
+              "account": "RECEIVABLES",
+              "dr": "Rs 100",
+              "cr": ""
+            },
+            {
+              "account": "SALES",
+              "dr": "",
+              "cr": "Rs 100"
+            }
+          ]
+        },
+        {
+          "label": "Import commit (2 of 2)",
+          "entryId": "je-e827c61d-0824-43fa-b327-98a0b9b5f65b",
+          "date": "2026-03-10",
+          "lines": [
+            {
+              "account": "RECEIVABLES",
+              "dr": "Rs 100",
+              "cr": ""
+            },
+            {
+              "account": "SALES",
+              "dr": "",
+              "cr": "Rs 100"
+            }
+          ]
+        }
+      ],
+      "notes": [
+        "Restore is not a route: the app has deliberately no restore HTTP route (backup.ts header). The restore was run by calling the app's restoreBackup function on the backup the route made, into a fresh folder."
+      ],
+      "files": [],
+      "ranAt": "2026-12-04T05:07:50.371Z"
+    },
+    {
+      "id": "TST-N4",
+      "area": "dates",
+      "how": "API",
+      "today": "2026-03-15",
+      "steps": [
+        {
+          "text": "Create company \"Book Buddha Test Co\" (accrual basis)",
+          "method": "POST",
+          "url": "/companies",
+          "sent": {
+            "name": "Book Buddha Test Co",
+            "accountingBasis": "ACCRUAL"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create business \"Books\"",
+          "method": "POST",
+          "url": "/businesses",
+          "sent": {
+            "companyId": "c195add2-e36c-4042-8c1c-1151b35595c7",
+            "name": "Books"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create customer \"Host School\"",
+          "method": "POST",
+          "url": "/customers",
+          "sent": {
+            "companyId": "c195add2-e36c-4042-8c1c-1151b35595c7",
+            "name": "Host School"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create supplier \"Paper Co\"",
+          "method": "POST",
+          "url": "/suppliers",
+          "sent": {
+            "companyId": "c195add2-e36c-4042-8c1c-1151b35595c7",
+            "name": "Paper Co"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create a draft purchase bill of Rs 2,000 dated 10 Mar 2026",
+          "method": "POST",
+          "url": "/purchase-bills",
+          "sent": {
+            "businessId": "3f728d18-3bb7-4797-a915-7cc669adbef5",
+            "supplierId": "51bdba66-3eed-4be9-9a3e-8a9492266204",
+            "number": "PB-1",
+            "billDate": "2026-03-10",
+            "paymentAccount": "PAYABLES",
+            "lines": [
+              {
+                "description": "Paper",
+                "quantity": 1,
+                "unitPricePaise": 200000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise the bill",
+          "method": "POST",
+          "url": "/purchase-bills/076a42c9-3e3e-46c4-bf6f-9661f514ab1e/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Cancel the bill, reason \"Entered twice\"",
+          "method": "POST",
+          "url": "/purchase-bills/076a42c9-3e3e-46c4-bf6f-9661f514ab1e/cancel",
+          "sent": {
+            "reason": "Entered twice"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Create a draft cash expense of Rs 500 dated 10 Mar 2026",
+          "method": "POST",
+          "url": "/expenses",
+          "sent": {
+            "businessId": "3f728d18-3bb7-4797-a915-7cc669adbef5",
+            "number": "EXP-1",
+            "expenseDate": "2026-03-10",
+            "description": "Stall rent",
+            "amountPaise": 50000,
+            "paymentAccount": "CASH",
+            "moneyAccount": "CASH"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise the expense",
+          "method": "POST",
+          "url": "/expenses/2bf7d76d-5341-423c-941c-8a890c3d2a05/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Cancel the expense, reason \"Wrong amount\"",
+          "method": "POST",
+          "url": "/expenses/2bf7d76d-5341-423c-941c-8a890c3d2a05/cancel",
+          "sent": {
+            "reason": "Wrong amount"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Create the fair \"Pune Book Fair\"",
+          "method": "POST",
+          "url": "/fairs",
+          "sent": {
+            "companyId": "c195add2-e36c-4042-8c1c-1151b35595c7",
+            "hostCustomerId": "102e4667-2f8a-49ca-aca4-1a028d41cea5",
+            "name": "Pune Book Fair",
+            "startsAt": "2026-03-10",
+            "endsAt": "2026-03-12"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the fair by its id",
+          "method": "GET",
+          "url": "/fairs/77a81ff4-a335-4916-a844-42f11bdb9373",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Edit the fair: new name and end date",
+          "method": "PATCH",
+          "url": "/fairs/77a81ff4-a335-4916-a844-42f11bdb9373",
+          "sent": {
+            "name": "Pune Book Fair 2026",
+            "endsAt": "2026-03-14"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the fair again",
+          "method": "GET",
+          "url": "/fairs/77a81ff4-a335-4916-a844-42f11bdb9373",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Create a draft invoice of Rs 5,000 dated 10 Mar 2026",
+          "method": "POST",
+          "url": "/invoices",
+          "sent": {
+            "businessId": "3f728d18-3bb7-4797-a915-7cc669adbef5",
+            "customerId": "102e4667-2f8a-49ca-aca4-1a028d41cea5",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2026-03-10",
+            "lines": [
+              {
+                "description": "Books",
+                "quantity": 1,
+                "unitPricePaise": 500000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise the Rs 5,000 invoice",
+          "method": "POST",
+          "url": "/invoices/dde6bf65-b345-4a77-8b6e-00fd0679fe7f/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Receive Rs 2,000 on 11 Mar",
+          "method": "POST",
+          "url": "/invoices/dde6bf65-b345-4a77-8b6e-00fd0679fe7f/payments",
+          "sent": {
+            "amountPaise": 200000,
+            "paidOn": "2026-03-11"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Receive Rs 1,000 on 12 Mar",
+          "method": "POST",
+          "url": "/invoices/dde6bf65-b345-4a77-8b6e-00fd0679fe7f/payments",
+          "sent": {
+            "amountPaise": 100000,
+            "paidOn": "2026-03-12"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Cancel receipt 1",
+          "method": "POST",
+          "url": "/payments/bdfe9de0-c840-4ccd-aae2-4609329eddb6/cancel",
+          "sent": {
+            "reason": "Cheque bounced"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Create a second draft purchase bill of Rs 1,500 dated 10 Mar 2026",
+          "method": "POST",
+          "url": "/purchase-bills",
+          "sent": {
+            "businessId": "3f728d18-3bb7-4797-a915-7cc669adbef5",
+            "supplierId": "51bdba66-3eed-4be9-9a3e-8a9492266204",
+            "number": "PB-2",
+            "billDate": "2026-03-10",
+            "paymentAccount": "PAYABLES",
+            "lines": [
+              {
+                "description": "Paper",
+                "quantity": 1,
+                "unitPricePaise": 150000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise the second bill",
+          "method": "POST",
+          "url": "/purchase-bills/441343e3-f0b2-4d40-b9a0-7bdfd149dd8c/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Pay the supplier Rs 1,000 on 13 Mar",
+          "method": "POST",
+          "url": "/supplier-payments",
+          "sent": {
+            "billId": "441343e3-f0b2-4d40-b9a0-7bdfd149dd8c",
+            "amountPaise": 100000,
+            "paidOn": "2026-03-13",
+            "moneyAccount": "CASH"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the all-payments list (customer)",
+          "method": "GET",
+          "url": "/payments?companyId=c195add2-e36c-4042-8c1c-1151b35595c7",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the all-payments list (supplier)",
+          "method": "GET",
+          "url": "/payments?companyId=c195add2-e36c-4042-8c1c-1151b35595c7&kind=supplier",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Save an opening set dated 20 Mar 2026 with documents already posted before it, no confirm",
+          "method": "POST",
+          "url": "/opening-balances",
+          "sent": {
+            "businessId": "3f728d18-3bb7-4797-a915-7cc669adbef5",
+            "asAt": "2026-03-20",
+            "lines": [
+              {
+                "account": "CASH",
+                "debitPaise": 1000000,
+                "creditPaise": 0
+              }
+            ]
+          },
+          "status": 400,
+          "outcome": "refused",
+          "message": "4 posted documents are dated on or before 20 March 2026 and would be counted twice with this opening set. Confirm to save anyway."
+        },
+        {
+          "text": "Same opening set with confirmOpeningOverlap",
+          "method": "POST",
+          "url": "/opening-balances",
+          "sent": {
+            "businessId": "3f728d18-3bb7-4797-a915-7cc669adbef5",
+            "asAt": "2026-03-20",
+            "lines": [
+              {
+                "account": "CASH",
+                "debitPaise": 1000000,
+                "creditPaise": 0
+              }
+            ],
+            "confirmOpeningOverlap": true
+          },
+          "status": 201,
+          "outcome": "done"
+        }
+      ],
+      "got": [
+        {
+          "label": "Finalise the bill",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Cancel the bill with a reason",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Finalise the expense",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Cancel the expense with a reason",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Fair as opened",
+          "value": "{\"id\":\"77a81ff4-a335-4916-a844-42f11bdb9373\",\"companyId\":\"c195add2-e36c-4042-8c1c-1151b35595c7\",\"hostCustomerId\":\"102e4667-2f8a-49ca-aca4-1a028d41cea5\",\"name\":\"Pune Book Fair\",\"startsAt\":\"2026-03-10\",\"endsAt\":\"2026-03-12\",\"active\":true}"
+        },
+        {
+          "label": "Fair edit",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Fair after the edit",
+          "value": "{\"id\":\"77a81ff4-a335-4916-a844-42f11bdb9373\",\"companyId\":\"c195add2-e36c-4042-8c1c-1151b35595c7\",\"hostCustomerId\":\"102e4667-2f8a-49ca-aca4-1a028d41cea5\",\"name\":\"Pune Book Fair 2026\",\"startsAt\":\"2026-03-10\",\"endsAt\":\"2026-03-14\",\"active\":true}"
+        },
+        {
+          "label": "Finalise the invoice",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Receipt 1 (Rs 2,000, 11 Mar)",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Receipt 2 (Rs 1,000, 12 Mar)",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Cancel receipt 1",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Finalise the second bill",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Pay the second bill Rs 1,000 on 13 Mar",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Opening set dated 20 Mar (after posted documents), no confirm",
+          "value": "Refused (400): 4 posted documents are dated on or before 20 March 2026 and would be counted twice with this opening set. Confirm to save anyway."
+        },
+        {
+          "label": "Opening set dated 20 Mar, with confirmOpeningOverlap",
+          "value": "ACCEPTED"
+        }
+      ],
+      "tables": [
+        {
+          "title": "Audit events for the bill and the expense",
+          "columns": [
+            "Event id",
+            "Action",
+            "Actor",
+            "Entity type",
+            "Entity id",
+            "Reason",
+            "Before",
+            "After"
+          ],
+          "rows": [
+            [
+              "3",
+              "purchase_bill.created",
+              "(blank)",
+              "",
+              "076a42c9-3e3e-46c4-bf6f-9661f514ab1e",
+              "",
+              "",
+              ""
+            ],
+            [
+              "4",
+              "purchase_bill.finalized",
+              "(blank)",
+              "",
+              "076a42c9-3e3e-46c4-bf6f-9661f514ab1e",
+              "",
+              "",
+              ""
+            ],
+            [
+              "5",
+              "purchase_bill.cancelled",
+              "(blank)",
+              "",
+              "076a42c9-3e3e-46c4-bf6f-9661f514ab1e",
+              "Entered twice",
+              "",
+              ""
+            ],
+            [
+              "6",
+              "expense.created",
+              "(blank)",
+              "",
+              "2bf7d76d-5341-423c-941c-8a890c3d2a05",
+              "",
+              "",
+              ""
+            ],
+            [
+              "7",
+              "expense.finalized",
+              "(blank)",
+              "",
+              "2bf7d76d-5341-423c-941c-8a890c3d2a05",
+              "",
+              "",
+              ""
+            ],
+            [
+              "8",
+              "expense.cancelled",
+              "(blank)",
+              "",
+              "2bf7d76d-5341-423c-941c-8a890c3d2a05",
+              "Wrong amount",
+              "",
+              ""
+            ]
+          ]
+        },
+        {
+          "title": "Audit events for the fair",
+          "columns": [
+            "Event id",
+            "Action",
+            "Actor",
+            "Entity type",
+            "Entity id",
+            "Reason",
+            "Before",
+            "After"
+          ],
+          "rows": [
+            [
+              "9",
+              "fair.updated",
+              "(blank)",
+              "fair",
+              "77a81ff4-a335-4916-a844-42f11bdb9373",
+              "",
+              "{\"endsAt\":\"2026-03-12\",\"hostCustomerId\":\"102e4667-2f8a-49ca-aca4-1a028d41cea5\",\"name\":\"Pune Book Fair\",\"startsAt\":\"2026-03-10\"}",
+              "{\"endsAt\":\"2026-03-14\",\"hostCustomerId\":\"102e4667-2f8a-49ca-aca4-1a028d41cea5\",\"name\":\"Pune Book Fair 2026\",\"startsAt\":\"2026-03-10\"}"
+            ]
+          ]
+        },
+        {
+          "title": "All payments (customer)",
+          "columns": [
+            "Raw row"
+          ],
+          "rows": [
+            [
+              "{\"id\":\"1998550b-64d7-4fdb-95a4-5d003e633d9b\",\"kind\":\"customer\",\"source\":\"DOCUMENT\",\"documentId\":\"dde6bf65-b345-4a77-8b6e-00fd0679fe7f\",\"documentNumber\":\"INV-001/25-26\",\"partyId\":\"102e4667-2f8a-49ca-aca4-1a028d41cea5\",\"partyName\":\"Host School\",\"amountPaise\":100000,\"moneyAccount\":\"CASH\",\"paidAt\":\"2026-03-12T06:30:00.000Z\",\"cancelled\":false,\"cancelledAt\":null,\"cancellationReason\":null}"
+            ],
+            [
+              "{\"id\":\"bdfe9de0-c840-4ccd-aae2-4609329eddb6\",\"kind\":\"customer\",\"source\":\"DOCUMENT\",\"documentId\":\"dde6bf65-b345-4a77-8b6e-00fd0679fe7f\",\"documentNumber\":\"INV-001/25-26\",\"partyId\":\"102e4667-2f8a-49ca-aca4-1a028d41cea5\",\"partyName\":\"Host School\",\"amountPaise\":200000,\"moneyAccount\":\"CASH\",\"paidAt\":\"2026-03-11T06:30:00.000Z\",\"cancelled\":true,\"cancelledAt\":\"2026-12-04T05:07:50.829Z\",\"cancellationReason\":\"Cheque bounced\"}"
+            ]
+          ]
+        },
+        {
+          "title": "All payments (supplier)",
+          "columns": [
+            "Raw row"
+          ],
+          "rows": [
+            [
+              "{\"id\":\"0d45398b-6064-4b10-afd5-ad36523597ed\",\"kind\":\"supplier\",\"source\":\"DOCUMENT\",\"documentId\":\"441343e3-f0b2-4d40-b9a0-7bdfd149dd8c\",\"documentNumber\":\"PB-2\",\"partyId\":\"51bdba66-3eed-4be9-9a3e-8a9492266204\",\"partyName\":\"Paper Co\",\"amountPaise\":100000,\"moneyAccount\":\"CASH\",\"paidAt\":\"2026-03-13T06:30:00.000Z\",\"cancelled\":false,\"cancelledAt\":null,\"cancellationReason\":null}"
+            ]
+          ]
+        }
+      ],
+      "journals": [
+        {
+          "label": "Finalise the bill",
+          "entryId": "je-bill-076a42c9-3e3e-46c4-bf6f-9661f514ab1e",
+          "date": "2026-03-10",
+          "lines": [
+            {
+              "account": "EXPENSE",
+              "dr": "Rs 2,000",
+              "cr": ""
+            },
+            {
+              "account": "PAYABLES",
+              "dr": "",
+              "cr": "Rs 2,000"
+            }
+          ]
+        },
+        {
+          "label": "Cancel the bill with a reason",
+          "entryId": "je-bill-076a42c9-3e3e-46c4-bf6f-9661f514ab1e-reversal",
+          "date": "2026-03-15",
+          "lines": [
+            {
+              "account": "EXPENSE",
+              "dr": "",
+              "cr": "Rs 2,000"
+            },
+            {
+              "account": "PAYABLES",
+              "dr": "Rs 2,000",
+              "cr": ""
+            }
+          ]
+        },
+        {
+          "label": "Finalise the expense",
+          "entryId": "je-expense-2bf7d76d-5341-423c-941c-8a890c3d2a05",
+          "date": "2026-03-10",
+          "lines": [
+            {
+              "account": "EXPENSE",
+              "dr": "Rs 500",
+              "cr": ""
+            },
+            {
+              "account": "CASH",
+              "dr": "",
+              "cr": "Rs 500"
+            }
+          ]
+        },
+        {
+          "label": "Cancel the expense with a reason",
+          "entryId": "je-expense-2bf7d76d-5341-423c-941c-8a890c3d2a05-reversal",
+          "date": "2026-03-15",
+          "lines": [
+            {
+              "account": "EXPENSE",
+              "dr": "",
+              "cr": "Rs 500"
+            },
+            {
+              "account": "CASH",
+              "dr": "Rs 500",
+              "cr": ""
+            }
+          ]
+        },
+        {
+          "label": "Finalise the invoice",
+          "entryId": "je-dde6bf65-b345-4a77-8b6e-00fd0679fe7f",
+          "date": "2026-03-10",
+          "lines": [
+            {
+              "account": "RECEIVABLES",
+              "dr": "Rs 5,000",
+              "cr": ""
+            },
+            {
+              "account": "SALES",
+              "dr": "",
+              "cr": "Rs 5,000"
+            }
+          ]
+        },
+        {
+          "label": "Receipt 1 (Rs 2,000, 11 Mar)",
+          "entryId": "je-payment-bdfe9de0-c840-4ccd-aae2-4609329eddb6",
+          "date": "2026-03-11",
+          "lines": [
+            {
+              "account": "CASH",
+              "dr": "Rs 2,000",
+              "cr": ""
+            },
+            {
+              "account": "RECEIVABLES",
+              "dr": "",
+              "cr": "Rs 2,000"
+            }
+          ]
+        },
+        {
+          "label": "Receipt 2 (Rs 1,000, 12 Mar)",
+          "entryId": "je-payment-1998550b-64d7-4fdb-95a4-5d003e633d9b",
+          "date": "2026-03-12",
+          "lines": [
+            {
+              "account": "CASH",
+              "dr": "Rs 1,000",
+              "cr": ""
+            },
+            {
+              "account": "RECEIVABLES",
+              "dr": "",
+              "cr": "Rs 1,000"
+            }
+          ]
+        },
+        {
+          "label": "Cancel receipt 1",
+          "entryId": "je-payment-bdfe9de0-c840-4ccd-aae2-4609329eddb6-reversal",
+          "date": "2026-03-15",
+          "lines": [
+            {
+              "account": "CASH",
+              "dr": "",
+              "cr": "Rs 2,000"
+            },
+            {
+              "account": "RECEIVABLES",
+              "dr": "Rs 2,000",
+              "cr": ""
+            }
+          ]
+        },
+        {
+          "label": "Finalise the second bill",
+          "entryId": "je-bill-441343e3-f0b2-4d40-b9a0-7bdfd149dd8c",
+          "date": "2026-03-10",
+          "lines": [
+            {
+              "account": "EXPENSE",
+              "dr": "Rs 1,500",
+              "cr": ""
+            },
+            {
+              "account": "PAYABLES",
+              "dr": "",
+              "cr": "Rs 1,500"
+            }
+          ]
+        },
+        {
+          "label": "Pay the second bill Rs 1,000 on 13 Mar",
+          "entryId": "je-supplier-payment-0d45398b-6064-4b10-afd5-ad36523597ed",
+          "date": "2026-03-13",
+          "lines": [
+            {
+              "account": "PAYABLES",
+              "dr": "Rs 1,000",
+              "cr": ""
+            },
+            {
+              "account": "CASH",
+              "dr": "",
+              "cr": "Rs 1,000"
+            }
+          ]
+        },
+        {
+          "label": "Opening set dated 20 Mar (after posted documents), no confirm: posted nothing",
+          "entryId": "",
+          "date": null,
+          "lines": []
+        },
+        {
+          "label": "Opening set dated 20 Mar, with confirmOpeningOverlap",
+          "entryId": "je-opening-balance-b472302c-b65d-4612-961c-2f967d9a9f40",
+          "date": "2026-03-20",
+          "lines": [
+            {
+              "account": "CASH",
+              "dr": "Rs 10,000",
+              "cr": ""
+            },
+            {
+              "account": "OPENING_BALANCE_EQUITY",
+              "dr": "",
+              "cr": "Rs 10,000"
+            }
+          ]
+        }
+      ],
+      "notes": [],
+      "files": [],
+      "ranAt": "2026-12-04T05:07:50.633Z"
+    },
+    {
+      "id": "TST-R6-1",
+      "area": "dates",
+      "how": "API + stored-database edit (no route edits the audit log, so the tamper is SQL on the throwaway in-memory database, which is the copy)",
+      "today": "2026-03-15",
+      "steps": [
+        {
+          "text": "Create company \"Book Buddha Test Co\" (accrual basis)",
+          "method": "POST",
+          "url": "/companies",
+          "sent": {
+            "name": "Book Buddha Test Co",
+            "accountingBasis": "ACCRUAL"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create business \"Books\"",
+          "method": "POST",
+          "url": "/businesses",
+          "sent": {
+            "companyId": "8145e62a-5d41-4c66-a81e-2b85e12ff2ca",
+            "name": "Books"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create customer \"Host School\"",
+          "method": "POST",
+          "url": "/customers",
+          "sent": {
+            "companyId": "8145e62a-5d41-4c66-a81e-2b85e12ff2ca",
+            "name": "Host School"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create a draft invoice of Rs 1,000 dated 10 Mar 2026",
+          "method": "POST",
+          "url": "/invoices",
+          "sent": {
+            "businessId": "fd7c44c5-a67b-40aa-9c70-b974f8d78408",
+            "customerId": "dd161291-8ee0-4669-9ca6-50e8ec93e350",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2026-03-10",
+            "lines": [
+              {
+                "description": "Books",
+                "quantity": 1,
+                "unitPricePaise": 100000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise the invoice",
+          "method": "POST",
+          "url": "/invoices/eeb65360-f4bd-4da9-a8dc-5fa788d8e770/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Set today to 16 Mar (stored)",
+          "method": "PUT",
+          "url": "/settings/today",
+          "sent": {
+            "today": "2026-03-16",
+            "reason": "catch-up"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Set today to 17 Mar (stored)",
+          "method": "PUT",
+          "url": "/settings/today",
+          "sent": {
+            "today": "2026-03-17"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Verify the audit chain on the clean log",
+          "method": "GET",
+          "url": "/audit/verify",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Verify the audit chain after the edit",
+          "method": "GET",
+          "url": "/audit/verify",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Five-event log (edit event 3): set today to 16 Mar",
+          "method": "PUT",
+          "url": "/settings/today",
+          "sent": {
+            "today": "2026-03-16",
+            "reason": "step 16"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Five-event log (edit event 3): set today to 17 Mar",
+          "method": "PUT",
+          "url": "/settings/today",
+          "sent": {
+            "today": "2026-03-17",
+            "reason": "step 17"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Five-event log (edit event 3): set today to 18 Mar",
+          "method": "PUT",
+          "url": "/settings/today",
+          "sent": {
+            "today": "2026-03-18",
+            "reason": "step 18"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Five-event log (edit event 3): set today to 19 Mar",
+          "method": "PUT",
+          "url": "/settings/today",
+          "sent": {
+            "today": "2026-03-19",
+            "reason": "step 19"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Five-event log (edit event 3): set today to 20 Mar",
+          "method": "PUT",
+          "url": "/settings/today",
+          "sent": {
+            "today": "2026-03-20",
+            "reason": "step 20"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Five-event log (edit event 3): verify before the tamper",
+          "method": "GET",
+          "url": "/audit/verify",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Five-event log (edit event 3): verify after the tamper",
+          "method": "GET",
+          "url": "/audit/verify",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Five-event log (delete event 3): set today to 16 Mar",
+          "method": "PUT",
+          "url": "/settings/today",
+          "sent": {
+            "today": "2026-03-16",
+            "reason": "step 16"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Five-event log (delete event 3): set today to 17 Mar",
+          "method": "PUT",
+          "url": "/settings/today",
+          "sent": {
+            "today": "2026-03-17",
+            "reason": "step 17"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Five-event log (delete event 3): set today to 18 Mar",
+          "method": "PUT",
+          "url": "/settings/today",
+          "sent": {
+            "today": "2026-03-18",
+            "reason": "step 18"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Five-event log (delete event 3): set today to 19 Mar",
+          "method": "PUT",
+          "url": "/settings/today",
+          "sent": {
+            "today": "2026-03-19",
+            "reason": "step 19"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Five-event log (delete event 3): set today to 20 Mar",
+          "method": "PUT",
+          "url": "/settings/today",
+          "sent": {
+            "today": "2026-03-20",
+            "reason": "step 20"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Five-event log (delete event 3): verify before the tamper",
+          "method": "GET",
+          "url": "/audit/verify",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Five-event log (delete event 3): verify after the tamper",
+          "method": "GET",
+          "url": "/audit/verify",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Five-event log (append a row with no fingerprint): set today to 16 Mar",
+          "method": "PUT",
+          "url": "/settings/today",
+          "sent": {
+            "today": "2026-03-16",
+            "reason": "step 16"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Five-event log (append a row with no fingerprint): set today to 17 Mar",
+          "method": "PUT",
+          "url": "/settings/today",
+          "sent": {
+            "today": "2026-03-17",
+            "reason": "step 17"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Five-event log (append a row with no fingerprint): set today to 18 Mar",
+          "method": "PUT",
+          "url": "/settings/today",
+          "sent": {
+            "today": "2026-03-18",
+            "reason": "step 18"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Five-event log (append a row with no fingerprint): set today to 19 Mar",
+          "method": "PUT",
+          "url": "/settings/today",
+          "sent": {
+            "today": "2026-03-19",
+            "reason": "step 19"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Five-event log (append a row with no fingerprint): set today to 20 Mar",
+          "method": "PUT",
+          "url": "/settings/today",
+          "sent": {
+            "today": "2026-03-20",
+            "reason": "step 20"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Five-event log (append a row with no fingerprint): verify before the tamper",
+          "method": "GET",
+          "url": "/audit/verify",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Five-event log (append a row with no fingerprint): verify after the tamper",
+          "method": "GET",
+          "url": "/audit/verify",
+          "status": 200,
+          "outcome": "done"
+        }
+      ],
+      "got": [
+        {
+          "label": "Clean verify",
+          "value": "{\"ok\":true,\"checked\":4}"
+        },
+        {
+          "label": "Event chosen for the tamper",
+          "value": "event 3 (settings.today_changed), reason before: catch-up"
+        },
+        {
+          "label": "Edit with the guard in place",
+          "value": "Blocked: audit_events is append-only: rows cannot be changed"
+        },
+        {
+          "label": "Verify after the edit",
+          "value": "{\"ok\":false,\"checked\":2,\"firstBrokenId\":3,\"failure\":\"HASH_MISMATCH\",\"message\":\"Audit event #3 (position 3) was edited: its contents no longer match its hash.\"}"
+        },
+        {
+          "label": "Five-event log, edit event 3: events / verify before",
+          "value": "5 events; {\"ok\":true,\"checked\":5}"
+        },
+        {
+          "label": "Five-event log, edit event 3: verify after",
+          "value": "{\"ok\":false,\"checked\":2,\"firstBrokenId\":3,\"failure\":\"HASH_MISMATCH\",\"message\":\"Audit event #3 (position 3) was edited: its contents no longer match its hash.\"}"
+        },
+        {
+          "label": "Five-event log, delete event 3: events / verify before",
+          "value": "5 events; {\"ok\":true,\"checked\":5}"
+        },
+        {
+          "label": "Five-event log, delete event 3: verify after",
+          "value": "{\"ok\":false,\"checked\":2,\"firstBrokenId\":4,\"failure\":\"PREV_LINK_BROKEN\",\"message\":\"Audit event #4 (position 3) does not link to the event before it: an earlier event was deleted, inserted, reordered or re-hashed.\"}"
+        },
+        {
+          "label": "Five-event log, append a row with no fingerprint: events / verify before",
+          "value": "5 events; {\"ok\":true,\"checked\":5}"
+        },
+        {
+          "label": "Five-event log, append a row with no fingerprint: verify after",
+          "value": "{\"ok\":false,\"checked\":5,\"firstBrokenId\":6,\"failure\":\"UNCHAINED_ROW\",\"message\":\"Audit event #6 (position 6) has no hash.\"}"
+        }
+      ],
+      "tables": [
+        {
+          "title": "Audit log before the tamper",
+          "columns": [
+            "Event id",
+            "Action",
+            "Actor",
+            "Entity type",
+            "Entity id",
+            "Reason",
+            "Before",
+            "After"
+          ],
+          "rows": [
+            [
+              "1",
+              "customer.created",
+              "(blank)",
+              "",
+              "dd161291-8ee0-4669-9ca6-50e8ec93e350",
+              "",
+              "",
+              ""
+            ],
+            [
+              "2",
+              "invoice.finalized",
+              "(blank)",
+              "",
+              "eeb65360-f4bd-4da9-a8dc-5fa788d8e770",
+              "",
+              "",
+              ""
+            ],
+            [
+              "3",
+              "settings.today_changed",
+              "(blank)",
+              "app_setting",
+              "today_override",
+              "catch-up",
+              "{\"today\":null}",
+              "{\"today\":\"2026-03-16\"}"
+            ],
+            [
+              "4",
+              "settings.today_changed",
+              "(blank)",
+              "app_setting",
+              "today_override",
+              "",
+              "{\"today\":\"2026-03-16\"}",
+              "{\"today\":\"2026-03-17\"}"
+            ]
+          ]
+        }
+      ],
+      "journals": [],
+      "notes": [
+        "Not a user action: to simulate a tamperer who bypasses the app, the append-only guards were dropped on the in-memory copy, then the reason was changed to \"forged\"."
+      ],
+      "files": [],
+      "ranAt": "2026-12-04T05:07:51.307Z"
+    },
+    {
+      "id": "TST-R6-2",
+      "area": "dates",
+      "how": "API + database level (no route edits or deletes a posted entry or an audit row, so the attempts are SQL on the in-memory database)",
+      "today": "2026-03-15",
+      "steps": [
+        {
+          "text": "Create company \"Book Buddha Test Co\" (accrual basis)",
+          "method": "POST",
+          "url": "/companies",
+          "sent": {
+            "name": "Book Buddha Test Co",
+            "accountingBasis": "ACCRUAL"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create business \"Books\"",
+          "method": "POST",
+          "url": "/businesses",
+          "sent": {
+            "companyId": "8e8f2e16-3340-453d-b563-6c073598a790",
+            "name": "Books"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create customer \"Host School\"",
+          "method": "POST",
+          "url": "/customers",
+          "sent": {
+            "companyId": "8e8f2e16-3340-453d-b563-6c073598a790",
+            "name": "Host School"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create a draft invoice of Rs 1,000 dated 10 Mar 2026",
+          "method": "POST",
+          "url": "/invoices",
+          "sent": {
+            "businessId": "0f57533e-c2ea-43b1-bedc-854843809904",
+            "customerId": "c07d9e77-f26c-4c99-98e9-5dda9eeefce9",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2026-03-10",
+            "lines": [
+              {
+                "description": "Books",
+                "quantity": 1,
+                "unitPricePaise": 100000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise the invoice",
+          "method": "POST",
+          "url": "/invoices/7218c650-8602-4949-b650-17f855c105cb/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Try PUT /journal-entries/je-7218c650-8602-4949-b650-17f855c105cb over HTTP",
+          "method": "PUT",
+          "url": "/journal-entries/je-7218c650-8602-4949-b650-17f855c105cb",
+          "sent": {
+            "reason": "forged"
+          },
+          "status": 404,
+          "outcome": "refused",
+          "message": "Route PUT:/journal-entries/je-7218c650-8602-4949-b650-17f855c105cb not found"
+        },
+        {
+          "text": "Try PATCH /journal-entries/je-7218c650-8602-4949-b650-17f855c105cb over HTTP",
+          "method": "PATCH",
+          "url": "/journal-entries/je-7218c650-8602-4949-b650-17f855c105cb",
+          "sent": {
+            "reason": "forged"
+          },
+          "status": 404,
+          "outcome": "refused",
+          "message": "Route PATCH:/journal-entries/je-7218c650-8602-4949-b650-17f855c105cb not found"
+        },
+        {
+          "text": "Try DELETE /journal-entries/je-7218c650-8602-4949-b650-17f855c105cb over HTTP",
+          "method": "DELETE",
+          "url": "/journal-entries/je-7218c650-8602-4949-b650-17f855c105cb",
+          "status": 404,
+          "outcome": "refused",
+          "message": "Route DELETE:/journal-entries/je-7218c650-8602-4949-b650-17f855c105cb not found"
+        },
+        {
+          "text": "Try DELETE /audit-events/1 over HTTP",
+          "method": "DELETE",
+          "url": "/audit-events/1",
+          "status": 404,
+          "outcome": "refused",
+          "message": "Route DELETE:/audit-events/1 not found"
+        },
+        {
+          "text": "Try PUT /audit-events/1 over HTTP",
+          "method": "PUT",
+          "url": "/audit-events/1",
+          "sent": {
+            "reason": "forged"
+          },
+          "status": 404,
+          "outcome": "refused",
+          "message": "Route PUT:/audit-events/1 not found"
+        },
+        {
+          "text": "Verify the audit chain after the attempts",
+          "method": "GET",
+          "url": "/audit/verify",
+          "status": 200,
+          "outcome": "done"
+        }
+      ],
+      "got": [
+        {
+          "label": "Setup: finalise an invoice",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Change the amount of a posted journal line",
+          "value": "Refused: journal_lines is immutable: correct with a reversal, never an edit"
+        },
+        {
+          "label": "Change the account of a posted journal line",
+          "value": "Refused: journal_lines is immutable: correct with a reversal, never an edit"
+        },
+        {
+          "label": "Delete a posted journal line",
+          "value": "Refused: journal_lines is immutable: correct with a reversal, never a delete"
+        },
+        {
+          "label": "Delete a posted journal entry",
+          "value": "Refused: journal_entries is immutable: correct with a reversal, never a delete"
+        },
+        {
+          "label": "Change the date of a posted journal entry",
+          "value": "Refused: journal_entries is immutable: a value already recorded cannot be rewritten"
+        },
+        {
+          "label": "Edit the reason of an audit row",
+          "value": "Refused: audit_events is append-only: rows cannot be changed"
+        },
+        {
+          "label": "Delete an audit row",
+          "value": "Refused: audit_events is append-only: rows cannot be deleted"
+        },
+        {
+          "label": "Rows before / after (journal lines, journal entries, audit events)",
+          "value": "2/1/2 before; 2/1/2 after"
+        },
+        {
+          "label": "PUT /journal-entries/je-7218c650-8602-4949-b650-17f855c105cb",
+          "value": "Refused (404): Route PUT:/journal-entries/je-7218c650-8602-4949-b650-17f855c105cb not found"
+        },
+        {
+          "label": "PATCH /journal-entries/je-7218c650-8602-4949-b650-17f855c105cb",
+          "value": "Refused (404): Route PATCH:/journal-entries/je-7218c650-8602-4949-b650-17f855c105cb not found"
+        },
+        {
+          "label": "DELETE /journal-entries/je-7218c650-8602-4949-b650-17f855c105cb",
+          "value": "Refused (404): Route DELETE:/journal-entries/je-7218c650-8602-4949-b650-17f855c105cb not found"
+        },
+        {
+          "label": "DELETE /audit-events/1",
+          "value": "Refused (404): Route DELETE:/audit-events/1 not found"
+        },
+        {
+          "label": "PUT /audit-events/1",
+          "value": "Refused (404): Route PUT:/audit-events/1 not found"
+        },
+        {
+          "label": "Audit verify after the attempts",
+          "value": "{\"ok\":true,\"checked\":2}"
+        }
+      ],
+      "tables": [],
+      "journals": [
+        {
+          "label": "Setup: finalise an invoice",
+          "entryId": "je-7218c650-8602-4949-b650-17f855c105cb",
+          "date": "2026-03-10",
+          "lines": [
+            {
+              "account": "RECEIVABLES",
+              "dr": "Rs 1,000",
+              "cr": ""
+            },
+            {
+              "account": "SALES",
+              "dr": "",
+              "cr": "Rs 1,000"
+            }
+          ]
+        },
+        {
+          "label": "Posted entry after the attempts",
+          "entryId": "je-7218c650-8602-4949-b650-17f855c105cb",
+          "date": "2026-03-10",
+          "lines": [
+            {
+              "account": "RECEIVABLES",
+              "dr": "Rs 1,000",
+              "cr": ""
+            },
+            {
+              "account": "SALES",
+              "dr": "",
+              "cr": "Rs 1,000"
+            }
+          ]
+        }
+      ],
+      "notes": [],
+      "files": [],
+      "ranAt": "2026-12-04T05:07:51.902Z"
+    },
+    {
+      "id": "TST-R6-3",
+      "area": "dates",
+      "how": "API with sign-in switched ON (own app, signed in as the admin), plus the restore function (no restore route)",
+      "today": "2026-03-15",
+      "steps": [
+        {
+          "text": "Create the admin sign-in (test password, not recorded)",
+          "method": "POST",
+          "url": "/auth/setup",
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Sign in",
+          "method": "POST",
+          "url": "/auth/login",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Create company",
+          "method": "POST",
+          "url": "/companies",
+          "sent": {
+            "name": "Test Co",
+            "accountingBasis": "ACCRUAL"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create business",
+          "method": "POST",
+          "url": "/businesses",
+          "sent": {
+            "companyId": "dce1d4f4-d0bb-4f9a-88b4-3c3e6f5fb6fa",
+            "name": "Books"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create customer",
+          "method": "POST",
+          "url": "/customers",
+          "sent": {
+            "companyId": "dce1d4f4-d0bb-4f9a-88b4-3c3e6f5fb6fa",
+            "name": "Host School"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create a draft invoice",
+          "method": "POST",
+          "url": "/invoices",
+          "sent": {
+            "businessId": "0e5648ba-b624-4cbf-9a25-7fd38ad1d2e6",
+            "customerId": "852afa55-02f3-4fa1-b579-ea559f469488",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2026-03-10",
+            "lines": [
+              {
+                "description": "Books",
+                "quantity": 1,
+                "unitPricePaise": 100000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Upload an attachment (a small PDF) to the invoice",
+          "method": "POST",
+          "url": "/attachments",
+          "sent": {
+            "entityType": "INVOICE",
+            "entityId": "0c7c79b6-f13c-45ec-a45e-8d982a0efdca",
+            "fileName": "scan.pdf",
+            "mimeType": "application/pdf",
+            "contentBase64": "JVBERi0xLjQKQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUE="
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Delete the attachment",
+          "method": "DELETE",
+          "url": "/attachments/f56f4ad3-1f53-4623-a1fa-da5ef5e33388",
+          "status": 204,
+          "outcome": "done"
+        },
+        {
+          "text": "Take a backup",
+          "method": "POST",
+          "url": "/backups",
+          "sent": {
+            "scope": "DATABASE_ONLY",
+            "label": "r6-3 backup"
+          },
+          "status": 201,
+          "outcome": "done"
+        }
+      ],
+      "got": [
+        {
+          "label": "Signed-in user id",
+          "value": "1b845bb9-9bdb-4e0c-9495-44cf92c64e2f"
+        },
+        {
+          "label": "Upload",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Delete",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Backup",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Restore warnings",
+          "value": "Anything entered after 2026-12-04 (when this backup was made) is no longer in the books. | Everyone will need to sign in again: sign-in sessions saved inside a backup are discarded on restore."
+        },
+        {
+          "label": "Restored books: audit verify",
+          "value": "{\"ok\":true,\"checked\":6,\"headHash\":\"88bb2a670486ffba73a1063a2ff3577b27305b06ac78d4746deacd895af263c1\"}"
+        },
+        {
+          "label": "Live books: audit events with an empty actor",
+          "value": "0"
+        }
+      ],
+      "tables": [
+        {
+          "title": "Audit log of the live books",
+          "columns": [
+            "Event id",
+            "Action",
+            "Actor",
+            "Entity type",
+            "Entity id",
+            "Reason",
+            "Before",
+            "After"
+          ],
+          "rows": [
+            [
+              "1",
+              "auth.admin_created",
+              "1b845bb9-9bdb-4e0c-9495-44cf92c64e2f",
+              "",
+              "1b845bb9-9bdb-4e0c-9495-44cf92c64e2f",
+              "",
+              "",
+              ""
+            ],
+            [
+              "2",
+              "auth.login_succeeded",
+              "1b845bb9-9bdb-4e0c-9495-44cf92c64e2f",
+              "",
+              "1b845bb9-9bdb-4e0c-9495-44cf92c64e2f",
+              "",
+              "",
+              ""
+            ],
+            [
+              "3",
+              "customer.created",
+              "1b845bb9-9bdb-4e0c-9495-44cf92c64e2f",
+              "",
+              "852afa55-02f3-4fa1-b579-ea559f469488",
+              "",
+              "",
+              ""
+            ],
+            [
+              "4",
+              "attachment.uploaded",
+              "1b845bb9-9bdb-4e0c-9495-44cf92c64e2f",
+              "attachment",
+              "f56f4ad3-1f53-4623-a1fa-da5ef5e33388",
+              "",
+              "",
+              "{\"entityId\":\"0c7c79b6-f13c-45ec-a45e-8d982a0efdca\",\"entityType\":\"INVOICE\",\"filename\":\"scan.pdf\",\"sha256\":\"4317453fb4f4573b8cc6149bcec0e963d62af8151a281d3d60c21856f57d4e7f\"}"
+            ],
+            [
+              "5",
+              "attachment.deleted",
+              "1b845bb9-9bdb-4e0c-9495-44cf92c64e2f",
+              "attachment",
+              "f56f4ad3-1f53-4623-a1fa-da5ef5e33388",
+              "",
+              "{\"entityId\":\"0c7c79b6-f13c-45ec-a45e-8d982a0efdca\",\"entityType\":\"INVOICE\",\"filename\":\"scan.pdf\",\"sha256\":\"4317453fb4f4573b8cc6149bcec0e963d62af8151a281d3d60c21856f57d4e7f\"}",
+              ""
+            ]
+          ]
+        },
+        {
+          "title": "Audit log of the restored books",
+          "columns": [
+            "Event id",
+            "Action",
+            "Actor",
+            "Entity type",
+            "Entity id",
+            "Reason",
+            "Before",
+            "After"
+          ],
+          "rows": [
+            [
+              "1",
+              "auth.admin_created",
+              "1b845bb9-9bdb-4e0c-9495-44cf92c64e2f",
+              "",
+              "1b845bb9-9bdb-4e0c-9495-44cf92c64e2f",
+              "",
+              "",
+              ""
+            ],
+            [
+              "2",
+              "auth.login_succeeded",
+              "1b845bb9-9bdb-4e0c-9495-44cf92c64e2f",
+              "",
+              "1b845bb9-9bdb-4e0c-9495-44cf92c64e2f",
+              "",
+              "",
+              ""
+            ],
+            [
+              "3",
+              "customer.created",
+              "1b845bb9-9bdb-4e0c-9495-44cf92c64e2f",
+              "",
+              "852afa55-02f3-4fa1-b579-ea559f469488",
+              "",
+              "",
+              ""
+            ],
+            [
+              "4",
+              "attachment.uploaded",
+              "1b845bb9-9bdb-4e0c-9495-44cf92c64e2f",
+              "attachment",
+              "f56f4ad3-1f53-4623-a1fa-da5ef5e33388",
+              "",
+              "",
+              "{\"entityId\":\"0c7c79b6-f13c-45ec-a45e-8d982a0efdca\",\"entityType\":\"INVOICE\",\"filename\":\"scan.pdf\",\"sha256\":\"4317453fb4f4573b8cc6149bcec0e963d62af8151a281d3d60c21856f57d4e7f\"}"
+            ],
+            [
+              "5",
+              "attachment.deleted",
+              "1b845bb9-9bdb-4e0c-9495-44cf92c64e2f",
+              "attachment",
+              "f56f4ad3-1f53-4623-a1fa-da5ef5e33388",
+              "",
+              "{\"entityId\":\"0c7c79b6-f13c-45ec-a45e-8d982a0efdca\",\"entityType\":\"INVOICE\",\"filename\":\"scan.pdf\",\"sha256\":\"4317453fb4f4573b8cc6149bcec0e963d62af8151a281d3d60c21856f57d4e7f\"}",
+              ""
+            ],
+            [
+              "6",
+              "backup.restored",
+              "restore",
+              "backup",
+              "bk-20261204T050752293Z-256868",
+              "r6-3 backup",
+              "",
+              "{\"backupDate\":\"2026-12-04\",\"backupFolder\":\"bk-20261204T050752293Z-256868\",\"manifestId\":\"bk-20261204T050752293Z-256868\"}"
+            ]
+          ]
+        }
+      ],
+      "journals": [],
+      "notes": [
+        "Restore is not a route: the app has deliberately no restore HTTP route (backup.ts header). The restore was run by calling the app's restoreBackup function on the backup the route made, into a fresh folder."
+      ],
+      "files": [],
+      "ranAt": "2026-12-04T05:07:52.050Z"
+    }
+  ]
+}

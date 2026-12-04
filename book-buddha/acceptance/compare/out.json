@@ -1,0 +1,49 @@
+{
+  "TST-SD": {
+    "verdict": "same",
+    "checks": [
+      { "sheet": "Discount answer: bill shows paid", "app": "Bill of Rs 1,000: paid Rs 1,000 of Rs 1,000 (payment Rs 980 + settlement discount Rs 20); it is gone from the payables list. The bill's status word stays FINALIZED; 'paid' shows in the paid amount", "result": "same" },
+      { "sheet": "Discount answer: payables 0", "app": "Payables ledger nil after bill A; the Rs 20 never left it", "result": "same" },
+      { "sheet": "Discount answer: Discount Received 20", "app": "Discount Received (PURCHASE_DISCOUNT) Cr Rs 20", "result": "same" },
+      { "sheet": "Discount answer: entry text names the discount", "app": "Entry text: 'Supplier payment for PB-1 (settlement discount Rs 20.00)'", "result": "same" },
+      { "sheet": "Still owed answer: Rs 20 stays owed, no discount line", "app": "Bill B: paid Rs 980 of Rs 1,000; payables list shows Rs 20 owed; entry text 'Supplier payment for PB-2' with no discount; entry is only Dr Payables Rs 980 / Cr Bank Rs 980; supplier statement closes at Rs 20; Discount Received still only the Rs 20 from bill A", "result": "same" },
+      { "sheet": "Journal: Dr Payables 1,000 / Cr Bank 980 / Cr Discount Received 20", "app": "Dr Payables Rs 1,000 / Cr SBI bank Rs 980 / Cr Discount Received Rs 20", "result": "same" }
+    ],
+    "comment": "Run through the existing remainder option (DISCOUNT / STILL_OWED) on /supplier-payments, as it is today; a debit note will replace it later. Bank shows as the code BANK_SBI in the trial balance."
+  },
+  "TST-H-1": {
+    "verdict": "partly",
+    "checks": [
+      { "sheet": "Lots: 6 at 78.57 and 1 at 78.58", "app": "Stock layers after the bill: 6 at Rs 78.57 (Rs 471.42) and 1 at Rs 78.58 (Rs 78.58), 7 units, Rs 550", "result": "same" },
+      { "sheet": "INVENTORY Dr 550.00", "app": "Bill entry Dr Inventory Rs 550 / Cr Payables Rs 550; Inventory ledger Dr Rs 550 equals the layer value Rs 550; Discount Received nil", "result": "same" },
+      { "sheet": "Return of 2 of 7 valued at 157.14", "app": "Return entry Dr Payables Rs 157.14 / Cr Inventory Rs 157.14; stock movement 2 out at Rs 78.57; left 4 at Rs 78.57 + 1 at Rs 78.58 = Rs 392.86, ledger Rs 392.86. BUT the purchase-return record itself shows its value as Rs 200 (2 x the line price of Rs 100), not Rs 157.14", "result": "different" },
+      { "sheet": "1,000 becomes 850 (PURCHASE_DISCOUNT 0)", "app": "Bill of 10 x Rs 100 with Rs 150 discount: bill total Rs 850; one layer 10 at Rs 85 = Rs 850; Inventory Dr Rs 850, Payables Cr Rs 850; Discount Received nil", "result": "same" },
+      { "sheet": "700 becomes 599.97 (PURCHASE_DISCOUNT 0)", "app": "Bill of 7 x Rs 100 with Rs 100.03 discount: bill total Rs 599.97; one layer 7 at Rs 85.71 = Rs 599.97; Inventory Dr Rs 599.97; Discount Received nil", "result": "same" },
+      { "sheet": "1,000 paid 980 + 20 settlement: payables 0", "app": "Payables ledger nil; bill gone from payables list", "result": "same" },
+      { "sheet": "Discount Received 20", "app": "Discount Received Cr Rs 20; entry Dr Payables Rs 1,000 / Cr SBI Rs 980 / Cr Discount Received Rs 20", "result": "same" }
+    ],
+    "comment": "Working. Discount spread: 70,000 - 15,000 = Rs 550 net; 550 / 7 = Rs 78.5714; 6 x 78.57 = 471.42, last unit takes the rest 78.58, total 550.00 (sheet right). Return of 2 at the lot cost 78.57 = 157.14 (sheet right). Rs 700 less Rs 100.03 = 599.97; 599.97 / 7 = 85.71 exactly, so a single lot (sheet right). Rs 1,000 less Rs 150 = 850 = 10 at Rs 85. A QuickBooks-style bookkeeper would expect the return document to show 157.14 too; the app posts 157.14 to the books but the return record's own value field reads Rs 200, so the document and the ledger disagree. The sheet's figures themselves look right.",
+    "extra": "Purchase return record value (valuePaise) Rs 200 vs posted Rs 157.14. The stock layers detail report shows only current layers."
+  },
+  "TST-C6-1": {
+    "verdict": "same",
+    "checks": [
+      { "sheet": "Left: 3 at 120 = Rs 360.00", "app": "After the write-down: 3 units, value Rs 360; layer 3 at Rs 120 = Rs 360; Inventory ledger Dr Rs 360", "result": "same" },
+      { "sheet": "Stock Adjustment nets to Rs 640.00 Dr (1,240 - 600)", "app": "Stock Adjustment ledger Dr Rs 640 (Cr Rs 600 from the stock-in, Dr Rs 1,240 from the write-down)", "result": "same" },
+      { "sheet": "Cost of goods sold stays 0", "app": "Cost of goods sold ledger nil before and after", "result": "same" },
+      { "sheet": "Opening stock: Dr Inventory 1,000 / Cr Opening Balance Equity 1,000", "app": "Dr Inventory Rs 1,000 / Cr Opening Balance Equity Rs 1,000", "result": "same" },
+      { "sheet": "Stock-in adjustment: Dr Inventory 600 / Cr Stock Adjustment 600", "app": "Dr Inventory Rs 600 / Cr Stock Adjustment Rs 600", "result": "same" },
+      { "sheet": "Write-down 10 x 100 + 2 x 120: Dr Stock Adjustment 1,240 / Cr Inventory 1,240", "app": "Stock rows out: 10 at Rs 100 and 2 at Rs 120 (oldest first); one entry Dr Stock Adjustment Rs 1,240 / Cr Inventory Rs 1,240", "result": "same" }
+    ],
+    "comment": "FIFO check: 10 x 100 = 1,000 + 2 x 120 = 240 gives 1,240; stock 1,600 - 1,240 = 360 = 3 x 120. The sheet is right. The app calls the expense account Stock Adjustment (code STOCK_ADJUSTMENT), which is a QuickBooks 'Inventory shrinkage' equivalent."
+  },
+  "TST-C6-2": {
+    "verdict": "same",
+    "checks": [
+      { "sheet": "First works (reverse an unsold adjustment lot)", "app": "Accepted (201). Reversal row -3 at Rs 50; entry Dr Stock Adjustment Rs 150 / Cr Inventory Rs 150; stock 0, Inventory nil", "result": "same" },
+      { "sheet": "Second refused (sold or written down lot)", "app": "Sold: refused 400 '4 of the 10 units from this entry have already gone out (sold or written down), so it cannot be reversed. Write down what is left instead.' Written down: refused 400 with '10 of the 10 units ... already gone out'. Nothing posted in either", "result": "same" },
+      { "sheet": "Third refused as a locked year", "app": "Refused 400: 'The financial year 2024-01-01 to 2026-12-31 is locked, so nothing can be posted dated 2025-04-01.' No entry posted; the zero-cost sample lot (4 at Rs 0) unchanged", "result": "same" }
+    ],
+    "comment": "All three behave as the sheet says. Side note: the Rs 0 sample lot shows a received date of 3 Dec 2026 (the real clock) in the stock layers, not the pinned 1 Apr 2025, because a zero-value lot posts no journal entry to date it by."
+  }
+}

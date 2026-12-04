@@ -40,7 +40,7 @@ screen designs in `context/design/frontend-report/`; the frontend plan `plan/Fro
 - Commit by explicit paths, one idea per commit, announced first; push only on a separate yes.
 
 ## How the three parts fit with Batch A and the frontend
-- **Can start at once** (no Batch A dependency): Part 3 DEF-1, DEF-2, DEF-4; Part 1 BF-6 to BF-11; DEF-3 before
+- **Can start at once** (no Batch A dependency): Part 3 DEF-1, DEF-2, DEF-4, DEF-6, DEF-7, DEF-8, DEF-9 (S31-5); Part 1 BF-6 to BF-11; DEF-3 before
   slice 3 Task 7.
 - **Waits for Batch A slice 3:** Part 1 BF-3 (expenses) and BF-5 (overpayments, written as slice 3 Tasks 5b/7b);
   most of Part 2 (merge, allocation, write-off, challan and PO numbering).
@@ -499,6 +499,7 @@ Testing.md "Known defects": D1–D16 all fixed; `src/e2e/known-defects.test.ts` 
 | Tests | extend `def1-error-mapping.test.ts`: every status class returns `error` string + `code`; zod failure has `issues[0].path` and `.message`; confirmation refusal on a back-dated payment has `code CONFIRMATION_REQUIRED, details.needs == ["BACKDATED_MONTH"]`; before-opening refusal `["BEFORE_OPENING"]` with `openingDate`; **all existing tests asserting `body.error` as a string pass untouched** (this is the check that it is additive). |
 | Order / risk | Right after DEF-1 (same file). Risk: none to money. |
 | Done when | full suite green and unchanged except new tests; tsc 0. |
+| Acceptance S31 (F6) | Must also cover, from the 3 Dec acceptance: an EMPTY import file answers `contentBase64: Too small…` (TST-Q16-2); refusals quoting paise ("Only 200000 paise is outstanding", "30000 paise already refunded", "…balance of 100000 paise": OC2, OC3, A2-8, DISC-3) → rupees; refusals naming a record by internal id (OC3, A2-2) → its number; one date style (`15 March 2026`, never `2026-03-15`: S21-4579, FY-1, C6-2); bank-feed Add refusal says "payment voucher" (G-3) → "this bank entry". Re-run those cards after. |
 
 ### DEF-3 — Statements have no date range or opening balance at a date (O-1)
 
@@ -522,7 +523,62 @@ Testing.md "Known defects": D1–D16 all fixed; `src/e2e/known-defects.test.ts` 
 | Order / risk | Independent; `repository.ts` slot (small, one method). Risk: PII in `before/after`: list is behind sign-in like every route. |
 | Done when | new test green; the 20 existing audit tests unchanged green; tsc 0. |
 
-### DEF-5 (record only) — nothing else open
+### DEF-5 — Customer Balance Detail leaves out unused credit-note credit (acceptance F2; S31-4)
+
+| | |
+|---|---|
+| Ruling | **S31-4 (3 Dec): YES, add it** (his words: "Yes, add it"). Found by acceptance TST-OC4 (report F2). QuickBooks lists an unapplied credit memo as a minus open line; the report must agree with Receivables − Customer Credits. |
+| Current | `buildCustomerBalanceDetail` (`reports-customers.ts:368-404`) = open items + `openingCreditLines` (`:412`, the S22-3 minus line). Credit notes are not read, so a customer with Receivables 5,000 and Customer Credits 10,000 (opening credit 5,000 + an unused note 5,000) shows **Rs 0**; statement and ledgers say **−Rs 5,000**. The unused amount of a note already exists as arithmetic: `refundable_paise − live refunds − live applications` (`unappliedCredit`, `:277-290`, same as `getCreditNoteBalance`). |
+| Change | New `creditNoteCreditLines(db, filter)` beside `openingCreditLines`: one line per FINALIZED note (`before_opening = 0`) whose unused amount > 0, kind **`CREDIT_NOTE`** (add to `CustomerBalanceItem.kind`), number = the note's number, date = `note_date`, `fairId` = the note's invoice's fair, `totalPaise = −refundable`, `settledPaise = −(refunded + applied)`, `outstandingPaise = −unused`. Scoping as `unappliedCredit`: business and fair through the note's invoice, customer filter, as-at leaves out a note dated after it and reads what is left NOW (same rule as the open items). New field `creditNoteCreditsPaise` (negative, 0 when none) next to `openingCreditsPaise`; `totalPaise` doc becomes "Receivables less unused opening credits less unused note credits". Export table (`exports.ts`, customer balance detail) prints the new kind as "Credit note". No migration. |
+| Tests | `src/database/def5-balance-detail-note-credit.test.ts`, OC4 hand figures: opening credit 5,000 (31 Mar); invoice 8,000; use 5,000; full credit note 8,000 (Dr Sales 8,000 / Cr Receivables 3,000 / Cr Customer Credits 5,000); undo the use → lines invoice **+5,000**, opening credit **−5,000**, CN **−5,000**; subtotal and total **−5,000** = Receivables 5,000 − Customer Credits 10,000. Refund 2,000 of the note → CN line −3,000, total −3,000. Use the rest on a new invoice → CN line gone. Cancelled note → no line. As-at before the note date → no line. Fair filter on another fair → no line. `creditNoteCreditsPaise` equals the sum of CN lines. Route + export test. |
+| Order / risk | Touches `reports-customers.ts` only (LF), no `repository.ts` slot. Build right after DEF-3 (same file) and BEFORE slice 3, whose party-level notes (`credit_notes.customer_id`, no invoice) must then widen this query's join to the note's own customer — write that into slice 3 Task 7 when it is built. Risk: OC5 and existing Balance Detail tests change only where a live unused note exists; acceptance TST-OC4/OC5 re-run. |
+| Done when | new test green; existing customer-report and October tests unchanged green; acceptance `open` area re-run: OC4 Balance Detail −5,000; tsc 0. |
+
+### DEF-6 — Stock reports "as at" a past date show today's stock (acceptance F1; S31-5)
+
+| | |
+|---|---|
+| Ruling | **S31-5 (3 Dec): plan it** (his "Yes, plan them"). Today this is a DOCUMENTED limitation, not an accident: `reports-stock.ts:15-19` says `asAtDate` only moves the date ages are measured from. Acceptance TST-OCT-1: "as at 1 Oct" after October was entered showed Novel A 92 @ 150 + 5 @ 100 and Notebook 50 @ 25 (today's lots), not 150 @ 100. QuickBooks' inventory valuation as of a date shows that date's stock. The Inventory account in the Trial Balance is right at every date; only these reports are wrong. |
+| Current | `inventoryValuationDetail` (`reports-stock.ts:165`) and `stockAgeing` (`:111`) both use `stockItemsWithLayers` (`:104`) → `datedStockLayers(db, itemId)` (`stock-layers.ts:46`), a FIFO replay of ALL `stock_movements` in `occurred_at, rowid` order (insertion order is sacred, `:36-39`). Each lot already gets a business date (`receivedOn`, looked up from the ledger). Valuation summary `getInventoryValuation` reads the same replay. |
+| Change | `datedStockLayers(db, itemId, asAtDate?)`: with a date, replay only movements whose BUSINESS date (the same ledger-date lookup `receivedOn` uses, extended to outflows: invoice / note / return / adjustment / write-down entry date; an entry-instant row uses its IST day) is on or before `asAtDate`, still in `occurred_at, rowid` order. Without a date: byte-identical to today (all existing callers unchanged; costing paths never pass a date). The three stock reports pass `asAtDate` through; `futureDatedLayerCount` becomes 0 by construction (keep the field, document it). New field `ledgerInventoryPaise` (Inventory account balance at the date) + `differencePaise` on the summary, so a back-dated entry that FIFO costed at insertion time shows as a visible difference instead of a silent mismatch. Replace the `:15-19` comment. No migration. |
+| Tests | `src/database/def6-stock-as-at.test.ts` on the October world (hand figures from the e2e): as at 1 Oct → Novel A 150 @ Rs 100 = Rs 15,000, total Rs 15,000 = Inventory ledger 1 Oct, difference 0; as at 22 Oct (before INV-004) → the layers TST-OCT-1 read live that day (Novel A 2 @ 100, 110 @ 150, 5 @ 100; Notebook 50 @ 25); as at 31 Oct / no date → today's lots, total Rs 15,550 = TB. A back-dated purchase entered after a later sale → `differencePaise` ≠ 0 and named. No-date output deep-equal to today for every existing stock test. Stock Ageing at 1 Oct buckets only the 1 Oct stock. |
+| Order / risk | `stock-layers.ts` + `reports-stock.ts` (+ summary in `repository.ts`, one small slot). Size M. Independent of Batch A. Risk: an outflow whose business date cannot be found → treat as dated its IST insertion day and count it in `entryInstantLayerCount`. Re-run acceptance `oct` (OCT-1, OCT-6) and `out` (C6-1). |
+| Done when | new test green; all stock-report and costing tests unchanged; October e2e green; tsc 0. |
+
+### DEF-7 — A completing purchase return refused when the bill's round-off is negative (acceptance F4; S31-5)
+
+| | |
+|---|---|
+| Ruling | S31-5 (plan it). TST-I-4 Bill 3: Rs 100.00 + Rs 0.20, round-off −0.30, payable Rs 99.90. Return the Rs 100 line → Dr Payables 99.90 / Dr Supplier Credits 0.10 / Cr Expense 100 (right). The last Rs 0.20 line is then refused FOR EVER ("worth less than the round-off… return the other lines together") — no longer possible, so 10 paise is stranded and the line can never go back. A fully returned bill must net to nil. |
+| Current | `repository.ts` ~7046-7052: `owedBackPaise = netValuePaise + postedTaxPaise + carriedRoundOffPaise`; `if (owedBackPaise < 0) throw …`. The settlement split that follows assumes owed-back ≥ 0. |
+| Change | Throw only when the return does NOT complete the bill (then "return the other lines together" is still possible). A COMPLETING return with `owedBackPaise < 0` posts the party side as a CREDIT: first Cr Supplier Credits up to this bill's live supplier credit (what its earlier returns left), any rest Cr Payables. Bill 3 final return → Dr Round off 0.30 / Cr Expense 0.20 / Cr Supplier Credits 0.10; afterwards Payables 0, Supplier Credits 0, Round off 0, the bill fully returned. Positive round-off (Bill 2) unchanged. Cancel of that return reverses it exactly. |
+| Tests | `src/database/def7-negative-roundoff-return.test.ts`: Bill 3 figures above → journal exactly that, balances nil; cancel → back to Supplier Credits 0.10 / line returnable again; a NON-completing return worth less than a negative round-off still refused with today's message; Bill 1 and Bill 2 (positive) deep-equal to today. Re-run acceptance `sales` TST-I-4. |
+| Order / risk | `repository.ts` slot (one method), size S. Independent. Risk: low; paise-sized; the "fully returned = nil" identity guards it. |
+| Done when | new test green; purchase-return and round-off tests unchanged; tsc 0. |
+
+### DEF-8 — A bank entry posted from the statement during a reconciliation arrives unticked (acceptance F5; S31-5)
+
+| | |
+|---|---|
+| Ruling | S31-5 (plan it). TST-R12-1: reconciliation open at −354; the Rs 354 charges posted from the bank line (Dr Bank charges 300, Dr Input CGST 27, Dr Input SGST 27, Cr HDFC 354 — right) but the difference stays −354 until ticked by hand. A line created from or matched to the bank statement has cleared by definition (QuickBooks marks bank-feed entries cleared). |
+| Current | `startReconciliation` (`src/banking/reconciliation.ts` ~255-275) PRE-TICKS book lines linked to a statement line dated on or before the end date (rule R12 set two, 12f) — but only at start. Links are written by one helper in `src/banking/review-queue.ts:277-282` (`INSERT INTO bank_statement_line_links`), used by match / Add / Split / rule. |
+| Change | In that helper, after the link insert: if an IN_PROGRESS reconciliation exists for the line's bank account and company and the statement line is dated on or before its `statement_end_date`, `INSERT OR IGNORE` the journal line into `bank_reconciliation_lines` (the same condition the start uses; share one function so the two cannot drift). Undoing the line in the review queue removes that tick (check the existing undo path; `assertNotReconciled` already blocks undo after FINISH). The user can still untick. Audit: the existing link event is enough. |
+| Tests | add to `src/banking/reconciliation.test.ts` (or `def8-…`): R12-1 world → start (−354) → Add charges from the bank line → difference **0** with no manual tick → finish accepted, report 84,066 − 18,000 + 5,900 = 71,966; a statement line dated AFTER the end date → not ticked; a match on another bank account → not ticked; undo the Add → tick gone, difference −354. Re-run acceptance `bank` R12-1. |
+| Order / risk | `review-queue.ts` + `reconciliation.ts`; no `repository.ts` slot; size S. Batch A slice 4 (bank line → refund) uses the same link helper, so it gets the tick for free — build DEF-8 before slice 4. |
+| Done when | new tests green; R12 e2e set one + two unchanged; tsc 0. |
+
+### DEF-9 — Switching a document to Cash keeps the old bank mode and reference (acceptance P13; S31-5)
+
+| | |
+|---|---|
+| Ruling | S31-5 (plan it). TST-MA-2: draft paid into HDFC by NEFT ref UTR1, edited sending only `moneyAccount: CASH` → account Cash (right, S17 keep-on-edit rule) but mode NEFT and ref UTR1 stay, so a cash receipt could print "NEFT UTR1". |
+| Current | Invoice edit merge `repository.ts` ~2737-2756: each of `moneyAccount`, `paymentMode`, `paymentReference` left out keeps the stored value (owner ruling S17). Bills (~7790-7800) and other paid-at-once documents use `resolveDocumentMoney` the same way (worker: grep every caller of the merge). |
+| Change | Narrow exception to the S17 rule, in ONE shared helper: when the sent `moneyAccount` is a cash account and differs from the stored one, and `paymentMode` / `paymentReference` were NOT sent, they become null (a cash receipt has no NEFT/UPI mode or bank reference). Sending them explicitly still wins. Every other keep-on-edit case unchanged. |
+| Tests | `src/database/def9-cash-clears-mode.test.ts`: MA-2 world → after "choose Cash" mode null, reference null, account CASH; plain edit (nothing sent) still keeps HDFC/NEFT/UTR1; Cash sent WITH mode "CASH"/a reference → kept as sent; same three for a paid-at-once bill. Re-run acceptance `in` MA-1, MA-2. |
+| Order / risk | `repository.ts` slot (small), size S. Independent. Risk: low. |
+| Done when | new test green; money-account tests unchanged; tsc 0. |
+
+### DEF-10 (record only) — nothing else open
 
 Searched Testing.md "Known defects, slow tests" and Progress: no further open defect. Parked items (RC-6 cancel reason S22, journal entries by hand, `run-agent-pair.ps1`, purchase-line MRP/discount O-3, purchase-return import) are decisions for Dhruv, not defects.
 
@@ -537,8 +593,10 @@ Searched Testing.md "Known defects, slow tests" and Progress: no further open de
 | 1 | DEF-1, then DEF-2 (error mapping and envelope) | 2 lines (`getInvoice`, `getCreditNote`) + `errors.ts`, `ist-date.ts`, `server.ts` | BF-7, BF-8 (no repository edits) |
 | 1' | BF-7 (PDF check), BF-8 (ISBN warning) | no | each other, DEF-1 |
 | 2 | BF-6 (reopen reason), then BF-9 (barcode case) | yes, small | BF-4 groundwork only after step 3 |
+| 2' | DEF-7 (negative round-off return), then DEF-9 (Cash clears mode) — S31-5 | yes, small (one method each) | DEF-8 (no repository edit) |
+| 2'' | DEF-6 (stock as-at, size M) — S31-5 | one small slot (valuation summary) | DEF-8 |
 | 3 | DEF-4 (audit detail), BF-10 (audit start-up check), then BF-11 (fingerprint) | yes (one method; constructor) then none | BF-1 (route only needs two public helpers) |
-| 4 | DEF-3 (statement range), BEFORE slice 3 Task 7 | `getSupplierStatement` + `reports-customers.ts` | nothing on `repository.ts` |
+| 4 | DEF-3 (statement range), then DEF-5 (Balance Detail note credit, S31-4), BEFORE slice 3 Task 7 | `getSupplierStatement` + `reports-customers.ts` | nothing on `repository.ts` |
 | 5 | **Slice 3 Tasks 1–6** (his OK + Q1/Q2), unchanged | yes | n/a |
 | 6 | BF-3 (opening supplier credit on expenses) | yes | n/a |
 | 7 | BF-5 Task 5b, then slice 3 Task 7 including 7b | yes | n/a |

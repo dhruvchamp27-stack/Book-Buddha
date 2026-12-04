@@ -1,0 +1,5007 @@
+{
+  "area": "sales",
+  "ranAt": "2026-12-04T05:08:05.103Z",
+  "cards": [
+    {
+      "id": "TST-C12",
+      "area": "sales",
+      "how": "API (engine side only; screens not built)",
+      "today": "2026-03-15",
+      "steps": [
+        {
+          "text": "Create company \"Book Buddha Test Co\" (accrual basis)",
+          "method": "POST",
+          "url": "/companies",
+          "sent": {
+            "name": "Book Buddha Test Co",
+            "accountingBasis": "ACCRUAL"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create business \"Books\"",
+          "method": "POST",
+          "url": "/businesses",
+          "sent": {
+            "companyId": "6ebc751d-e6aa-45db-bbea-c1403b68a06c",
+            "name": "Books"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create customer \"Acme Books\"",
+          "method": "POST",
+          "url": "/customers",
+          "sent": {
+            "companyId": "6ebc751d-e6aa-45db-bbea-c1403b68a06c",
+            "name": "Acme Books"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create draft invoice 'issued' dated today",
+          "method": "POST",
+          "url": "/invoices",
+          "sent": {
+            "id": "issued",
+            "businessId": "63e60adc-78e1-4441-98aa-fa616c45ac41",
+            "customerId": "2cbf8863-3922-4375-98a8-755ce06c4a82",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2026-03-15",
+            "status": "DRAFT",
+            "lines": [
+              {
+                "description": "Service",
+                "quantity": 1,
+                "unitPricePaise": 10000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise 'issued'",
+          "method": "POST",
+          "url": "/invoices/issued/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Edit the issued invoice (PUT)",
+          "method": "PUT",
+          "url": "/invoices/issued",
+          "sent": {
+            "id": "issued",
+            "businessId": "63e60adc-78e1-4441-98aa-fa616c45ac41",
+            "customerId": "2cbf8863-3922-4375-98a8-755ce06c4a82",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2026-03-15",
+            "status": "DRAFT",
+            "lines": [
+              {
+                "description": "Service",
+                "quantity": 1,
+                "unitPricePaise": 10000
+              }
+            ]
+          },
+          "status": 400,
+          "outcome": "refused",
+          "message": "Only draft invoices and quotations can be edited."
+        },
+        {
+          "text": "Create draft invoice 'gone' dated today",
+          "method": "POST",
+          "url": "/invoices",
+          "sent": {
+            "id": "gone",
+            "businessId": "63e60adc-78e1-4441-98aa-fa616c45ac41",
+            "customerId": "2cbf8863-3922-4375-98a8-755ce06c4a82",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2026-03-15",
+            "status": "DRAFT",
+            "lines": [
+              {
+                "description": "Service",
+                "quantity": 1,
+                "unitPricePaise": 10000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise 'gone'",
+          "method": "POST",
+          "url": "/invoices/gone/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Cancel 'gone'",
+          "method": "POST",
+          "url": "/invoices/gone/cancel",
+          "sent": {
+            "reason": "Mistake",
+            "confirmBackdatedMonth": true
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Edit the cancelled invoice (PUT)",
+          "method": "PUT",
+          "url": "/invoices/gone",
+          "sent": {
+            "id": "gone",
+            "businessId": "63e60adc-78e1-4441-98aa-fa616c45ac41",
+            "customerId": "2cbf8863-3922-4375-98a8-755ce06c4a82",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2026-03-15",
+            "status": "DRAFT",
+            "lines": [
+              {
+                "description": "Service",
+                "quantity": 1,
+                "unitPricePaise": 10000
+              }
+            ]
+          },
+          "status": 400,
+          "outcome": "refused",
+          "message": "Only draft invoices and quotations can be edited."
+        },
+        {
+          "text": "Create draft invoice 'a' dated 20 Mar 2026",
+          "method": "POST",
+          "url": "/invoices",
+          "sent": {
+            "id": "a",
+            "businessId": "63e60adc-78e1-4441-98aa-fa616c45ac41",
+            "customerId": "2cbf8863-3922-4375-98a8-755ce06c4a82",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2026-03-20",
+            "status": "DRAFT",
+            "lines": [
+              {
+                "description": "Service",
+                "quantity": 1,
+                "unitPricePaise": 10000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Read the number of a",
+          "method": "GET",
+          "url": "/invoices/a",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Re-date draft a to 5 Apr 2026",
+          "method": "PUT",
+          "url": "/invoices/a",
+          "sent": {
+            "id": "a",
+            "businessId": "63e60adc-78e1-4441-98aa-fa616c45ac41",
+            "customerId": "2cbf8863-3922-4375-98a8-755ce06c4a82",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2026-04-05",
+            "status": "DRAFT",
+            "lines": [
+              {
+                "description": "Service",
+                "quantity": 1,
+                "unitPricePaise": 10000
+              }
+            ]
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Read the number of a",
+          "method": "GET",
+          "url": "/invoices/a",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Re-date draft a again to 9 May 2026 (same year)",
+          "method": "PUT",
+          "url": "/invoices/a",
+          "sent": {
+            "id": "a",
+            "businessId": "63e60adc-78e1-4441-98aa-fa616c45ac41",
+            "customerId": "2cbf8863-3922-4375-98a8-755ce06c4a82",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2026-05-09",
+            "status": "DRAFT",
+            "lines": [
+              {
+                "description": "Service",
+                "quantity": 1,
+                "unitPricePaise": 10000
+              }
+            ]
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Read the number of a",
+          "method": "GET",
+          "url": "/invoices/a",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Create draft invoice 'b' dated 21 Mar 2026 (old year, after a left)",
+          "method": "POST",
+          "url": "/invoices",
+          "sent": {
+            "id": "b",
+            "businessId": "63e60adc-78e1-4441-98aa-fa616c45ac41",
+            "customerId": "2cbf8863-3922-4375-98a8-755ce06c4a82",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2026-03-21",
+            "status": "DRAFT",
+            "lines": [
+              {
+                "description": "Service",
+                "quantity": 1,
+                "unitPricePaise": 10000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Read the number of b",
+          "method": "GET",
+          "url": "/invoices/b",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Create draft invoice 'c' dated 22 Mar 2026",
+          "method": "POST",
+          "url": "/invoices",
+          "sent": {
+            "id": "c",
+            "businessId": "63e60adc-78e1-4441-98aa-fa616c45ac41",
+            "customerId": "2cbf8863-3922-4375-98a8-755ce06c4a82",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2026-03-22",
+            "status": "DRAFT",
+            "lines": [
+              {
+                "description": "Service",
+                "quantity": 1,
+                "unitPricePaise": 10000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create draft invoice 'd' dated 23 Mar 2026",
+          "method": "POST",
+          "url": "/invoices",
+          "sent": {
+            "id": "d",
+            "businessId": "63e60adc-78e1-4441-98aa-fa616c45ac41",
+            "customerId": "2cbf8863-3922-4375-98a8-755ce06c4a82",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2026-03-23",
+            "status": "DRAFT",
+            "lines": [
+              {
+                "description": "Service",
+                "quantity": 1,
+                "unitPricePaise": 10000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Read the number of c",
+          "method": "GET",
+          "url": "/invoices/c",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Re-date draft c to 5 Apr 2026 (leaves a gap behind)",
+          "method": "PUT",
+          "url": "/invoices/c",
+          "sent": {
+            "id": "c",
+            "businessId": "63e60adc-78e1-4441-98aa-fa616c45ac41",
+            "customerId": "2cbf8863-3922-4375-98a8-755ce06c4a82",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2026-04-05",
+            "status": "DRAFT",
+            "lines": [
+              {
+                "description": "Service",
+                "quantity": 1,
+                "unitPricePaise": 10000
+              }
+            ]
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Read the number of c",
+          "method": "GET",
+          "url": "/invoices/c",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Create draft invoice 'e' dated 24 Mar 2026 (old year, after the gap)",
+          "method": "POST",
+          "url": "/invoices",
+          "sent": {
+            "id": "e",
+            "businessId": "63e60adc-78e1-4441-98aa-fa616c45ac41",
+            "customerId": "2cbf8863-3922-4375-98a8-755ce06c4a82",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2026-03-24",
+            "status": "DRAFT",
+            "lines": [
+              {
+                "description": "Service",
+                "quantity": 1,
+                "unitPricePaise": 10000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Read the number of e",
+          "method": "GET",
+          "url": "/invoices/e",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Create draft invoice 's' dated 21 Mar 2026",
+          "method": "POST",
+          "url": "/invoices",
+          "sent": {
+            "id": "s",
+            "businessId": "63e60adc-78e1-4441-98aa-fa616c45ac41",
+            "customerId": "2cbf8863-3922-4375-98a8-755ce06c4a82",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2026-03-21",
+            "status": "DRAFT",
+            "lines": [
+              {
+                "description": "Service",
+                "quantity": 1,
+                "unitPricePaise": 10000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Read the number of s",
+          "method": "GET",
+          "url": "/invoices/s",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Re-date draft s to 28 Mar 2026 (same financial year)",
+          "method": "PUT",
+          "url": "/invoices/s",
+          "sent": {
+            "id": "s",
+            "businessId": "63e60adc-78e1-4441-98aa-fa616c45ac41",
+            "customerId": "2cbf8863-3922-4375-98a8-755ce06c4a82",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2026-03-28",
+            "status": "DRAFT",
+            "lines": [
+              {
+                "description": "Service",
+                "quantity": 1,
+                "unitPricePaise": 10000
+              }
+            ]
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Read the number of s",
+          "method": "GET",
+          "url": "/invoices/s",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the audit trail of draft a",
+          "method": "GET",
+          "url": "/audit-events?entityId=a",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Create a quotation dated 10 Mar 2026, due 25 Mar 2026",
+          "method": "POST",
+          "url": "/quotations",
+          "sent": {
+            "id": "q",
+            "businessId": "63e60adc-78e1-4441-98aa-fa616c45ac41",
+            "customerId": "2cbf8863-3922-4375-98a8-755ce06c4a82",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2026-03-10",
+            "status": "QUOTATION",
+            "lines": [
+              {
+                "description": "Service",
+                "quantity": 1,
+                "unitPricePaise": 10000
+              }
+            ],
+            "dueDate": "2026-03-25"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create a quotation dated 10 Mar 2026 with no due date",
+          "method": "POST",
+          "url": "/quotations",
+          "sent": {
+            "id": "q2",
+            "businessId": "63e60adc-78e1-4441-98aa-fa616c45ac41",
+            "customerId": "2cbf8863-3922-4375-98a8-755ce06c4a82",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2026-03-10",
+            "status": "QUOTATION",
+            "lines": [
+              {
+                "description": "Service",
+                "quantity": 1,
+                "unitPricePaise": 10000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "App's \"today\" moved to 2 Apr 2026"
+        },
+        {
+          "text": "Convert the quotation on 2 Apr 2026",
+          "method": "POST",
+          "url": "/quotations/q/convert",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Read the quotation back",
+          "method": "GET",
+          "url": "/invoices/q",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Convert the quotation with no due date on 2 Apr 2026",
+          "method": "POST",
+          "url": "/quotations/q2/convert",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        }
+      ],
+      "got": [
+        {
+          "label": "Edit the issued invoice",
+          "value": "Refused (400): Only draft invoices and quotations can be edited."
+        },
+        {
+          "label": "Edit the cancelled invoice",
+          "value": "Refused (400): Only draft invoices and quotations can be edited."
+        },
+        {
+          "label": "Number of draft a when dated 20 Mar 2026",
+          "value": "INV-003/25-26"
+        },
+        {
+          "label": "Number of draft a after re-dating to 5 Apr 2026",
+          "value": "INV-001/26-27"
+        },
+        {
+          "label": "Number of draft a after a second re-date inside 2026-27",
+          "value": "INV-001/26-27"
+        },
+        {
+          "label": "Number of the next draft in the old year (b, 21 Mar 2026)",
+          "value": "INV-003/25-26"
+        },
+        {
+          "label": "Number of c before and after moving to 2026-27",
+          "value": "INV-004/25-26 -> INV-002/26-27"
+        },
+        {
+          "label": "Number of e (old year, after a gap was left)",
+          "value": "INV-006/25-26"
+        },
+        {
+          "label": "Same-year re-date: number before and after",
+          "value": "INV-007/25-26 -> INV-007/25-26"
+        },
+        {
+          "label": "Convert quotation (due date given)",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Converted invoice: number, status, date, due date",
+          "value": "INV-003/26-27, DRAFT, 2 Apr 2026, due 17 Apr 2026"
+        },
+        {
+          "label": "Converted invoice links back to the quotation",
+          "value": "q"
+        },
+        {
+          "label": "Quotation links forward to the invoice",
+          "value": "[\"9925135f-c055-479c-8465-4215edcac9d3\"]"
+        },
+        {
+          "label": "Convert quotation (no due date)",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Converted invoice 2: number, date, due date",
+          "value": "INV-004/26-27, 2 Apr 2026, due none"
+        }
+      ],
+      "tables": [
+        {
+          "title": "Audit events for draft a",
+          "columns": [
+            "Action",
+            "Detail"
+          ],
+          "rows": [
+            [
+              "invoice.draft_updated",
+              "{\"action\":\"invoice.draft_updated\",\"entityId\":\"a\",\"occurredAt\":\"2026-12-04T05:08:05.062Z\"}"
+            ],
+            [
+              "invoice.draft_updated",
+              "{\"action\":\"invoice.draft_updated\",\"entityId\":\"a\",\"occurredAt\":\"2026-12-04T05:08:05.064Z\"}"
+            ]
+          ]
+        },
+        {
+          "title": "Audit events for draft a as stored (read from the audit table, no route shows the detail)",
+          "columns": [
+            "Stored event"
+          ],
+          "rows": [
+            [
+              "{\"id\":5,\"action\":\"invoice.draft_updated\",\"entity_id\":\"a\",\"occurred_at\":\"2026-12-04T05:08:05.062Z\",\"actor_id\":null,\"company_id\":null,\"entity_type\":null,\"reason\":\"S25-1: re-dated into another financial year\",\"before_values\":\"{\\\"number\\\":\\\"INV-003/25-26\\\"}\",\"after_values\":\"{\\\"number\\\":\\\"INV-001/26-27\\\"}\",\"prev_hash\":\"58efe464fc8534c1605e76beac7480a51911b0dfeab257c6576f73bff640423b\",\"hash\":\"16e8bae4bfae96b6126da2ab52ef01326c6566d6dd27bbf2812497007d082b6b\"}"
+            ],
+            [
+              "{\"id\":6,\"action\":\"invoice.draft_updated\",\"entity_id\":\"a\",\"occurred_at\":\"2026-12-04T05:08:05.064Z\",\"actor_id\":null,\"company_id\":null,\"entity_type\":null,\"reason\":null,\"before_values\":null,\"after_values\":null,\"prev_hash\":\"16e8bae4bfae96b6126da2ab52ef01326c6566d6dd27bbf2812497007d082b6b\",\"hash\":\"ec8dfc30d64d473844c213d895360b3c8963173e9949549aa1c3667f0c81074d\"}"
+            ]
+          ]
+        }
+      ],
+      "journals": [
+        {
+          "label": "Edit the issued invoice: posted nothing",
+          "entryId": "",
+          "date": null,
+          "lines": []
+        },
+        {
+          "label": "Edit the cancelled invoice: posted nothing",
+          "entryId": "",
+          "date": null,
+          "lines": []
+        }
+      ],
+      "notes": [
+        "Screens for this card are not built (frontend phase 4): only the engine side was run."
+      ],
+      "files": [],
+      "ranAt": "2026-12-04T05:08:04.901Z"
+    },
+    {
+      "id": "TST-I-1",
+      "area": "sales",
+      "how": "API",
+      "today": "2026-11-01",
+      "steps": [
+        {
+          "text": "Create company \"Book Buddha Test Co\" (accrual basis)",
+          "method": "POST",
+          "url": "/companies",
+          "sent": {
+            "name": "Book Buddha Test Co",
+            "accountingBasis": "ACCRUAL"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create business \"Books\"",
+          "method": "POST",
+          "url": "/businesses",
+          "sent": {
+            "companyId": "80d8d6a2-7fae-4a83-a037-e3513e226bf7",
+            "name": "Books"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create customer \"Acme Books\"",
+          "method": "POST",
+          "url": "/customers",
+          "sent": {
+            "companyId": "80d8d6a2-7fae-4a83-a037-e3513e226bf7",
+            "name": "Acme Books"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create a draft invoice INV (5% and 18% lines)",
+          "method": "POST",
+          "url": "/invoices",
+          "sent": {
+            "businessId": "b21697ce-cc20-4d78-a945-954c6d732c2b",
+            "customerId": "e80faa55-268d-4b0f-98ec-be00a348c69c",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2026-11-01",
+            "taxType": "CGST_SGST",
+            "taxRateBasisPoints": 0,
+            "lines": [
+              {
+                "description": "Notebooks",
+                "quantity": 4,
+                "unitPricePaise": 7500,
+                "taxRateBasisPoints": 500
+              },
+              {
+                "description": "Sets",
+                "quantity": 7,
+                "unitPricePaise": 9900,
+                "taxRateBasisPoints": 1800
+              },
+              {
+                "description": "Pen",
+                "quantity": 1,
+                "unitPricePaise": 8629,
+                "taxRateBasisPoints": 1800
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise invoice INV (5% and 18% lines)",
+          "method": "POST",
+          "url": "/invoices/8f659262-3caf-47e9-9dee-db6632562340/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Read invoice INV (5% and 18% lines) back",
+          "method": "GET",
+          "url": "/invoices/8f659262-3caf-47e9-9dee-db6632562340",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the receivables list",
+          "method": "GET",
+          "url": "/reports/receivables?businessId=b21697ce-cc20-4d78-a945-954c6d732c2b",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the trial balance",
+          "method": "GET",
+          "url": "/reports/trial-balance?businessId=b21697ce-cc20-4d78-a945-954c6d732c2b",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the trial balance",
+          "method": "GET",
+          "url": "/reports/trial-balance?businessId=b21697ce-cc20-4d78-a945-954c6d732c2b",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the trial balance",
+          "method": "GET",
+          "url": "/reports/trial-balance?businessId=b21697ce-cc20-4d78-a945-954c6d732c2b",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the trial balance",
+          "method": "GET",
+          "url": "/reports/trial-balance?businessId=b21697ce-cc20-4d78-a945-954c6d732c2b",
+          "status": 200,
+          "outcome": "done"
+        }
+      ],
+      "got": [
+        {
+          "label": "INV (5% and 18% lines) - draft",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "INV (5% and 18% lines) draft - figures the app holds",
+          "value": "discount Rs 0; extraCharge Rs 0; roundOff Rs 0.44"
+        },
+        {
+          "label": "INV (5% and 18% lines) - round-off shown on the draft",
+          "value": "Rs 0.44"
+        },
+        {
+          "label": "INV (5% and 18% lines) - finalise",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "INV (5% and 18% lines) - round-off stored",
+          "value": "Rs 0.44"
+        },
+        {
+          "label": "INV (5% and 18% lines) - total owed on the receivables list",
+          "value": "total Rs 1,235, outstanding Rs 1,235"
+        },
+        {
+          "label": "Round off ledger after the invoice",
+          "value": "Cr Rs 0.44"
+        },
+        {
+          "label": "Output CGST ledger",
+          "value": "Cr Rs 77.63"
+        },
+        {
+          "label": "Output SGST ledger",
+          "value": "Cr Rs 77.64"
+        },
+        {
+          "label": "Sales ledger",
+          "value": "Cr Rs 1,079.29"
+        }
+      ],
+      "tables": [
+        {
+          "title": "INV (5% and 18% lines) draft - lines",
+          "columns": [
+            "Line",
+            "Qty",
+            "Unit price",
+            "GST rate",
+            "Line value"
+          ],
+          "rows": [
+            [
+              "Notebooks",
+              "4",
+              "Rs 75",
+              "5%",
+              "Rs 300"
+            ],
+            [
+              "Sets",
+              "7",
+              "Rs 99",
+              "18%",
+              "Rs 693"
+            ],
+            [
+              "Pen",
+              "1",
+              "Rs 86.29",
+              "18%",
+              "Rs 86.29"
+            ]
+          ]
+        },
+        {
+          "title": "INV (5% and 18% lines): what the journal posted, with GST rate tag",
+          "columns": [
+            "Entry",
+            "Account",
+            "Rate tag",
+            "Debit",
+            "Credit"
+          ],
+          "rows": [
+            [
+              "Invoice INV-001/26-27",
+              "RECEIVABLES",
+              "-",
+              "Rs 1,235",
+              ""
+            ],
+            [
+              "Invoice INV-001/26-27",
+              "SALES",
+              "5%",
+              "",
+              "Rs 300"
+            ],
+            [
+              "Invoice INV-001/26-27",
+              "SALES",
+              "18%",
+              "",
+              "Rs 779.29"
+            ],
+            [
+              "Invoice INV-001/26-27",
+              "OUTPUT_CGST",
+              "5%",
+              "",
+              "Rs 7.50"
+            ],
+            [
+              "Invoice INV-001/26-27",
+              "OUTPUT_SGST",
+              "5%",
+              "",
+              "Rs 7.50"
+            ],
+            [
+              "Invoice INV-001/26-27",
+              "OUTPUT_CGST",
+              "18%",
+              "",
+              "Rs 70.13"
+            ],
+            [
+              "Invoice INV-001/26-27",
+              "OUTPUT_SGST",
+              "18%",
+              "",
+              "Rs 70.14"
+            ],
+            [
+              "Invoice INV-001/26-27",
+              "ROUND_OFF",
+              "-",
+              "",
+              "Rs 0.44"
+            ]
+          ]
+        }
+      ],
+      "journals": [
+        {
+          "label": "Invoice INV (5% and 18% lines)",
+          "entryId": "je-8f659262-3caf-47e9-9dee-db6632562340",
+          "date": "2026-11-01",
+          "lines": [
+            {
+              "account": "RECEIVABLES",
+              "dr": "Rs 1,235",
+              "cr": ""
+            },
+            {
+              "account": "SALES",
+              "dr": "",
+              "cr": "Rs 300"
+            },
+            {
+              "account": "SALES",
+              "dr": "",
+              "cr": "Rs 779.29"
+            },
+            {
+              "account": "OUTPUT_CGST",
+              "dr": "",
+              "cr": "Rs 7.50"
+            },
+            {
+              "account": "OUTPUT_SGST",
+              "dr": "",
+              "cr": "Rs 7.50"
+            },
+            {
+              "account": "OUTPUT_CGST",
+              "dr": "",
+              "cr": "Rs 70.13"
+            },
+            {
+              "account": "OUTPUT_SGST",
+              "dr": "",
+              "cr": "Rs 70.14"
+            },
+            {
+              "account": "ROUND_OFF",
+              "dr": "",
+              "cr": "Rs 0.44"
+            }
+          ]
+        }
+      ],
+      "notes": [],
+      "files": [],
+      "ranAt": "2026-12-04T05:08:03.575Z"
+    },
+    {
+      "id": "TST-I-2",
+      "area": "sales",
+      "how": "API",
+      "today": "2026-11-01",
+      "steps": [
+        {
+          "text": "Create company \"Book Buddha Test Co\" (accrual basis)",
+          "method": "POST",
+          "url": "/companies",
+          "sent": {
+            "name": "Book Buddha Test Co",
+            "accountingBasis": "ACCRUAL"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create business \"Books\"",
+          "method": "POST",
+          "url": "/businesses",
+          "sent": {
+            "companyId": "e00e7893-e930-426d-a5e6-834bb8ae1959",
+            "name": "Books"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create customer \"Acme Books\"",
+          "method": "POST",
+          "url": "/customers",
+          "sent": {
+            "companyId": "e00e7893-e930-426d-a5e6-834bb8ae1959",
+            "name": "Acme Books"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create a draft invoice A: two lines of 10.10 at 5%",
+          "method": "POST",
+          "url": "/invoices",
+          "sent": {
+            "businessId": "46ee0a4b-30f7-4731-a04c-26642a659fb7",
+            "customerId": "2e0e881a-117d-4636-b0cd-df9127766436",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2026-11-01",
+            "taxType": "CGST_SGST",
+            "taxRateBasisPoints": 0,
+            "lines": [
+              {
+                "description": "Pencil A",
+                "quantity": 1,
+                "unitPricePaise": 1010,
+                "taxRateBasisPoints": 500
+              },
+              {
+                "description": "Pencil B",
+                "quantity": 1,
+                "unitPricePaise": 1010,
+                "taxRateBasisPoints": 500
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise invoice A: two lines of 10.10 at 5%",
+          "method": "POST",
+          "url": "/invoices/198965c6-3980-425c-bb58-2eb2a0bc7e42/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Read invoice A: two lines of 10.10 at 5% back",
+          "method": "GET",
+          "url": "/invoices/198965c6-3980-425c-bb58-2eb2a0bc7e42",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the receivables list",
+          "method": "GET",
+          "url": "/reports/receivables?businessId=46ee0a4b-30f7-4731-a04c-26642a659fb7",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Create a draft invoice B: one 5% line and one 0% line",
+          "method": "POST",
+          "url": "/invoices",
+          "sent": {
+            "businessId": "46ee0a4b-30f7-4731-a04c-26642a659fb7",
+            "customerId": "2e0e881a-117d-4636-b0cd-df9127766436",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2026-11-01",
+            "taxType": "CGST_SGST",
+            "taxRateBasisPoints": 0,
+            "lines": [
+              {
+                "description": "Taxed book",
+                "quantity": 1,
+                "unitPricePaise": 10000,
+                "taxRateBasisPoints": 500
+              },
+              {
+                "description": "Exempt book",
+                "quantity": 1,
+                "unitPricePaise": 5000,
+                "taxRateBasisPoints": 0
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise invoice B: one 5% line and one 0% line",
+          "method": "POST",
+          "url": "/invoices/be12f09a-9520-459b-9f4c-ea7a780661ef/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Read invoice B: one 5% line and one 0% line back",
+          "method": "GET",
+          "url": "/invoices/be12f09a-9520-459b-9f4c-ea7a780661ef",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the receivables list",
+          "method": "GET",
+          "url": "/reports/receivables?businessId=46ee0a4b-30f7-4731-a04c-26642a659fb7",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Create a draft invoice C: old style, one 18% rate on the whole invoice, lines carry no rate",
+          "method": "POST",
+          "url": "/invoices",
+          "sent": {
+            "businessId": "46ee0a4b-30f7-4731-a04c-26642a659fb7",
+            "customerId": "2e0e881a-117d-4636-b0cd-df9127766436",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2026-11-01",
+            "taxType": "CGST_SGST",
+            "taxRateBasisPoints": 1800,
+            "lines": [
+              {
+                "description": "Atlas",
+                "quantity": 2,
+                "unitPricePaise": 15000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise invoice C: old style, one 18% rate on the whole invoice, lines carry no rate",
+          "method": "POST",
+          "url": "/invoices/39d8ae19-0dfe-4688-8a95-b2c645b8e14f/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Read invoice C: old style, one 18% rate on the whole invoice, lines carry no rate back",
+          "method": "GET",
+          "url": "/invoices/39d8ae19-0dfe-4688-8a95-b2c645b8e14f",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the receivables list",
+          "method": "GET",
+          "url": "/reports/receivables?businessId=46ee0a4b-30f7-4731-a04c-26642a659fb7",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open sales by tax",
+          "method": "GET",
+          "url": "/reports/sales-by-tax?businessId=46ee0a4b-30f7-4731-a04c-26642a659fb7",
+          "status": 200,
+          "outcome": "done"
+        }
+      ],
+      "got": [
+        {
+          "label": "A: two lines of 10.10 at 5% - draft",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "A: two lines of 10.10 at 5% draft - figures the app holds",
+          "value": "discount Rs 0; extraCharge Rs 0; roundOff -Rs 0.21"
+        },
+        {
+          "label": "A: two lines of 10.10 at 5% - round-off shown on the draft",
+          "value": "-Rs 0.21"
+        },
+        {
+          "label": "A: two lines of 10.10 at 5% - finalise",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "A: two lines of 10.10 at 5% - round-off stored",
+          "value": "-Rs 0.21"
+        },
+        {
+          "label": "A: two lines of 10.10 at 5% - total owed on the receivables list",
+          "value": "total Rs 21, outstanding Rs 21"
+        },
+        {
+          "label": "A: sales-by-tax is read below",
+          "value": "see table"
+        },
+        {
+          "label": "B: one 5% line and one 0% line - draft",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "B: one 5% line and one 0% line draft - figures the app holds",
+          "value": "discount Rs 0; extraCharge Rs 0; roundOff Rs 0"
+        },
+        {
+          "label": "B: one 5% line and one 0% line - round-off shown on the draft",
+          "value": "Rs 0"
+        },
+        {
+          "label": "B: one 5% line and one 0% line - finalise",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "B: one 5% line and one 0% line - round-off stored",
+          "value": "Rs 0"
+        },
+        {
+          "label": "B: one 5% line and one 0% line - total owed on the receivables list",
+          "value": "total Rs 155, outstanding Rs 155"
+        },
+        {
+          "label": "C: old style, one 18% rate on the whole invoice, lines carry no rate - draft",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "C: old style, one 18% rate on the whole invoice, lines carry no rate draft - figures the app holds",
+          "value": "discount Rs 0; extraCharge Rs 0; roundOff Rs 0"
+        },
+        {
+          "label": "C: old style, one 18% rate on the whole invoice, lines carry no rate - round-off shown on the draft",
+          "value": "Rs 0"
+        },
+        {
+          "label": "C: old style, one 18% rate on the whole invoice, lines carry no rate - finalise",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "C: old style, one 18% rate on the whole invoice, lines carry no rate - round-off stored",
+          "value": "Rs 0"
+        },
+        {
+          "label": "C: old style, one 18% rate on the whole invoice, lines carry no rate - total owed on the receivables list",
+          "value": "total Rs 354, outstanding Rs 354"
+        }
+      ],
+      "tables": [
+        {
+          "title": "A: two lines of 10.10 at 5% draft - lines",
+          "columns": [
+            "Line",
+            "Qty",
+            "Unit price",
+            "GST rate",
+            "Line value"
+          ],
+          "rows": [
+            [
+              "Pencil A",
+              "1",
+              "Rs 10.10",
+              "5%",
+              "Rs 10.10"
+            ],
+            [
+              "Pencil B",
+              "1",
+              "Rs 10.10",
+              "5%",
+              "Rs 10.10"
+            ]
+          ]
+        },
+        {
+          "title": "A: two lines of 10.10 at 5%: what the journal posted, with GST rate tag",
+          "columns": [
+            "Entry",
+            "Account",
+            "Rate tag",
+            "Debit",
+            "Credit"
+          ],
+          "rows": [
+            [
+              "Invoice INV-001/26-27",
+              "RECEIVABLES",
+              "-",
+              "Rs 21",
+              ""
+            ],
+            [
+              "Invoice INV-001/26-27",
+              "SALES",
+              "5%",
+              "",
+              "Rs 20.20"
+            ],
+            [
+              "Invoice INV-001/26-27",
+              "OUTPUT_CGST",
+              "5%",
+              "",
+              "Rs 0.50"
+            ],
+            [
+              "Invoice INV-001/26-27",
+              "OUTPUT_SGST",
+              "5%",
+              "",
+              "Rs 0.51"
+            ],
+            [
+              "Invoice INV-001/26-27",
+              "ROUND_OFF",
+              "-",
+              "Rs 0.21",
+              ""
+            ]
+          ]
+        },
+        {
+          "title": "B: one 5% line and one 0% line draft - lines",
+          "columns": [
+            "Line",
+            "Qty",
+            "Unit price",
+            "GST rate",
+            "Line value"
+          ],
+          "rows": [
+            [
+              "Taxed book",
+              "1",
+              "Rs 100",
+              "5%",
+              "Rs 100"
+            ],
+            [
+              "Exempt book",
+              "1",
+              "Rs 50",
+              "0%",
+              "Rs 50"
+            ]
+          ]
+        },
+        {
+          "title": "B: one 5% line and one 0% line: what the journal posted, with GST rate tag",
+          "columns": [
+            "Entry",
+            "Account",
+            "Rate tag",
+            "Debit",
+            "Credit"
+          ],
+          "rows": [
+            [
+              "Invoice INV-002/26-27",
+              "RECEIVABLES",
+              "-",
+              "Rs 155",
+              ""
+            ],
+            [
+              "Invoice INV-002/26-27",
+              "SALES",
+              "0%",
+              "",
+              "Rs 50"
+            ],
+            [
+              "Invoice INV-002/26-27",
+              "SALES",
+              "5%",
+              "",
+              "Rs 100"
+            ],
+            [
+              "Invoice INV-002/26-27",
+              "OUTPUT_CGST",
+              "5%",
+              "",
+              "Rs 2.50"
+            ],
+            [
+              "Invoice INV-002/26-27",
+              "OUTPUT_SGST",
+              "5%",
+              "",
+              "Rs 2.50"
+            ]
+          ]
+        },
+        {
+          "title": "C: old style, one 18% rate on the whole invoice, lines carry no rate draft - lines",
+          "columns": [
+            "Line",
+            "Qty",
+            "Unit price",
+            "GST rate",
+            "Line value"
+          ],
+          "rows": [
+            [
+              "Atlas",
+              "2",
+              "Rs 150",
+              "document rate",
+              "Rs 300"
+            ]
+          ]
+        },
+        {
+          "title": "C: old style, one 18% rate on the whole invoice, lines carry no rate: what the journal posted, with GST rate tag",
+          "columns": [
+            "Entry",
+            "Account",
+            "Rate tag",
+            "Debit",
+            "Credit"
+          ],
+          "rows": [
+            [
+              "Invoice INV-003/26-27",
+              "RECEIVABLES",
+              "-",
+              "Rs 354",
+              ""
+            ],
+            [
+              "Invoice INV-003/26-27",
+              "SALES",
+              "18%",
+              "",
+              "Rs 300"
+            ],
+            [
+              "Invoice INV-003/26-27",
+              "OUTPUT_CGST",
+              "18%",
+              "",
+              "Rs 27"
+            ],
+            [
+              "Invoice INV-003/26-27",
+              "OUTPUT_SGST",
+              "18%",
+              "",
+              "Rs 27"
+            ]
+          ]
+        },
+        {
+          "title": "Sales by tax after all three",
+          "columns": [
+            "taxType",
+            "taxRateBasisPoints",
+            "invoiced",
+            "creditNotes",
+            "netSales",
+            "invoiceCount",
+            "creditNoteCount",
+            "taxInvoiced",
+            "taxCreditNotes",
+            "tax"
+          ],
+          "rows": [
+            [
+              "CGST_SGST",
+              "0",
+              "Rs 50",
+              "Rs 0",
+              "Rs 50",
+              "1",
+              "0",
+              "Rs 0",
+              "Rs 0",
+              "Rs 0"
+            ],
+            [
+              "CGST_SGST",
+              "500",
+              "Rs 120.20",
+              "Rs 0",
+              "Rs 120.20",
+              "2",
+              "0",
+              "Rs 6.01",
+              "Rs 0",
+              "Rs 6.01"
+            ],
+            [
+              "CGST_SGST",
+              "1800",
+              "Rs 300",
+              "Rs 0",
+              "Rs 300",
+              "1",
+              "0",
+              "Rs 54",
+              "Rs 0",
+              "Rs 54"
+            ]
+          ]
+        }
+      ],
+      "journals": [
+        {
+          "label": "Invoice A: two lines of 10.10 at 5%",
+          "entryId": "je-198965c6-3980-425c-bb58-2eb2a0bc7e42",
+          "date": "2026-11-01",
+          "lines": [
+            {
+              "account": "RECEIVABLES",
+              "dr": "Rs 21",
+              "cr": ""
+            },
+            {
+              "account": "SALES",
+              "dr": "",
+              "cr": "Rs 20.20"
+            },
+            {
+              "account": "OUTPUT_CGST",
+              "dr": "",
+              "cr": "Rs 0.50"
+            },
+            {
+              "account": "OUTPUT_SGST",
+              "dr": "",
+              "cr": "Rs 0.51"
+            },
+            {
+              "account": "ROUND_OFF",
+              "dr": "Rs 0.21",
+              "cr": ""
+            }
+          ]
+        },
+        {
+          "label": "Invoice B: one 5% line and one 0% line",
+          "entryId": "je-be12f09a-9520-459b-9f4c-ea7a780661ef",
+          "date": "2026-11-01",
+          "lines": [
+            {
+              "account": "RECEIVABLES",
+              "dr": "Rs 155",
+              "cr": ""
+            },
+            {
+              "account": "SALES",
+              "dr": "",
+              "cr": "Rs 50"
+            },
+            {
+              "account": "SALES",
+              "dr": "",
+              "cr": "Rs 100"
+            },
+            {
+              "account": "OUTPUT_CGST",
+              "dr": "",
+              "cr": "Rs 2.50"
+            },
+            {
+              "account": "OUTPUT_SGST",
+              "dr": "",
+              "cr": "Rs 2.50"
+            }
+          ]
+        },
+        {
+          "label": "Invoice C: old style, one 18% rate on the whole invoice, lines carry no rate",
+          "entryId": "je-39d8ae19-0dfe-4688-8a95-b2c645b8e14f",
+          "date": "2026-11-01",
+          "lines": [
+            {
+              "account": "RECEIVABLES",
+              "dr": "Rs 354",
+              "cr": ""
+            },
+            {
+              "account": "SALES",
+              "dr": "",
+              "cr": "Rs 300"
+            },
+            {
+              "account": "OUTPUT_CGST",
+              "dr": "",
+              "cr": "Rs 27"
+            },
+            {
+              "account": "OUTPUT_SGST",
+              "dr": "",
+              "cr": "Rs 27"
+            }
+          ]
+        }
+      ],
+      "notes": [],
+      "files": [],
+      "ranAt": "2026-12-04T05:08:03.951Z"
+    },
+    {
+      "id": "TST-I-3",
+      "area": "sales",
+      "how": "API",
+      "today": "2026-11-01",
+      "steps": [
+        {
+          "text": "Create company \"Book Buddha Test Co\" (accrual basis)",
+          "method": "POST",
+          "url": "/companies",
+          "sent": {
+            "name": "Book Buddha Test Co",
+            "accountingBasis": "ACCRUAL"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create business \"Books\"",
+          "method": "POST",
+          "url": "/businesses",
+          "sent": {
+            "companyId": "98a857eb-f628-48c8-bd02-25ca36e26181",
+            "name": "Books"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create customer \"Acme Books\"",
+          "method": "POST",
+          "url": "/customers",
+          "sent": {
+            "companyId": "98a857eb-f628-48c8-bd02-25ca36e26181",
+            "name": "Acme Books"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create a draft invoice INV (the TST-I-1 invoice)",
+          "method": "POST",
+          "url": "/invoices",
+          "sent": {
+            "businessId": "85db54aa-c1bb-46bb-aa6a-dad3ed433015",
+            "customerId": "6673192d-c454-4600-9f16-732c50bfd438",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2026-11-01",
+            "taxType": "CGST_SGST",
+            "taxRateBasisPoints": 0,
+            "lines": [
+              {
+                "description": "Notebooks",
+                "quantity": 4,
+                "unitPricePaise": 7500,
+                "taxRateBasisPoints": 500
+              },
+              {
+                "description": "Sets",
+                "quantity": 7,
+                "unitPricePaise": 9900,
+                "taxRateBasisPoints": 1800
+              },
+              {
+                "description": "Pen",
+                "quantity": 1,
+                "unitPricePaise": 8629,
+                "taxRateBasisPoints": 1800
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise invoice INV (the TST-I-1 invoice)",
+          "method": "POST",
+          "url": "/invoices/661482c6-0bc3-4ece-89c3-84be39c20756/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Read invoice INV (the TST-I-1 invoice) back",
+          "method": "GET",
+          "url": "/invoices/661482c6-0bc3-4ece-89c3-84be39c20756",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the receivables list",
+          "method": "GET",
+          "url": "/reports/receivables?businessId=85db54aa-c1bb-46bb-aa6a-dad3ed433015",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Read the invoice with its line ids",
+          "method": "GET",
+          "url": "/invoices/661482c6-0bc3-4ece-89c3-84be39c20756",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the receivables list",
+          "method": "GET",
+          "url": "/reports/receivables?businessId=85db54aa-c1bb-46bb-aa6a-dad3ed433015",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Draft credit note 1: the Pen back",
+          "method": "POST",
+          "url": "/credit-notes",
+          "sent": {
+            "invoiceId": "661482c6-0bc3-4ece-89c3-84be39c20756",
+            "reason": "Pen back",
+            "noteDate": "2026-11-01",
+            "lines": [
+              {
+                "description": "Pen",
+                "quantity": 1,
+                "unitPricePaise": 8629,
+                "invoiceLineId": 3
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise credit note 1",
+          "method": "POST",
+          "url": "/credit-notes/11fbb625-fdab-4f08-8a77-2fb9909e5da6/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "List credit notes",
+          "method": "GET",
+          "url": "/credit-notes?invoiceId=661482c6-0bc3-4ece-89c3-84be39c20756",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the receivables list",
+          "method": "GET",
+          "url": "/reports/receivables?businessId=85db54aa-c1bb-46bb-aa6a-dad3ed433015",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the trial balance",
+          "method": "GET",
+          "url": "/reports/trial-balance?businessId=85db54aa-c1bb-46bb-aa6a-dad3ed433015",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Draft credit note 2: everything else",
+          "method": "POST",
+          "url": "/credit-notes",
+          "sent": {
+            "invoiceId": "661482c6-0bc3-4ece-89c3-84be39c20756",
+            "reason": "The rest",
+            "noteDate": "2026-11-01",
+            "lines": [
+              {
+                "description": "Notebooks",
+                "quantity": 4,
+                "unitPricePaise": 7500,
+                "invoiceLineId": 1
+              },
+              {
+                "description": "Sets",
+                "quantity": 7,
+                "unitPricePaise": 9900,
+                "invoiceLineId": 2
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise credit note 2",
+          "method": "POST",
+          "url": "/credit-notes/e588d9aa-602d-4ce3-ba63-1a2e06f27d14/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "List credit notes",
+          "method": "GET",
+          "url": "/credit-notes?invoiceId=661482c6-0bc3-4ece-89c3-84be39c20756",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the receivables list",
+          "method": "GET",
+          "url": "/reports/receivables?businessId=85db54aa-c1bb-46bb-aa6a-dad3ed433015",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the trial balance",
+          "method": "GET",
+          "url": "/reports/trial-balance?businessId=85db54aa-c1bb-46bb-aa6a-dad3ed433015",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the trial balance",
+          "method": "GET",
+          "url": "/reports/trial-balance?businessId=85db54aa-c1bb-46bb-aa6a-dad3ed433015",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Cancel credit note 2",
+          "method": "POST",
+          "url": "/credit-notes/e588d9aa-602d-4ce3-ba63-1a2e06f27d14/cancel",
+          "sent": {
+            "reason": "Cancelled to test"
+          },
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "List credit notes",
+          "method": "GET",
+          "url": "/credit-notes?invoiceId=661482c6-0bc3-4ece-89c3-84be39c20756",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the receivables list",
+          "method": "GET",
+          "url": "/reports/receivables?businessId=85db54aa-c1bb-46bb-aa6a-dad3ed433015",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the trial balance",
+          "method": "GET",
+          "url": "/reports/trial-balance?businessId=85db54aa-c1bb-46bb-aa6a-dad3ed433015",
+          "status": 200,
+          "outcome": "done"
+        }
+      ],
+      "got": [
+        {
+          "label": "INV (the TST-I-1 invoice) - draft",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "INV (the TST-I-1 invoice) draft - figures the app holds",
+          "value": "discount Rs 0; extraCharge Rs 0; roundOff Rs 0.44"
+        },
+        {
+          "label": "INV (the TST-I-1 invoice) - round-off shown on the draft",
+          "value": "Rs 0.44"
+        },
+        {
+          "label": "INV (the TST-I-1 invoice) - finalise",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "INV (the TST-I-1 invoice) - round-off stored",
+          "value": "Rs 0.44"
+        },
+        {
+          "label": "INV (the TST-I-1 invoice) - total owed on the receivables list",
+          "value": "total Rs 1,235, outstanding Rs 1,235"
+        },
+        {
+          "label": "Owed on the invoice before any note",
+          "value": "Rs 1,235"
+        },
+        {
+          "label": "Credit note 1 finalise",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Owed on the invoice after note 1",
+          "value": "Rs 1,133.18"
+        },
+        {
+          "label": "Round off ledger after note 1",
+          "value": "Cr Rs 0.44"
+        },
+        {
+          "label": "Credit note 2 finalise",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Owed on the invoice after note 2",
+          "value": "Not on the list (owes nothing)"
+        },
+        {
+          "label": "Round off ledger after note 2",
+          "value": "nil"
+        },
+        {
+          "label": "Receivables ledger after note 2",
+          "value": "nil"
+        },
+        {
+          "label": "Cancel credit note 2",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Owed on the invoice after cancelling note 2",
+          "value": "Rs 1,133.18"
+        },
+        {
+          "label": "Round off ledger after cancelling note 2",
+          "value": "Cr Rs 0.44"
+        }
+      ],
+      "tables": [
+        {
+          "title": "INV (the TST-I-1 invoice) draft - lines",
+          "columns": [
+            "Line",
+            "Qty",
+            "Unit price",
+            "GST rate",
+            "Line value"
+          ],
+          "rows": [
+            [
+              "Notebooks",
+              "4",
+              "Rs 75",
+              "5%",
+              "Rs 300"
+            ],
+            [
+              "Sets",
+              "7",
+              "Rs 99",
+              "18%",
+              "Rs 693"
+            ],
+            [
+              "Pen",
+              "1",
+              "Rs 86.29",
+              "18%",
+              "Rs 86.29"
+            ]
+          ]
+        },
+        {
+          "title": "INV (the TST-I-1 invoice): what the journal posted, with GST rate tag",
+          "columns": [
+            "Entry",
+            "Account",
+            "Rate tag",
+            "Debit",
+            "Credit"
+          ],
+          "rows": [
+            [
+              "Invoice INV-001/26-27",
+              "RECEIVABLES",
+              "-",
+              "Rs 1,235",
+              ""
+            ],
+            [
+              "Invoice INV-001/26-27",
+              "SALES",
+              "5%",
+              "",
+              "Rs 300"
+            ],
+            [
+              "Invoice INV-001/26-27",
+              "SALES",
+              "18%",
+              "",
+              "Rs 779.29"
+            ],
+            [
+              "Invoice INV-001/26-27",
+              "OUTPUT_CGST",
+              "5%",
+              "",
+              "Rs 7.50"
+            ],
+            [
+              "Invoice INV-001/26-27",
+              "OUTPUT_SGST",
+              "5%",
+              "",
+              "Rs 7.50"
+            ],
+            [
+              "Invoice INV-001/26-27",
+              "OUTPUT_CGST",
+              "18%",
+              "",
+              "Rs 70.13"
+            ],
+            [
+              "Invoice INV-001/26-27",
+              "OUTPUT_SGST",
+              "18%",
+              "",
+              "Rs 70.14"
+            ],
+            [
+              "Invoice INV-001/26-27",
+              "ROUND_OFF",
+              "-",
+              "",
+              "Rs 0.44"
+            ]
+          ]
+        },
+        {
+          "title": "Credit notes after note 1",
+          "columns": [
+            "id",
+            "invoiceId",
+            "invoiceNumber",
+            "number",
+            "reason",
+            "status",
+            "createdAt",
+            "beforeOpening",
+            "subtotal",
+            "tax",
+            "roundOff",
+            "total"
+          ],
+          "rows": [
+            [
+              "11fbb625-fdab-4f08-8a77-2fb9909e5da6",
+              "661482c6-0bc3-4ece-89c3-84be39c20756",
+              "INV-001/26-27",
+              "CN-001/26-27",
+              "Pen back",
+              "FINALIZED",
+              "2026-12-04T05:08:04.297Z",
+              "false",
+              "Rs 86.29",
+              "Rs 15.53",
+              "Rs 0",
+              "Rs 101.82"
+            ]
+          ]
+        },
+        {
+          "title": "Credit note 2: journal with GST rate tag",
+          "columns": [
+            "Entry",
+            "Account",
+            "Rate tag",
+            "Debit",
+            "Credit"
+          ],
+          "rows": [
+            [
+              "Credit note CN-002/26-27 for invoice INV-001/26-27",
+              "SALES",
+              "5%",
+              "Rs 300",
+              ""
+            ],
+            [
+              "Credit note CN-002/26-27 for invoice INV-001/26-27",
+              "SALES",
+              "18%",
+              "Rs 693",
+              ""
+            ],
+            [
+              "Credit note CN-002/26-27 for invoice INV-001/26-27",
+              "OUTPUT_CGST",
+              "5%",
+              "Rs 7.50",
+              ""
+            ],
+            [
+              "Credit note CN-002/26-27 for invoice INV-001/26-27",
+              "OUTPUT_CGST",
+              "18%",
+              "Rs 62.37",
+              ""
+            ],
+            [
+              "Credit note CN-002/26-27 for invoice INV-001/26-27",
+              "OUTPUT_SGST",
+              "5%",
+              "Rs 7.50",
+              ""
+            ],
+            [
+              "Credit note CN-002/26-27 for invoice INV-001/26-27",
+              "OUTPUT_SGST",
+              "18%",
+              "Rs 62.37",
+              ""
+            ],
+            [
+              "Credit note CN-002/26-27 for invoice INV-001/26-27",
+              "ROUND_OFF",
+              "-",
+              "Rs 0.44",
+              ""
+            ],
+            [
+              "Credit note CN-002/26-27 for invoice INV-001/26-27",
+              "RECEIVABLES",
+              "-",
+              "",
+              "Rs 1,133.18"
+            ]
+          ]
+        },
+        {
+          "title": "Credit notes after note 2",
+          "columns": [
+            "id",
+            "invoiceId",
+            "invoiceNumber",
+            "number",
+            "reason",
+            "status",
+            "createdAt",
+            "beforeOpening",
+            "subtotal",
+            "tax",
+            "roundOff",
+            "total"
+          ],
+          "rows": [
+            [
+              "e588d9aa-602d-4ce3-ba63-1a2e06f27d14",
+              "661482c6-0bc3-4ece-89c3-84be39c20756",
+              "INV-001/26-27",
+              "CN-002/26-27",
+              "The rest",
+              "FINALIZED",
+              "2026-12-04T05:08:04.308Z",
+              "false",
+              "Rs 993",
+              "Rs 139.74",
+              "Rs 0.44",
+              "Rs 1,133.18"
+            ],
+            [
+              "11fbb625-fdab-4f08-8a77-2fb9909e5da6",
+              "661482c6-0bc3-4ece-89c3-84be39c20756",
+              "INV-001/26-27",
+              "CN-001/26-27",
+              "Pen back",
+              "FINALIZED",
+              "2026-12-04T05:08:04.297Z",
+              "false",
+              "Rs 86.29",
+              "Rs 15.53",
+              "Rs 0",
+              "Rs 101.82"
+            ]
+          ]
+        },
+        {
+          "title": "Cancelling note 2: journal with GST rate tag",
+          "columns": [
+            "Entry",
+            "Account",
+            "Rate tag",
+            "Debit",
+            "Credit"
+          ],
+          "rows": [
+            [
+              "Cancellation of credit note CN-002/26-27",
+              "SALES",
+              "5%",
+              "",
+              "Rs 300"
+            ],
+            [
+              "Cancellation of credit note CN-002/26-27",
+              "SALES",
+              "18%",
+              "",
+              "Rs 693"
+            ],
+            [
+              "Cancellation of credit note CN-002/26-27",
+              "OUTPUT_CGST",
+              "5%",
+              "",
+              "Rs 7.50"
+            ],
+            [
+              "Cancellation of credit note CN-002/26-27",
+              "OUTPUT_CGST",
+              "18%",
+              "",
+              "Rs 62.37"
+            ],
+            [
+              "Cancellation of credit note CN-002/26-27",
+              "OUTPUT_SGST",
+              "5%",
+              "",
+              "Rs 7.50"
+            ],
+            [
+              "Cancellation of credit note CN-002/26-27",
+              "OUTPUT_SGST",
+              "18%",
+              "",
+              "Rs 62.37"
+            ],
+            [
+              "Cancellation of credit note CN-002/26-27",
+              "ROUND_OFF",
+              "-",
+              "",
+              "Rs 0.44"
+            ],
+            [
+              "Cancellation of credit note CN-002/26-27",
+              "RECEIVABLES",
+              "-",
+              "Rs 1,133.18",
+              ""
+            ]
+          ]
+        },
+        {
+          "title": "Credit notes after cancelling note 2",
+          "columns": [
+            "id",
+            "invoiceId",
+            "invoiceNumber",
+            "number",
+            "reason",
+            "status",
+            "createdAt",
+            "beforeOpening",
+            "subtotal",
+            "tax",
+            "roundOff",
+            "total"
+          ],
+          "rows": [
+            [
+              "e588d9aa-602d-4ce3-ba63-1a2e06f27d14",
+              "661482c6-0bc3-4ece-89c3-84be39c20756",
+              "INV-001/26-27",
+              "CN-002/26-27",
+              "The rest",
+              "CANCELLED",
+              "2026-12-04T05:08:04.308Z",
+              "false",
+              "Rs 993",
+              "Rs 139.74",
+              "Rs 0.44",
+              "Rs 1,133.18"
+            ],
+            [
+              "11fbb625-fdab-4f08-8a77-2fb9909e5da6",
+              "661482c6-0bc3-4ece-89c3-84be39c20756",
+              "INV-001/26-27",
+              "CN-001/26-27",
+              "Pen back",
+              "FINALIZED",
+              "2026-12-04T05:08:04.297Z",
+              "false",
+              "Rs 86.29",
+              "Rs 15.53",
+              "Rs 0",
+              "Rs 101.82"
+            ]
+          ]
+        }
+      ],
+      "journals": [
+        {
+          "label": "Invoice INV (the TST-I-1 invoice)",
+          "entryId": "je-661482c6-0bc3-4ece-89c3-84be39c20756",
+          "date": "2026-11-01",
+          "lines": [
+            {
+              "account": "RECEIVABLES",
+              "dr": "Rs 1,235",
+              "cr": ""
+            },
+            {
+              "account": "SALES",
+              "dr": "",
+              "cr": "Rs 300"
+            },
+            {
+              "account": "SALES",
+              "dr": "",
+              "cr": "Rs 779.29"
+            },
+            {
+              "account": "OUTPUT_CGST",
+              "dr": "",
+              "cr": "Rs 7.50"
+            },
+            {
+              "account": "OUTPUT_SGST",
+              "dr": "",
+              "cr": "Rs 7.50"
+            },
+            {
+              "account": "OUTPUT_CGST",
+              "dr": "",
+              "cr": "Rs 70.13"
+            },
+            {
+              "account": "OUTPUT_SGST",
+              "dr": "",
+              "cr": "Rs 70.14"
+            },
+            {
+              "account": "ROUND_OFF",
+              "dr": "",
+              "cr": "Rs 0.44"
+            }
+          ]
+        },
+        {
+          "label": "Credit note 1 finalise",
+          "entryId": "je-credit-note-11fbb625-fdab-4f08-8a77-2fb9909e5da6",
+          "date": "2026-11-01",
+          "lines": [
+            {
+              "account": "SALES",
+              "dr": "Rs 86.29",
+              "cr": ""
+            },
+            {
+              "account": "OUTPUT_CGST",
+              "dr": "Rs 7.76",
+              "cr": ""
+            },
+            {
+              "account": "OUTPUT_SGST",
+              "dr": "Rs 7.77",
+              "cr": ""
+            },
+            {
+              "account": "RECEIVABLES",
+              "dr": "",
+              "cr": "Rs 101.82"
+            }
+          ]
+        },
+        {
+          "label": "Credit note 2 finalise",
+          "entryId": "je-credit-note-e588d9aa-602d-4ce3-ba63-1a2e06f27d14",
+          "date": "2026-11-01",
+          "lines": [
+            {
+              "account": "SALES",
+              "dr": "Rs 300",
+              "cr": ""
+            },
+            {
+              "account": "SALES",
+              "dr": "Rs 693",
+              "cr": ""
+            },
+            {
+              "account": "OUTPUT_CGST",
+              "dr": "Rs 7.50",
+              "cr": ""
+            },
+            {
+              "account": "OUTPUT_CGST",
+              "dr": "Rs 62.37",
+              "cr": ""
+            },
+            {
+              "account": "OUTPUT_SGST",
+              "dr": "Rs 7.50",
+              "cr": ""
+            },
+            {
+              "account": "OUTPUT_SGST",
+              "dr": "Rs 62.37",
+              "cr": ""
+            },
+            {
+              "account": "ROUND_OFF",
+              "dr": "Rs 0.44",
+              "cr": ""
+            },
+            {
+              "account": "RECEIVABLES",
+              "dr": "",
+              "cr": "Rs 1,133.18"
+            }
+          ]
+        },
+        {
+          "label": "Cancel credit note 2",
+          "entryId": "je-credit-note-cancel-e588d9aa-602d-4ce3-ba63-1a2e06f27d14",
+          "date": "2026-11-01",
+          "lines": [
+            {
+              "account": "SALES",
+              "dr": "",
+              "cr": "Rs 300"
+            },
+            {
+              "account": "SALES",
+              "dr": "",
+              "cr": "Rs 693"
+            },
+            {
+              "account": "OUTPUT_CGST",
+              "dr": "",
+              "cr": "Rs 7.50"
+            },
+            {
+              "account": "OUTPUT_CGST",
+              "dr": "",
+              "cr": "Rs 62.37"
+            },
+            {
+              "account": "OUTPUT_SGST",
+              "dr": "",
+              "cr": "Rs 7.50"
+            },
+            {
+              "account": "OUTPUT_SGST",
+              "dr": "",
+              "cr": "Rs 62.37"
+            },
+            {
+              "account": "ROUND_OFF",
+              "dr": "",
+              "cr": "Rs 0.44"
+            },
+            {
+              "account": "RECEIVABLES",
+              "dr": "Rs 1,133.18",
+              "cr": ""
+            }
+          ]
+        }
+      ],
+      "notes": [],
+      "files": [],
+      "ranAt": "2026-12-04T05:08:04.138Z"
+    },
+    {
+      "id": "TST-I-4",
+      "area": "sales",
+      "how": "API",
+      "today": "2026-11-01",
+      "steps": [
+        {
+          "text": "Create company \"Book Buddha Test Co\" (accrual basis)",
+          "method": "POST",
+          "url": "/companies",
+          "sent": {
+            "name": "Book Buddha Test Co",
+            "accountingBasis": "ACCRUAL"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create business \"Books\"",
+          "method": "POST",
+          "url": "/businesses",
+          "sent": {
+            "companyId": "eb1a9ffe-c38e-4c45-8f64-6f0599e6b29e",
+            "name": "Books"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create supplier \"Paper House\"",
+          "method": "POST",
+          "url": "/suppliers",
+          "sent": {
+            "companyId": "eb1a9ffe-c38e-4c45-8f64-6f0599e6b29e",
+            "name": "Paper House"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create draft bill Bill 1 (Paper 60, Ink 40, round-off +0.30) with a typed round-off of 30 paise",
+          "method": "POST",
+          "url": "/purchase-bills",
+          "sent": {
+            "businessId": "e4b0d799-08d9-4666-806c-409d1b9c064d",
+            "supplierId": "ae94cea8-01a0-425c-8a24-010a2ec54cfb",
+            "number": "PB-1",
+            "billDate": "2026-11-01",
+            "paymentAccount": "PAYABLES",
+            "taxType": "NONE",
+            "roundOffPaise": 30,
+            "lines": [
+              {
+                "description": "Paper",
+                "quantity": 1,
+                "unitPricePaise": 6000
+              },
+              {
+                "description": "Ink",
+                "quantity": 1,
+                "unitPricePaise": 4000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise bill Bill 1 (Paper 60, Ink 40, round-off +0.30)",
+          "method": "POST",
+          "url": "/purchase-bills/cbe502e3-3edb-45d9-a35e-b7ecc28ecec4/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the payables list",
+          "method": "GET",
+          "url": "/reports/payables?businessId=e4b0d799-08d9-4666-806c-409d1b9c064d",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the trial balance",
+          "method": "GET",
+          "url": "/reports/trial-balance?businessId=e4b0d799-08d9-4666-806c-409d1b9c064d",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Draft purchase return Return 1a (Paper only)",
+          "method": "POST",
+          "url": "/purchase-returns",
+          "sent": {
+            "billId": "cbe502e3-3edb-45d9-a35e-b7ecc28ecec4",
+            "reason": "Goods back",
+            "returnDate": "2026-11-01",
+            "lines": [
+              {
+                "description": "Paper",
+                "quantity": 1,
+                "unitPricePaise": 6000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise purchase return Return 1a (Paper only)",
+          "method": "POST",
+          "url": "/purchase-returns/81290e60-e13e-416a-aa3b-50f9c6f3c015/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the payables list",
+          "method": "GET",
+          "url": "/reports/payables?businessId=e4b0d799-08d9-4666-806c-409d1b9c064d",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Draft purchase return Return 1b (Ink, the rest)",
+          "method": "POST",
+          "url": "/purchase-returns",
+          "sent": {
+            "billId": "cbe502e3-3edb-45d9-a35e-b7ecc28ecec4",
+            "reason": "Goods back",
+            "returnDate": "2026-11-01",
+            "lines": [
+              {
+                "description": "Ink",
+                "quantity": 1,
+                "unitPricePaise": 4000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise purchase return Return 1b (Ink, the rest)",
+          "method": "POST",
+          "url": "/purchase-returns/e54b25f9-d42b-45a2-affc-2fb1c7c745b5/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the payables list",
+          "method": "GET",
+          "url": "/reports/payables?businessId=e4b0d799-08d9-4666-806c-409d1b9c064d",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the trial balance",
+          "method": "GET",
+          "url": "/reports/trial-balance?businessId=e4b0d799-08d9-4666-806c-409d1b9c064d",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Create draft bill Bill 2 (Paper 100.00, Pin 0.20, round-off +0.30) with a typed round-off of 30 paise",
+          "method": "POST",
+          "url": "/purchase-bills",
+          "sent": {
+            "businessId": "e4b0d799-08d9-4666-806c-409d1b9c064d",
+            "supplierId": "ae94cea8-01a0-425c-8a24-010a2ec54cfb",
+            "number": "PB-2",
+            "billDate": "2026-11-01",
+            "paymentAccount": "PAYABLES",
+            "taxType": "NONE",
+            "roundOffPaise": 30,
+            "lines": [
+              {
+                "description": "Paper",
+                "quantity": 1,
+                "unitPricePaise": 10000
+              },
+              {
+                "description": "Pin",
+                "quantity": 1,
+                "unitPricePaise": 20
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise bill Bill 2 (Paper 100.00, Pin 0.20, round-off +0.30)",
+          "method": "POST",
+          "url": "/purchase-bills/3b099935-8d0a-4d70-a67e-afe6a683cbae/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the payables list",
+          "method": "GET",
+          "url": "/reports/payables?businessId=e4b0d799-08d9-4666-806c-409d1b9c064d",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Draft purchase return Return 2a (Paper only)",
+          "method": "POST",
+          "url": "/purchase-returns",
+          "sent": {
+            "billId": "3b099935-8d0a-4d70-a67e-afe6a683cbae",
+            "reason": "Goods back",
+            "returnDate": "2026-11-01",
+            "lines": [
+              {
+                "description": "Paper",
+                "quantity": 1,
+                "unitPricePaise": 10000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise purchase return Return 2a (Paper only)",
+          "method": "POST",
+          "url": "/purchase-returns/c97fef08-9b7b-4e76-a84b-780e0e03b182/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Draft purchase return Return 2b (final return: Pin 0.20, worth less than the round-off)",
+          "method": "POST",
+          "url": "/purchase-returns",
+          "sent": {
+            "billId": "3b099935-8d0a-4d70-a67e-afe6a683cbae",
+            "reason": "Goods back",
+            "returnDate": "2026-11-01",
+            "lines": [
+              {
+                "description": "Pin",
+                "quantity": 1,
+                "unitPricePaise": 20
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise purchase return Return 2b (final return: Pin 0.20, worth less than the round-off)",
+          "method": "POST",
+          "url": "/purchase-returns/7d4a8d2c-c65b-4766-9053-e52220532971/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the payables list",
+          "method": "GET",
+          "url": "/reports/payables?businessId=e4b0d799-08d9-4666-806c-409d1b9c064d",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Create draft bill Bill 3 (Paper 100.00, Pin 0.20, round-off -0.30) with a typed round-off of -30 paise",
+          "method": "POST",
+          "url": "/purchase-bills",
+          "sent": {
+            "businessId": "e4b0d799-08d9-4666-806c-409d1b9c064d",
+            "supplierId": "ae94cea8-01a0-425c-8a24-010a2ec54cfb",
+            "number": "PB-3",
+            "billDate": "2026-11-01",
+            "paymentAccount": "PAYABLES",
+            "taxType": "NONE",
+            "roundOffPaise": -30,
+            "lines": [
+              {
+                "description": "Paper",
+                "quantity": 1,
+                "unitPricePaise": 10000
+              },
+              {
+                "description": "Pin",
+                "quantity": 1,
+                "unitPricePaise": 20
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise bill Bill 3 (Paper 100.00, Pin 0.20, round-off -0.30)",
+          "method": "POST",
+          "url": "/purchase-bills/3391fe2e-f397-4c1c-9bd8-59f6418245eb/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the payables list",
+          "method": "GET",
+          "url": "/reports/payables?businessId=e4b0d799-08d9-4666-806c-409d1b9c064d",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Draft purchase return Return 3a (Paper only)",
+          "method": "POST",
+          "url": "/purchase-returns",
+          "sent": {
+            "billId": "3391fe2e-f397-4c1c-9bd8-59f6418245eb",
+            "reason": "Goods back",
+            "returnDate": "2026-11-01",
+            "lines": [
+              {
+                "description": "Paper",
+                "quantity": 1,
+                "unitPricePaise": 10000
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise purchase return Return 3a (Paper only)",
+          "method": "POST",
+          "url": "/purchase-returns/140a5b47-c75f-46ad-a0de-e909e154c452/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Draft purchase return Return 3b (final return: Pin 0.20, round-off -0.30)",
+          "method": "POST",
+          "url": "/purchase-returns",
+          "sent": {
+            "billId": "3391fe2e-f397-4c1c-9bd8-59f6418245eb",
+            "reason": "Goods back",
+            "returnDate": "2026-11-01",
+            "lines": [
+              {
+                "description": "Pin",
+                "quantity": 1,
+                "unitPricePaise": 20
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise purchase return Return 3b (final return: Pin 0.20, round-off -0.30)",
+          "method": "POST",
+          "url": "/purchase-returns/e540f79f-8375-4f72-a264-d6bba3626f6d/finalize",
+          "sent": {},
+          "status": 400,
+          "outcome": "refused",
+          "message": "This return is worth less than the round-off it would carry. Return the other lines together with it."
+        },
+        {
+          "text": "Open the payables list",
+          "method": "GET",
+          "url": "/reports/payables?businessId=e4b0d799-08d9-4666-806c-409d1b9c064d",
+          "status": 200,
+          "outcome": "done"
+        }
+      ],
+      "got": [
+        {
+          "label": "Bill 1 (Paper 60, Ink 40, round-off +0.30) - draft",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Bill 1 (Paper 60, Ink 40, round-off +0.30) draft - figures the app holds",
+          "value": "subtotal Rs 100; discount Rs 0; extraCharge Rs 0; taxable Rs 100; tax Rs 0; roundOff Rs 0.30; total Rs 100.30; paid Rs 0"
+        },
+        {
+          "label": "Bill 1 (Paper 60, Ink 40, round-off +0.30) - finalise",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Bill 1 (Paper 60, Ink 40, round-off +0.30) - owed to the supplier",
+          "value": "total Rs 100.30, outstanding Rs 100.30"
+        },
+        {
+          "label": "Round off ledger after bill 1",
+          "value": "Dr Rs 0.30"
+        },
+        {
+          "label": "Return 1a (Paper only) - draft",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Return 1a (Paper only) draft - figures the app holds",
+          "value": "value Rs 60"
+        },
+        {
+          "label": "Return 1a (Paper only) - finalise",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Bill 1 owed after return 1a",
+          "value": "Rs 40.30"
+        },
+        {
+          "label": "Return 1b (Ink, the rest) - draft",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Return 1b (Ink, the rest) draft - figures the app holds",
+          "value": "value Rs 40"
+        },
+        {
+          "label": "Return 1b (Ink, the rest) - finalise",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Bill 1 owed after return 1b",
+          "value": "Not on the list (owes nothing)"
+        },
+        {
+          "label": "Round off ledger after bill 1 fully returned",
+          "value": "nil"
+        },
+        {
+          "label": "Bill 2 (Paper 100.00, Pin 0.20, round-off +0.30) - draft",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Bill 2 (Paper 100.00, Pin 0.20, round-off +0.30) draft - figures the app holds",
+          "value": "subtotal Rs 100.20; discount Rs 0; extraCharge Rs 0; taxable Rs 100.20; tax Rs 0; roundOff Rs 0.30; total Rs 100.50; paid Rs 0"
+        },
+        {
+          "label": "Bill 2 (Paper 100.00, Pin 0.20, round-off +0.30) - finalise",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Bill 2 (Paper 100.00, Pin 0.20, round-off +0.30) - owed to the supplier",
+          "value": "total Rs 100.50, outstanding Rs 100.50"
+        },
+        {
+          "label": "Return 2a (Paper only) - draft",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Return 2a (Paper only) draft - figures the app holds",
+          "value": "value Rs 100"
+        },
+        {
+          "label": "Return 2a (Paper only) - finalise",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Return 2b (final return: Pin 0.20, worth less than the round-off) - draft",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Return 2b (final return: Pin 0.20, worth less than the round-off) draft - figures the app holds",
+          "value": "value Rs 0.20"
+        },
+        {
+          "label": "Return 2b (final return: Pin 0.20, worth less than the round-off) - finalise",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Bill 2 owed after the attempts",
+          "value": "Not on the list (owes nothing)"
+        },
+        {
+          "label": "Bill 3 (Paper 100.00, Pin 0.20, round-off -0.30) - draft",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Bill 3 (Paper 100.00, Pin 0.20, round-off -0.30) draft - figures the app holds",
+          "value": "subtotal Rs 100.20; discount Rs 0; extraCharge Rs 0; taxable Rs 100.20; tax Rs 0; roundOff -Rs 0.30; total Rs 99.90; paid Rs 0"
+        },
+        {
+          "label": "Bill 3 (Paper 100.00, Pin 0.20, round-off -0.30) - finalise",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Bill 3 (Paper 100.00, Pin 0.20, round-off -0.30) - owed to the supplier",
+          "value": "total Rs 99.90, outstanding Rs 99.90"
+        },
+        {
+          "label": "Return 3a (Paper only) - draft",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Return 3a (Paper only) draft - figures the app holds",
+          "value": "value Rs 100"
+        },
+        {
+          "label": "Return 3a (Paper only) - finalise",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Return 3b (final return: Pin 0.20, round-off -0.30) - draft",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Return 3b (final return: Pin 0.20, round-off -0.30) draft - figures the app holds",
+          "value": "value Rs 0.20"
+        },
+        {
+          "label": "Return 3b (final return: Pin 0.20, round-off -0.30) - finalise",
+          "value": "Refused (400): This return is worth less than the round-off it would carry. Return the other lines together with it."
+        },
+        {
+          "label": "Bill 3 owed after the attempts",
+          "value": "Not on the list (owes nothing)"
+        }
+      ],
+      "tables": [
+        {
+          "title": "Bill 1 (Paper 60, Ink 40, round-off +0.30) draft - lines",
+          "columns": [
+            "Line",
+            "Qty",
+            "Unit price",
+            "GST rate",
+            "Line value"
+          ],
+          "rows": [
+            [
+              "Paper",
+              "1",
+              "Rs 60",
+              "document rate",
+              "Rs 60"
+            ],
+            [
+              "Ink",
+              "1",
+              "Rs 40",
+              "document rate",
+              "Rs 40"
+            ]
+          ]
+        },
+        {
+          "title": "Return 1a (Paper only) draft - lines",
+          "columns": [
+            "Line",
+            "Qty",
+            "Unit price",
+            "GST rate",
+            "Line value"
+          ],
+          "rows": [
+            [
+              "Paper",
+              "1",
+              "Rs 60",
+              "0%",
+              "Rs 60"
+            ]
+          ]
+        },
+        {
+          "title": "Return 1b (Ink, the rest) draft - lines",
+          "columns": [
+            "Line",
+            "Qty",
+            "Unit price",
+            "GST rate",
+            "Line value"
+          ],
+          "rows": [
+            [
+              "Ink",
+              "1",
+              "Rs 40",
+              "0%",
+              "Rs 40"
+            ]
+          ]
+        },
+        {
+          "title": "Bill 2 (Paper 100.00, Pin 0.20, round-off +0.30) draft - lines",
+          "columns": [
+            "Line",
+            "Qty",
+            "Unit price",
+            "GST rate",
+            "Line value"
+          ],
+          "rows": [
+            [
+              "Paper",
+              "1",
+              "Rs 100",
+              "document rate",
+              "Rs 100"
+            ],
+            [
+              "Pin",
+              "1",
+              "Rs 0.20",
+              "document rate",
+              "Rs 0.20"
+            ]
+          ]
+        },
+        {
+          "title": "Return 2a (Paper only) draft - lines",
+          "columns": [
+            "Line",
+            "Qty",
+            "Unit price",
+            "GST rate",
+            "Line value"
+          ],
+          "rows": [
+            [
+              "Paper",
+              "1",
+              "Rs 100",
+              "0%",
+              "Rs 100"
+            ]
+          ]
+        },
+        {
+          "title": "Return 2b (final return: Pin 0.20, worth less than the round-off) draft - lines",
+          "columns": [
+            "Line",
+            "Qty",
+            "Unit price",
+            "GST rate",
+            "Line value"
+          ],
+          "rows": [
+            [
+              "Pin",
+              "1",
+              "Rs 0.20",
+              "0%",
+              "Rs 0.20"
+            ]
+          ]
+        },
+        {
+          "title": "Bill 3 (Paper 100.00, Pin 0.20, round-off -0.30) draft - lines",
+          "columns": [
+            "Line",
+            "Qty",
+            "Unit price",
+            "GST rate",
+            "Line value"
+          ],
+          "rows": [
+            [
+              "Paper",
+              "1",
+              "Rs 100",
+              "document rate",
+              "Rs 100"
+            ],
+            [
+              "Pin",
+              "1",
+              "Rs 0.20",
+              "document rate",
+              "Rs 0.20"
+            ]
+          ]
+        },
+        {
+          "title": "Return 3a (Paper only) draft - lines",
+          "columns": [
+            "Line",
+            "Qty",
+            "Unit price",
+            "GST rate",
+            "Line value"
+          ],
+          "rows": [
+            [
+              "Paper",
+              "1",
+              "Rs 100",
+              "0%",
+              "Rs 100"
+            ]
+          ]
+        },
+        {
+          "title": "Return 3b (final return: Pin 0.20, round-off -0.30) draft - lines",
+          "columns": [
+            "Line",
+            "Qty",
+            "Unit price",
+            "GST rate",
+            "Line value"
+          ],
+          "rows": [
+            [
+              "Pin",
+              "1",
+              "Rs 0.20",
+              "0%",
+              "Rs 0.20"
+            ]
+          ]
+        }
+      ],
+      "journals": [
+        {
+          "label": "Bill Bill 1 (Paper 60, Ink 40, round-off +0.30)",
+          "entryId": "je-bill-cbe502e3-3edb-45d9-a35e-b7ecc28ecec4",
+          "date": "2026-11-01",
+          "lines": [
+            {
+              "account": "EXPENSE",
+              "dr": "Rs 100",
+              "cr": ""
+            },
+            {
+              "account": "ROUND_OFF",
+              "dr": "Rs 0.30",
+              "cr": ""
+            },
+            {
+              "account": "PAYABLES",
+              "dr": "",
+              "cr": "Rs 100.30"
+            }
+          ]
+        },
+        {
+          "label": "Return 1a (Paper only) - finalise",
+          "entryId": "je-purchase-return-81290e60-e13e-416a-aa3b-50f9c6f3c015",
+          "date": "2026-11-01",
+          "lines": [
+            {
+              "account": "PAYABLES",
+              "dr": "Rs 60",
+              "cr": ""
+            },
+            {
+              "account": "EXPENSE",
+              "dr": "",
+              "cr": "Rs 60"
+            }
+          ]
+        },
+        {
+          "label": "Return 1b (Ink, the rest) - finalise",
+          "entryId": "je-purchase-return-e54b25f9-d42b-45a2-affc-2fb1c7c745b5",
+          "date": "2026-11-01",
+          "lines": [
+            {
+              "account": "PAYABLES",
+              "dr": "Rs 40.30",
+              "cr": ""
+            },
+            {
+              "account": "EXPENSE",
+              "dr": "",
+              "cr": "Rs 40"
+            },
+            {
+              "account": "ROUND_OFF",
+              "dr": "",
+              "cr": "Rs 0.30"
+            }
+          ]
+        },
+        {
+          "label": "Bill Bill 2 (Paper 100.00, Pin 0.20, round-off +0.30)",
+          "entryId": "je-bill-3b099935-8d0a-4d70-a67e-afe6a683cbae",
+          "date": "2026-11-01",
+          "lines": [
+            {
+              "account": "EXPENSE",
+              "dr": "Rs 100.20",
+              "cr": ""
+            },
+            {
+              "account": "ROUND_OFF",
+              "dr": "Rs 0.30",
+              "cr": ""
+            },
+            {
+              "account": "PAYABLES",
+              "dr": "",
+              "cr": "Rs 100.50"
+            }
+          ]
+        },
+        {
+          "label": "Return 2a (Paper only) - finalise",
+          "entryId": "je-purchase-return-c97fef08-9b7b-4e76-a84b-780e0e03b182",
+          "date": "2026-11-01",
+          "lines": [
+            {
+              "account": "PAYABLES",
+              "dr": "Rs 100",
+              "cr": ""
+            },
+            {
+              "account": "EXPENSE",
+              "dr": "",
+              "cr": "Rs 100"
+            }
+          ]
+        },
+        {
+          "label": "Return 2b (final return: Pin 0.20, worth less than the round-off) - finalise",
+          "entryId": "je-purchase-return-7d4a8d2c-c65b-4766-9053-e52220532971",
+          "date": "2026-11-01",
+          "lines": [
+            {
+              "account": "PAYABLES",
+              "dr": "Rs 0.50",
+              "cr": ""
+            },
+            {
+              "account": "EXPENSE",
+              "dr": "",
+              "cr": "Rs 0.20"
+            },
+            {
+              "account": "ROUND_OFF",
+              "dr": "",
+              "cr": "Rs 0.30"
+            }
+          ]
+        },
+        {
+          "label": "Bill Bill 3 (Paper 100.00, Pin 0.20, round-off -0.30)",
+          "entryId": "je-bill-3391fe2e-f397-4c1c-9bd8-59f6418245eb",
+          "date": "2026-11-01",
+          "lines": [
+            {
+              "account": "EXPENSE",
+              "dr": "Rs 100.20",
+              "cr": ""
+            },
+            {
+              "account": "ROUND_OFF",
+              "dr": "",
+              "cr": "Rs 0.30"
+            },
+            {
+              "account": "PAYABLES",
+              "dr": "",
+              "cr": "Rs 99.90"
+            }
+          ]
+        },
+        {
+          "label": "Return 3a (Paper only) - finalise",
+          "entryId": "je-purchase-return-140a5b47-c75f-46ad-a0de-e909e154c452",
+          "date": "2026-11-01",
+          "lines": [
+            {
+              "account": "PAYABLES",
+              "dr": "Rs 99.90",
+              "cr": ""
+            },
+            {
+              "account": "SUPPLIER_CREDITS",
+              "dr": "Rs 0.10",
+              "cr": ""
+            },
+            {
+              "account": "EXPENSE",
+              "dr": "",
+              "cr": "Rs 100"
+            }
+          ]
+        },
+        {
+          "label": "Return 3b (final return: Pin 0.20, round-off -0.30) - finalise: posted nothing",
+          "entryId": "",
+          "date": null,
+          "lines": []
+        }
+      ],
+      "notes": [
+        "Bill 3 (negative round-off) is an extra case, not on the card: with a +0.30 round-off the final return can only grow, so the 'worth less than the round-off' refusal was also tried with -0.30."
+      ],
+      "files": [],
+      "ranAt": "2026-12-04T05:08:04.327Z"
+    },
+    {
+      "id": "TST-I-5",
+      "area": "sales",
+      "how": "API",
+      "today": "2026-11-01",
+      "steps": [
+        {
+          "text": "Create company \"Book Buddha Test Co\" (accrual basis)",
+          "method": "POST",
+          "url": "/companies",
+          "sent": {
+            "name": "Book Buddha Test Co",
+            "accountingBasis": "ACCRUAL"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create business \"Books\"",
+          "method": "POST",
+          "url": "/businesses",
+          "sent": {
+            "companyId": "f851838c-86fc-4a52-b6da-dcdaec40a1ff",
+            "name": "Books"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create customer \"Acme Books\"",
+          "method": "POST",
+          "url": "/customers",
+          "sent": {
+            "companyId": "f851838c-86fc-4a52-b6da-dcdaec40a1ff",
+            "name": "Acme Books"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create a draft invoice 1,234.56 (the TST-I-1 invoice)",
+          "method": "POST",
+          "url": "/invoices",
+          "sent": {
+            "businessId": "c080c357-4aa2-4e70-b6cb-296e12830c90",
+            "customerId": "83b334b9-9cad-438f-86c2-f6db2397517b",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2026-11-01",
+            "taxType": "CGST_SGST",
+            "taxRateBasisPoints": 0,
+            "lines": [
+              {
+                "description": "Notebooks",
+                "quantity": 4,
+                "unitPricePaise": 7500,
+                "taxRateBasisPoints": 500
+              },
+              {
+                "description": "Sets",
+                "quantity": 7,
+                "unitPricePaise": 9900,
+                "taxRateBasisPoints": 1800
+              },
+              {
+                "description": "Pen",
+                "quantity": 1,
+                "unitPricePaise": 8629,
+                "taxRateBasisPoints": 1800
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise invoice 1,234.56 (the TST-I-1 invoice)",
+          "method": "POST",
+          "url": "/invoices/2eeb01cd-b446-43e2-b818-2a979a902fe5/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Read invoice 1,234.56 (the TST-I-1 invoice) back",
+          "method": "GET",
+          "url": "/invoices/2eeb01cd-b446-43e2-b818-2a979a902fe5",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the receivables list",
+          "method": "GET",
+          "url": "/reports/receivables?businessId=c080c357-4aa2-4e70-b6cb-296e12830c90",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Create a draft invoice Total ending .40 (500.40, no GST)",
+          "method": "POST",
+          "url": "/invoices",
+          "sent": {
+            "businessId": "c080c357-4aa2-4e70-b6cb-296e12830c90",
+            "customerId": "83b334b9-9cad-438f-86c2-f6db2397517b",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2026-11-01",
+            "taxType": "NONE",
+            "taxRateBasisPoints": 0,
+            "lines": [
+              {
+                "description": "Atlas",
+                "quantity": 1,
+                "unitPricePaise": 50040
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise invoice Total ending .40 (500.40, no GST)",
+          "method": "POST",
+          "url": "/invoices/dd3ba89d-b088-492e-9170-ce13137d24bd/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Read invoice Total ending .40 (500.40, no GST) back",
+          "method": "GET",
+          "url": "/invoices/dd3ba89d-b088-492e-9170-ce13137d24bd",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the receivables list",
+          "method": "GET",
+          "url": "/reports/receivables?businessId=c080c357-4aa2-4e70-b6cb-296e12830c90",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Create a draft invoice Total ending .50 (100.50, no GST) - 50 paise rule",
+          "method": "POST",
+          "url": "/invoices",
+          "sent": {
+            "businessId": "c080c357-4aa2-4e70-b6cb-296e12830c90",
+            "customerId": "83b334b9-9cad-438f-86c2-f6db2397517b",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2026-11-01",
+            "taxType": "NONE",
+            "taxRateBasisPoints": 0,
+            "lines": [
+              {
+                "description": "Guide",
+                "quantity": 1,
+                "unitPricePaise": 10050
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise invoice Total ending .50 (100.50, no GST) - 50 paise rule",
+          "method": "POST",
+          "url": "/invoices/91a6c11b-f978-4a75-a56f-15a70fb62c68/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Read invoice Total ending .50 (100.50, no GST) - 50 paise rule back",
+          "method": "GET",
+          "url": "/invoices/91a6c11b-f978-4a75-a56f-15a70fb62c68",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the receivables list",
+          "method": "GET",
+          "url": "/reports/receivables?businessId=c080c357-4aa2-4e70-b6cb-296e12830c90",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Create a draft invoice Total under 0.50 (0.30, no GST)",
+          "method": "POST",
+          "url": "/invoices",
+          "sent": {
+            "businessId": "c080c357-4aa2-4e70-b6cb-296e12830c90",
+            "customerId": "83b334b9-9cad-438f-86c2-f6db2397517b",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2026-11-01",
+            "taxType": "NONE",
+            "taxRateBasisPoints": 0,
+            "lines": [
+              {
+                "description": "Sticker",
+                "quantity": 1,
+                "unitPricePaise": 30
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise invoice Total under 0.50 (0.30, no GST)",
+          "method": "POST",
+          "url": "/invoices/7ca1af78-8e14-45c0-8fbc-725043c3e950/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Read invoice Total under 0.50 (0.30, no GST) back",
+          "method": "GET",
+          "url": "/invoices/7ca1af78-8e14-45c0-8fbc-725043c3e950",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the receivables list",
+          "method": "GET",
+          "url": "/reports/receivables?businessId=c080c357-4aa2-4e70-b6cb-296e12830c90",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Receive Rs 500 on the 1,234.56 invoice (part payment, for the cash basis)",
+          "method": "POST",
+          "url": "/invoices/2eeb01cd-b446-43e2-b818-2a979a902fe5/payments",
+          "sent": {
+            "amountPaise": 50000,
+            "paidOn": "2026-11-01"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the accrual-basis profit and loss (After the four invoices and the part payment)",
+          "method": "GET",
+          "url": "/reports/profit-and-loss?businessId=c080c357-4aa2-4e70-b6cb-296e12830c90&fromDate=2026-11-01&toDate=2026-11-30&basis=ACCRUAL",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the cash-basis profit and loss (After the four invoices and the part payment)",
+          "method": "GET",
+          "url": "/reports/profit-and-loss?businessId=c080c357-4aa2-4e70-b6cb-296e12830c90&fromDate=2026-11-01&toDate=2026-11-30&basis=CASH",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open sales by customer",
+          "method": "GET",
+          "url": "/reports/sales-by-customer?businessId=c080c357-4aa2-4e70-b6cb-296e12830c90",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open sales by tax",
+          "method": "GET",
+          "url": "/reports/sales-by-tax?businessId=c080c357-4aa2-4e70-b6cb-296e12830c90",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the trial balance",
+          "method": "GET",
+          "url": "/reports/trial-balance?businessId=c080c357-4aa2-4e70-b6cb-296e12830c90",
+          "status": 200,
+          "outcome": "done"
+        }
+      ],
+      "got": [
+        {
+          "label": "1,234.56 (the TST-I-1 invoice) - draft",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "1,234.56 (the TST-I-1 invoice) draft - figures the app holds",
+          "value": "discount Rs 0; extraCharge Rs 0; roundOff Rs 0.44"
+        },
+        {
+          "label": "1,234.56 (the TST-I-1 invoice) - round-off shown on the draft",
+          "value": "Rs 0.44"
+        },
+        {
+          "label": "1,234.56 (the TST-I-1 invoice) - finalise",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "1,234.56 (the TST-I-1 invoice) - round-off stored",
+          "value": "Rs 0.44"
+        },
+        {
+          "label": "1,234.56 (the TST-I-1 invoice) - total owed on the receivables list",
+          "value": "total Rs 1,235, outstanding Rs 1,235"
+        },
+        {
+          "label": "Total ending .40 (500.40, no GST) - draft",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Total ending .40 (500.40, no GST) draft - figures the app holds",
+          "value": "discount Rs 0; extraCharge Rs 0; roundOff -Rs 0.40"
+        },
+        {
+          "label": "Total ending .40 (500.40, no GST) - round-off shown on the draft",
+          "value": "-Rs 0.40"
+        },
+        {
+          "label": "Total ending .40 (500.40, no GST) - finalise",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Total ending .40 (500.40, no GST) - round-off stored",
+          "value": "-Rs 0.40"
+        },
+        {
+          "label": "Total ending .40 (500.40, no GST) - total owed on the receivables list",
+          "value": "total Rs 500, outstanding Rs 500"
+        },
+        {
+          "label": "Total ending .50 (100.50, no GST) - 50 paise rule - draft",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Total ending .50 (100.50, no GST) - 50 paise rule draft - figures the app holds",
+          "value": "discount Rs 0; extraCharge Rs 0; roundOff Rs 0.50"
+        },
+        {
+          "label": "Total ending .50 (100.50, no GST) - 50 paise rule - round-off shown on the draft",
+          "value": "Rs 0.50"
+        },
+        {
+          "label": "Total ending .50 (100.50, no GST) - 50 paise rule - finalise",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Total ending .50 (100.50, no GST) - 50 paise rule - round-off stored",
+          "value": "Rs 0.50"
+        },
+        {
+          "label": "Total ending .50 (100.50, no GST) - 50 paise rule - total owed on the receivables list",
+          "value": "total Rs 101, outstanding Rs 101"
+        },
+        {
+          "label": "Total under 0.50 (0.30, no GST) - draft",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Total under 0.50 (0.30, no GST) draft - figures the app holds",
+          "value": "discount Rs 0; extraCharge Rs 0; roundOff Rs 0"
+        },
+        {
+          "label": "Total under 0.50 (0.30, no GST) - round-off shown on the draft",
+          "value": "Rs 0"
+        },
+        {
+          "label": "Total under 0.50 (0.30, no GST) - finalise",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Total under 0.50 (0.30, no GST) - round-off stored",
+          "value": "Rs 0"
+        },
+        {
+          "label": "Total under 0.50 (0.30, no GST) - total owed on the receivables list",
+          "value": "total Rs 0.30, outstanding Rs 0.30"
+        },
+        {
+          "label": "Round off ledger",
+          "value": "Cr Rs 0.54"
+        }
+      ],
+      "tables": [
+        {
+          "title": "1,234.56 (the TST-I-1 invoice) draft - lines",
+          "columns": [
+            "Line",
+            "Qty",
+            "Unit price",
+            "GST rate",
+            "Line value"
+          ],
+          "rows": [
+            [
+              "Notebooks",
+              "4",
+              "Rs 75",
+              "5%",
+              "Rs 300"
+            ],
+            [
+              "Sets",
+              "7",
+              "Rs 99",
+              "18%",
+              "Rs 693"
+            ],
+            [
+              "Pen",
+              "1",
+              "Rs 86.29",
+              "18%",
+              "Rs 86.29"
+            ]
+          ]
+        },
+        {
+          "title": "1,234.56 (the TST-I-1 invoice): what the journal posted, with GST rate tag",
+          "columns": [
+            "Entry",
+            "Account",
+            "Rate tag",
+            "Debit",
+            "Credit"
+          ],
+          "rows": [
+            [
+              "Invoice INV-001/26-27",
+              "RECEIVABLES",
+              "-",
+              "Rs 1,235",
+              ""
+            ],
+            [
+              "Invoice INV-001/26-27",
+              "SALES",
+              "5%",
+              "",
+              "Rs 300"
+            ],
+            [
+              "Invoice INV-001/26-27",
+              "SALES",
+              "18%",
+              "",
+              "Rs 779.29"
+            ],
+            [
+              "Invoice INV-001/26-27",
+              "OUTPUT_CGST",
+              "5%",
+              "",
+              "Rs 7.50"
+            ],
+            [
+              "Invoice INV-001/26-27",
+              "OUTPUT_SGST",
+              "5%",
+              "",
+              "Rs 7.50"
+            ],
+            [
+              "Invoice INV-001/26-27",
+              "OUTPUT_CGST",
+              "18%",
+              "",
+              "Rs 70.13"
+            ],
+            [
+              "Invoice INV-001/26-27",
+              "OUTPUT_SGST",
+              "18%",
+              "",
+              "Rs 70.14"
+            ],
+            [
+              "Invoice INV-001/26-27",
+              "ROUND_OFF",
+              "-",
+              "",
+              "Rs 0.44"
+            ]
+          ]
+        },
+        {
+          "title": "Total ending .40 (500.40, no GST) draft - lines",
+          "columns": [
+            "Line",
+            "Qty",
+            "Unit price",
+            "GST rate",
+            "Line value"
+          ],
+          "rows": [
+            [
+              "Atlas",
+              "1",
+              "Rs 500.40",
+              "document rate",
+              "Rs 500.40"
+            ]
+          ]
+        },
+        {
+          "title": "Total ending .40 (500.40, no GST): what the journal posted, with GST rate tag",
+          "columns": [
+            "Entry",
+            "Account",
+            "Rate tag",
+            "Debit",
+            "Credit"
+          ],
+          "rows": [
+            [
+              "Invoice INV-002/26-27",
+              "RECEIVABLES",
+              "-",
+              "Rs 500",
+              ""
+            ],
+            [
+              "Invoice INV-002/26-27",
+              "SALES",
+              "0%",
+              "",
+              "Rs 500.40"
+            ],
+            [
+              "Invoice INV-002/26-27",
+              "ROUND_OFF",
+              "-",
+              "Rs 0.40",
+              ""
+            ]
+          ]
+        },
+        {
+          "title": "Total ending .50 (100.50, no GST) - 50 paise rule draft - lines",
+          "columns": [
+            "Line",
+            "Qty",
+            "Unit price",
+            "GST rate",
+            "Line value"
+          ],
+          "rows": [
+            [
+              "Guide",
+              "1",
+              "Rs 100.50",
+              "document rate",
+              "Rs 100.50"
+            ]
+          ]
+        },
+        {
+          "title": "Total ending .50 (100.50, no GST) - 50 paise rule: what the journal posted, with GST rate tag",
+          "columns": [
+            "Entry",
+            "Account",
+            "Rate tag",
+            "Debit",
+            "Credit"
+          ],
+          "rows": [
+            [
+              "Invoice INV-003/26-27",
+              "RECEIVABLES",
+              "-",
+              "Rs 101",
+              ""
+            ],
+            [
+              "Invoice INV-003/26-27",
+              "SALES",
+              "0%",
+              "",
+              "Rs 100.50"
+            ],
+            [
+              "Invoice INV-003/26-27",
+              "ROUND_OFF",
+              "-",
+              "",
+              "Rs 0.50"
+            ]
+          ]
+        },
+        {
+          "title": "Total under 0.50 (0.30, no GST) draft - lines",
+          "columns": [
+            "Line",
+            "Qty",
+            "Unit price",
+            "GST rate",
+            "Line value"
+          ],
+          "rows": [
+            [
+              "Sticker",
+              "1",
+              "Rs 0.30",
+              "document rate",
+              "Rs 0.30"
+            ]
+          ]
+        },
+        {
+          "title": "Total under 0.50 (0.30, no GST): what the journal posted, with GST rate tag",
+          "columns": [
+            "Entry",
+            "Account",
+            "Rate tag",
+            "Debit",
+            "Credit"
+          ],
+          "rows": [
+            [
+              "Invoice INV-004/26-27",
+              "RECEIVABLES",
+              "-",
+              "Rs 0.30",
+              ""
+            ],
+            [
+              "Invoice INV-004/26-27",
+              "SALES",
+              "0%",
+              "",
+              "Rs 0.30"
+            ]
+          ]
+        },
+        {
+          "title": "After the four invoices and the part payment: accrual-basis profit and loss",
+          "columns": [
+            "Side",
+            "Account",
+            "Amount"
+          ],
+          "rows": [
+            [
+              "Income",
+              "ROUND_OFF",
+              "Rs 0.54"
+            ],
+            [
+              "Income",
+              "SALES",
+              "Rs 1,680.49"
+            ],
+            [
+              "Total",
+              "Income",
+              "Rs 1,681.03"
+            ],
+            [
+              "Total",
+              "Expenses",
+              "Rs 0"
+            ],
+            [
+              "Total",
+              "Net profit",
+              "Rs 1,681.03"
+            ]
+          ]
+        },
+        {
+          "title": "After the four invoices and the part payment: cash-basis profit and loss",
+          "columns": [
+            "Side",
+            "Account",
+            "Amount"
+          ],
+          "rows": [
+            [
+              "Income",
+              "ROUND_OFF",
+              "Rs 0.18"
+            ],
+            [
+              "Income",
+              "SALES",
+              "Rs 436.96"
+            ],
+            [
+              "Total",
+              "Income",
+              "Rs 437.14"
+            ],
+            [
+              "Total",
+              "Expenses",
+              "Rs 0"
+            ],
+            [
+              "Total",
+              "Net profit",
+              "Rs 437.14"
+            ]
+          ]
+        },
+        {
+          "title": "After the four invoices and the part payment: sales by customer",
+          "columns": [
+            "customerId",
+            "customerName",
+            "invoiced",
+            "creditNotes",
+            "netSales",
+            "invoiceCount",
+            "creditNoteCount"
+          ],
+          "rows": [
+            [
+              "83b334b9-9cad-438f-86c2-f6db2397517b",
+              "Acme Books",
+              "Rs 1,680.49",
+              "Rs 0",
+              "Rs 1,680.49",
+              "4",
+              "0"
+            ]
+          ]
+        },
+        {
+          "title": "After the four invoices and the part payment: sales by tax",
+          "columns": [
+            "taxType",
+            "taxRateBasisPoints",
+            "invoiced",
+            "creditNotes",
+            "netSales",
+            "invoiceCount",
+            "creditNoteCount",
+            "taxInvoiced",
+            "taxCreditNotes",
+            "tax"
+          ],
+          "rows": [
+            [
+              "CGST_SGST",
+              "500",
+              "Rs 300",
+              "Rs 0",
+              "Rs 300",
+              "1",
+              "0",
+              "Rs 15",
+              "Rs 0",
+              "Rs 15"
+            ],
+            [
+              "CGST_SGST",
+              "1800",
+              "Rs 779.29",
+              "Rs 0",
+              "Rs 779.29",
+              "1",
+              "0",
+              "Rs 140.27",
+              "Rs 0",
+              "Rs 140.27"
+            ],
+            [
+              "NONE",
+              "0",
+              "Rs 601.20",
+              "Rs 0",
+              "Rs 601.20",
+              "3",
+              "0",
+              "Rs 0",
+              "Rs 0",
+              "Rs 0"
+            ]
+          ]
+        }
+      ],
+      "journals": [
+        {
+          "label": "Invoice 1,234.56 (the TST-I-1 invoice)",
+          "entryId": "je-2eeb01cd-b446-43e2-b818-2a979a902fe5",
+          "date": "2026-11-01",
+          "lines": [
+            {
+              "account": "RECEIVABLES",
+              "dr": "Rs 1,235",
+              "cr": ""
+            },
+            {
+              "account": "SALES",
+              "dr": "",
+              "cr": "Rs 300"
+            },
+            {
+              "account": "SALES",
+              "dr": "",
+              "cr": "Rs 779.29"
+            },
+            {
+              "account": "OUTPUT_CGST",
+              "dr": "",
+              "cr": "Rs 7.50"
+            },
+            {
+              "account": "OUTPUT_SGST",
+              "dr": "",
+              "cr": "Rs 7.50"
+            },
+            {
+              "account": "OUTPUT_CGST",
+              "dr": "",
+              "cr": "Rs 70.13"
+            },
+            {
+              "account": "OUTPUT_SGST",
+              "dr": "",
+              "cr": "Rs 70.14"
+            },
+            {
+              "account": "ROUND_OFF",
+              "dr": "",
+              "cr": "Rs 0.44"
+            }
+          ]
+        },
+        {
+          "label": "Invoice Total ending .40 (500.40, no GST)",
+          "entryId": "je-dd3ba89d-b088-492e-9170-ce13137d24bd",
+          "date": "2026-11-01",
+          "lines": [
+            {
+              "account": "RECEIVABLES",
+              "dr": "Rs 500",
+              "cr": ""
+            },
+            {
+              "account": "SALES",
+              "dr": "",
+              "cr": "Rs 500.40"
+            },
+            {
+              "account": "ROUND_OFF",
+              "dr": "Rs 0.40",
+              "cr": ""
+            }
+          ]
+        },
+        {
+          "label": "Invoice Total ending .50 (100.50, no GST) - 50 paise rule",
+          "entryId": "je-91a6c11b-f978-4a75-a56f-15a70fb62c68",
+          "date": "2026-11-01",
+          "lines": [
+            {
+              "account": "RECEIVABLES",
+              "dr": "Rs 101",
+              "cr": ""
+            },
+            {
+              "account": "SALES",
+              "dr": "",
+              "cr": "Rs 100.50"
+            },
+            {
+              "account": "ROUND_OFF",
+              "dr": "",
+              "cr": "Rs 0.50"
+            }
+          ]
+        },
+        {
+          "label": "Invoice Total under 0.50 (0.30, no GST)",
+          "entryId": "je-7ca1af78-8e14-45c0-8fbc-725043c3e950",
+          "date": "2026-11-01",
+          "lines": [
+            {
+              "account": "RECEIVABLES",
+              "dr": "Rs 0.30",
+              "cr": ""
+            },
+            {
+              "account": "SALES",
+              "dr": "",
+              "cr": "Rs 0.30"
+            }
+          ]
+        },
+        {
+          "label": "Part payment of Rs 500",
+          "entryId": "je-payment-db72c259-8885-44f3-90af-3c40992c1988",
+          "date": "2026-11-01",
+          "lines": [
+            {
+              "account": "CASH",
+              "dr": "Rs 500",
+              "cr": ""
+            },
+            {
+              "account": "RECEIVABLES",
+              "dr": "",
+              "cr": "Rs 500"
+            }
+          ]
+        }
+      ],
+      "notes": [
+        "The sales reports (sales by customer, sales by tax) are tabled above: compare their totals with the Sales ledger to see whether Round off is left out of them."
+      ],
+      "files": [],
+      "ranAt": "2026-12-04T05:08:04.544Z"
+    },
+    {
+      "id": "TST-I-6",
+      "area": "sales",
+      "how": "API",
+      "today": "2026-11-01",
+      "steps": [
+        {
+          "text": "Create company \"Book Buddha Test Co\" (accrual basis)",
+          "method": "POST",
+          "url": "/companies",
+          "sent": {
+            "name": "Book Buddha Test Co",
+            "accountingBasis": "ACCRUAL"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create business \"Books\"",
+          "method": "POST",
+          "url": "/businesses",
+          "sent": {
+            "companyId": "d99e478b-43b6-4d2a-9a75-558e60ba9eaf",
+            "name": "Books"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create customer \"Acme Books\"",
+          "method": "POST",
+          "url": "/customers",
+          "sent": {
+            "companyId": "d99e478b-43b6-4d2a-9a75-558e60ba9eaf",
+            "name": "Acme Books"
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Create a draft invoice Simple: A 1,000 at 5%, B 1,000 at 18%, discount 200, freight 100 (CGST+SGST)",
+          "method": "POST",
+          "url": "/invoices",
+          "sent": {
+            "businessId": "74661b15-7ac3-4381-be2a-3260160929ea",
+            "customerId": "1bd92290-8940-4af5-8641-2b570a53499d",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2026-11-01",
+            "taxType": "CGST_SGST",
+            "taxRateBasisPoints": 0,
+            "discountPaise": 20000,
+            "extraChargePaise": 10000,
+            "lines": [
+              {
+                "description": "Item A",
+                "quantity": 10,
+                "unitPricePaise": 10000,
+                "taxRateBasisPoints": 500
+              },
+              {
+                "description": "Item B",
+                "quantity": 5,
+                "unitPricePaise": 20000,
+                "taxRateBasisPoints": 1800
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise invoice Simple: A 1,000 at 5%, B 1,000 at 18%, discount 200, freight 100 (CGST+SGST)",
+          "method": "POST",
+          "url": "/invoices/f4223418-c956-4618-bad4-5452d9c6c266/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Read invoice Simple: A 1,000 at 5%, B 1,000 at 18%, discount 200, freight 100 (CGST+SGST) back",
+          "method": "GET",
+          "url": "/invoices/f4223418-c956-4618-bad4-5452d9c6c266",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the receivables list",
+          "method": "GET",
+          "url": "/reports/receivables?businessId=74661b15-7ac3-4381-be2a-3260160929ea",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Create a draft invoice Awkward paise: A 3 x 33.33 at 5%, B 150.01 at 18%, discount 25.00, freight 7.00 (CGST+SGST)",
+          "method": "POST",
+          "url": "/invoices",
+          "sent": {
+            "businessId": "74661b15-7ac3-4381-be2a-3260160929ea",
+            "customerId": "1bd92290-8940-4af5-8641-2b570a53499d",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2026-11-01",
+            "taxType": "CGST_SGST",
+            "taxRateBasisPoints": 0,
+            "discountPaise": 2500,
+            "extraChargePaise": 700,
+            "lines": [
+              {
+                "description": "Item A",
+                "quantity": 3,
+                "unitPricePaise": 3333,
+                "taxRateBasisPoints": 500
+              },
+              {
+                "description": "Item B",
+                "quantity": 1,
+                "unitPricePaise": 15001,
+                "taxRateBasisPoints": 1800
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise invoice Awkward paise: A 3 x 33.33 at 5%, B 150.01 at 18%, discount 25.00, freight 7.00 (CGST+SGST)",
+          "method": "POST",
+          "url": "/invoices/ddb3542f-4072-43de-b46b-acbc15d7b6c7/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Read invoice Awkward paise: A 3 x 33.33 at 5%, B 150.01 at 18%, discount 25.00, freight 7.00 (CGST+SGST) back",
+          "method": "GET",
+          "url": "/invoices/ddb3542f-4072-43de-b46b-acbc15d7b6c7",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the receivables list",
+          "method": "GET",
+          "url": "/reports/receivables?businessId=74661b15-7ac3-4381-be2a-3260160929ea",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Create a draft invoice Simple again as inter-state (IGST), discount 200, freight 100",
+          "method": "POST",
+          "url": "/invoices",
+          "sent": {
+            "businessId": "74661b15-7ac3-4381-be2a-3260160929ea",
+            "customerId": "1bd92290-8940-4af5-8641-2b570a53499d",
+            "paymentAccount": "RECEIVABLES",
+            "invoiceDate": "2026-11-01",
+            "taxType": "IGST",
+            "taxRateBasisPoints": 0,
+            "discountPaise": 20000,
+            "extraChargePaise": 10000,
+            "lines": [
+              {
+                "description": "Item A",
+                "quantity": 10,
+                "unitPricePaise": 10000,
+                "taxRateBasisPoints": 500
+              },
+              {
+                "description": "Item B",
+                "quantity": 5,
+                "unitPricePaise": 20000,
+                "taxRateBasisPoints": 1800
+              }
+            ]
+          },
+          "status": 201,
+          "outcome": "done"
+        },
+        {
+          "text": "Finalise invoice Simple again as inter-state (IGST), discount 200, freight 100",
+          "method": "POST",
+          "url": "/invoices/854c62ba-2496-492c-a598-0041eb12042d/finalize",
+          "sent": {},
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Read invoice Simple again as inter-state (IGST), discount 200, freight 100 back",
+          "method": "GET",
+          "url": "/invoices/854c62ba-2496-492c-a598-0041eb12042d",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open the receivables list",
+          "method": "GET",
+          "url": "/reports/receivables?businessId=74661b15-7ac3-4381-be2a-3260160929ea",
+          "status": 200,
+          "outcome": "done"
+        },
+        {
+          "text": "Open sales by tax",
+          "method": "GET",
+          "url": "/reports/sales-by-tax?businessId=74661b15-7ac3-4381-be2a-3260160929ea",
+          "status": 200,
+          "outcome": "done"
+        }
+      ],
+      "got": [
+        {
+          "label": "Simple: A 1,000 at 5%, B 1,000 at 18%, discount 200, freight 100 (CGST+SGST) - draft",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Simple: A 1,000 at 5%, B 1,000 at 18%, discount 200, freight 100 (CGST+SGST) draft - figures the app holds",
+          "value": "discount Rs 200; extraCharge Rs 100; roundOff Rs 0.50"
+        },
+        {
+          "label": "Simple: A 1,000 at 5%, B 1,000 at 18%, discount 200, freight 100 (CGST+SGST) - round-off shown on the draft",
+          "value": "Rs 0.50"
+        },
+        {
+          "label": "Simple: A 1,000 at 5%, B 1,000 at 18%, discount 200, freight 100 (CGST+SGST) - finalise",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Simple: A 1,000 at 5%, B 1,000 at 18%, discount 200, freight 100 (CGST+SGST) - round-off stored",
+          "value": "Rs 0.50"
+        },
+        {
+          "label": "Simple: A 1,000 at 5%, B 1,000 at 18%, discount 200, freight 100 (CGST+SGST) - total owed on the receivables list",
+          "value": "total Rs 2,119, outstanding Rs 2,119"
+        },
+        {
+          "label": "Awkward paise: A 3 x 33.33 at 5%, B 150.01 at 18%, discount 25.00, freight 7.00 (CGST+SGST) - draft",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Awkward paise: A 3 x 33.33 at 5%, B 150.01 at 18%, discount 25.00, freight 7.00 (CGST+SGST) draft - figures the app holds",
+          "value": "discount Rs 25; extraCharge Rs 7; roundOff Rs 0.30"
+        },
+        {
+          "label": "Awkward paise: A 3 x 33.33 at 5%, B 150.01 at 18%, discount 25.00, freight 7.00 (CGST+SGST) - round-off shown on the draft",
+          "value": "Rs 0.30"
+        },
+        {
+          "label": "Awkward paise: A 3 x 33.33 at 5%, B 150.01 at 18%, discount 25.00, freight 7.00 (CGST+SGST) - finalise",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Awkward paise: A 3 x 33.33 at 5%, B 150.01 at 18%, discount 25.00, freight 7.00 (CGST+SGST) - round-off stored",
+          "value": "Rs 0.30"
+        },
+        {
+          "label": "Awkward paise: A 3 x 33.33 at 5%, B 150.01 at 18%, discount 25.00, freight 7.00 (CGST+SGST) - total owed on the receivables list",
+          "value": "total Rs 262, outstanding Rs 262"
+        },
+        {
+          "label": "Simple again as inter-state (IGST), discount 200, freight 100 - draft",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Simple again as inter-state (IGST), discount 200, freight 100 draft - figures the app holds",
+          "value": "discount Rs 200; extraCharge Rs 100; roundOff Rs 0.50"
+        },
+        {
+          "label": "Simple again as inter-state (IGST), discount 200, freight 100 - round-off shown on the draft",
+          "value": "Rs 0.50"
+        },
+        {
+          "label": "Simple again as inter-state (IGST), discount 200, freight 100 - finalise",
+          "value": "ACCEPTED"
+        },
+        {
+          "label": "Simple again as inter-state (IGST), discount 200, freight 100 - round-off stored",
+          "value": "Rs 0.50"
+        },
+        {
+          "label": "Simple again as inter-state (IGST), discount 200, freight 100 - total owed on the receivables list",
+          "value": "total Rs 2,119, outstanding Rs 2,119"
+        }
+      ],
+      "tables": [
+        {
+          "title": "Simple: A 1,000 at 5%, B 1,000 at 18%, discount 200, freight 100 (CGST+SGST) draft - lines",
+          "columns": [
+            "Line",
+            "Qty",
+            "Unit price",
+            "GST rate",
+            "Line value"
+          ],
+          "rows": [
+            [
+              "Item A",
+              "10",
+              "Rs 100",
+              "5%",
+              "Rs 1,000"
+            ],
+            [
+              "Item B",
+              "5",
+              "Rs 200",
+              "18%",
+              "Rs 1,000"
+            ]
+          ]
+        },
+        {
+          "title": "Simple: A 1,000 at 5%, B 1,000 at 18%, discount 200, freight 100 (CGST+SGST): what the journal posted, with GST rate tag",
+          "columns": [
+            "Entry",
+            "Account",
+            "Rate tag",
+            "Debit",
+            "Credit"
+          ],
+          "rows": [
+            [
+              "Invoice INV-001/26-27",
+              "RECEIVABLES",
+              "-",
+              "Rs 2,119",
+              ""
+            ],
+            [
+              "Invoice INV-001/26-27",
+              "SALES",
+              "5%",
+              "",
+              "Rs 950"
+            ],
+            [
+              "Invoice INV-001/26-27",
+              "SALES",
+              "18%",
+              "",
+              "Rs 950"
+            ],
+            [
+              "Invoice INV-001/26-27",
+              "OUTPUT_CGST",
+              "5%",
+              "",
+              "Rs 23.75"
+            ],
+            [
+              "Invoice INV-001/26-27",
+              "OUTPUT_SGST",
+              "5%",
+              "",
+              "Rs 23.75"
+            ],
+            [
+              "Invoice INV-001/26-27",
+              "OUTPUT_CGST",
+              "18%",
+              "",
+              "Rs 85.50"
+            ],
+            [
+              "Invoice INV-001/26-27",
+              "OUTPUT_SGST",
+              "18%",
+              "",
+              "Rs 85.50"
+            ],
+            [
+              "Invoice INV-001/26-27",
+              "ROUND_OFF",
+              "-",
+              "",
+              "Rs 0.50"
+            ]
+          ]
+        },
+        {
+          "title": "Awkward paise: A 3 x 33.33 at 5%, B 150.01 at 18%, discount 25.00, freight 7.00 (CGST+SGST) draft - lines",
+          "columns": [
+            "Line",
+            "Qty",
+            "Unit price",
+            "GST rate",
+            "Line value"
+          ],
+          "rows": [
+            [
+              "Item A",
+              "3",
+              "Rs 33.33",
+              "5%",
+              "Rs 99.99"
+            ],
+            [
+              "Item B",
+              "1",
+              "Rs 150.01",
+              "18%",
+              "Rs 150.01"
+            ]
+          ]
+        },
+        {
+          "title": "Awkward paise: A 3 x 33.33 at 5%, B 150.01 at 18%, discount 25.00, freight 7.00 (CGST+SGST): what the journal posted, with GST rate tag",
+          "columns": [
+            "Entry",
+            "Account",
+            "Rate tag",
+            "Debit",
+            "Credit"
+          ],
+          "rows": [
+            [
+              "Invoice INV-002/26-27",
+              "RECEIVABLES",
+              "-",
+              "Rs 262",
+              ""
+            ],
+            [
+              "Invoice INV-002/26-27",
+              "SALES",
+              "5%",
+              "",
+              "Rs 92.80"
+            ],
+            [
+              "Invoice INV-002/26-27",
+              "SALES",
+              "18%",
+              "",
+              "Rs 139.20"
+            ],
+            [
+              "Invoice INV-002/26-27",
+              "OUTPUT_CGST",
+              "5%",
+              "",
+              "Rs 2.32"
+            ],
+            [
+              "Invoice INV-002/26-27",
+              "OUTPUT_SGST",
+              "5%",
+              "",
+              "Rs 2.32"
+            ],
+            [
+              "Invoice INV-002/26-27",
+              "OUTPUT_CGST",
+              "18%",
+              "",
+              "Rs 12.53"
+            ],
+            [
+              "Invoice INV-002/26-27",
+              "OUTPUT_SGST",
+              "18%",
+              "",
+              "Rs 12.53"
+            ],
+            [
+              "Invoice INV-002/26-27",
+              "ROUND_OFF",
+              "-",
+              "",
+              "Rs 0.30"
+            ]
+          ]
+        },
+        {
+          "title": "Simple again as inter-state (IGST), discount 200, freight 100 draft - lines",
+          "columns": [
+            "Line",
+            "Qty",
+            "Unit price",
+            "GST rate",
+            "Line value"
+          ],
+          "rows": [
+            [
+              "Item A",
+              "10",
+              "Rs 100",
+              "5%",
+              "Rs 1,000"
+            ],
+            [
+              "Item B",
+              "5",
+              "Rs 200",
+              "18%",
+              "Rs 1,000"
+            ]
+          ]
+        },
+        {
+          "title": "Simple again as inter-state (IGST), discount 200, freight 100: what the journal posted, with GST rate tag",
+          "columns": [
+            "Entry",
+            "Account",
+            "Rate tag",
+            "Debit",
+            "Credit"
+          ],
+          "rows": [
+            [
+              "Invoice INV-003/26-27",
+              "RECEIVABLES",
+              "-",
+              "Rs 2,119",
+              ""
+            ],
+            [
+              "Invoice INV-003/26-27",
+              "SALES",
+              "5%",
+              "",
+              "Rs 950"
+            ],
+            [
+              "Invoice INV-003/26-27",
+              "SALES",
+              "18%",
+              "",
+              "Rs 950"
+            ],
+            [
+              "Invoice INV-003/26-27",
+              "OUTPUT_IGST",
+              "5%",
+              "",
+              "Rs 47.50"
+            ],
+            [
+              "Invoice INV-003/26-27",
+              "OUTPUT_IGST",
+              "18%",
+              "",
+              "Rs 171"
+            ],
+            [
+              "Invoice INV-003/26-27",
+              "ROUND_OFF",
+              "-",
+              "",
+              "Rs 0.50"
+            ]
+          ]
+        },
+        {
+          "title": "Sales by tax",
+          "columns": [
+            "taxType",
+            "taxRateBasisPoints",
+            "invoiced",
+            "creditNotes",
+            "netSales",
+            "invoiceCount",
+            "creditNoteCount",
+            "taxInvoiced",
+            "taxCreditNotes",
+            "tax"
+          ],
+          "rows": [
+            [
+              "CGST_SGST",
+              "500",
+              "Rs 1,042.80",
+              "Rs 0",
+              "Rs 1,042.80",
+              "2",
+              "0",
+              "Rs 52.14",
+              "Rs 0",
+              "Rs 52.14"
+            ],
+            [
+              "CGST_SGST",
+              "1800",
+              "Rs 1,089.20",
+              "Rs 0",
+              "Rs 1,089.20",
+              "2",
+              "0",
+              "Rs 196.06",
+              "Rs 0",
+              "Rs 196.06"
+            ],
+            [
+              "IGST",
+              "500",
+              "Rs 950",
+              "Rs 0",
+              "Rs 950",
+              "1",
+              "0",
+              "Rs 47.50",
+              "Rs 0",
+              "Rs 47.50"
+            ],
+            [
+              "IGST",
+              "1800",
+              "Rs 950",
+              "Rs 0",
+              "Rs 950",
+              "1",
+              "0",
+              "Rs 171",
+              "Rs 0",
+              "Rs 171"
+            ]
+          ]
+        }
+      ],
+      "journals": [
+        {
+          "label": "Invoice Simple: A 1,000 at 5%, B 1,000 at 18%, discount 200, freight 100 (CGST+SGST)",
+          "entryId": "je-f4223418-c956-4618-bad4-5452d9c6c266",
+          "date": "2026-11-01",
+          "lines": [
+            {
+              "account": "RECEIVABLES",
+              "dr": "Rs 2,119",
+              "cr": ""
+            },
+            {
+              "account": "SALES",
+              "dr": "",
+              "cr": "Rs 950"
+            },
+            {
+              "account": "SALES",
+              "dr": "",
+              "cr": "Rs 950"
+            },
+            {
+              "account": "OUTPUT_CGST",
+              "dr": "",
+              "cr": "Rs 23.75"
+            },
+            {
+              "account": "OUTPUT_SGST",
+              "dr": "",
+              "cr": "Rs 23.75"
+            },
+            {
+              "account": "OUTPUT_CGST",
+              "dr": "",
+              "cr": "Rs 85.50"
+            },
+            {
+              "account": "OUTPUT_SGST",
+              "dr": "",
+              "cr": "Rs 85.50"
+            },
+            {
+              "account": "ROUND_OFF",
+              "dr": "",
+              "cr": "Rs 0.50"
+            }
+          ]
+        },
+        {
+          "label": "Invoice Awkward paise: A 3 x 33.33 at 5%, B 150.01 at 18%, discount 25.00, freight 7.00 (CGST+SGST)",
+          "entryId": "je-ddb3542f-4072-43de-b46b-acbc15d7b6c7",
+          "date": "2026-11-01",
+          "lines": [
+            {
+              "account": "RECEIVABLES",
+              "dr": "Rs 262",
+              "cr": ""
+            },
+            {
+              "account": "SALES",
+              "dr": "",
+              "cr": "Rs 92.80"
+            },
+            {
+              "account": "SALES",
+              "dr": "",
+              "cr": "Rs 139.20"
+            },
+            {
+              "account": "OUTPUT_CGST",
+              "dr": "",
+              "cr": "Rs 2.32"
+            },
+            {
+              "account": "OUTPUT_SGST",
+              "dr": "",
+              "cr": "Rs 2.32"
+            },
+            {
+              "account": "OUTPUT_CGST",
+              "dr": "",
+              "cr": "Rs 12.53"
+            },
+            {
+              "account": "OUTPUT_SGST",
+              "dr": "",
+              "cr": "Rs 12.53"
+            },
+            {
+              "account": "ROUND_OFF",
+              "dr": "",
+              "cr": "Rs 0.30"
+            }
+          ]
+        },
+        {
+          "label": "Invoice Simple again as inter-state (IGST), discount 200, freight 100",
+          "entryId": "je-854c62ba-2496-492c-a598-0041eb12042d",
+          "date": "2026-11-01",
+          "lines": [
+            {
+              "account": "RECEIVABLES",
+              "dr": "Rs 2,119",
+              "cr": ""
+            },
+            {
+              "account": "SALES",
+              "dr": "",
+              "cr": "Rs 950"
+            },
+            {
+              "account": "SALES",
+              "dr": "",
+              "cr": "Rs 950"
+            },
+            {
+              "account": "OUTPUT_IGST",
+              "dr": "",
+              "cr": "Rs 47.50"
+            },
+            {
+              "account": "OUTPUT_IGST",
+              "dr": "",
+              "cr": "Rs 171"
+            },
+            {
+              "account": "ROUND_OFF",
+              "dr": "",
+              "cr": "Rs 0.50"
+            }
+          ]
+        }
+      ],
+      "notes": [],
+      "files": [],
+      "ranAt": "2026-12-04T05:08:04.727Z"
+    }
+  ]
+}

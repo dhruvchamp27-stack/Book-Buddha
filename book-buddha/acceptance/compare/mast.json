@@ -1,0 +1,229 @@
+{
+  "TST-R14-1": {
+    "verdict": "same",
+    "checks": [
+      {
+        "sheet": "Draft invoice open: make inactive is refused, \"cannot be made inactive yet\"",
+        "app": "Refused (400): Customer 'Acme Books' cannot be made inactive yet. Open item: 1 draft or quotation names it. Clear it first, then try again.",
+        "result": "same"
+      },
+      {
+        "sheet": "Unpaid 1,000: refused again",
+        "app": "Refused (400): Customer 'Acme Books' cannot be made inactive yet. Open item: a balance of Rs 1,000 across 1 open invoice or opening balance. Clear it first, then try again.",
+        "result": "same"
+      },
+      {
+        "sheet": "After the receipt: done",
+        "app": "ACCEPTED; customer shows inactive; 0 journal entries posted",
+        "result": "same"
+      },
+      {
+        "sheet": "\"customer.deactivated\" in the audit log",
+        "app": "Audit log for Acme Books: customer.created, customer.deactivated",
+        "result": "same"
+      }
+    ]
+  },
+  "TST-R14-2": {
+    "verdict": "same",
+    "checks": [
+      {
+        "sheet": "New invoice on inactive Acme: \"is inactive. Reactivate it first\"",
+        "app": "Refused (400): Customer 'Acme Books' is inactive. Reactivate it first to save an invoice or quotation that names it.",
+        "result": "same"
+      },
+      {
+        "sheet": "Rename on inactive Acme refused the same way",
+        "app": "Refused (400): Customer 'Acme Books' is inactive. Reactivate it first to edit it.",
+        "result": "same"
+      },
+      {
+        "sheet": "After reactivating, invoicing is allowed",
+        "app": "Reactivate ACCEPTED; new invoice ACCEPTED",
+        "result": "same"
+      },
+      {
+        "sheet": "Atlas with 3 in stock: refused",
+        "app": "Refused (400): Item 'Atlas' cannot be made inactive yet. Open item: 3 in stock (stock on hand must be nil). Clear it first, then try again.",
+        "result": "same"
+      },
+      {
+        "sheet": "Service item with nothing open goes inactive; active list shows only Atlas",
+        "app": "Service item ACCEPTED. Active list: Atlas only. Full list: Atlas (active), Delivery service (inactive)",
+        "result": "same"
+      }
+    ]
+  },
+  "TST-R14-3": {
+    "verdict": "same",
+    "checks": [
+      {
+        "sheet": "Fair with no end date: refused",
+        "app": "Refused (400): Fair 'No end fair' cannot be made inactive yet. Open item: it has no end date: set an end date first.",
+        "result": "same"
+      },
+      {
+        "sheet": "Fair ending 1 Jan 2027: refused, not ended yet",
+        "app": "Refused (400): Fair 'Future fair' cannot be made inactive yet. Open item: it has not ended yet (it ends on 2027-01-01); it can be made inactive after that date.",
+        "result": "same"
+      },
+      {
+        "sheet": "Fair ended 1 Jan 2025: done",
+        "app": "ACCEPTED (today set to 1 Dec 2025)",
+        "result": "same"
+      },
+      {
+        "sheet": "It leaves the active list but stays in the full list",
+        "app": "Active list: Future fair, No end fair. Full list: Future fair, No end fair, Over fair (inactive)",
+        "result": "same"
+      }
+    ]
+  },
+  "TST-R14-4": {
+    "verdict": "same",
+    "checks": [
+      {
+        "sheet": "Atlas with Active = no is created Active with the note",
+        "app": "CREATED, \"Imported as Active. Make it inactive by hand if needed.\"; list shows Atlas active",
+        "result": "same"
+      },
+      {
+        "sheet": "Same with opening stock 40 at 300: stock 40 kept",
+        "app": "CREATED with the same note; Atlas active; stock balance Atlas 40",
+        "result": "same"
+      },
+      {
+        "sheet": "Row for an existing inactive Atlas fails \"Reactivate it first\"; stays inactive",
+        "app": "FAILED: \"Item 'Atlas' is inactive. Reactivate it first to edit it.\" Atlas still inactive, price unchanged",
+        "result": "same"
+      },
+      {
+        "sheet": "Active Atlas with Active = no: price updated; stays Active",
+        "app": "UPDATED, note \"Not made inactive. Make it inactive by hand if needed.\"; price now Rs 99.00; still active",
+        "result": "same"
+      },
+      {
+        "sheet": "Invoice row naming an inactive customer rejected \"Reactivate it first\"",
+        "app": "FAILED: \"Customer 'Acme Books' is inactive. Reactivate it first to save an invoice or quotation that names it.\" 0 journal entries",
+        "result": "same"
+      },
+      {
+        "sheet": "Customer with Active \"maybe\" fails the row",
+        "app": "FAILED: \"Row 2: Active: \"maybe\" is not a yes or no. Use yes, no, y, n, true, false, 1 or 0.\"",
+        "result": "same"
+      },
+      {
+        "sheet": "New customer or supplier with \"no\" is created Active with the note",
+        "app": "Customer No School and supplier No Supplier both CREATED with the note; both active",
+        "result": "same"
+      }
+    ],
+    "comment": "All lines match. In the run the inactive-Atlas row used price 98 (after the price was already 99), so the unchanged price proves nothing was applied; the sheet's 99 is only an example."
+  },
+  "TST-BC-1": {
+    "verdict": "same",
+    "checks": [
+      {
+        "sheet": "0-306-40615-2 stored as 9780306406157",
+        "app": "9780306406157",
+        "result": "same"
+      },
+      {
+        "sheet": "0 8044 2957 X stored as 9780804429573",
+        "app": "9780804429573",
+        "result": "same"
+      },
+      {
+        "sheet": "978-0-306-40615-7 stored as 9780306406157",
+        "app": "9780306406157",
+        "result": "same"
+      },
+      {
+        "sheet": "Wrong check digit 0306406153 kept as typed",
+        "app": "0306406153",
+        "result": "same"
+      },
+      {
+        "sheet": "EAN-8 96385074 and UPC-A 036000291452 kept",
+        "app": "96385074 and 036000291452",
+        "result": "same"
+      },
+      {
+        "sheet": "SHELF-A12 stored as SHELFA12",
+        "app": "SHELFA12",
+        "result": "same"
+      },
+      {
+        "sheet": "65 characters or 12*34: validation error, nothing changes",
+        "app": "Create and patch both Refused (400): \"A barcode can be at most 64 characters long.\" / \"A barcode can contain only letters and digits (spaces and hyphens are ignored).\" Item count stayed 7; B5 kept 96385074",
+        "result": "same"
+      }
+    ]
+  },
+  "TST-BC-2": {
+    "verdict": "same",
+    "checks": [
+      {
+        "sheet": "Scan 0 306 40615 2 finds Atlas, each",
+        "app": "Atlas, unit each, barcode 9780306406157",
+        "result": "same"
+      },
+      {
+        "sheet": "Selling 450.00, cost 300.00, MRP 500.00",
+        "app": "45000 / 30000 / 50000 paise = 450.00 / 300.00 / 500.00",
+        "result": "same"
+      },
+      {
+        "sheet": "GST 5%, stock 12, active",
+        "app": "defaultTaxRateBasisPoints 500 (5%), stockOnHand 12, active true",
+        "result": "same"
+      },
+      {
+        "sheet": "A scan only finds items of the company asked about",
+        "app": "Same code asked for another company returned only that company's own item (Theirs); scan with no company: Refused (400) \"companyId is required.\"",
+        "result": "same"
+      }
+    ]
+  },
+  "TST-BC-3": {
+    "verdict": "same",
+    "checks": [
+      {
+        "sheet": "Both saved with the same code (warn and allow)",
+        "app": "Second item ACCEPTED, no refusal",
+        "result": "same"
+      },
+      {
+        "sheet": "Scan returns both: Zed first, Aaa marked inactive",
+        "app": "Zed Atlas (active), Aaa Old Atlas (inactive), in that order",
+        "result": "same"
+      },
+      {
+        "sheet": "Duplicate check leaves out the item you are editing",
+        "app": "Editing Zed Atlas: Aaa Old Atlas only. Editing Aaa Old Atlas: Zed Atlas only. Nothing excluded: both",
+        "result": "same"
+      }
+    ],
+    "comment": "The app gives the data for the warning; the on-screen warning itself belongs to the screen and was not tested here."
+  },
+  "TST-BC-4": {
+    "verdict": "same",
+    "checks": [
+      {
+        "sheet": "Import with Barcode 0-306-40615-2 creates with 9780306406157",
+        "app": "Atlas CREATED; list shows barcode 9780306406157",
+        "result": "same"
+      },
+      {
+        "sheet": "A later row with a blank Barcode cell leaves it unchanged",
+        "app": "Atlas UPDATED (price Rs 99.00); barcode still 9780306406157",
+        "result": "same"
+      },
+      {
+        "sheet": "Export has a Barcode column with 9780306406157",
+        "app": "Header ends \"...,Default tax rate,Barcode\"; row: Atlas,each,No,,99.00,,,,Yes,,9780306406157 (file saved)",
+        "result": "same"
+      }
+    ]
+  }
+}

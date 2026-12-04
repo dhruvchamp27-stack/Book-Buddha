@@ -1,0 +1,106 @@
+{
+  "TST-A2-1": {
+    "verdict": "same",
+    "checks": [
+      { "sheet": "Statement running 1,000 / 0 / -300 / 0", "app": "Rs 1,000 / Rs 0 / -Rs 300 / Rs 0", "result": "same" },
+      { "sheet": "Closing equals Receivables less Customer Credits", "app": "Closing Rs 0; Receivables nil, Customer Credits nil", "result": "same" },
+      { "sheet": "CN-001: Dr Sales 300 / Cr Customer Credits 300; refund Dr Customer Credits 300 / Cr Bank 300", "app": "Exactly those lines (bank = SBI)", "result": "same" }
+    ]
+  },
+  "TST-A2-2": {
+    "verdict": "same",
+    "checks": [
+      { "sheet": "Reversal Dr Bank 300 / Cr Customer Credits 300", "app": "Dr SBI 300 / Cr Customer Credits 300, dated the cancel day (5 Jan)", "result": "same" },
+      { "sheet": "Statement ends 300 Cr; the refund row disappears", "app": "Closes -Rs 300; the 12 Dec refund row is gone", "result": "same" },
+      { "sheet": "CN-001 refundable 300 again", "app": "Outstanding Rs 300", "result": "same" },
+      { "sheet": "A second cancel is refused; a refund can be recorded again; the note can then be cancelled", "app": "Second cancel refused; refund recorded again on 14 Dec; after cancelling that, the note cancelled (Dr Customer Credits / Cr Sales 300)", "result": "same" }
+    ],
+    "comment": "A cancelled credit note shows on the statement as a +300 row on the cancel date (5 Jan). A cancelled refund simply drops off. Wording: the second-cancel refusal names the refund by its internal id (DEF-2)."
+  },
+  "TST-A2-3": {
+    "verdict": "same",
+    "checks": [
+      { "sheet": "Rows +300 (credit used) and -300 (credit applied) net to nil; balance 700; Receivables 700", "app": "+Rs 300 and -Rs 300 on 20 Dec; closes Rs 700; Receivables Dr Rs 700", "result": "same" },
+      { "sheet": "After the undo both rows are gone; closing still 700; Receivables 1,000; Customer Credits 300", "app": "Both rows gone; closes Rs 700; Receivables Dr Rs 1,000; Customer Credits Cr Rs 300", "result": "same" },
+      { "sheet": "Use: Dr Customer Credits 300 / Cr Receivables 300", "app": "Exactly that line; the undo posts the reverse", "result": "same" }
+    ],
+    "comment": "The card gives no undo date, so the undo is dated 5 Jan 2026, the app's 'today'."
+  },
+  "TST-A2-4": {
+    "verdict": "same",
+    "checks": [
+      { "sheet": "Supplier statement 2,000 / 0 / -500 / 0", "app": "Rs 2,000 / Rs 0 / -Rs 500 / Rs 0", "result": "same" },
+      { "sheet": "After cancelling the refund the closing is -500", "app": "-Rs 500; return outstanding Rs 500 again", "result": "same" },
+      { "sheet": "Unpaid bill 2,000, return 500: RETURN -500, closing 1,500", "app": "RETURN -Rs 500; closing Rs 1,500 (return posts Dr Payables 500, not Supplier Credits)", "result": "same" }
+    ]
+  },
+  "TST-A2-5": {
+    "verdict": "same",
+    "checks": [
+      { "sheet": "A second cancel is refused; an unknown id is refused", "app": "Both refused, for the customer refund and the supplier receipt", "result": "same" },
+      { "sheet": "A refund can be recorded again; the list shows the cancel state", "app": "Recorded again; list shows the first as cancelled 20 May ('Entered in error') and the new one live", "result": "same" },
+      { "sheet": "The credit can then be reversed", "app": "Both opening credits reversed; statements end at Rs 0", "result": "same" },
+      { "sheet": "Your figure: the opening -5,000 / +2,000 returning", "app": "After the cancels: customer statement back to -Rs 5,000; supplier statement back to -Rs 2,000", "result": "same" }
+    ],
+    "comment": "The card doesn't say when to reverse, so I cancelled the re-recorded refund or receipt first, then reversed the credit."
+  },
+  "TST-A2-6": {
+    "verdict": "same",
+    "checks": [
+      { "sheet": "The refund month stands; the cancel month takes it back", "app": "Cash basis Sales: Dec Rs 700 stays; Jan +Rs 300", "result": "same" },
+      { "sheet": "A same-day refund and cancel nets to nil", "app": "Dec Sales Rs 1,000 (as if no refund)", "result": "same" },
+      { "sheet": "An undone use behaves the same", "app": "Use month Dec Rs 1,000 (the use nets to nil that day), undo month Jan Rs 0, then INV-002 paid in Feb Rs 1,000", "result": "same" },
+      { "sheet": "A supplier refund cancel behaves the same", "app": "Expenses: Dec Rs 1,500 stays; Jan +Rs 500", "result": "same" }
+    ]
+  },
+  "TST-A2-7": {
+    "verdict": "same",
+    "checks": [
+      { "sheet": "Cash 700, Sales 700, Customer Credits 0", "app": "Cash Dr Rs 700; Sales Cr Rs 700; Customer Credits nil", "result": "same" },
+      { "sheet": "Note: Dr Sales 300 / Cr Customer Credits 300; refund Dr Customer Credits 300 / Cr Cash 300", "app": "Exactly those two entries, both dated the sale day", "result": "same" }
+    ],
+    "comment": "The cash sale itself has no statement row (it was paid at once). The statement shows the note -300 and the refund +300, closing Rs 0."
+  },
+  "TST-A2-8": {
+    "verdict": "same",
+    "checks": [
+      { "sheet": "The note goes to Customer Credits (cash sale: all of it); refund Dr Customer Credits / Cr Cash", "app": "Note: Cr Customer Credits Rs 300; refund next month: Dr Customer Credits 300 / Cr Cash 300", "result": "same" },
+      { "sheet": "HDFC does not move until the refund; the refund goes from the account picked", "app": "HDFC Rs 1,000 before and after the note; Rs 700 after the refund from HDFC; Cash untouched", "result": "same" },
+      { "sheet": "Note cannot be cancelled while its refund is live; invoice cannot be cancelled while a note is live; refund first, then the note", "app": "Both refused; cancel refund then note: both accepted, back to Cash Rs 1,000 / Sales Rs 1,000", "result": "same" }
+    ],
+    "comment": "Wording: the note-cancel refusal says '30000 paise already refunded' instead of Rs 300 (DEF-2)."
+  },
+  "TST-A2-9": {
+    "verdict": "partly",
+    "checks": [
+      { "sheet": "Same-day counter return: Dec Sales 700", "app": "Cash and accrual Dec Rs 700", "result": "same" },
+      { "sheet": "Refund next month: cash Dec 1,000 and Jan -300; accrual Dec 700", "app": "Cash Dec Rs 1,000, Jan -Rs 300; accrual Dec Rs 700", "result": "same" },
+      { "sheet": "Note not yet refunded: nothing counted on cash basis", "app": "Cash Dec Rs 1,000 (note not counted), Jan Rs 0", "result": "same" },
+      { "sheet": "Refund cancelled: Dec 700, Jan +300", "app": "Cash Dec Rs 700, Jan +Rs 300", "result": "same" },
+      { "sheet": "Credit used on a credit invoice: source side counts -300 on 20 Dec", "app": "20 Dec alone shows cash Rs 0: the note's -300 and the +300 settled on the credit invoice cancel out on the same day. December cash Rs 1,000; accrual Rs 1,700", "result": "no-figure" },
+      { "sheet": "Never refunded, note cancelled: cash Dec 1,000, Jan 0; accrual Dec 700, Jan +300", "app": "Exactly those", "result": "same" },
+      { "sheet": "Refund and note both cancelled later: cash Dec 1,000, Jan -300, Feb +300", "app": "Exactly those", "result": "same" },
+      { "sheet": "Stock item: cost of goods moves back on the refund date, not the note date", "app": "Cash basis: cost of goods Dec Rs 200, Jan -Rs 100 (the refund month); accrual moves it in Dec (note month)", "result": "same" }
+    ],
+    "comment": "Case 5 needs your figure. The P&L can't show the source side on its own, because the same use also counts +300 as collected on the credit invoice. So 20 Dec nets to Rs 0. If you expected the -300 to stand alone on 20 Dec, that would be a difference."
+  },
+  "TST-A2-10": {
+    "verdict": "same",
+    "checks": [
+      { "sheet": "Return goes to Supplier Credits; statement -500 and +500, closing 0, no row for the bill", "app": "Dr Supplier Credits 500 on the return; statement -Rs 500 then +Rs 500, closing Rs 0; no bill row", "result": "same" },
+      { "sheet": "If not refunded, closing -500 = Payables 0 less Supplier Credits 500", "app": "Closing -Rs 500; Supplier Credits Dr Rs 500", "result": "same" },
+      { "sheet": "Cash basis: refunded next month Dec 2,000, Jan -500", "app": "Expenses Dec Rs 2,000; Jan -Rs 500", "result": "same" },
+      { "sheet": "Return cancelled, never refunded: Dec 2,000, Jan 0", "app": "Dec Rs 2,000; Jan Rs 0", "result": "same" },
+      { "sheet": "Both cancelled later: Dec 2,000, Jan -500, Feb +500", "app": "Exactly those", "result": "same" },
+      { "sheet": "A credit bill is refused for Return and refund now; no account picked saves nothing", "app": "Refused: 'This bill was on credit: make the purchase return, then record the refund…'; and 'Pick the account the refund was received into.' No return saved in either case", "result": "same" }
+    ]
+  },
+  "TST-A2-11": {
+    "verdict": "same",
+    "checks": [
+      { "sheet": "INV-004 +5,000; CN-001 note -1,000; CN-001 refund +1,000; closing 5,000", "app": "Exactly those rows, all 22 Oct; closing Rs 5,000", "result": "same" },
+      { "sheet": "Cash, P&L and cash-flow figures as approved ('customers out 6,000')", "app": "Accrual net Rs 13,850; cash net Rs 11,750; cash flow: customers in Rs 42,860 / out Rs 6,000; cash 70,000 → 80,516", "result": "same" }
+    ],
+    "comment": "The October world was rebuilt from scratch through the app's routes (events 1 to 23). Its approved figures came out unchanged."
+  }
+}
