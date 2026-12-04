@@ -156,6 +156,100 @@ auto-reply in thread 56c913b2 claims "version 3" fixed it; NOT verified; he said
 
 ## Session decisions (harness convention, newest first)
 
+- **S32-10 (2026-12-04) — PROTOTYPE FOLDER WORK: SUMMARY FIRST, NO COMMIT YET** (his words: "No don't save it - can you
+  make out a summary of it, cuz I need to review it then will discard unneeded and then will make the commit!"). Done as
+  `plan/Review - Prototype folder design work (4 Dec 2026).md`; he answers in S33. Push of S32-9 DONE: autonomous + Prototype
+  = ca20479 (merge -s ours 6d1755d, hooks fix re-applied as its own commit).
+- **S32-9 (2026-12-04) — P-1 + P-2 APPROVED: PUSH AFTER STAGE 1 IS COMMITTED** (his words: "Let's do this, once the
+  backend fixes are done and do the push of all the stagged commits. Okay?"). Order: fetch → `git merge -s ours
+  origin/autonomous/book-buddha-finish` (keeps our files; origin's 4 S18 commits 23db0c4/68ce29f/fa3edd0/c730051 stay
+  in history) → re-apply c730051's hooks fix (`$CLAUDE_PROJECT_DIR`) as its own commit → full gate → normal push. No
+  force-push. From now on: fetch at every session start and report anything new before working.
+- **S32-8 (2026-12-04) — BRANCH PIPELINE (G1)** (his words: "No branch is needed to be retired! Keep them as it is! Just
+  backend on autonomous, frontend on prototype and on mvp both combined and full fledged tested in all sense from end to
+  end."). `autonomous/book-buddha-finish` = backend; `Prototype` = frontend (brought up to date from autonomous,
+  merges one way autonomous → Prototype after each green backend stage); `mvp` = both combined, tested end to end;
+  then `main` (release) → installable app. No branch is retired. Creating `mvp` still waits for his go at that time.
+- **S32-7 (2026-12-04) — SLICE 4 PLAN OK; CUBE-MOTION IN G2; 11 OLDER SLICES ACCEPTED** (his words: "agreed on the plan,
+  yes add cube motion to fronted install list. 11 older features accepted."). Slice 4 plan (`plan/A2-A3 Slice 4 …
+  (4 Dec 2026).md`) with Q1 refuse a line bigger than the credit · Q2 part refunds allowed · Q3 hand refund of same amount
+  → refuse unless "not a duplicate" ticked · Q4 note dated on the line date · Q5 BF-5 credits refundable later · Q6 undo
+  reversal dated the undo day; the orchestrator calls in the plan stand. `cube-motion` (MIT, zero-dep) joins the G2 batch
+  (still installed only in Phase 0 after the name/version/size list). Progress rows S16 slice, F→S21-3, R13, G, I, Q16,
+  R14, Refunds, Discounts, Opening credits, Barcode: accepted on the S31 card run.
+- **S32-6 (2026-12-04) — O-3/O-4 STAY PARKED; B–F REVIEW PAGE CLOSED** (his words: "Leave this for now"; "its review is
+  done so leave it for now"). MRP/discount % on purchase lines, RC-6, manual journals, `run-agent-pair.ps1`: parked. The
+  B–F page's button fix and open B4 thread are not followed up.
+- **S32-5 (2026-12-04) — BUILD THE EASY BACKEND SMALL POINTS** (his words: "If the small 13 things are easy fix - and
+  related to backend - go for it too!"). Backend now: P2 (= BF-6 reopen reason) · P4 opening row first on a same-date
+  statement · P5 purchase return gives its posted (net) value too · P9 a backup writes an audit event (with BF-11) · P1 +
+  TST-I-4 card wording. Not now: P3 Rent account (needs a migration slot after slice 3's v43/v44; ask then) · P6 labels
+  (frontend) · P11 (slice 3) · P13 done (DEF-9) · P7/P8/P10/P12 fine as built.
+- **S32-4 (2026-12-04) — PRINTED DOCUMENTS: DESIGN IN THE FRONTEND; DUMMY BUSINESS DETAILS UNTIL THE USER ENTERS THEIRS**
+  (his words: "Will decide the layout and design of each such report in frontend phase only"; "Will use dummy business
+  details! Actual business details will be entered by users only!"). Layout of invoice / quotation / challan / credit
+  note / debit note / receipt prints is decided screen by screen in the frontend. The app must let the user enter their
+  own business details (name, address, GSTIN…) in Settings (MB-13); until then development uses dummy details.
+- **S32-3 (2026-12-04) — AMOUNT IN WORDS ON PRINTED MONEY DOCUMENTS** (his pick "Rupees ... Only"). Style "Rupees
+  Twenty Thousand Only", Indian system (thousand / lakh / crore), paise as "Rupees Twenty Thousand and Paise Fifty Only".
+  One line under the grand total on invoices, quotations, challans, credit notes, debit notes and receipts. One shared,
+  tested backend function (numbers → words; `src/ocr/amount-words.ts` only reads words → number). GAP found: no plan
+  has printed invoice/quotation/challan documents yet (only 9 report PDFs) — place it at the frontend gates.
+- **S32-2 (2026-12-04) — ALL RECOMMENDATIONS TAKEN for review-pack blocks 4 and 5** (his pick "Yes, all recs"). Block 4:
+  A-1 accept slice 1 · A-2 accept slice 2, S26-11 OK, S26-10 OK · A-4 slice 3 plan OK · Q1 delete the FIX-3b tests ·
+  Q2 PR- → DN- labels · A-4b purchase-return import later. Block 5: DEF-5..9 build as written · Q-D1 404 for the path
+  record, 400 for ids in a body · Q-D2 yes · Q-D3 range yes + `supplier-statement` export yes · Q-BF1 yes · Q-BF5a
+  inclusive posting, no default rate, he confirms statutory wording · Q-BF5b yes · Q-BF5c yes · Q-BF6 in the repository
+  · Q-BF9 button + collision report · Q-BF10 warn only · Q-BF11 all nine PDFs · Q-BF3 own migration after v44 · Part 2
+  E1–E15 all as the plan recommends. Slice 4 still needs a build plan first.
+- **S32-1 (2026-12-04) — COMMIT C1–C3, NO SKILL FOLDERS, NO PUSH** (his pick "Yes, commit 1-3"): C1 slice 2 code + tests,
+  C2 acceptance harness/run/review + backend plan + review pack, C3 frontend report + `.gitignore`; after a green baseline.
+
+- **S31-1 (2026-12-03) — CLAUDE NOW ALSO REVIEWS THE ACCEPTANCE FIGURES (replaces S30-1's "only his Agree is a pass")**
+  (his words: "complete all the review work of acceptance test on your own! do a proper accounting check ... the way
+  it would work on QBO"). Claude runs every runnable card AND gives the verdict as a senior accountant + senior dev,
+  re-checking every figure independently (journals foot, statements foot, TB/BS/subledgers tie), sheet treated as
+  fallible. He is flagged ONLY on cards with a difference or error; the rest get a one-line brief. Conflicts between
+  his own rulings stay his call (flagged with a recommendation).
+- **S31-5 (2026-12-03) — PLAN THE OTHER ACCEPTANCE FIXES** (his words: "Yes, plan them"). Written into the backend plan
+  Part 3, NOT built: DEF-6 stock reports as at a past date (F1 — was a DOCUMENTED limitation, `reports-stock.ts:15-19`,
+  now to be replayed to the date) · DEF-7 completing purchase return with a negative round-off (F4) · DEF-8 auto-tick a
+  bank entry posted from the statement during a reconciliation (F5) · DEF-9 switching to Cash clears bank mode/reference
+  (P13, narrow exception to S17 keep-on-edit) · F6 wording examples added to DEF-2. All can start at once.
+- **S31-4 (2026-12-03) — F2 RULED: CUSTOMER BALANCE DETAIL SHOWS UNUSED CREDIT-NOTE CREDIT AS A MINUS LINE** (his
+  words: "Yes, add it"). Like the opening-credit line (S22-3): a FINALIZED note's unused amount (refundable − refunds −
+  uses) is a minus line, so the report equals Receivables − Customer Credits (OC4: −Rs 5,000, not Rs 0). Planned as
+  DEF-5 in the backend plan Part 3 (after DEF-3, before slice 3 Task 7). Not built yet.
+- **S31-3 (2026-12-03) — S21-6 RULED: KEEP THE APP (confirm, then post)** (his words: "Yes, keep the app"). A credit
+  note or purchase return dated on or before the opening date is NOT refused: like every other document (S21-3) it
+  needs the before-opening + past-month confirms, then posts. Card TST-S21-6 ("refused, date it after") is stale →
+  corrected to this; no code change. Closes acceptance flag F3.
+- **S31-2 (2026-12-03) — ACCEPTANCE OUTPUT IS .md, NO MORE HTML** (his words: "Output file shall be .md no more HTML
+  files needed"). Report: `plan/Acceptance review - Book Buddha (3 Dec 2026).md`. `build-report.cjs` is no longer
+  run; the S30 HTML stays as history.
+- **S30-3 (2026-12-03) — HE REVIEWS 3 AREAS TOGETHER, THEN RESUMES IN A NEW SESSION** (his words: "I'll review all
+  3 batches or areas together"). S30 runs Opening + Reports + Batch A, then saves state and pauses. Next session
+  starts with his verdicts on those 3 areas (answers exported from the page), then the next areas in S30-2 order.
+- **S30-2 (2026-12-03) — ORDER BIG TO SMALL; ONE REPORT FILE, AREAS APPENDED** (his words: "going from big to
+  small"; "file remains always, never new for each area"). Order of the 88 runnable cards: Opening balances 12 →
+  Reports and exports 12 → Batch A 11 → Dates/locks/audit 11 → Money in 10 → October 9 → Masters 8 → Sales 6 →
+  Banking 5 → Purchases 4. Each area: all its cards run together, then reported. One page only:
+  `plan/Acceptance results - Book Buddha.html`, rebuilt by `book-buddha/acceptance/build-report.cjs` from
+  `acceptance/results/<area>.json` (app's answers) + `acceptance/compare/<area>.json` (Claude's side-by-side).
+  Runs: `npx vitest run --root . --config acceptance/vitest.acceptance.config.ts` (outside the normal gate).
+- **S30-1 (2026-12-03) — CLAUDE RUNS THE ACCEPTANCE TESTS; DHRUV REVIEWS FIGURES ONLY** (his words: "you can do
+  that testing ... and I can review the figures"). The 2 Dec workbook needs API calls he cannot make. From now on
+  Claude drives every runnable card through the real backend (`buildApi` + `app.inject`; repository only where no
+  route exists, said on the card), records what the app actually returned, and shows him: what was entered · what
+  the app gave · what the sheet expected (+ source) · same/different. His verdict is Agree / Disagree + "my
+  figure". A match with the sheet is NOT a pass; only his Agree is. A difference = stop and report, never tune the
+  scenario to match. The runner holds no expected figures (comparison is a separate step). The 2 Dec HTML is kept.
+
+- **S29-1 (2026-12-02) — REFERENCE SCREENSHOTS NEVER GO INTO GIT** (his words: "No screenshots should go into git,
+  keep this local and gitignore instead"). `.gitignore` now ignores `*.jpg` / `*.png` under
+  `context/design/frontend-report/reference-screens/` (256 files, ~8 MB, local only). The two raw-notes `.md` files there
+  and the report `30-reference-apps-QBO-AppFolio.md` stay committable. He also said: commit nothing this session.
+
 - **S28-3 (2026-12-02) — FRONTEND SKILLS INSTALLED ("Yes, install all three"), after the repos were read:**
   `ui-ux-pro-max` (nextlevelbuilder, MIT, latest: 141 UX rules) and `impeccable` 4.13.0 (pbakaus, Apache-2.0) copied
   into `.claude/skills/` (untracked, not committed). Impeccable WITHOUT its hooks and with the engine launcher

@@ -9,10 +9,16 @@ From `book-buddha/`, never through a pipe, read the counts. Order matters: vites
 | 2 | `.\node_modules\.bin\vitest.cmd run --root .` (add `--exclude "src/probes/**" --exclude "**/node_modules/**"` if probes exist) | all green; read tests/files |
 | 3 | `.\node_modules\.bin\vite.cmd build` | builds |
 Rules: an **ACCEPTANCE** test going red = STOP and look, never edit its figures (October e2e labels only, S17-9). Fastify tests cannot use fake timers. Migration tests: build to v(n-1), insert raw rows, call the new apply function. Mutation-test key assertions; restore by byte comparison.
+**Acceptance runs (S30-1, outside the gate):** `npx vitest run --root . --config acceptance/vitest.acceptance.config.ts` runs
+`acceptance/<area>.run.ts` (record only, no figures inside) → `results/<area>.json`; Claude writes `compare/<area>.json`;
+S31-1/2: Claude also reviews; report = `plan/Acceptance review - Book Buddha (3 Dec 2026).md` (no HTML, no build-report).
+**S31 (3 Dec): ALL 10 areas run, 89 cards (89/89 green) → PASS 83 · FAIL 5 (F1 stock as-at, F2 Balance Detail credit,
+F4 neg. round-off return, F5 recon auto-tick, F6 wording) · F3 S21-6 ruled S31-3 = PASS · not run 36 (15 screens, 21 unbuilt fixes).
 
 ## Latest gates
 | Date | tsc | Tests / files | vite | Note |
 |---|---|---|---|---|
+| 4 Dec S32 (backend stage 1, v42) | 0 | **1,831 / 155** | OK | +105 tests / 13 files: amount-in-words 24, def1-error-mapping, d3f1-pdf-check-routes, f1f2-fingerprint, p9-backup-audit, def8-reconciliation-autotick, c5f1-reopen-reason, def5/6/7/9, e2f1-isbn-warning, p5-purchase-return-posted-value; old tests moved to `toMatchObject({code})` + rupee/readable-date wording. Acceptance 89/89, answers diffed vs bb19517 (only intended changes). Orchestrator re-ran all gates twice. Pushed ca20479 |
 | 30 Nov S25 (his review A1 fixes, S25-1) | 0 | **1,632 / 130** | OK | s25-numbering-fixes 11 new (edit finalized/cancelled → 400 plain; finalize finalized/quotation → 400; draft 2026-03-20 → 2026-04-05 becomes INV-001/26-27, gap left, audit old→new number; same-FY keeps; QUO re-dated; imported OLD-7 kept; convert quotation 10 Mar due 25 Mar on 2 Apr → dated 2 Apr due 17 Apr INV-001/26-27; no due date → none). server.test.ts l.227 500 → 400. Orchestrator re-ran all three gates. UNCOMMITTED |
 | 28 Nov S24 (R15 bill OCR, v41) | 0 | **1,621 / 129** | OK | src/ocr 113 new (GSTIN check char + misread repair; parser fixtures: Prajapati 2199 text layer + scan, 6 HF CC BY 4.0 bills incl. thermal/handfont/Hindi/injection; amount in words; supplier/item match; Gujarati second read merge + glued qty; scan/save routes: writes nothing, confirmNewSupplier, one transaction). Unseen bills: 90.4% (0 sure-wrong) / 89.1%. Owner hand-check ACCEPTED (2199 PDF + scan, GST photo). Orchestrator re-ran all three gates |
 | 28 Nov S23-1 (supplier credit use, v40) | 0 | **1,486 / 121** | OK | s23-supplier-credit-apply 16 new (use Rs 3,000 of Rs 5,000 on Rs 8,000 bill → owes Rs 5,000, left Rs 2,000; pay Rs 5,500 refused, Rs 5,000 settles; statement closes Rs 3,000 before and after; undo; refusals; receipt cap; reverse/cancel blocked; return after use → Supplier Credits; fair split; cash basis Apr/May; API); migration-v40 4 new. Orchestrator re-ran all three gates |

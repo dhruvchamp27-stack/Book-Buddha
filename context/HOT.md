@@ -1,49 +1,49 @@
 # HOT — Book Buddha
-## STANDING ORDER (S27-1 + S28, 2 Dec)
-Frontend starts (S27-1). **Once he has reviewed the three S28 files, FRONTEND and BACKEND FIXES run in PARALLEL as two
-sessions** (his words: "parallelly will start with frontend and backend fix"). HOW to work fast + well: decisions.md
-"WORKING METHOD" (near the top) — read it first. **Dhruv alone decides (S28-2)**; never defer to anyone else.
+## STANDING ORDER (S27-1, S28, S32-8)
+Backend fixes on `autonomous/book-buddha-finish` (THIS folder); frontend on `Prototype`; later `mvp` = both combined +
+full end-to-end test; then main → installable app. No branch retired. **Dhruv alone decides (S28-2).** HOW to work:
+decisions.md "WORKING METHOD". One small step at a time; he asked for steps ONE BY ONE, not all at once.
 
-## Last session
-Session 28 (2 Dec): B–F review ruled (S28-1); frontend master plan + backend fix plan + acceptance-test HTML written; design skills installed (S28-3); nothing built or committed.
+## Last session — S32 (4 Dec): review rulings S32-1..9; backend stage 1 built + verified + committed; PUSHED autonomous + Prototype (both ca20479).
 
 ## State now
-Branch `autonomous/book-buddha-finish`. Migration **v42** (slice 3 plan takes v43/v44). Gates (1 Dec): tsc 0 ·
-**1,726 / 142 files** · vite OK (S28 changed no code). **39 commits not pushed**; origin's c730051 hooks fix would be
-dropped by `merge -s ours` — re-apply only on his yes. PUSH only after asking. NO new branch without him.
-**UNCOMMITTED:** slice 2 code (repository.ts, server.ts, reports-customers.ts, 5 new a2-* tests, 7 updated tests),
-both slice plans, context files, and S28's files: `plan/Frontend - Master build plan (2 Dec 2026).md`,
-`plan/Backend - B-F fixes, missing backend and defects plan (2 Dec 2026).md`,
-`plan/Acceptance tests - Book Buddha (2 Dec 2026).html`, `.claude/skills/impeccable/`, `.claude/skills/ui-ux-pro-max/`.
-**NEVER stage `.claude/settings.local.json`** (changed by the Unslop install).
+- Branch `autonomous/book-buddha-finish` = GitHub (ca20479). `Prototype` fast-forwarded to the same commit and pushed.
+  Migration **v42**. Gates 4 Dec: tsc 0 · **1,831 / 155 files** · vite OK · acceptance 89/89.
+- Stage 1 commits: 2a8f424 amount in words · d0b790a backend fixes (DEF-1/2/5–9, BF-6, P5, P9, F1/F2, E2, D3) ·
+  d5d9385 acceptance re-run + slice 4 plan · 6d1755d merge `-s ours` of origin's 4 S18 commits · ca20479 hooks fix (c730051).
+- Left out on purpose: `.claude/settings.local.json` (NEVER stage) · skill folders (S32-1) · `.playwright-mcp/`.
 
-## NEXT STEP — resume here (session 29)
-1. **His review of the 3 S28 files** (ask briefly, record S29-n):
-   - Frontend plan: OK the order + recipe, and gates **G1** branch · **G2** installs (name + size each) · **G3** = his
-     BUILD/LATER/HIDE picks · **G4** D7/D8/D9 · **G5** · **G7** process. (G6 skills ✅ done.)
-   - Backend plan: Part 1 (10 BF tasks), Part 2 (44 MB items: 24 v1 / 16 later / 4 hide), Part 3 (DEF-1..4);
-     **26 open questions** at the ends of the parts, each with a rec. Key ones: service-advance GST
-     (500 @18% → 423.73 + 76.27), restore route design, receipt numbers RCT-001, "edit after issue" = cancel + copy.
-   - Acceptance HTML (125 cards; 88 runnable today). Flagged source conflicts to rule: **TST-REF-2** (old "refund
-     defaults to HDFC" vs S21-2 "no suggested account"), **TST-S21-6** (payment before opening: refused or confirm+post?).
-2. **Commit** (announce paths/branch/message): slice 2 as 5 commits (list in decisions.md A-3) + S28 plans/HTML +
-   context. Ask whether the two skill folders get committed.
-3. **Then two sessions** (WORKING METHOD): BACKEND = review slices 1–2 → commit; slice 3 plan OK (+Q1/Q2, append
-   BF-5 as Tasks 5b/7b); start Part 3 DEF-1/2/4 + BF-6..11 at once (no slice 3 dependency). FRONTEND = Phase 0.
+## Frontend folder = `C:\Users\Admin\Desktop\Book-Buddha-Prototype` (dashes!) — a SEPARATE CLONE, syncs only via GitHub
+- On `Prototype` at 8e84333: **2 unpushed commits (15 Nov) + 19 unsaved changes** (UI design work 15–28 Nov). NOT touched.
+- **Dhruv is reviewing** `plan/Review - Prototype folder design work (4 Dec 2026).md` (KEEP/DROP per row + 5 look
+  questions: colour, fonts, dark mode, icons, row height; and UI-15 vs pilot-first). Main finding: that folder's UI-4..18
+  say green+cream / Schibsted+Nunito / no dark mode = decided; main S19-1 says palette+fonts by eye, Lucide, dark values ready.
+- Writing in that folder needs his explicit OK each time (outside this repo).
 
-## Waiting on him — full list: decisions.md "OPEN QUESTIONS FOR DHRUV" + the two plans' question lists
-1. S28 reviews · slice 1+2 review · slice 3 plan + Q1/Q2 · push + hooks fix · flags S26-11, S26-10.
-2. Review page one-"Agree"-per-card bug: ask him later (a "version 3" fix claim is unverified) · Batch A detail page
-   unfinished · RC-6 deferred · journals by hand parked · **NO real DB (S11-16).**
+## NEXT STEP — resume here (session 33)
+1. Take his review answers → record as S33-n in decisions.md (renumber kept UI-n; S20-1 id is taken in main).
+2. In Book-Buddha-Prototype (on his OK): commit ONLY his KEEP rows by exact path (no PNGs, no skill folders) → `git fetch`
+   → `git merge origin/Prototype` (NOT pull on dirty tree; no stash/reset; `merge --abort` = safe exit). Expect conflicts:
+   HOT.md, decisions.md, todos.md (deleted in main b81cdcf), design-system.md, DESIGN.md, App.tsx (424 vs 769 lines).
+   Show each conflict to him. Then npm install (ASK first) → gates → push on his yes.
+3. Then write the two-folder routine into CLAUDE.md (ask) and split HOT/Progress into Backend/Frontend blocks (ask).
+4. BACKEND stage 2 (next repo writer): DEF-6 summary + `/reports/inventory-valuation` asAtDate · DEF-3 + P4 · DEF-4 ·
+   BF-10 · BF-9. Then stage 3 (slice 3 + BF-3/5/4), stage 4 (slice 4), stage 5 (110-card run + report). ~9–12 h left.
+5. Frontend G2–G7 + FE-1 answers still owed (G1 answered by S32-8: Prototype).
+
+## Small open items (backend)
+FY-1 no-reason reopen is refused with generic "Request validation failed." (`src/api/error-envelope.ts:33`; 2 tests pin it)
+→ make it plain English. ISO dates left in banking/import messages; paise in 2 internal-fault messages. 11 bare test apps
+still use own error handler. P3 Rent account: ask after slice 3 (needs a migration slot).
 
 ## Corrections that must not be re-inherited
-`getTrialBalance` = NET (S10-5) · THREE gates (Playwright 4th from frontend Phase 0) · `salesByItem` does NOT spread
-header discount/GST · a `SALE` stock row is NOT always an invoice (S12-6) · cancelled payment = NO statement row ·
-NO restore route until MB-15 · fair invoices → host customer · app numbers every document (S17-4) · S21-3 everything
-posts, on/before opening needs `confirmBeforeOpening` · S21-2 NO suggested refund account · line ids INTEGER · bill
-discount lives in lot costs · a note NEVER moves cash (S25-2) · closing = Receivables − Customer Credits · C3 OK.
+`getTrialBalance` = NET (S10-5) · `salesByItem` does NOT spread header discount/GST · a `SALE` stock row is NOT always an
+invoice (S12-6) · cancelled payment = NO statement row · NO restore route until MB-15 · fair invoices → host customer ·
+S21-3 everything posts, on/before opening needs `confirmBeforeOpening` · a note NEVER moves cash (S25-2) · closing =
+Receivables − Customer Credits · acceptance harness RECORDS only: compare figures yourself.
 
 ## Workflow
 Gates from `book-buddha/`: `npx tsc --noEmit -p .` · `npx vitest run --root .` · `npx vite build`; READ counts.
 ACCEPTANCE red = STOP. ONE writer in repository.ts/server.ts; orchestrator owns migrations; `git commit -F <file>`.
-CBM `C-Users-Admin-Desktop-Book-Buddha-book-buddha`. LF repository/reports-customers/open-items/tests; CRLF server.ts.
+Always `git fetch` at session start (S32-9 lesson). CBM `C-Users-Admin-Desktop-Book-Buddha-book-buddha`.
+LF: repository/reports-customers/tests · CRLF: server.ts, export-routes, errors, audit-log, reconciliation, review-queue.
