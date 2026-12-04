@@ -1,6 +1,6 @@
 {
   "area": "in",
-  "ranAt": "2026-12-04T05:07:59.643Z",
+  "ranAt": "2026-12-04T06:22:01.143Z",
   "cards": [
     {
       "id": "TST-DISC-2",
@@ -24,7 +24,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "b38a0761-d811-4ecd-a7e0-1b90ae32f0d6",
+            "companyId": "653814cc-abd4-4574-9edf-d6abdb3ebba4",
             "name": "Books"
           },
           "status": 201,
@@ -35,7 +35,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "b38a0761-d811-4ecd-a7e0-1b90ae32f0d6",
+            "companyId": "653814cc-abd4-4574-9edf-d6abdb3ebba4",
             "name": "Host School"
           },
           "status": 201,
@@ -46,8 +46,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "6d56ae03-3672-4a78-9b56-67eff19e9c60",
-            "customerId": "069ed497-feae-498a-b865-9576ccfa8abf",
+            "businessId": "805761e1-0c15-4eb4-aa22-3023f98ac118",
+            "customerId": "0114de1b-c7ed-4eff-be56-af8ddc0a5649",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2025-10-10",
             "lines": [
@@ -64,7 +64,7 @@
         {
           "text": "Finalise invoice INV-S",
           "method": "POST",
-          "url": "/invoices/42f5e3e0-fa13-44b9-af9b-2dad9857d02c/finalize",
+          "url": "/invoices/a103760f-3086-4ca9-82ee-301399335aa4/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -74,7 +74,7 @@
         {
           "text": "Receive Rs 980 with remainder STILL_OWED",
           "method": "POST",
-          "url": "/invoices/42f5e3e0-fa13-44b9-af9b-2dad9857d02c/payments",
+          "url": "/invoices/a103760f-3086-4ca9-82ee-301399335aa4/payments",
           "sent": {
             "amountPaise": 98000,
             "paidOn": "2025-10-12",
@@ -87,7 +87,7 @@
         {
           "text": "Open the receivables list",
           "method": "GET",
-          "url": "/reports/receivables?businessId=6d56ae03-3672-4a78-9b56-67eff19e9c60",
+          "url": "/reports/receivables?businessId=805761e1-0c15-4eb4-aa22-3023f98ac118",
           "status": 200,
           "outcome": "done"
         },
@@ -96,8 +96,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "6d56ae03-3672-4a78-9b56-67eff19e9c60",
-            "customerId": "069ed497-feae-498a-b865-9576ccfa8abf",
+            "businessId": "805761e1-0c15-4eb4-aa22-3023f98ac118",
+            "customerId": "0114de1b-c7ed-4eff-be56-af8ddc0a5649",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2025-10-10",
             "lines": [
@@ -114,7 +114,7 @@
         {
           "text": "Finalise invoice INV-B",
           "method": "POST",
-          "url": "/invoices/92083aa6-010e-4765-a717-4bb2c70f19fd/finalize",
+          "url": "/invoices/fa3487e7-27b3-4d7e-9792-783629c42a68/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -124,7 +124,7 @@
         {
           "text": "Receive Rs 980 and leave the remainder blank",
           "method": "POST",
-          "url": "/invoices/92083aa6-010e-4765-a717-4bb2c70f19fd/payments",
+          "url": "/invoices/fa3487e7-27b3-4d7e-9792-783629c42a68/payments",
           "sent": {
             "amountPaise": 98000,
             "paidOn": "2025-10-12",
@@ -136,14 +136,14 @@
         {
           "text": "Open the receivables list",
           "method": "GET",
-          "url": "/reports/receivables?businessId=6d56ae03-3672-4a78-9b56-67eff19e9c60",
+          "url": "/reports/receivables?businessId=805761e1-0c15-4eb4-aa22-3023f98ac118",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the trial balance (At the end)",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=6d56ae03-3672-4a78-9b56-67eff19e9c60",
+          "url": "/reports/trial-balance?businessId=805761e1-0c15-4eb4-aa22-3023f98ac118",
           "status": 200,
           "outcome": "done"
         }
@@ -190,7 +190,7 @@
       "journals": [
         {
           "label": "Invoice INV-S (Rs 1,000, on credit)",
-          "entryId": "je-42f5e3e0-fa13-44b9-af9b-2dad9857d02c",
+          "entryId": "je-a103760f-3086-4ca9-82ee-301399335aa4",
           "date": "2025-10-10",
           "lines": [
             {
@@ -207,7 +207,7 @@
         },
         {
           "label": "Receipt of Rs 980, remainder STILL_OWED",
-          "entryId": "je-payment-26f60883-0be9-41b7-ac4d-39f5ec8c6562",
+          "entryId": "je-payment-ddf6737c-1bc1-457c-918d-9bf19059544a",
           "date": "2025-10-12",
           "lines": [
             {
@@ -224,7 +224,7 @@
         },
         {
           "label": "Invoice INV-B (Rs 1,000, on credit)",
-          "entryId": "je-92083aa6-010e-4765-a717-4bb2c70f19fd",
+          "entryId": "je-fa3487e7-27b3-4d7e-9792-783629c42a68",
           "date": "2025-10-10",
           "lines": [
             {
@@ -241,7 +241,7 @@
         },
         {
           "label": "Receipt of Rs 980, remainder left blank",
-          "entryId": "je-payment-4c429cf5-9624-41ce-aadd-bae4b1e49edd",
+          "entryId": "je-payment-a95e1969-29bb-49ad-a9c2-78d46fc3bdb5",
           "date": "2025-10-12",
           "lines": [
             {
@@ -259,7 +259,7 @@
       ],
       "notes": [],
       "files": [],
-      "ranAt": "2026-12-04T05:07:59.311Z"
+      "ranAt": "2026-12-04T06:22:00.874Z"
     },
     {
       "id": "TST-DISC-3",
@@ -283,7 +283,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "d84144d0-7276-4618-99c9-c14c3ab5a123",
+            "companyId": "645e4ae6-c8f1-445e-abd9-150323320f23",
             "name": "Books"
           },
           "status": 201,
@@ -294,7 +294,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "d84144d0-7276-4618-99c9-c14c3ab5a123",
+            "companyId": "645e4ae6-c8f1-445e-abd9-150323320f23",
             "name": "Host School"
           },
           "status": 201,
@@ -305,8 +305,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "a260f733-0c6f-4460-8558-25faddc7f1ad",
-            "customerId": "7803e2a1-42f0-41b2-a14b-7d8771217e8b",
+            "businessId": "7c910d39-f962-4295-b177-38a5497eca92",
+            "customerId": "462f947a-4239-478c-829c-9bac6189c762",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2025-10-10",
             "lines": [
@@ -323,7 +323,7 @@
         {
           "text": "Finalise invoice INV-O",
           "method": "POST",
-          "url": "/invoices/d5f340d9-9eae-4724-a800-7ff76004a8b0/finalize",
+          "url": "/invoices/025c904f-d437-4d3d-a4f3-9a5572271a6a/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -333,7 +333,7 @@
         {
           "text": "Try Rs 990 plus a Rs 20 discount (total Rs 1,010)",
           "method": "POST",
-          "url": "/invoices/d5f340d9-9eae-4724-a800-7ff76004a8b0/payments",
+          "url": "/invoices/025c904f-d437-4d3d-a4f3-9a5572271a6a/payments",
           "sent": {
             "amountPaise": 99000,
             "paidOn": "2025-10-12",
@@ -342,12 +342,12 @@
           },
           "status": 400,
           "outcome": "refused",
-          "message": "Payment plus settlement discount cannot exceed the invoice outstanding balance of 100000 paise."
+          "message": "Payment plus settlement discount cannot exceed the invoice outstanding balance of Rs 1,000."
         },
         {
           "text": "Try Rs 1,000 with the remainder as discount (nothing is left)",
           "method": "POST",
-          "url": "/invoices/d5f340d9-9eae-4724-a800-7ff76004a8b0/payments",
+          "url": "/invoices/025c904f-d437-4d3d-a4f3-9a5572271a6a/payments",
           "sent": {
             "amountPaise": 100000,
             "paidOn": "2025-10-12",
@@ -361,7 +361,7 @@
         {
           "text": "Try Rs 980 with remainder DISCOUNT and an explicit discount of Rs 10",
           "method": "POST",
-          "url": "/invoices/d5f340d9-9eae-4724-a800-7ff76004a8b0/payments",
+          "url": "/invoices/025c904f-d437-4d3d-a4f3-9a5572271a6a/payments",
           "sent": {
             "amountPaise": 98000,
             "paidOn": "2025-10-12",
@@ -376,14 +376,14 @@
         {
           "text": "Open the receivables list",
           "method": "GET",
-          "url": "/reports/receivables?businessId=a260f733-0c6f-4460-8558-25faddc7f1ad",
+          "url": "/reports/receivables?businessId=7c910d39-f962-4295-b177-38a5497eca92",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Receive Rs 980 with the remainder as discount (settles the invoice)",
           "method": "POST",
-          "url": "/invoices/d5f340d9-9eae-4724-a800-7ff76004a8b0/payments",
+          "url": "/invoices/025c904f-d437-4d3d-a4f3-9a5572271a6a/payments",
           "sent": {
             "amountPaise": 98000,
             "paidOn": "2025-10-12",
@@ -396,14 +396,14 @@
         {
           "text": "Open the receivables list",
           "method": "GET",
-          "url": "/reports/receivables?businessId=a260f733-0c6f-4460-8558-25faddc7f1ad",
+          "url": "/reports/receivables?businessId=7c910d39-f962-4295-b177-38a5497eca92",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Try another payment of Rs 1",
           "method": "POST",
-          "url": "/invoices/d5f340d9-9eae-4724-a800-7ff76004a8b0/payments",
+          "url": "/invoices/025c904f-d437-4d3d-a4f3-9a5572271a6a/payments",
           "sent": {
             "amountPaise": 100,
             "paidOn": "2025-10-12",
@@ -411,12 +411,12 @@
           },
           "status": 400,
           "outcome": "refused",
-          "message": "Payment cannot exceed the invoice outstanding balance of 0 paise."
+          "message": "Payment cannot exceed the invoice outstanding balance of Rs 0."
         },
         {
           "text": "Open the trial balance (At the end)",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=a260f733-0c6f-4460-8558-25faddc7f1ad",
+          "url": "/reports/trial-balance?businessId=7c910d39-f962-4295-b177-38a5497eca92",
           "status": 200,
           "outcome": "done"
         }
@@ -424,7 +424,7 @@
       "got": [
         {
           "label": "Amount Rs 990 + discount Rs 20 (over the Rs 1,000 owed)",
-          "value": "Refused (400): Payment plus settlement discount cannot exceed the invoice outstanding balance of 100000 paise."
+          "value": "Refused (400): Payment plus settlement discount cannot exceed the invoice outstanding balance of Rs 1,000."
         },
         {
           "label": "Amount Rs 990 + discount Rs 20 (over the Rs 1,000 owed) - journal entries posted",
@@ -464,7 +464,7 @@
         },
         {
           "label": "Another payment of Rs 1 after the discount settled it",
-          "value": "Refused (400): Payment cannot exceed the invoice outstanding balance of 0 paise."
+          "value": "Refused (400): Payment cannot exceed the invoice outstanding balance of Rs 0."
         },
         {
           "label": "Another payment of Rs 1 after the discount settled it - journal entries posted",
@@ -487,7 +487,7 @@
       "journals": [
         {
           "label": "Invoice INV-O (Rs 1,000, on credit)",
-          "entryId": "je-d5f340d9-9eae-4724-a800-7ff76004a8b0",
+          "entryId": "je-025c904f-d437-4d3d-a4f3-9a5572271a6a",
           "date": "2025-10-10",
           "lines": [
             {
@@ -522,7 +522,7 @@
         },
         {
           "label": "Discounted receipt Rs 980 + remainder DISCOUNT",
-          "entryId": "je-payment-6f53fd7c-fb43-4dfc-be47-4b771efa36ee",
+          "entryId": "je-payment-b3937169-a727-400c-b975-d5c2ef35c9e7",
           "date": "2025-10-12",
           "lines": [
             {
@@ -551,7 +551,7 @@
       ],
       "notes": [],
       "files": [],
-      "ranAt": "2026-12-04T05:07:59.466Z"
+      "ranAt": "2026-12-04T06:22:01.001Z"
     },
     {
       "id": "TST-MA-1",
@@ -575,7 +575,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "b326d05a-384e-43af-a252-59e1c23dc6ef",
+            "companyId": "fdf2834e-6e67-4b99-a2bf-ceb66cb2f714",
             "name": "Books"
           },
           "status": 201,
@@ -586,7 +586,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "b326d05a-384e-43af-a252-59e1c23dc6ef",
+            "companyId": "fdf2834e-6e67-4b99-a2bf-ceb66cb2f714",
             "name": "Host School"
           },
           "status": 201,
@@ -597,7 +597,7 @@
           "method": "POST",
           "url": "/bank-accounts",
           "sent": {
-            "companyId": "b326d05a-384e-43af-a252-59e1c23dc6ef",
+            "companyId": "fdf2834e-6e67-4b99-a2bf-ceb66cb2f714",
             "name": "HDFC",
             "kind": "CURRENT"
           },
@@ -609,8 +609,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "7ccb5c0f-ce18-4871-864b-b16fbb2b9a0d",
-            "customerId": "bd514f94-f03a-459e-a845-6060679c31ca",
+            "businessId": "db75c21f-3f6c-475a-a61e-374b399ae251",
+            "customerId": "aa779c4b-3004-47f0-ad0f-9197b736bdd1",
             "paymentAccount": "RECEIVABLES",
             "taxType": "CGST_SGST",
             "taxRateBasisPoints": 1800,
@@ -629,7 +629,7 @@
         {
           "text": "Finalise invoice INV-A",
           "method": "POST",
-          "url": "/invoices/61c0a2c1-efce-46e3-926c-a26518e5a20d/finalize",
+          "url": "/invoices/e521b73a-222f-4b61-b980-162c7704e489/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -641,8 +641,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "7ccb5c0f-ce18-4871-864b-b16fbb2b9a0d",
-            "customerId": "bd514f94-f03a-459e-a845-6060679c31ca",
+            "businessId": "db75c21f-3f6c-475a-a61e-374b399ae251",
+            "customerId": "aa779c4b-3004-47f0-ad0f-9197b736bdd1",
             "paymentAccount": "RECEIVABLES",
             "taxType": "CGST_SGST",
             "taxRateBasisPoints": 1800,
@@ -661,7 +661,7 @@
         {
           "text": "Finalise invoice INV-B",
           "method": "POST",
-          "url": "/invoices/b2a1786f-f40a-4170-8abd-04a66699fa19/finalize",
+          "url": "/invoices/3e700875-3ba3-413a-b9c6-3a00c0ce0f59/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -671,7 +671,7 @@
         {
           "text": "Receive Rs 23,600 on INV-A into HDFC, mode NEFT, reference UTR123",
           "method": "POST",
-          "url": "/invoices/61c0a2c1-efce-46e3-926c-a26518e5a20d/payments",
+          "url": "/invoices/e521b73a-222f-4b61-b980-162c7704e489/payments",
           "sent": {
             "amountPaise": 2360000,
             "paidOn": "2025-10-08",
@@ -686,21 +686,21 @@
         {
           "text": "List the payments on INV-A",
           "method": "GET",
-          "url": "/invoices/61c0a2c1-efce-46e3-926c-a26518e5a20d/payments",
+          "url": "/invoices/e521b73a-222f-4b61-b980-162c7704e489/payments",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the trial balance (After the HDFC payment)",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=7ccb5c0f-ce18-4871-864b-b16fbb2b9a0d",
+          "url": "/reports/trial-balance?businessId=db75c21f-3f6c-475a-a61e-374b399ae251",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Receive Rs 23,600 on INV-B with no money account",
           "method": "POST",
-          "url": "/invoices/b2a1786f-f40a-4170-8abd-04a66699fa19/payments",
+          "url": "/invoices/3e700875-3ba3-413a-b9c6-3a00c0ce0f59/payments",
           "sent": {
             "amountPaise": 2360000,
             "paidOn": "2025-10-08",
@@ -712,14 +712,14 @@
         {
           "text": "Open the trial balance (After the no-account payment)",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=7ccb5c0f-ce18-4871-864b-b16fbb2b9a0d",
+          "url": "/reports/trial-balance?businessId=db75c21f-3f6c-475a-a61e-374b399ae251",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Cancel the HDFC payment",
           "method": "POST",
-          "url": "/payments/76e5178c-90fa-42c2-8f87-12dae24e0863/cancel",
+          "url": "/payments/1542763b-f9f1-4cfc-869c-49c9e6d39760/cancel",
           "sent": {
             "reason": "Entered in error"
           },
@@ -729,14 +729,14 @@
         {
           "text": "Open the trial balance (After cancelling the HDFC payment)",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=7ccb5c0f-ce18-4871-864b-b16fbb2b9a0d",
+          "url": "/reports/trial-balance?businessId=db75c21f-3f6c-475a-a61e-374b399ae251",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the receivables list",
           "method": "GET",
-          "url": "/reports/receivables?businessId=7ccb5c0f-ce18-4871-864b-b16fbb2b9a0d",
+          "url": "/reports/receivables?businessId=db75c21f-3f6c-475a-a61e-374b399ae251",
           "status": 200,
           "outcome": "done"
         }
@@ -815,7 +815,7 @@
       "journals": [
         {
           "label": "Invoice INV-A (Rs 23,600, on credit)",
-          "entryId": "je-61c0a2c1-efce-46e3-926c-a26518e5a20d",
+          "entryId": "je-e521b73a-222f-4b61-b980-162c7704e489",
           "date": "2025-10-08",
           "lines": [
             {
@@ -842,7 +842,7 @@
         },
         {
           "label": "Invoice INV-B (Rs 23,600, on credit)",
-          "entryId": "je-b2a1786f-f40a-4170-8abd-04a66699fa19",
+          "entryId": "je-3e700875-3ba3-413a-b9c6-3a00c0ce0f59",
           "date": "2025-10-08",
           "lines": [
             {
@@ -869,7 +869,7 @@
         },
         {
           "label": "Payment into HDFC by NEFT, reference UTR123",
-          "entryId": "je-payment-76e5178c-90fa-42c2-8f87-12dae24e0863",
+          "entryId": "je-payment-1542763b-f9f1-4cfc-869c-49c9e6d39760",
           "date": "2025-10-08",
           "lines": [
             {
@@ -886,7 +886,7 @@
         },
         {
           "label": "Payment with no money account",
-          "entryId": "je-payment-b0459e46-f1c1-41b4-95bb-f4cab4f465c4",
+          "entryId": "je-payment-8a459695-9037-475f-909c-74e349dbb638",
           "date": "2025-10-08",
           "lines": [
             {
@@ -903,7 +903,7 @@
         },
         {
           "label": "Cancelling the HDFC payment",
-          "entryId": "je-payment-76e5178c-90fa-42c2-8f87-12dae24e0863-reversal",
+          "entryId": "je-payment-1542763b-f9f1-4cfc-869c-49c9e6d39760-reversal",
           "date": "2025-10-20",
           "lines": [
             {
@@ -921,7 +921,7 @@
       ],
       "notes": [],
       "files": [],
-      "ranAt": "2026-12-04T05:07:57.354Z"
+      "ranAt": "2026-12-04T06:21:59.174Z"
     },
     {
       "id": "TST-MA-2",
@@ -945,7 +945,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "fb4ff795-b84d-4c28-9c5f-19ac1be97474",
+            "companyId": "1745c379-0785-48d6-92f3-a386406b83d3",
             "name": "Books"
           },
           "status": 201,
@@ -956,7 +956,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "fb4ff795-b84d-4c28-9c5f-19ac1be97474",
+            "companyId": "1745c379-0785-48d6-92f3-a386406b83d3",
             "name": "Host School"
           },
           "status": 201,
@@ -967,7 +967,7 @@
           "method": "POST",
           "url": "/bank-accounts",
           "sent": {
-            "companyId": "fb4ff795-b84d-4c28-9c5f-19ac1be97474",
+            "companyId": "1745c379-0785-48d6-92f3-a386406b83d3",
             "name": "HDFC",
             "kind": "CURRENT"
           },
@@ -979,8 +979,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "98fecd60-fd35-40f1-aea7-e2a3172c4fbc",
-            "customerId": "98e7bea3-5bce-4898-9a0f-93842bd16c72",
+            "businessId": "7ff1d275-fb10-4972-b712-4bf28e16cc1b",
+            "customerId": "fea49a0b-ffe4-4415-8357-df1b86ece819",
             "paymentAccount": "CASH",
             "moneyAccount": "BANK_HDFC",
             "paymentMode": "NEFT",
@@ -1000,10 +1000,10 @@
         {
           "text": "Edit another field (price now Rs 6,000), sending no money account",
           "method": "PUT",
-          "url": "/invoices/aa6c150c-aeeb-4b33-9521-d590c47d848f",
+          "url": "/invoices/86b80cb4-8fb6-47fe-98a0-aeed56bfcd38",
           "sent": {
-            "businessId": "98fecd60-fd35-40f1-aea7-e2a3172c4fbc",
-            "customerId": "98e7bea3-5bce-4898-9a0f-93842bd16c72",
+            "businessId": "7ff1d275-fb10-4972-b712-4bf28e16cc1b",
+            "customerId": "fea49a0b-ffe4-4415-8357-df1b86ece819",
             "paymentAccount": "CASH",
             "invoiceDate": "2025-10-10",
             "lines": [
@@ -1020,10 +1020,10 @@
         {
           "text": "Edit again choosing Cash",
           "method": "PUT",
-          "url": "/invoices/aa6c150c-aeeb-4b33-9521-d590c47d848f",
+          "url": "/invoices/86b80cb4-8fb6-47fe-98a0-aeed56bfcd38",
           "sent": {
-            "businessId": "98fecd60-fd35-40f1-aea7-e2a3172c4fbc",
-            "customerId": "98e7bea3-5bce-4898-9a0f-93842bd16c72",
+            "businessId": "7ff1d275-fb10-4972-b712-4bf28e16cc1b",
+            "customerId": "fea49a0b-ffe4-4415-8357-df1b86ece819",
             "paymentAccount": "CASH",
             "invoiceDate": "2025-10-10",
             "lines": [
@@ -1041,10 +1041,10 @@
         {
           "text": "Edit again, switching the invoice to on credit (no money account)",
           "method": "PUT",
-          "url": "/invoices/aa6c150c-aeeb-4b33-9521-d590c47d848f",
+          "url": "/invoices/86b80cb4-8fb6-47fe-98a0-aeed56bfcd38",
           "sent": {
-            "businessId": "98fecd60-fd35-40f1-aea7-e2a3172c4fbc",
-            "customerId": "98e7bea3-5bce-4898-9a0f-93842bd16c72",
+            "businessId": "7ff1d275-fb10-4972-b712-4bf28e16cc1b",
+            "customerId": "fea49a0b-ffe4-4415-8357-df1b86ece819",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2025-10-10",
             "lines": [
@@ -1074,7 +1074,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "94f3a0cf-23bc-42d3-837c-40f1703c1cfa",
+            "companyId": "de9a8e44-d33b-4afb-919c-30a0002988be",
             "name": "Books"
           },
           "status": 201,
@@ -1085,7 +1085,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "94f3a0cf-23bc-42d3-837c-40f1703c1cfa",
+            "companyId": "de9a8e44-d33b-4afb-919c-30a0002988be",
             "name": "Host School"
           },
           "status": 201,
@@ -1096,7 +1096,7 @@
           "method": "POST",
           "url": "/suppliers",
           "sent": {
-            "companyId": "94f3a0cf-23bc-42d3-837c-40f1703c1cfa",
+            "companyId": "de9a8e44-d33b-4afb-919c-30a0002988be",
             "name": "Paper Co"
           },
           "status": 201,
@@ -1107,7 +1107,7 @@
           "method": "POST",
           "url": "/bank-accounts",
           "sent": {
-            "companyId": "94f3a0cf-23bc-42d3-837c-40f1703c1cfa",
+            "companyId": "de9a8e44-d33b-4afb-919c-30a0002988be",
             "name": "HDFC",
             "kind": "CURRENT"
           },
@@ -1119,7 +1119,7 @@
           "method": "POST",
           "url": "/items",
           "sent": {
-            "companyId": "94f3a0cf-23bc-42d3-837c-40f1703c1cfa",
+            "companyId": "de9a8e44-d33b-4afb-919c-30a0002988be",
             "name": "Novel",
             "unit": "each",
             "trackStock": true
@@ -1132,14 +1132,14 @@
           "method": "POST",
           "url": "/purchase-bills",
           "sent": {
-            "businessId": "17bf0a7c-b14e-4a6c-825c-b1e6e94be64a",
-            "supplierId": "172ac793-9758-49ac-b88a-8e66136dd025",
+            "businessId": "c079f75e-2115-41d5-a133-bdf264326a58",
+            "supplierId": "43432157-4a36-4a5c-ab0f-32b860e2d425",
             "number": "STK",
             "billDate": "2025-09-01",
             "paymentAccount": "PAYABLES",
             "lines": [
               {
-                "itemId": "7f4a953d-3042-441a-be76-9e99c33bca08",
+                "itemId": "268e736f-e4ca-4769-9983-e2e082f34adf",
                 "description": "Novel",
                 "quantity": 10,
                 "unitPricePaise": 10000
@@ -1152,7 +1152,7 @@
         {
           "text": "Finalise the stock bill (past-month confirm given)",
           "method": "POST",
-          "url": "/purchase-bills/c8541350-b82c-4ac3-80fe-d7f99d4b1df1/finalize",
+          "url": "/purchase-bills/cce7cd54-0ebb-4f9f-94f7-0342c7f2ea28/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -1164,15 +1164,15 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "17bf0a7c-b14e-4a6c-825c-b1e6e94be64a",
-            "customerId": "a8628a5e-c53d-4c7d-b880-7e8f1a66a09a",
+            "businessId": "c079f75e-2115-41d5-a133-bdf264326a58",
+            "customerId": "a89f496b-d863-44d1-80e2-669905580e38",
             "paymentAccount": "CASH",
             "taxType": "CGST_SGST",
             "taxRateBasisPoints": 1800,
             "invoiceDate": "2025-10-10",
             "lines": [
               {
-                "itemId": "7f4a953d-3042-441a-be76-9e99c33bca08",
+                "itemId": "268e736f-e4ca-4769-9983-e2e082f34adf",
                 "description": "Novel",
                 "quantity": 2,
                 "unitPricePaise": 30000
@@ -1185,7 +1185,7 @@
         {
           "text": "Finalise the invoice (past-month confirm given)",
           "method": "POST",
-          "url": "/invoices/744ec766-e27e-42bc-9cdb-8690576f7466/finalize",
+          "url": "/invoices/61f33aac-0d7c-44c2-b0f0-454967299c8c/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -1195,7 +1195,7 @@
         {
           "text": "Open the cash-basis profit and loss (paid into CASH)",
           "method": "GET",
-          "url": "/reports/profit-and-loss?businessId=17bf0a7c-b14e-4a6c-825c-b1e6e94be64a&basis=CASH",
+          "url": "/reports/profit-and-loss?businessId=c079f75e-2115-41d5-a133-bdf264326a58&basis=CASH",
           "status": 200,
           "outcome": "done"
         },
@@ -1215,7 +1215,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "cb49db71-a712-4f91-8005-b33c639e0163",
+            "companyId": "5f30bd2c-1230-47c9-95ae-5b196c6b8905",
             "name": "Books"
           },
           "status": 201,
@@ -1226,7 +1226,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "cb49db71-a712-4f91-8005-b33c639e0163",
+            "companyId": "5f30bd2c-1230-47c9-95ae-5b196c6b8905",
             "name": "Host School"
           },
           "status": 201,
@@ -1237,7 +1237,7 @@
           "method": "POST",
           "url": "/suppliers",
           "sent": {
-            "companyId": "cb49db71-a712-4f91-8005-b33c639e0163",
+            "companyId": "5f30bd2c-1230-47c9-95ae-5b196c6b8905",
             "name": "Paper Co"
           },
           "status": 201,
@@ -1248,7 +1248,7 @@
           "method": "POST",
           "url": "/bank-accounts",
           "sent": {
-            "companyId": "cb49db71-a712-4f91-8005-b33c639e0163",
+            "companyId": "5f30bd2c-1230-47c9-95ae-5b196c6b8905",
             "name": "HDFC",
             "kind": "CURRENT"
           },
@@ -1260,7 +1260,7 @@
           "method": "POST",
           "url": "/items",
           "sent": {
-            "companyId": "cb49db71-a712-4f91-8005-b33c639e0163",
+            "companyId": "5f30bd2c-1230-47c9-95ae-5b196c6b8905",
             "name": "Novel",
             "unit": "each",
             "trackStock": true
@@ -1273,14 +1273,14 @@
           "method": "POST",
           "url": "/purchase-bills",
           "sent": {
-            "businessId": "f6e21c23-98c2-4ab5-a42c-9161f91c62c0",
-            "supplierId": "2aaadc06-505f-4f8d-9ee0-90f0a0b1f8fe",
+            "businessId": "dbf335f1-5e2f-42d8-9e96-7b65ff9b98de",
+            "supplierId": "15db9913-bfa1-4db8-9a25-da356c46dccc",
             "number": "STK",
             "billDate": "2025-09-01",
             "paymentAccount": "PAYABLES",
             "lines": [
               {
-                "itemId": "4efb3980-6995-4f94-8f98-01c7e45c4245",
+                "itemId": "f97f3251-e405-4d0c-b8c4-763170d49c38",
                 "description": "Novel",
                 "quantity": 10,
                 "unitPricePaise": 10000
@@ -1293,7 +1293,7 @@
         {
           "text": "Finalise the stock bill (past-month confirm given)",
           "method": "POST",
-          "url": "/purchase-bills/057a1246-4cff-4fe1-9780-9367a863d550/finalize",
+          "url": "/purchase-bills/94aea3f6-6abb-4c0b-ba8a-2523d3c4543f/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -1305,8 +1305,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "f6e21c23-98c2-4ab5-a42c-9161f91c62c0",
-            "customerId": "113cc977-1d65-4ac2-bd49-5d45f8d7690e",
+            "businessId": "dbf335f1-5e2f-42d8-9e96-7b65ff9b98de",
+            "customerId": "edfde697-3a25-4168-b0c0-9adfb09432de",
             "paymentAccount": "CASH",
             "moneyAccount": "BANK_HDFC",
             "paymentMode": "UPI",
@@ -1315,7 +1315,7 @@
             "invoiceDate": "2025-10-10",
             "lines": [
               {
-                "itemId": "4efb3980-6995-4f94-8f98-01c7e45c4245",
+                "itemId": "f97f3251-e405-4d0c-b8c4-763170d49c38",
                 "description": "Novel",
                 "quantity": 2,
                 "unitPricePaise": 30000
@@ -1328,7 +1328,7 @@
         {
           "text": "Finalise the invoice (past-month confirm given)",
           "method": "POST",
-          "url": "/invoices/b7e04b4e-991a-4942-a302-d388a9da01c5/finalize",
+          "url": "/invoices/69704452-faa7-4710-8f43-0057035c2cb4/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -1338,7 +1338,7 @@
         {
           "text": "Open the cash-basis profit and loss (paid into HDFC)",
           "method": "GET",
-          "url": "/reports/profit-and-loss?businessId=f6e21c23-98c2-4ab5-a42c-9161f91c62c0&basis=CASH",
+          "url": "/reports/profit-and-loss?businessId=dbf335f1-5e2f-42d8-9e96-7b65ff9b98de&basis=CASH",
           "status": 200,
           "outcome": "done"
         }
@@ -1362,7 +1362,7 @@
         },
         {
           "label": "After choosing Cash",
-          "value": "paymentAccount CASH; moneyAccount CASH; mode NEFT; reference UTR1; total —"
+          "value": "paymentAccount CASH; moneyAccount CASH; mode null; reference null; total —"
         },
         {
           "label": "Edit to on credit",
@@ -1433,7 +1433,7 @@
       "journals": [
         {
           "label": "Invoice paid at once into CASH (1 of 2)",
-          "entryId": "je-744ec766-e27e-42bc-9cdb-8690576f7466",
+          "entryId": "je-61f33aac-0d7c-44c2-b0f0-454967299c8c",
           "date": "2025-10-10",
           "lines": [
             {
@@ -1460,7 +1460,7 @@
         },
         {
           "label": "Invoice paid at once into CASH (2 of 2)",
-          "entryId": "je-inventory-744ec766-e27e-42bc-9cdb-8690576f7466",
+          "entryId": "je-inventory-61f33aac-0d7c-44c2-b0f0-454967299c8c",
           "date": "2025-10-10",
           "lines": [
             {
@@ -1477,7 +1477,7 @@
         },
         {
           "label": "Invoice paid at once into HDFC (1 of 2)",
-          "entryId": "je-b7e04b4e-991a-4942-a302-d388a9da01c5",
+          "entryId": "je-69704452-faa7-4710-8f43-0057035c2cb4",
           "date": "2025-10-10",
           "lines": [
             {
@@ -1504,7 +1504,7 @@
         },
         {
           "label": "Invoice paid at once into HDFC (2 of 2)",
-          "entryId": "je-inventory-b7e04b4e-991a-4942-a302-d388a9da01c5",
+          "entryId": "je-inventory-69704452-faa7-4710-8f43-0057035c2cb4",
           "date": "2025-10-10",
           "lines": [
             {
@@ -1522,7 +1522,7 @@
       ],
       "notes": [],
       "files": [],
-      "ranAt": "2026-12-04T05:07:57.744Z"
+      "ranAt": "2026-12-04T06:21:59.504Z"
     },
     {
       "id": "TST-MA-3",
@@ -1546,7 +1546,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "efe95292-53c3-428f-9090-ab818977cd31",
+            "companyId": "9a7a188b-ebdd-4da7-ad3c-5ffc29df7cfe",
             "name": "Books"
           },
           "status": 201,
@@ -1557,7 +1557,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "efe95292-53c3-428f-9090-ab818977cd31",
+            "companyId": "9a7a188b-ebdd-4da7-ad3c-5ffc29df7cfe",
             "name": "Host School"
           },
           "status": 201,
@@ -1568,8 +1568,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "0edd88e4-9bc4-42ed-b63f-9e053d274be1",
-            "customerId": "be548001-7816-45fc-8eef-aebb0d40ddb4",
+            "businessId": "5a639b3b-566d-43f4-a0fc-3657a39471b0",
+            "customerId": "f91b6d2a-fc44-4243-a7e5-478bc600e038",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2025-11-05",
             "lines": [
@@ -1586,7 +1586,7 @@
         {
           "text": "Finalise invoice INV-I",
           "method": "POST",
-          "url": "/invoices/24c9d233-6787-4cec-9a78-584822ee273c/finalize",
+          "url": "/invoices/a094dc2a-c664-4dd1-83e6-63ab5e96f2cf/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -1596,7 +1596,7 @@
         {
           "text": "Read the invoice to get its number",
           "method": "GET",
-          "url": "/invoices/24c9d233-6787-4cec-9a78-584822ee273c",
+          "url": "/invoices/a094dc2a-c664-4dd1-83e6-63ab5e96f2cf",
           "status": 200,
           "outcome": "done"
         },
@@ -1607,8 +1607,8 @@
           "sent": {
             "kind": "payments",
             "fileName": "payments.csv",
-            "companyId": "efe95292-53c3-428f-9090-ab818977cd31",
-            "businessId": "0edd88e4-9bc4-42ed-b63f-9e053d274be1",
+            "companyId": "9a7a188b-ebdd-4da7-ad3c-5ffc29df7cfe",
+            "businessId": "5a639b3b-566d-43f4-a0fc-3657a39471b0",
             "dateFormat": "YYYY-MM-DD",
             "columnMap": {
               "invoiceNumber": "Invoice number",
@@ -1624,7 +1624,7 @@
         {
           "text": "List the payments on the invoice",
           "method": "GET",
-          "url": "/invoices/24c9d233-6787-4cec-9a78-584822ee273c/payments",
+          "url": "/invoices/a094dc2a-c664-4dd1-83e6-63ab5e96f2cf/payments",
           "status": 200,
           "outcome": "done"
         },
@@ -1635,8 +1635,8 @@
           "sent": {
             "kind": "payments",
             "fileName": "payments.csv",
-            "companyId": "efe95292-53c3-428f-9090-ab818977cd31",
-            "businessId": "0edd88e4-9bc4-42ed-b63f-9e053d274be1",
+            "companyId": "9a7a188b-ebdd-4da7-ad3c-5ffc29df7cfe",
+            "businessId": "5a639b3b-566d-43f4-a0fc-3657a39471b0",
             "dateFormat": "YYYY-MM-DD",
             "columnMap": {
               "invoiceNumber": "Invoice number",
@@ -1652,14 +1652,14 @@
         {
           "text": "List the payments on the invoice again",
           "method": "GET",
-          "url": "/invoices/24c9d233-6787-4cec-9a78-584822ee273c/payments",
+          "url": "/invoices/a094dc2a-c664-4dd1-83e6-63ab5e96f2cf/payments",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the receivables list",
           "method": "GET",
-          "url": "/reports/receivables?businessId=0edd88e4-9bc4-42ed-b63f-9e053d274be1",
+          "url": "/reports/receivables?businessId=5a639b3b-566d-43f4-a0fc-3657a39471b0",
           "status": 200,
           "outcome": "done"
         }
@@ -1710,7 +1710,7 @@
       "journals": [
         {
           "label": "Invoice INV-I (Rs 3,000, on credit)",
-          "entryId": "je-24c9d233-6787-4cec-9a78-584822ee273c",
+          "entryId": "je-a094dc2a-c664-4dd1-83e6-63ab5e96f2cf",
           "date": "2025-11-05",
           "lines": [
             {
@@ -1727,7 +1727,7 @@
         },
         {
           "label": "First import (1 of 2)",
-          "entryId": "je-payment-ee9ca841-a0de-4c38-ae4b-234232920f5d",
+          "entryId": "je-payment-2afd1dad-af87-4b61-89ff-8a3a641cae91",
           "date": "2025-11-10",
           "lines": [
             {
@@ -1744,7 +1744,7 @@
         },
         {
           "label": "First import (2 of 2)",
-          "entryId": "je-payment-c6731217-fb33-4d3d-843b-0817d169a230",
+          "entryId": "je-payment-c13b829f-1374-4955-a7cc-db769eb41b72",
           "date": "2025-11-10",
           "lines": [
             {
@@ -1770,7 +1770,7 @@
         "File imported (two identical rows): Invoice number,Amount,Paid on | INV-001/25-26,1000,2025-11-10 | INV-001/25-26,1000,2025-11-10 | "
       ],
       "files": [],
-      "ranAt": "2026-12-04T05:07:58.258Z"
+      "ranAt": "2026-12-04T06:21:59.957Z"
     },
     {
       "id": "TST-REF-1",
@@ -1794,7 +1794,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "5ae26270-41a3-477b-b1d8-8d92efb72754",
+            "companyId": "ae70b283-ab8d-4ddd-a4d8-c7095d71eec1",
             "name": "Books"
           },
           "status": 201,
@@ -1805,7 +1805,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "5ae26270-41a3-477b-b1d8-8d92efb72754",
+            "companyId": "ae70b283-ab8d-4ddd-a4d8-c7095d71eec1",
             "name": "Host School"
           },
           "status": 201,
@@ -1816,7 +1816,7 @@
           "method": "POST",
           "url": "/bank-accounts",
           "sent": {
-            "companyId": "5ae26270-41a3-477b-b1d8-8d92efb72754",
+            "companyId": "ae70b283-ab8d-4ddd-a4d8-c7095d71eec1",
             "name": "SBI",
             "kind": "CURRENT"
           },
@@ -1828,8 +1828,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "20a433d8-82dd-4375-ad74-6b28bf618c52",
-            "customerId": "70083374-fdda-426a-9536-8c273b6f04dc",
+            "businessId": "a7d1da93-c5d7-4474-92ff-df3ab238670f",
+            "customerId": "7a1843f3-0887-43a3-b835-b0315b08e34a",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2025-03-01",
             "lines": [
@@ -1846,7 +1846,7 @@
         {
           "text": "Finalise invoice INV-1",
           "method": "POST",
-          "url": "/invoices/246a8978-e8db-48e1-8a9a-1b3ae8480363/finalize",
+          "url": "/invoices/516730e5-29cd-4c8e-987e-21b5f7bdc461/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -1856,7 +1856,7 @@
         {
           "text": "Receive Rs 1,000 on the invoice on 2 Mar 2025, no money account named",
           "method": "POST",
-          "url": "/invoices/246a8978-e8db-48e1-8a9a-1b3ae8480363/payments",
+          "url": "/invoices/516730e5-29cd-4c8e-987e-21b5f7bdc461/payments",
           "sent": {
             "amountPaise": 100000,
             "paidOn": "2025-03-02",
@@ -1870,7 +1870,7 @@
           "method": "POST",
           "url": "/credit-notes",
           "sent": {
-            "invoiceId": "246a8978-e8db-48e1-8a9a-1b3ae8480363",
+            "invoiceId": "516730e5-29cd-4c8e-987e-21b5f7bdc461",
             "reason": "Goods returned",
             "noteDate": "2025-03-10",
             "lines": [
@@ -1887,7 +1887,7 @@
         {
           "text": "Finalise credit note CN-1",
           "method": "POST",
-          "url": "/credit-notes/ee523ce6-deb0-427f-86d2-df19ddf33bc9/finalize",
+          "url": "/credit-notes/eb27fa99-0d32-43c6-8444-1a312fd25304/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -1897,14 +1897,14 @@
         {
           "text": "Open the trial balance (Before the refund)",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=20a433d8-82dd-4375-ad74-6b28bf618c52",
+          "url": "/reports/trial-balance?businessId=a7d1da93-c5d7-4474-92ff-df3ab238670f",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Refund Rs 400 on 12 Mar naming SBI",
           "method": "POST",
-          "url": "/credit-notes/ee523ce6-deb0-427f-86d2-df19ddf33bc9/refunds",
+          "url": "/credit-notes/eb27fa99-0d32-43c6-8444-1a312fd25304/refunds",
           "sent": {
             "amountPaise": 40000,
             "refundedOn": "2025-03-12",
@@ -1917,14 +1917,14 @@
         {
           "text": "Open the trial balance (After the refund)",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=20a433d8-82dd-4375-ad74-6b28bf618c52",
+          "url": "/reports/trial-balance?businessId=a7d1da93-c5d7-4474-92ff-df3ab238670f",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the customer statement (after the refund)",
           "method": "GET",
-          "url": "/reports/customer-statement?customerId=70083374-fdda-426a-9536-8c273b6f04dc",
+          "url": "/reports/customer-statement?customerId=7a1843f3-0887-43a3-b835-b0315b08e34a",
           "status": 200,
           "outcome": "done"
         }
@@ -2020,7 +2020,7 @@
       "journals": [
         {
           "label": "Invoice INV-1 (Rs 1,000, on credit)",
-          "entryId": "je-246a8978-e8db-48e1-8a9a-1b3ae8480363",
+          "entryId": "je-516730e5-29cd-4c8e-987e-21b5f7bdc461",
           "date": "2025-03-01",
           "lines": [
             {
@@ -2037,7 +2037,7 @@
         },
         {
           "label": "Receipt of Rs 1,000 (2 Mar 2025, no account named)",
-          "entryId": "je-payment-dd9c6e1f-c508-4e0b-abb4-9b1e9982e28e",
+          "entryId": "je-payment-c9b18406-4674-437b-9d4b-37fee4fc1dd7",
           "date": "2025-03-02",
           "lines": [
             {
@@ -2054,7 +2054,7 @@
         },
         {
           "label": "Credit note CN-1 (Rs 400)",
-          "entryId": "je-credit-note-ee523ce6-deb0-427f-86d2-df19ddf33bc9",
+          "entryId": "je-credit-note-eb27fa99-0d32-43c6-8444-1a312fd25304",
           "date": "2025-03-10",
           "lines": [
             {
@@ -2071,7 +2071,7 @@
         },
         {
           "label": "Refund Rs 400 naming SBI",
-          "entryId": "je-refund-1d657132-b8dd-40fa-a4d9-63bccdb22a36",
+          "entryId": "je-refund-8429e3c4-bdc5-4c90-8fb5-3f1eeb3b065e",
           "date": "2025-03-12",
           "lines": [
             {
@@ -2089,7 +2089,7 @@
       ],
       "notes": [],
       "files": [],
-      "ranAt": "2026-12-04T05:07:58.593Z"
+      "ranAt": "2026-12-04T06:22:00.256Z"
     },
     {
       "id": "TST-REF-2",
@@ -2113,7 +2113,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "3117b99d-c580-46b6-8551-f5092d78a571",
+            "companyId": "c5b85d4b-96ea-4e84-9649-eab5af35f996",
             "name": "Books"
           },
           "status": 201,
@@ -2124,7 +2124,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "3117b99d-c580-46b6-8551-f5092d78a571",
+            "companyId": "c5b85d4b-96ea-4e84-9649-eab5af35f996",
             "name": "Host School"
           },
           "status": 201,
@@ -2135,7 +2135,7 @@
           "method": "POST",
           "url": "/suppliers",
           "sent": {
-            "companyId": "3117b99d-c580-46b6-8551-f5092d78a571",
+            "companyId": "c5b85d4b-96ea-4e84-9649-eab5af35f996",
             "name": "Paper Co"
           },
           "status": 201,
@@ -2146,7 +2146,7 @@
           "method": "POST",
           "url": "/bank-accounts",
           "sent": {
-            "companyId": "3117b99d-c580-46b6-8551-f5092d78a571",
+            "companyId": "c5b85d4b-96ea-4e84-9649-eab5af35f996",
             "name": "SBI",
             "kind": "CURRENT"
           },
@@ -2158,8 +2158,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "f4f12e88-bbab-4ff0-842b-ead49fb9c4c8",
-            "customerId": "32af2287-fe19-4997-aaff-3cc66a25233e",
+            "businessId": "8d9e449c-057a-4772-8f53-02d751c2ecc2",
+            "customerId": "047980d0-a1ee-4e4e-b9e6-46103bc40b46",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2025-03-01",
             "lines": [
@@ -2176,7 +2176,7 @@
         {
           "text": "Finalise invoice INV-1",
           "method": "POST",
-          "url": "/invoices/9f111ffe-2cf8-4f0e-be5b-d9f87648a64f/finalize",
+          "url": "/invoices/53315db0-c16b-494f-b3cc-366adeee5b06/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -2186,7 +2186,7 @@
         {
           "text": "Receive Rs 1,000 on the invoice on 2 Mar 2025, no money account named",
           "method": "POST",
-          "url": "/invoices/9f111ffe-2cf8-4f0e-be5b-d9f87648a64f/payments",
+          "url": "/invoices/53315db0-c16b-494f-b3cc-366adeee5b06/payments",
           "sent": {
             "amountPaise": 100000,
             "paidOn": "2025-03-02",
@@ -2200,7 +2200,7 @@
           "method": "POST",
           "url": "/credit-notes",
           "sent": {
-            "invoiceId": "9f111ffe-2cf8-4f0e-be5b-d9f87648a64f",
+            "invoiceId": "53315db0-c16b-494f-b3cc-366adeee5b06",
             "reason": "Goods returned",
             "noteDate": "2025-03-10",
             "lines": [
@@ -2217,7 +2217,7 @@
         {
           "text": "Finalise credit note CN-1",
           "method": "POST",
-          "url": "/credit-notes/17e4e1da-d58f-4a94-9888-b981054814af/finalize",
+          "url": "/credit-notes/b34856d1-09ac-43da-b52f-9949432f2105/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -2229,8 +2229,8 @@
           "method": "POST",
           "url": "/purchase-bills",
           "sent": {
-            "businessId": "f4f12e88-bbab-4ff0-842b-ead49fb9c4c8",
-            "supplierId": "0500611d-c9d2-490d-8d79-6209b1651903",
+            "businessId": "8d9e449c-057a-4772-8f53-02d751c2ecc2",
+            "supplierId": "2b587b93-5e97-410d-9ea4-cce14ecda2cd",
             "number": "PB-1",
             "billDate": "2025-03-01",
             "paymentAccount": "PAYABLES",
@@ -2248,7 +2248,7 @@
         {
           "text": "Finalise the Rs 400 purchase bill",
           "method": "POST",
-          "url": "/purchase-bills/6d7d5bae-9f4a-4fb0-a501-75fa7c46449c/finalize",
+          "url": "/purchase-bills/1fcc64b4-c5a1-42c9-ad49-dd59f68e8cb9/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -2260,7 +2260,7 @@
           "method": "POST",
           "url": "/supplier-payments",
           "sent": {
-            "billId": "6d7d5bae-9f4a-4fb0-a501-75fa7c46449c",
+            "billId": "1fcc64b4-c5a1-42c9-ad49-dd59f68e8cb9",
             "amountPaise": 40000,
             "paidOn": "2025-03-02",
             "moneyAccount": "CASH",
@@ -2274,7 +2274,7 @@
           "method": "POST",
           "url": "/purchase-returns",
           "sent": {
-            "billId": "6d7d5bae-9f4a-4fb0-a501-75fa7c46449c",
+            "billId": "1fcc64b4-c5a1-42c9-ad49-dd59f68e8cb9",
             "reason": "Faulty goods",
             "returnDate": "2025-03-10",
             "lines": [
@@ -2291,7 +2291,7 @@
         {
           "text": "Finalise the purchase return",
           "method": "POST",
-          "url": "/purchase-returns/cfa792c6-5f2a-4ea6-8f18-3356c6bc97d4/finalize",
+          "url": "/purchase-returns/721c4ce4-4b61-4ad3-b237-bb7327133d54/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -2301,7 +2301,7 @@
         {
           "text": "Customer refund of Rs 400 on 12 Mar with no account",
           "method": "POST",
-          "url": "/credit-notes/17e4e1da-d58f-4a94-9888-b981054814af/refunds",
+          "url": "/credit-notes/b34856d1-09ac-43da-b52f-9949432f2105/refunds",
           "sent": {
             "amountPaise": 40000,
             "refundedOn": "2025-03-12",
@@ -2314,7 +2314,7 @@
         {
           "text": "Supplier refund of Rs 200 on 12 Mar with no account",
           "method": "POST",
-          "url": "/purchase-returns/cfa792c6-5f2a-4ea6-8f18-3356c6bc97d4/refunds",
+          "url": "/purchase-returns/721c4ce4-4b61-4ad3-b237-bb7327133d54/refunds",
           "sent": {
             "amountPaise": 20000,
             "refundedOn": "2025-03-12",
@@ -2329,7 +2329,7 @@
           "method": "POST",
           "url": "/opening-balances",
           "sent": {
-            "businessId": "f4f12e88-bbab-4ff0-842b-ead49fb9c4c8",
+            "businessId": "8d9e449c-057a-4772-8f53-02d751c2ecc2",
             "asAt": "2025-03-31",
             "confirmOpeningOverlap": true,
             "confirmBackdatedMonth": true,
@@ -2352,7 +2352,7 @@
         {
           "text": "Customer refund of Rs 200 on 12 Mar, from Cash, without confirmBeforeOpening",
           "method": "POST",
-          "url": "/credit-notes/17e4e1da-d58f-4a94-9888-b981054814af/refunds",
+          "url": "/credit-notes/b34856d1-09ac-43da-b52f-9949432f2105/refunds",
           "sent": {
             "amountPaise": 20000,
             "refundedOn": "2025-03-12",
@@ -2361,12 +2361,12 @@
           },
           "status": 400,
           "outcome": "refused",
-          "message": "This is dated 2025-03-12, on or before your opening date (2025-03-31). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
+          "message": "This is dated 12 March 2025, on or before your opening date (31 March 2025). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
         },
         {
           "text": "Same refund with confirmBeforeOpening",
           "method": "POST",
-          "url": "/credit-notes/17e4e1da-d58f-4a94-9888-b981054814af/refunds",
+          "url": "/credit-notes/b34856d1-09ac-43da-b52f-9949432f2105/refunds",
           "sent": {
             "amountPaise": 20000,
             "refundedOn": "2025-03-12",
@@ -2380,7 +2380,7 @@
         {
           "text": "Supplier refund of Rs 100 on 12 Mar into Cash, without confirmBeforeOpening",
           "method": "POST",
-          "url": "/purchase-returns/cfa792c6-5f2a-4ea6-8f18-3356c6bc97d4/refunds",
+          "url": "/purchase-returns/721c4ce4-4b61-4ad3-b237-bb7327133d54/refunds",
           "sent": {
             "amountPaise": 10000,
             "refundedOn": "2025-03-12",
@@ -2389,12 +2389,12 @@
           },
           "status": 400,
           "outcome": "refused",
-          "message": "This is dated 2025-03-12, on or before your opening date (2025-03-31). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
+          "message": "This is dated 12 March 2025, on or before your opening date (31 March 2025). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
         },
         {
           "text": "Same supplier refund with confirmBeforeOpening",
           "method": "POST",
-          "url": "/purchase-returns/cfa792c6-5f2a-4ea6-8f18-3356c6bc97d4/refunds",
+          "url": "/purchase-returns/721c4ce4-4b61-4ad3-b237-bb7327133d54/refunds",
           "sent": {
             "amountPaise": 10000,
             "refundedOn": "2025-03-12",
@@ -2411,7 +2411,7 @@
         {
           "text": "Customer refund of the last Rs 200 on 1 Apr from SBI, no confirmBeforeOpening",
           "method": "POST",
-          "url": "/credit-notes/17e4e1da-d58f-4a94-9888-b981054814af/refunds",
+          "url": "/credit-notes/b34856d1-09ac-43da-b52f-9949432f2105/refunds",
           "sent": {
             "amountPaise": 20000,
             "refundedOn": "2025-04-01",
@@ -2424,7 +2424,7 @@
         {
           "text": "Supplier refund of the last Rs 100 on 1 Apr into SBI, no confirmBeforeOpening",
           "method": "POST",
-          "url": "/purchase-returns/cfa792c6-5f2a-4ea6-8f18-3356c6bc97d4/refunds",
+          "url": "/purchase-returns/721c4ce4-4b61-4ad3-b237-bb7327133d54/refunds",
           "sent": {
             "amountPaise": 10000,
             "refundedOn": "2025-04-01",
@@ -2437,7 +2437,7 @@
         {
           "text": "Open the trial balance (At the end)",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=f4f12e88-bbab-4ff0-842b-ead49fb9c4c8",
+          "url": "/reports/trial-balance?businessId=8d9e449c-057a-4772-8f53-02d751c2ecc2",
           "status": 200,
           "outcome": "done"
         }
@@ -2465,7 +2465,7 @@
         },
         {
           "label": "Customer refund Rs 200 dated 12 Mar (before opening), no confirm",
-          "value": "Refused (400): This is dated 2025-03-12, on or before your opening date (2025-03-31). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
+          "value": "Refused (400): This is dated 12 March 2025, on or before your opening date (31 March 2025). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
         },
         {
           "label": "Customer refund Rs 200 dated 12 Mar (before opening), no confirm - journal entries posted",
@@ -2481,7 +2481,7 @@
         },
         {
           "label": "Supplier refund Rs 100 dated 12 Mar (before opening), no confirm",
-          "value": "Refused (400): This is dated 2025-03-12, on or before your opening date (2025-03-31). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
+          "value": "Refused (400): This is dated 12 March 2025, on or before your opening date (31 March 2025). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
         },
         {
           "label": "Supplier refund Rs 100 dated 12 Mar (before opening), no confirm - journal entries posted",
@@ -2532,7 +2532,7 @@
       "journals": [
         {
           "label": "Invoice INV-1 (Rs 1,000, on credit)",
-          "entryId": "je-9f111ffe-2cf8-4f0e-be5b-d9f87648a64f",
+          "entryId": "je-53315db0-c16b-494f-b3cc-366adeee5b06",
           "date": "2025-03-01",
           "lines": [
             {
@@ -2549,7 +2549,7 @@
         },
         {
           "label": "Receipt of Rs 1,000 (2 Mar 2025, no account named)",
-          "entryId": "je-payment-8891e3b6-81c1-4093-b5e1-f991236c61cf",
+          "entryId": "je-payment-6028a314-2038-4051-b06f-363161057a76",
           "date": "2025-03-02",
           "lines": [
             {
@@ -2566,7 +2566,7 @@
         },
         {
           "label": "Credit note CN-1 (Rs 400)",
-          "entryId": "je-credit-note-17e4e1da-d58f-4a94-9888-b981054814af",
+          "entryId": "je-credit-note-b34856d1-09ac-43da-b52f-9949432f2105",
           "date": "2025-03-10",
           "lines": [
             {
@@ -2583,7 +2583,7 @@
         },
         {
           "label": "Purchase bill (Rs 400)",
-          "entryId": "je-bill-6d7d5bae-9f4a-4fb0-a501-75fa7c46449c",
+          "entryId": "je-bill-1fcc64b4-c5a1-42c9-ad49-dd59f68e8cb9",
           "date": "2025-03-01",
           "lines": [
             {
@@ -2600,7 +2600,7 @@
         },
         {
           "label": "Payment to supplier in cash",
-          "entryId": "je-supplier-payment-6a5efffc-0b0d-4aa9-b5df-69e876c15003",
+          "entryId": "je-supplier-payment-adc870cb-b419-4da8-b864-52e1bfc6c2f5",
           "date": "2025-03-02",
           "lines": [
             {
@@ -2617,7 +2617,7 @@
         },
         {
           "label": "Purchase return (Rs 200)",
-          "entryId": "je-purchase-return-cfa792c6-5f2a-4ea6-8f18-3356c6bc97d4",
+          "entryId": "je-purchase-return-721c4ce4-4b61-4ad3-b237-bb7327133d54",
           "date": "2025-03-10",
           "lines": [
             {
@@ -2652,7 +2652,7 @@
         },
         {
           "label": "Customer refund Rs 200 dated 12 Mar (before opening), with confirmBeforeOpening",
-          "entryId": "je-refund-247d20d3-a587-4d20-b386-4ea5d607f857",
+          "entryId": "je-refund-fb578141-199c-4e39-bd55-1ebbee531a31",
           "date": "2025-03-12",
           "lines": [
             {
@@ -2675,7 +2675,7 @@
         },
         {
           "label": "Supplier refund Rs 100 dated 12 Mar (before opening), with confirmBeforeOpening",
-          "entryId": "je-supplier-refund-437851f9-6a45-42e2-b800-47af838a307d",
+          "entryId": "je-supplier-refund-54d4b53d-e1a0-4d11-9992-2e294892dbdb",
           "date": "2025-03-12",
           "lines": [
             {
@@ -2692,7 +2692,7 @@
         },
         {
           "label": "Customer refund Rs 200 dated 1 Apr (after opening), no confirm",
-          "entryId": "je-refund-f18e1ddb-dd90-4b8e-b4c6-92496c08efc7",
+          "entryId": "je-refund-7ada9580-0649-4903-9b9d-b3dbdad67279",
           "date": "2025-04-01",
           "lines": [
             {
@@ -2709,7 +2709,7 @@
         },
         {
           "label": "Supplier refund Rs 100 dated 1 Apr (after opening), no confirm",
-          "entryId": "je-supplier-refund-7de0f8e6-12cd-4b40-a5f4-cc7ecc269b0f",
+          "entryId": "je-supplier-refund-20abc259-c7ef-4816-93d6-ff70ca3bfe15",
           "date": "2025-04-01",
           "lines": [
             {
@@ -2727,7 +2727,7 @@
       ],
       "notes": [],
       "files": [],
-      "ranAt": "2026-12-04T05:07:58.779Z"
+      "ranAt": "2026-12-04T06:22:00.396Z"
     },
     {
       "id": "TST-REF-3",
@@ -2751,7 +2751,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "73091866-7789-4763-9bbc-7d09ba4788b7",
+            "companyId": "f9bff3e4-1517-4553-88f7-f9734705876d",
             "name": "Books"
           },
           "status": 201,
@@ -2762,7 +2762,7 @@
           "method": "POST",
           "url": "/suppliers",
           "sent": {
-            "companyId": "73091866-7789-4763-9bbc-7d09ba4788b7",
+            "companyId": "f9bff3e4-1517-4553-88f7-f9734705876d",
             "name": "Paper Co"
           },
           "status": 201,
@@ -2773,7 +2773,7 @@
           "method": "POST",
           "url": "/bank-accounts",
           "sent": {
-            "companyId": "73091866-7789-4763-9bbc-7d09ba4788b7",
+            "companyId": "f9bff3e4-1517-4553-88f7-f9734705876d",
             "name": "SBI",
             "kind": "CURRENT"
           },
@@ -2785,8 +2785,8 @@
           "method": "POST",
           "url": "/purchase-bills",
           "sent": {
-            "businessId": "f6f5a675-732a-4064-b1db-29f848db6309",
-            "supplierId": "b488a3c3-b56d-4bfb-b92d-3b24cbad2194",
+            "businessId": "48e1ac0c-cb39-4c46-afa0-2a5b63f7c3c8",
+            "supplierId": "83d37ca4-d4c8-42f0-a351-fb847884a99b",
             "number": "PB-2",
             "billDate": "2025-03-01",
             "paymentAccount": "PAYABLES",
@@ -2804,7 +2804,7 @@
         {
           "text": "Finalise the Rs 400 purchase bill",
           "method": "POST",
-          "url": "/purchase-bills/423a927c-2ebf-43e5-ad61-9d1aa5e3110a/finalize",
+          "url": "/purchase-bills/4e31befa-42d9-497a-9829-827914092f03/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -2816,7 +2816,7 @@
           "method": "POST",
           "url": "/supplier-payments",
           "sent": {
-            "billId": "423a927c-2ebf-43e5-ad61-9d1aa5e3110a",
+            "billId": "4e31befa-42d9-497a-9829-827914092f03",
             "amountPaise": 40000,
             "paidOn": "2025-03-02",
             "moneyAccount": "CASH",
@@ -2830,7 +2830,7 @@
           "method": "POST",
           "url": "/purchase-returns",
           "sent": {
-            "billId": "423a927c-2ebf-43e5-ad61-9d1aa5e3110a",
+            "billId": "4e31befa-42d9-497a-9829-827914092f03",
             "reason": "Faulty goods",
             "returnDate": "2025-03-10",
             "lines": [
@@ -2847,7 +2847,7 @@
         {
           "text": "Finalise the purchase return",
           "method": "POST",
-          "url": "/purchase-returns/f09ef092-6ab8-4548-8730-547ca527308d/finalize",
+          "url": "/purchase-returns/06c9087c-0eef-41e3-a55c-00abfcc40dd0/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -2857,14 +2857,14 @@
         {
           "text": "Open the trial balance (Before the refund)",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=f6f5a675-732a-4064-b1db-29f848db6309",
+          "url": "/reports/trial-balance?businessId=48e1ac0c-cb39-4c46-afa0-2a5b63f7c3c8",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Supplier refunds Rs 200 into SBI on 12 Mar",
           "method": "POST",
-          "url": "/purchase-returns/f09ef092-6ab8-4548-8730-547ca527308d/refunds",
+          "url": "/purchase-returns/06c9087c-0eef-41e3-a55c-00abfcc40dd0/refunds",
           "sent": {
             "amountPaise": 20000,
             "refundedOn": "2025-03-12",
@@ -2877,7 +2877,7 @@
         {
           "text": "Open the trial balance (After the refund)",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=f6f5a675-732a-4064-b1db-29f848db6309",
+          "url": "/reports/trial-balance?businessId=48e1ac0c-cb39-4c46-afa0-2a5b63f7c3c8",
           "status": 200,
           "outcome": "done"
         }
@@ -2928,7 +2928,7 @@
       "journals": [
         {
           "label": "Purchase bill (Rs 400)",
-          "entryId": "je-bill-423a927c-2ebf-43e5-ad61-9d1aa5e3110a",
+          "entryId": "je-bill-4e31befa-42d9-497a-9829-827914092f03",
           "date": "2025-03-01",
           "lines": [
             {
@@ -2945,7 +2945,7 @@
         },
         {
           "label": "Payment to supplier in cash",
-          "entryId": "je-supplier-payment-67eaaa62-1dca-4052-a798-b2384e15d5a2",
+          "entryId": "je-supplier-payment-35c83ce7-0535-47a6-98ee-1c49f8fc0d88",
           "date": "2025-03-02",
           "lines": [
             {
@@ -2962,7 +2962,7 @@
         },
         {
           "label": "Purchase return of 2 of 4",
-          "entryId": "je-purchase-return-f09ef092-6ab8-4548-8730-547ca527308d",
+          "entryId": "je-purchase-return-06c9087c-0eef-41e3-a55c-00abfcc40dd0",
           "date": "2025-03-10",
           "lines": [
             {
@@ -2979,7 +2979,7 @@
         },
         {
           "label": "Supplier refund Rs 200 into SBI",
-          "entryId": "je-supplier-refund-2dd90105-ec4f-4d06-a8b0-e9c42a0b5ab5",
+          "entryId": "je-supplier-refund-6c6dc444-72b6-4f88-a75b-e234b96417f0",
           "date": "2025-03-12",
           "lines": [
             {
@@ -2997,7 +2997,7 @@
       ],
       "notes": [],
       "files": [],
-      "ranAt": "2026-12-04T05:07:58.976Z"
+      "ranAt": "2026-12-04T06:22:00.577Z"
     },
     {
       "id": "TST-S21-2",
@@ -3021,7 +3021,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "96c39a54-6a54-4043-95ff-2d1ef83d3e1e",
+            "companyId": "4b7b40b6-5568-4d1e-aaf8-4a79ec5f3550",
             "name": "Books"
           },
           "status": 201,
@@ -3032,7 +3032,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "96c39a54-6a54-4043-95ff-2d1ef83d3e1e",
+            "companyId": "4b7b40b6-5568-4d1e-aaf8-4a79ec5f3550",
             "name": "Host School"
           },
           "status": 201,
@@ -3043,7 +3043,7 @@
           "method": "POST",
           "url": "/bank-accounts",
           "sent": {
-            "companyId": "96c39a54-6a54-4043-95ff-2d1ef83d3e1e",
+            "companyId": "4b7b40b6-5568-4d1e-aaf8-4a79ec5f3550",
             "name": "HDFC",
             "kind": "CURRENT"
           },
@@ -3055,7 +3055,7 @@
           "method": "POST",
           "url": "/bank-accounts",
           "sent": {
-            "companyId": "96c39a54-6a54-4043-95ff-2d1ef83d3e1e",
+            "companyId": "4b7b40b6-5568-4d1e-aaf8-4a79ec5f3550",
             "name": "SBI",
             "kind": "CURRENT"
           },
@@ -3067,8 +3067,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "942b871e-856c-4c1d-bd6d-823f35ff01ec",
-            "customerId": "2a47884e-6410-40bf-bb01-97a2582c3ae6",
+            "businessId": "f44fbb75-1046-4919-b03e-79fd5bec0499",
+            "customerId": "7e20577d-37a0-49a8-9a2c-cbde0cbb8e7c",
             "paymentAccount": "CASH",
             "moneyAccount": "BANK_HDFC",
             "invoiceDate": "2025-10-05",
@@ -3086,7 +3086,7 @@
         {
           "text": "Finalise invoice INV-H",
           "method": "POST",
-          "url": "/invoices/6b547747-a3ac-47e4-8ada-963cc5298df2/finalize",
+          "url": "/invoices/b07d2b58-754b-4a0e-adef-d75ccacc0074/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -3098,7 +3098,7 @@
           "method": "POST",
           "url": "/credit-notes",
           "sent": {
-            "invoiceId": "6b547747-a3ac-47e4-8ada-963cc5298df2",
+            "invoiceId": "b07d2b58-754b-4a0e-adef-d75ccacc0074",
             "reason": "Goods returned",
             "noteDate": "2025-10-10",
             "lines": [
@@ -3115,7 +3115,7 @@
         {
           "text": "Finalise credit note CN-H",
           "method": "POST",
-          "url": "/credit-notes/c0e82616-122d-4282-99d8-efb148eb4d18/finalize",
+          "url": "/credit-notes/57c85e9b-3e5d-490d-9a62-3ea2edbcd04a/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -3125,28 +3125,28 @@
         {
           "text": "Open the trial balance (Before the refund)",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=942b871e-856c-4c1d-bd6d-823f35ff01ec",
+          "url": "/reports/trial-balance?businessId=f44fbb75-1046-4919-b03e-79fd5bec0499",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the credit note's refunds list (before refunding)",
           "method": "GET",
-          "url": "/credit-notes/c0e82616-122d-4282-99d8-efb148eb4d18/refunds",
+          "url": "/credit-notes/57c85e9b-3e5d-490d-9a62-3ea2edbcd04a/refunds",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the credit note balance",
           "method": "GET",
-          "url": "/credit-notes/c0e82616-122d-4282-99d8-efb148eb4d18",
+          "url": "/credit-notes/57c85e9b-3e5d-490d-9a62-3ea2edbcd04a",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Refund Rs 400 naming no account",
           "method": "POST",
-          "url": "/credit-notes/c0e82616-122d-4282-99d8-efb148eb4d18/refunds",
+          "url": "/credit-notes/57c85e9b-3e5d-490d-9a62-3ea2edbcd04a/refunds",
           "sent": {
             "amountPaise": 40000,
             "refundedOn": "2025-10-12",
@@ -3159,7 +3159,7 @@
         {
           "text": "Refund Rs 400 from SBI (the money left through SBI)",
           "method": "POST",
-          "url": "/credit-notes/c0e82616-122d-4282-99d8-efb148eb4d18/refunds",
+          "url": "/credit-notes/57c85e9b-3e5d-490d-9a62-3ea2edbcd04a/refunds",
           "sent": {
             "amountPaise": 40000,
             "refundedOn": "2025-10-12",
@@ -3172,7 +3172,7 @@
         {
           "text": "Open the trial balance (After the refund)",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=942b871e-856c-4c1d-bd6d-823f35ff01ec",
+          "url": "/reports/trial-balance?businessId=f44fbb75-1046-4919-b03e-79fd5bec0499",
           "status": 200,
           "outcome": "done"
         }
@@ -3200,7 +3200,7 @@
         },
         {
           "label": "Credit note read",
-          "value": "{\"id\":\"c0e82616-122d-4282-99d8-efb148eb4d18\",\"invoiceId\":\"6b547747-a3ac-47e4-8ada-963cc5298df2\",\"number\":\"CN-001/25-26\",\"reason\":\"Goods returned\",\"noteDate\":\"2025-10-10\",\"status\":\"FINALIZED\",\"beforeOpening\":false,\"roundOffPaise\":0,\"lines\":[{\"description\":\"Books\",\"quantity\":1,\"unitPricePaise\":40000}]}"
+          "value": "{\"id\":\"57c85e9b-3e5d-490d-9a62-3ea2edbcd04a\",\"invoiceId\":\"b07d2b58-754b-4a0e-adef-d75ccacc0074\",\"number\":\"CN-001/25-26\",\"reason\":\"Goods returned\",\"noteDate\":\"2025-10-10\",\"status\":\"FINALIZED\",\"beforeOpening\":false,\"roundOffPaise\":0,\"lines\":[{\"description\":\"Books\",\"quantity\":1,\"unitPricePaise\":40000}]}"
         },
         {
           "label": "Refund with no account picked (is any account suggested?)",
@@ -3239,7 +3239,7 @@
       "journals": [
         {
           "label": "Invoice INV-H (Rs 1,000, paid at once into BANK_HDFC)",
-          "entryId": "je-6b547747-a3ac-47e4-8ada-963cc5298df2",
+          "entryId": "je-b07d2b58-754b-4a0e-adef-d75ccacc0074",
           "date": "2025-10-05",
           "lines": [
             {
@@ -3256,7 +3256,7 @@
         },
         {
           "label": "Credit note CN-H (Rs 400)",
-          "entryId": "je-credit-note-c0e82616-122d-4282-99d8-efb148eb4d18",
+          "entryId": "je-credit-note-57c85e9b-3e5d-490d-9a62-3ea2edbcd04a",
           "date": "2025-10-10",
           "lines": [
             {
@@ -3279,7 +3279,7 @@
         },
         {
           "label": "Refund naming SBI",
-          "entryId": "je-refund-6d9ab1ac-7f7c-4309-8554-31d5bc8dd04f",
+          "entryId": "je-refund-0aed3ad9-42b6-4922-8e6e-0b88198c7288",
           "date": "2025-10-12",
           "lines": [
             {
@@ -3299,7 +3299,7 @@
         "Not checkable: matching the refund from the SBI bank feed (statement import + match). The refund was recorded through the refund route naming SBI; the no-account attempt above shows whether the app suggests an account."
       ],
       "files": [],
-      "ranAt": "2026-12-04T05:07:58.423Z"
+      "ranAt": "2026-12-04T06:22:00.116Z"
     },
     {
       "id": "TST-SD2",
@@ -3323,7 +3323,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "7038d4ed-9fb3-4ad7-a537-7294acb3d424",
+            "companyId": "81450ab7-39b2-45bf-9d3d-38125933af83",
             "name": "Books"
           },
           "status": 201,
@@ -3334,7 +3334,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "7038d4ed-9fb3-4ad7-a537-7294acb3d424",
+            "companyId": "81450ab7-39b2-45bf-9d3d-38125933af83",
             "name": "Host School"
           },
           "status": 201,
@@ -3345,8 +3345,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "200fd026-f892-4033-bef7-3518ee42125d",
-            "customerId": "cdd848bf-96a0-46fd-8021-c44fd4dd8960",
+            "businessId": "759c63eb-e1e0-4cbb-a17c-d2049dee8626",
+            "customerId": "e04c77a2-db29-40a6-b7b2-5f2525f671e8",
             "paymentAccount": "RECEIVABLES",
             "taxType": "CGST_SGST",
             "taxRateBasisPoints": 1800,
@@ -3365,7 +3365,7 @@
         {
           "text": "Finalise invoice INV-D",
           "method": "POST",
-          "url": "/invoices/98a15466-2730-405c-aeba-7fdf4bbc43fd/finalize",
+          "url": "/invoices/a21526f8-7b8a-4803-804e-b97372573a2e/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -3375,14 +3375,14 @@
         {
           "text": "Read the invoice",
           "method": "GET",
-          "url": "/invoices/98a15466-2730-405c-aeba-7fdf4bbc43fd",
+          "url": "/invoices/a21526f8-7b8a-4803-804e-b97372573a2e",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Receive Rs 980 and choose the discount option for the remainder",
           "method": "POST",
-          "url": "/invoices/98a15466-2730-405c-aeba-7fdf4bbc43fd/payments",
+          "url": "/invoices/a21526f8-7b8a-4803-804e-b97372573a2e/payments",
           "sent": {
             "amountPaise": 98000,
             "paidOn": "2025-10-12",
@@ -3395,49 +3395,49 @@
         {
           "text": "Open the receivables list",
           "method": "GET",
-          "url": "/reports/receivables?businessId=200fd026-f892-4033-bef7-3518ee42125d",
+          "url": "/reports/receivables?businessId=759c63eb-e1e0-4cbb-a17c-d2049dee8626",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the customer statement (after the discounted receipt)",
           "method": "GET",
-          "url": "/reports/customer-statement?customerId=cdd848bf-96a0-46fd-8021-c44fd4dd8960",
+          "url": "/reports/customer-statement?customerId=e04c77a2-db29-40a6-b7b2-5f2525f671e8",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the cash flow (after the discounted receipt)",
           "method": "GET",
-          "url": "/reports/cash-flow?businessId=200fd026-f892-4033-bef7-3518ee42125d",
+          "url": "/reports/cash-flow?businessId=759c63eb-e1e0-4cbb-a17c-d2049dee8626",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the cash-basis profit and loss (After the discounted receipt)",
           "method": "GET",
-          "url": "/reports/profit-and-loss?businessId=200fd026-f892-4033-bef7-3518ee42125d&basis=CASH",
+          "url": "/reports/profit-and-loss?businessId=759c63eb-e1e0-4cbb-a17c-d2049dee8626&basis=CASH",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the accrual-basis profit and loss (After the discounted receipt)",
           "method": "GET",
-          "url": "/reports/profit-and-loss?businessId=200fd026-f892-4033-bef7-3518ee42125d&basis=ACCRUAL",
+          "url": "/reports/profit-and-loss?businessId=759c63eb-e1e0-4cbb-a17c-d2049dee8626&basis=ACCRUAL",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the trial balance (After the discounted receipt)",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=200fd026-f892-4033-bef7-3518ee42125d",
+          "url": "/reports/trial-balance?businessId=759c63eb-e1e0-4cbb-a17c-d2049dee8626",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Cancel the discounted receipt",
           "method": "POST",
-          "url": "/payments/d667bdfa-b345-4140-8165-4756b8206783/cancel",
+          "url": "/payments/178df36a-bce5-4080-a168-a536857f8494/cancel",
           "sent": {
             "reason": "Wrong customer"
           },
@@ -3447,21 +3447,21 @@
         {
           "text": "Open the receivables list",
           "method": "GET",
-          "url": "/reports/receivables?businessId=200fd026-f892-4033-bef7-3518ee42125d",
+          "url": "/reports/receivables?businessId=759c63eb-e1e0-4cbb-a17c-d2049dee8626",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the trial balance (After the cancel)",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=200fd026-f892-4033-bef7-3518ee42125d",
+          "url": "/reports/trial-balance?businessId=759c63eb-e1e0-4cbb-a17c-d2049dee8626",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the customer statement (after the cancel)",
           "method": "GET",
-          "url": "/reports/customer-statement?customerId=cdd848bf-96a0-46fd-8021-c44fd4dd8960",
+          "url": "/reports/customer-statement?customerId=e04c77a2-db29-40a6-b7b2-5f2525f671e8",
           "status": 200,
           "outcome": "done"
         }
@@ -3637,7 +3637,7 @@
       "journals": [
         {
           "label": "Invoice INV-D (Rs 1,000, on credit)",
-          "entryId": "je-98a15466-2730-405c-aeba-7fdf4bbc43fd",
+          "entryId": "je-a21526f8-7b8a-4803-804e-b97372573a2e",
           "date": "2025-10-10",
           "lines": [
             {
@@ -3664,7 +3664,7 @@
         },
         {
           "label": "Receipt of Rs 980 with the remainder as discount",
-          "entryId": "je-payment-d667bdfa-b345-4140-8165-4756b8206783",
+          "entryId": "je-payment-178df36a-bce5-4080-a168-a536857f8494",
           "date": "2025-10-12",
           "lines": [
             {
@@ -3686,7 +3686,7 @@
         },
         {
           "label": "Cancelling the discounted receipt",
-          "entryId": "je-payment-d667bdfa-b345-4140-8165-4756b8206783-reversal",
+          "entryId": "je-payment-178df36a-bce5-4080-a168-a536857f8494-reversal",
           "date": "2025-10-20",
           "lines": [
             {
@@ -3709,7 +3709,7 @@
       ],
       "notes": [],
       "files": [],
-      "ranAt": "2026-12-04T05:07:59.149Z"
+      "ranAt": "2026-12-04T06:22:00.711Z"
     }
   ]
 }

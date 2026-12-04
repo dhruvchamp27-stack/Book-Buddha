@@ -1,6 +1,6 @@
 {
   "area": "bank",
-  "ranAt": "2026-12-04T05:08:07.607Z",
+  "ranAt": "2026-12-04T06:22:07.832Z",
   "cards": [
     {
       "id": "TST-R12-1",
@@ -24,7 +24,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "4a0a4d55-54ff-4a0e-be66-543f6107874e",
+            "companyId": "149de354-969d-4342-9acf-d0bbf9958fa7",
             "name": "Books"
           },
           "status": 201,
@@ -35,7 +35,7 @@
           "method": "POST",
           "url": "/financial-years",
           "sent": {
-            "businessId": "7faea31d-5450-4724-8e3f-03c8f5c47503",
+            "businessId": "4c5cc77a-7a29-4bec-8aff-3675ccfa17e5",
             "startsOn": "2025-04-01",
             "endsOn": "2026-03-31"
           },
@@ -47,7 +47,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "4a0a4d55-54ff-4a0e-be66-543f6107874e",
+            "companyId": "149de354-969d-4342-9acf-d0bbf9958fa7",
             "name": "Raman Books"
           },
           "status": 201,
@@ -58,7 +58,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "4a0a4d55-54ff-4a0e-be66-543f6107874e",
+            "companyId": "149de354-969d-4342-9acf-d0bbf9958fa7",
             "name": "Sunrise School"
           },
           "status": 201,
@@ -69,7 +69,7 @@
           "method": "POST",
           "url": "/suppliers",
           "sent": {
-            "companyId": "4a0a4d55-54ff-4a0e-be66-543f6107874e",
+            "companyId": "149de354-969d-4342-9acf-d0bbf9958fa7",
             "name": "Om Publishers"
           },
           "status": 201,
@@ -80,7 +80,7 @@
           "method": "POST",
           "url": "/suppliers",
           "sent": {
-            "companyId": "4a0a4d55-54ff-4a0e-be66-543f6107874e",
+            "companyId": "149de354-969d-4342-9acf-d0bbf9958fa7",
             "name": "Print Hub"
           },
           "status": 201,
@@ -91,7 +91,7 @@
           "method": "POST",
           "url": "/items",
           "sent": {
-            "companyId": "4a0a4d55-54ff-4a0e-be66-543f6107874e",
+            "companyId": "149de354-969d-4342-9acf-d0bbf9958fa7",
             "name": "Novel A",
             "unit": "each",
             "trackStock": true
@@ -104,7 +104,7 @@
           "method": "POST",
           "url": "/items",
           "sent": {
-            "companyId": "4a0a4d55-54ff-4a0e-be66-543f6107874e",
+            "companyId": "149de354-969d-4342-9acf-d0bbf9958fa7",
             "name": "Notebook",
             "unit": "each",
             "trackStock": true
@@ -117,7 +117,7 @@
           "method": "POST",
           "url": "/accounts",
           "sent": {
-            "companyId": "4a0a4d55-54ff-4a0e-be66-543f6107874e",
+            "companyId": "149de354-969d-4342-9acf-d0bbf9958fa7",
             "code": "PRINTING",
             "name": "Printing",
             "type": "EXPENSE"
@@ -130,7 +130,7 @@
           "method": "POST",
           "url": "/accounts",
           "sent": {
-            "companyId": "4a0a4d55-54ff-4a0e-be66-543f6107874e",
+            "companyId": "149de354-969d-4342-9acf-d0bbf9958fa7",
             "code": "BANK_CHARGES",
             "name": "Bank Charges",
             "type": "EXPENSE"
@@ -143,7 +143,7 @@
           "method": "POST",
           "url": "/bank-accounts",
           "sent": {
-            "companyId": "4a0a4d55-54ff-4a0e-be66-543f6107874e",
+            "companyId": "149de354-969d-4342-9acf-d0bbf9958fa7",
             "name": "HDFC Current",
             "kind": "CURRENT"
           },
@@ -155,8 +155,8 @@
           "method": "POST",
           "url": "/fairs",
           "sent": {
-            "companyId": "4a0a4d55-54ff-4a0e-be66-543f6107874e",
-            "hostCustomerId": "4a391c1b-166f-4529-a2ef-921e128dab7f",
+            "companyId": "149de354-969d-4342-9acf-d0bbf9958fa7",
+            "hostCustomerId": "0ddd9ef7-3710-4278-b1c8-5823a3407f5a",
             "name": "Pune Book Fair",
             "startsAt": "2025-10-20",
             "endsAt": "2025-10-22"
@@ -169,7 +169,7 @@
           "method": "POST",
           "url": "/opening-balances",
           "sent": {
-            "businessId": "7faea31d-5450-4724-8e3f-03c8f5c47503",
+            "businessId": "4c5cc77a-7a29-4bec-8aff-3675ccfa17e5",
             "asAt": "2025-10-01",
             "lines": [
               {
@@ -192,8 +192,8 @@
           "method": "POST",
           "url": "/opening-customer-balances",
           "sent": {
-            "businessId": "7faea31d-5450-4724-8e3f-03c8f5c47503",
-            "customerId": "c3345497-642d-475a-ad78-f081e1fcb8c3",
+            "businessId": "4c5cc77a-7a29-4bec-8aff-3675ccfa17e5",
+            "customerId": "8a2e1743-89d7-4755-8189-c80d62e0d65e",
             "asAt": "2025-10-01",
             "amountPaise": 590000,
             "incomePaise": 0
@@ -206,8 +206,8 @@
           "method": "POST",
           "url": "/opening-supplier-balances",
           "sent": {
-            "businessId": "7faea31d-5450-4724-8e3f-03c8f5c47503",
-            "supplierId": "45551229-11d2-4fa9-8701-c71457d9f114",
+            "businessId": "4c5cc77a-7a29-4bec-8aff-3675ccfa17e5",
+            "supplierId": "f60047e9-065d-47b2-91d4-a8b83fbc64c6",
             "asAt": "2025-10-01",
             "amountPaise": 300000
           },
@@ -219,11 +219,11 @@
           "method": "POST",
           "url": "/inventory/movements",
           "sent": {
-            "itemId": "eedabdfd-a6ca-43e0-9fb1-e1f6c757b1d3",
+            "itemId": "0d5051b6-1455-454d-8b2c-c3bad88db0aa",
             "movementType": "OPENING",
             "quantity": 150,
             "unitCostPaise": 10000,
-            "businessId": "7faea31d-5450-4724-8e3f-03c8f5c47503",
+            "businessId": "4c5cc77a-7a29-4bec-8aff-3675ccfa17e5",
             "occurredOn": "2025-10-01"
           },
           "status": 201,
@@ -235,15 +235,15 @@
           "url": "/invoices",
           "sent": {
             "id": "inv-001",
-            "businessId": "7faea31d-5450-4724-8e3f-03c8f5c47503",
-            "customerId": "c3345497-642d-475a-ad78-f081e1fcb8c3",
+            "businessId": "4c5cc77a-7a29-4bec-8aff-3675ccfa17e5",
+            "customerId": "8a2e1743-89d7-4755-8189-c80d62e0d65e",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2025-10-02",
             "taxType": "NONE",
             "taxRateBasisPoints": 0,
             "lines": [
               {
-                "itemId": "eedabdfd-a6ca-43e0-9fb1-e1f6c757b1d3",
+                "itemId": "0d5051b6-1455-454d-8b2c-c3bad88db0aa",
                 "description": "Novel A",
                 "quantity": 118,
                 "unitPricePaise": 20000
@@ -266,7 +266,7 @@
           "method": "POST",
           "url": "/internal-transfers",
           "sent": {
-            "businessId": "7faea31d-5450-4724-8e3f-03c8f5c47503",
+            "businessId": "4c5cc77a-7a29-4bec-8aff-3675ccfa17e5",
             "date": "2025-10-03",
             "fromAccount": "CASH",
             "toAccount": "BANK_HDFC_CURRENT",
@@ -279,7 +279,7 @@
         {
           "text": "Event 7: the opening balance owed to Om Publishers paid in cash, Rs 3,000, 6 Oct 2025",
           "method": "POST",
-          "url": "/opening-supplier-balances/9f9411bb-4309-424d-89f2-6c8b660ea1ad/settlements",
+          "url": "/opening-supplier-balances/a8c46664-295f-4d0d-a901-bd5d496e69b1/settlements",
           "sent": {
             "amountPaise": 300000,
             "paidOn": "2025-10-06",
@@ -306,9 +306,9 @@
           "sent": {
             "fileName": "hdfc-oct.csv",
             "contentBase64": "RGF0ZSxOYXJyYXRpb24sQ2hxLi9SZWYuTm8uLFZhbHVlIER0LFdpdGhkcmF3YWwgQW10LixEZXBvc2l0IEFtdC4sQ2xvc2luZyBCYWxhbmNlDQowMy8xMC8yNSxDQVNIIERFUE9TSVQtRkFJUiwsMDMvMTAvMjUsLCIxMiwwMDAuMDAiLCI2MiwwMDAuMDAiDQowOC8xMC8yNSxORUZUIENSLVJBTUFOIEJPT0tTLFVUUjEyMywwOC8xMC8yNSwsIjIzLDYwMC4wMCIsIjg1LDYwMC4wMCINCjIwLzEwLzI1LFVQSS1QUklOVElORyBIT1VTRSxVUEktMjBPQ1QsMjAvMTAvMjUsIjEsMTgwLjAwIiwsIjg0LDQyMC4wMCINCjMxLzEwLzI1LENIR1MgSU5DTCBHU1QsLDMxLzEwLzI1LDM1NC4wMCwsIjg0LDA2Ni4wMCI=",
-            "companyId": "4a0a4d55-54ff-4a0e-be66-543f6107874e",
+            "companyId": "149de354-969d-4342-9acf-d0bbf9958fa7",
             "accountCode": "BANK_HDFC_CURRENT",
-            "businessId": "7faea31d-5450-4724-8e3f-03c8f5c47503",
+            "businessId": "4c5cc77a-7a29-4bec-8aff-3675ccfa17e5",
             "columnMap": {
               "date": "Date",
               "description": "Narration",
@@ -327,7 +327,7 @@
           "method": "POST",
           "url": "/bank-rules",
           "sent": {
-            "companyId": "4a0a4d55-54ff-4a0e-be66-543f6107874e",
+            "companyId": "149de354-969d-4342-9acf-d0bbf9958fa7",
             "name": "Bank charges",
             "action": "ADD",
             "targetAccount": "BANK_CHARGES",
@@ -346,21 +346,21 @@
         {
           "text": "Open the bank feed for HDFC (to find the 3 Oct 2025 line)",
           "method": "GET",
-          "url": "/bank-feed/lines?companyId=4a0a4d55-54ff-4a0e-be66-543f6107874e&accountCode=BANK_HDFC_CURRENT",
+          "url": "/bank-feed/lines?companyId=149de354-969d-4342-9acf-d0bbf9958fa7&accountCode=BANK_HDFC_CURRENT",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Ask which books entries the 3 Oct Rs 12,000 bank line could match",
           "method": "GET",
-          "url": "/bank-feed/lines/2030d561-7ee3-449e-8167-948c7b9602f8/matches",
+          "url": "/bank-feed/lines/7527bdeb-8058-4bd1-a54f-e30c9b59e830/matches",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Event 6 (bank side): match the Rs 12,000 bank line to the existing internal transfer (posts nothing)",
           "method": "POST",
-          "url": "/bank-feed/lines/2030d561-7ee3-449e-8167-948c7b9602f8/match",
+          "url": "/bank-feed/lines/7527bdeb-8058-4bd1-a54f-e30c9b59e830/match",
           "sent": {
             "journalLineIds": [
               14
@@ -372,14 +372,14 @@
         {
           "text": "Open the bank feed for HDFC (to find the 8 Oct 2025 line)",
           "method": "GET",
-          "url": "/bank-feed/lines?companyId=4a0a4d55-54ff-4a0e-be66-543f6107874e&accountCode=BANK_HDFC_CURRENT",
+          "url": "/bank-feed/lines?companyId=149de354-969d-4342-9acf-d0bbf9958fa7&accountCode=BANK_HDFC_CURRENT",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Event 8: the Rs 23,600 NEFT of 8 Oct 2025 matched to INV-001 as its payment",
           "method": "POST",
-          "url": "/bank-feed/lines/fba3c3f7-afc9-4eb4-8b31-a81c74351f91/match",
+          "url": "/bank-feed/lines/cc6419e7-5267-4f4f-b2dd-12cd68925498/match",
           "sent": {
             "documents": [
               {
@@ -399,14 +399,14 @@
           "method": "POST",
           "url": "/purchase-bills",
           "sent": {
-            "businessId": "7faea31d-5450-4724-8e3f-03c8f5c47503",
-            "supplierId": "45551229-11d2-4fa9-8701-c71457d9f114",
+            "businessId": "4c5cc77a-7a29-4bec-8aff-3675ccfa17e5",
+            "supplierId": "f60047e9-065d-47b2-91d4-a8b83fbc64c6",
             "number": "PB-001",
             "billDate": "2025-10-10",
             "paymentAccount": "PAYABLES",
             "lines": [
               {
-                "itemId": "eedabdfd-a6ca-43e0-9fb1-e1f6c757b1d3",
+                "itemId": "0d5051b6-1455-454d-8b2c-c3bad88db0aa",
                 "description": "Novel A",
                 "quantity": 120,
                 "unitPricePaise": 15000
@@ -419,7 +419,7 @@
         {
           "text": "Finalise PB-001",
           "method": "POST",
-          "url": "/purchase-bills/669e1efc-265d-4d8f-a856-c95326abbc49/finalize",
+          "url": "/purchase-bills/a5c3b32e-2633-4dad-b5d6-46739a9ec3b7/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -429,7 +429,7 @@
           "method": "POST",
           "url": "/supplier-payments",
           "sent": {
-            "billId": "669e1efc-265d-4d8f-a856-c95326abbc49",
+            "billId": "a5c3b32e-2633-4dad-b5d6-46739a9ec3b7",
             "amountPaise": 1800000,
             "paidOn": "2025-10-15",
             "moneyAccount": "BANK_HDFC_CURRENT",
@@ -444,8 +444,8 @@
           "method": "POST",
           "url": "/purchase-bills",
           "sent": {
-            "businessId": "7faea31d-5450-4724-8e3f-03c8f5c47503",
-            "supplierId": "d3cd5b8c-8826-45d2-bf87-91b7f65e07ce",
+            "businessId": "4c5cc77a-7a29-4bec-8aff-3675ccfa17e5",
+            "supplierId": "0decf7a6-1733-4e2d-a2be-36bd2ecdad9f",
             "number": "PB-002",
             "billDate": "2025-10-16",
             "paymentAccount": "CASH",
@@ -454,7 +454,7 @@
             "taxRateBasisPoints": 1800,
             "lines": [
               {
-                "itemId": "1192e872-10b0-44a5-bcff-ca555833f2d2",
+                "itemId": "518af368-5f01-465f-a39a-a56f5394ddcc",
                 "description": "Notebook",
                 "quantity": 100,
                 "unitPricePaise": 2500
@@ -467,7 +467,7 @@
         {
           "text": "Finalise PB-002",
           "method": "POST",
-          "url": "/purchase-bills/a9a3f683-3ddb-4acc-bb67-a8a2788557ae/finalize",
+          "url": "/purchase-bills/e4f30ac2-a6d5-4343-9b46-0b05fbf69f47/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -477,12 +477,12 @@
           "method": "POST",
           "url": "/purchase-returns",
           "sent": {
-            "billId": "669e1efc-265d-4d8f-a856-c95326abbc49",
+            "billId": "a5c3b32e-2633-4dad-b5d6-46739a9ec3b7",
             "reason": "Damaged copies",
             "returnDate": "2025-10-18",
             "lines": [
               {
-                "itemId": "eedabdfd-a6ca-43e0-9fb1-e1f6c757b1d3",
+                "itemId": "0d5051b6-1455-454d-8b2c-c3bad88db0aa",
                 "description": "Novel A",
                 "quantity": 10,
                 "unitPricePaise": 15000
@@ -495,7 +495,7 @@
         {
           "text": "Finalise PR-001",
           "method": "POST",
-          "url": "/purchase-returns/149c5220-75d2-4f74-8e11-e5681576102a/finalize",
+          "url": "/purchase-returns/77a6307a-307e-41ba-b2eb-3dbf8969f9fa/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -503,14 +503,14 @@
         {
           "text": "Open the bank feed for HDFC (to find the 20 Oct 2025 line)",
           "method": "GET",
-          "url": "/bank-feed/lines?companyId=4a0a4d55-54ff-4a0e-be66-543f6107874e&accountCode=BANK_HDFC_CURRENT",
+          "url": "/bank-feed/lines?companyId=149de354-969d-4342-9acf-d0bbf9958fa7&accountCode=BANK_HDFC_CURRENT",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Event 13: the Rs 1,180 UPI payment of 20 Oct 2025 added as Printing Rs 1,000 plus GST Rs 180",
           "method": "POST",
-          "url": "/bank-feed/lines/8d9e7ac5-64b0-4e3e-ad98-ec9d96f5e573/add",
+          "url": "/bank-feed/lines/85bc598d-7f81-41f8-b2da-abeaef2e6006/add",
           "sent": {
             "splits": [
               {
@@ -539,18 +539,18 @@
           "url": "/invoices",
           "sent": {
             "id": "inv-002",
-            "businessId": "7faea31d-5450-4724-8e3f-03c8f5c47503",
-            "customerId": "4a391c1b-166f-4529-a2ef-921e128dab7f",
+            "businessId": "4c5cc77a-7a29-4bec-8aff-3675ccfa17e5",
+            "customerId": "0ddd9ef7-3710-4278-b1c8-5823a3407f5a",
             "buyerName": "Walk-in buyer",
             "paymentAccount": "CASH",
             "moneyAccount": "CASH",
-            "fairId": "aba08be8-a503-49d4-8ded-c41cbbf96cc4",
+            "fairId": "b3daf3a3-285e-403f-b40c-52e4fcd54dc6",
             "invoiceDate": "2025-10-21",
             "taxType": "NONE",
             "taxRateBasisPoints": 0,
             "lines": [
               {
-                "itemId": "eedabdfd-a6ca-43e0-9fb1-e1f6c757b1d3",
+                "itemId": "0d5051b6-1455-454d-8b2c-c3bad88db0aa",
                 "description": "Novel A",
                 "quantity": 30,
                 "unitPricePaise": 20000
@@ -574,18 +574,18 @@
           "url": "/invoices",
           "sent": {
             "id": "inv-003",
-            "businessId": "7faea31d-5450-4724-8e3f-03c8f5c47503",
-            "customerId": "4a391c1b-166f-4529-a2ef-921e128dab7f",
+            "businessId": "4c5cc77a-7a29-4bec-8aff-3675ccfa17e5",
+            "customerId": "0ddd9ef7-3710-4278-b1c8-5823a3407f5a",
             "buyerName": "Walk-in buyer",
             "paymentAccount": "CASH",
             "moneyAccount": "CASH",
-            "fairId": "aba08be8-a503-49d4-8ded-c41cbbf96cc4",
+            "fairId": "b3daf3a3-285e-403f-b40c-52e4fcd54dc6",
             "invoiceDate": "2025-10-21",
             "taxType": "CGST_SGST",
             "taxRateBasisPoints": 1800,
             "lines": [
               {
-                "itemId": "1192e872-10b0-44a5-bcff-ca555833f2d2",
+                "itemId": "518af368-5f01-465f-a39a-a56f5394ddcc",
                 "description": "Notebook",
                 "quantity": 50,
                 "unitPricePaise": 4000
@@ -608,7 +608,7 @@
           "method": "POST",
           "url": "/expenses",
           "sent": {
-            "businessId": "7faea31d-5450-4724-8e3f-03c8f5c47503",
+            "businessId": "4c5cc77a-7a29-4bec-8aff-3675ccfa17e5",
             "number": "EXP-001",
             "expenseDate": "2025-10-21",
             "description": "Fair stall rent",
@@ -617,7 +617,7 @@
             "moneyAccount": "CASH",
             "taxType": "CGST_SGST",
             "taxRateBasisPoints": 1800,
-            "fairId": "aba08be8-a503-49d4-8ded-c41cbbf96cc4"
+            "fairId": "b3daf3a3-285e-403f-b40c-52e4fcd54dc6"
           },
           "status": 201,
           "outcome": "done"
@@ -625,7 +625,7 @@
         {
           "text": "Finalise the stall rent expense",
           "method": "POST",
-          "url": "/expenses/9dd2ec2d-50fa-4fdb-8499-f07e601bb6d7/finalize",
+          "url": "/expenses/dec3f820-b7c8-49c8-b758-5947c75497c1/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -642,7 +642,7 @@
             "moneyAccount": "CASH",
             "lines": [
               {
-                "itemId": "eedabdfd-a6ca-43e0-9fb1-e1f6c757b1d3",
+                "itemId": "0d5051b6-1455-454d-8b2c-c3bad88db0aa",
                 "description": "Novel A",
                 "quantity": 5,
                 "unitPricePaise": 20000
@@ -665,16 +665,16 @@
           "url": "/invoices",
           "sent": {
             "id": "inv-004",
-            "businessId": "7faea31d-5450-4724-8e3f-03c8f5c47503",
-            "customerId": "4a391c1b-166f-4529-a2ef-921e128dab7f",
+            "businessId": "4c5cc77a-7a29-4bec-8aff-3675ccfa17e5",
+            "customerId": "0ddd9ef7-3710-4278-b1c8-5823a3407f5a",
             "paymentAccount": "RECEIVABLES",
-            "fairId": "aba08be8-a503-49d4-8ded-c41cbbf96cc4",
+            "fairId": "b3daf3a3-285e-403f-b40c-52e4fcd54dc6",
             "invoiceDate": "2025-10-22",
             "taxType": "NONE",
             "taxRateBasisPoints": 0,
             "lines": [
               {
-                "itemId": "eedabdfd-a6ca-43e0-9fb1-e1f6c757b1d3",
+                "itemId": "0d5051b6-1455-454d-8b2c-c3bad88db0aa",
                 "description": "Novel A",
                 "quantity": 20,
                 "unitPricePaise": 25000
@@ -695,7 +695,7 @@
         {
           "text": "Event 19: Om Publishers refunds the PR-001 credit in cash, Rs 1,500, 24 Oct 2025",
           "method": "POST",
-          "url": "/purchase-returns/149c5220-75d2-4f74-8e11-e5681576102a/refunds",
+          "url": "/purchase-returns/77a6307a-307e-41ba-b2eb-3dbf8969f9fa/refunds",
           "sent": {
             "amountPaise": 150000,
             "refundedOn": "2025-10-24",
@@ -719,7 +719,7 @@
         {
           "text": "Event 21: Raman pays his opening balance Rs 5,900 by cheque into HDFC, 28 Oct 2025",
           "method": "POST",
-          "url": "/opening-customer-balances/7f330d34-bc38-4826-81c0-11cb01777c06/receipts",
+          "url": "/opening-customer-balances/55dbf20c-b4f2-4eb6-a995-b00a0211e430/receipts",
           "sent": {
             "amountPaise": 590000,
             "receivedOn": "2025-10-28",
@@ -732,7 +732,7 @@
         {
           "text": "Event 22: the 25 Oct 2025 payment of Rs 5,000 cancelled by reversal (today is 31 Oct 2025)",
           "method": "POST",
-          "url": "/payments/3825c9e4-83a2-42fd-ae31-96e689459cbc/cancel",
+          "url": "/payments/0561e402-e012-4697-b08d-2c0c7eace26f/cancel",
           "sent": {
             "reason": "Recorded in error"
           },
@@ -742,42 +742,42 @@
         {
           "text": "Bank feed lines with status FOR_REVIEW",
           "method": "GET",
-          "url": "/bank-feed/lines?companyId=4a0a4d55-54ff-4a0e-be66-543f6107874e&accountCode=BANK_HDFC_CURRENT&status=FOR_REVIEW",
+          "url": "/bank-feed/lines?companyId=149de354-969d-4342-9acf-d0bbf9958fa7&accountCode=BANK_HDFC_CURRENT&status=FOR_REVIEW",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Bank feed lines with status ADDED",
           "method": "GET",
-          "url": "/bank-feed/lines?companyId=4a0a4d55-54ff-4a0e-be66-543f6107874e&accountCode=BANK_HDFC_CURRENT&status=ADDED",
+          "url": "/bank-feed/lines?companyId=149de354-969d-4342-9acf-d0bbf9958fa7&accountCode=BANK_HDFC_CURRENT&status=ADDED",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Bank feed lines with status MATCHED",
           "method": "GET",
-          "url": "/bank-feed/lines?companyId=4a0a4d55-54ff-4a0e-be66-543f6107874e&accountCode=BANK_HDFC_CURRENT&status=MATCHED",
+          "url": "/bank-feed/lines?companyId=149de354-969d-4342-9acf-d0bbf9958fa7&accountCode=BANK_HDFC_CURRENT&status=MATCHED",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Bank feed lines with status TRANSFERRED",
           "method": "GET",
-          "url": "/bank-feed/lines?companyId=4a0a4d55-54ff-4a0e-be66-543f6107874e&accountCode=BANK_HDFC_CURRENT&status=TRANSFERRED",
+          "url": "/bank-feed/lines?companyId=149de354-969d-4342-9acf-d0bbf9958fa7&accountCode=BANK_HDFC_CURRENT&status=TRANSFERRED",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Bank feed lines with status EXCLUDED",
           "method": "GET",
-          "url": "/bank-feed/lines?companyId=4a0a4d55-54ff-4a0e-be66-543f6107874e&accountCode=BANK_HDFC_CURRENT&status=EXCLUDED",
+          "url": "/bank-feed/lines?companyId=149de354-969d-4342-9acf-d0bbf9958fa7&accountCode=BANK_HDFC_CURRENT&status=EXCLUDED",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the HDFC register",
           "method": "GET",
-          "url": "/bank-accounts/BANK_HDFC_CURRENT/register?companyId=4a0a4d55-54ff-4a0e-be66-543f6107874e",
+          "url": "/bank-accounts/BANK_HDFC_CURRENT/register?companyId=149de354-969d-4342-9acf-d0bbf9958fa7",
           "status": 200,
           "outcome": "done"
         },
@@ -786,7 +786,7 @@
           "method": "POST",
           "url": "/reconciliations",
           "sent": {
-            "companyId": "4a0a4d55-54ff-4a0e-be66-543f6107874e",
+            "companyId": "149de354-969d-4342-9acf-d0bbf9958fa7",
             "accountCode": "BANK_HDFC_CURRENT",
             "statementEndDate": "2025-10-31",
             "statementEndingBalancePaise": 8406600
@@ -797,7 +797,7 @@
         {
           "text": "Tick the 1 Oct opening line by hand",
           "method": "POST",
-          "url": "/reconciliations/b55e4581-3e3a-4396-bc57-3cdd9ad15f5a/ticks",
+          "url": "/reconciliations/f7024dc5-4c0b-4f17-9426-6c4351e19904/ticks",
           "sent": {
             "journalLineIds": [
               1
@@ -810,7 +810,7 @@
         {
           "text": "Try to finish the reconciliation while the difference is not nil",
           "method": "POST",
-          "url": "/reconciliations/b55e4581-3e3a-4396-bc57-3cdd9ad15f5a/finish",
+          "url": "/reconciliations/f7024dc5-4c0b-4f17-9426-6c4351e19904/finish",
           "sent": {},
           "status": 400,
           "outcome": "refused",
@@ -819,14 +819,14 @@
         {
           "text": "Open the bank feed for HDFC (to find the 31 Oct 2025 line)",
           "method": "GET",
-          "url": "/bank-feed/lines?companyId=4a0a4d55-54ff-4a0e-be66-543f6107874e&accountCode=BANK_HDFC_CURRENT",
+          "url": "/bank-feed/lines?companyId=149de354-969d-4342-9acf-d0bbf9958fa7&accountCode=BANK_HDFC_CURRENT",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Post the Rs 354 bank charges from the feed (Bank Charges 300 + GST 54)",
           "method": "POST",
-          "url": "/bank-feed/lines/9696f3fd-2c05-4d83-b3e1-ee014a35ad04/add",
+          "url": "/bank-feed/lines/d0f743a7-4a58-4c94-b1b5-520068469962/add",
           "sent": {
             "splits": [
               {
@@ -851,27 +851,14 @@
         {
           "text": "Open the same reconciliation again after the charges were posted",
           "method": "GET",
-          "url": "/reconciliations/b55e4581-3e3a-4396-bc57-3cdd9ad15f5a",
-          "status": 200,
-          "outcome": "done"
-        },
-        {
-          "text": "Tick the 31 Oct charges line (the app had not ticked it)",
-          "method": "POST",
-          "url": "/reconciliations/b55e4581-3e3a-4396-bc57-3cdd9ad15f5a/ticks",
-          "sent": {
-            "journalLineIds": [
-              66
-            ],
-            "ticked": true
-          },
+          "url": "/reconciliations/f7024dc5-4c0b-4f17-9426-6c4351e19904",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Finish the reconciliation",
           "method": "POST",
-          "url": "/reconciliations/b55e4581-3e3a-4396-bc57-3cdd9ad15f5a/finish",
+          "url": "/reconciliations/f7024dc5-4c0b-4f17-9426-6c4351e19904/finish",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -879,21 +866,21 @@
         {
           "text": "Reconciliation report",
           "method": "GET",
-          "url": "/reconciliations/b55e4581-3e3a-4396-bc57-3cdd9ad15f5a/report",
+          "url": "/reconciliations/f7024dc5-4c0b-4f17-9426-6c4351e19904/report",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the HDFC register after finishing",
           "method": "GET",
-          "url": "/bank-accounts/BANK_HDFC_CURRENT/register?companyId=4a0a4d55-54ff-4a0e-be66-543f6107874e",
+          "url": "/bank-accounts/BANK_HDFC_CURRENT/register?companyId=149de354-969d-4342-9acf-d0bbf9958fa7",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Reconciliation history for HDFC",
           "method": "GET",
-          "url": "/reconciliations?companyId=4a0a4d55-54ff-4a0e-be66-543f6107874e&accountCode=BANK_HDFC_CURRENT",
+          "url": "/reconciliations?companyId=149de354-969d-4342-9acf-d0bbf9958fa7&accountCode=BANK_HDFC_CURRENT",
           "status": 200,
           "outcome": "done"
         },
@@ -902,7 +889,7 @@
           "method": "POST",
           "url": "/reconciliations",
           "sent": {
-            "companyId": "4a0a4d55-54ff-4a0e-be66-543f6107874e",
+            "companyId": "149de354-969d-4342-9acf-d0bbf9958fa7",
             "accountCode": "BANK_HDFC_CURRENT",
             "statementEndDate": "2025-11-30",
             "statementEndingBalancePaise": 8406600
@@ -946,7 +933,7 @@
         },
         {
           "label": "Reconciliation as first opened - header",
-          "value": "{\"id\":\"b55e4581-3e3a-4396-bc57-3cdd9ad15f5a\",\"companyId\":\"4a0a4d55-54ff-4a0e-be66-543f6107874e\",\"accountCode\":\"BANK_HDFC_CURRENT\",\"statementEndDate\":\"2025-10-31\",\"statementEndingBalancePaise\":8406600,\"beginningBalancePaise\":0,\"status\":\"IN_PROGRESS\",\"startedAt\":\"2026-12-04T05:08:06.697Z\",\"finishedAt\":null,\"undoneAt\":null,\"undoReason\":null}"
+          "value": "{\"id\":\"f7024dc5-4c0b-4f17-9426-6c4351e19904\",\"companyId\":\"149de354-969d-4342-9acf-d0bbf9958fa7\",\"accountCode\":\"BANK_HDFC_CURRENT\",\"statementEndDate\":\"2025-10-31\",\"statementEndingBalancePaise\":8406600,\"beginningBalancePaise\":0,\"status\":\"IN_PROGRESS\",\"startedAt\":\"2026-12-04T06:22:07.097Z\",\"finishedAt\":null,\"undoneAt\":null,\"undoReason\":null}"
         },
         {
           "label": "Reconciliation after ticking the opening line (charges not yet posted) - clearedInPaise",
@@ -966,11 +953,11 @@
         },
         {
           "label": "Reconciliation after ticking the opening line (charges not yet posted) - header",
-          "value": "{\"id\":\"b55e4581-3e3a-4396-bc57-3cdd9ad15f5a\",\"companyId\":\"4a0a4d55-54ff-4a0e-be66-543f6107874e\",\"accountCode\":\"BANK_HDFC_CURRENT\",\"statementEndDate\":\"2025-10-31\",\"statementEndingBalancePaise\":8406600,\"beginningBalancePaise\":0,\"status\":\"IN_PROGRESS\",\"startedAt\":\"2026-12-04T05:08:06.697Z\",\"finishedAt\":null,\"undoneAt\":null,\"undoReason\":null}"
+          "value": "{\"id\":\"f7024dc5-4c0b-4f17-9426-6c4351e19904\",\"companyId\":\"149de354-969d-4342-9acf-d0bbf9958fa7\",\"accountCode\":\"BANK_HDFC_CURRENT\",\"statementEndDate\":\"2025-10-31\",\"statementEndingBalancePaise\":8406600,\"beginningBalancePaise\":0,\"status\":\"IN_PROGRESS\",\"startedAt\":\"2026-12-04T06:22:07.097Z\",\"finishedAt\":null,\"undoneAt\":null,\"undoReason\":null}"
         },
         {
           "label": "Finish attempt 1 (charges not posted)",
-          "value": "Refused (400): {\"error\":\"The difference is -Rs 354, not zero, so this reconciliation cannot be finished. Statement Rs 84,066 against cleared Rs 84,420. Tick the missing lines, or post the missing entry and tick it. Balances are debit minus credit (money held): an overdraft or cash credit in use is negative, so a statement showing Rs 1,50,000 owed is entered as -Rs 1,50,000.\"}"
+          "value": "Refused (400): {\"error\":\"The difference is -Rs 354, not zero, so this reconciliation cannot be finished. Statement Rs 84,066 against cleared Rs 84,420. Tick the missing lines, or post the missing entry and tick it. Balances are debit minus credit (money held): an overdraft or cash credit in use is negative, so a statement showing Rs 1,50,000 owed is entered as -Rs 1,50,000.\",\"code\":\"VALIDATION\"}"
         },
         {
           "label": "Journal entries posted by finish attempt 1",
@@ -982,39 +969,19 @@
         },
         {
           "label": "Reconciliation after the charges were posted (as the app shows it, before any further tick) - clearedOutPaise",
-          "value": "Rs 1,180"
-        },
-        {
-          "label": "Reconciliation after the charges were posted (as the app shows it, before any further tick) - clearedBalancePaise",
-          "value": "Rs 84,420"
-        },
-        {
-          "label": "Reconciliation after the charges were posted (as the app shows it, before any further tick) - differencePaise",
-          "value": "-Rs 354"
-        },
-        {
-          "label": "Reconciliation after the charges were posted (as the app shows it, before any further tick) - header",
-          "value": "{\"id\":\"b55e4581-3e3a-4396-bc57-3cdd9ad15f5a\",\"companyId\":\"4a0a4d55-54ff-4a0e-be66-543f6107874e\",\"accountCode\":\"BANK_HDFC_CURRENT\",\"statementEndDate\":\"2025-10-31\",\"statementEndingBalancePaise\":8406600,\"beginningBalancePaise\":0,\"status\":\"IN_PROGRESS\",\"startedAt\":\"2026-12-04T05:08:06.697Z\",\"finishedAt\":null,\"undoneAt\":null,\"undoReason\":null}"
-        },
-        {
-          "label": "Reconciliation after ticking the charges line by hand - clearedInPaise",
-          "value": "Rs 85,600"
-        },
-        {
-          "label": "Reconciliation after ticking the charges line by hand - clearedOutPaise",
           "value": "Rs 1,534"
         },
         {
-          "label": "Reconciliation after ticking the charges line by hand - clearedBalancePaise",
+          "label": "Reconciliation after the charges were posted (as the app shows it, before any further tick) - clearedBalancePaise",
           "value": "Rs 84,066"
         },
         {
-          "label": "Reconciliation after ticking the charges line by hand - differencePaise",
+          "label": "Reconciliation after the charges were posted (as the app shows it, before any further tick) - differencePaise",
           "value": "Rs 0"
         },
         {
-          "label": "Reconciliation after ticking the charges line by hand - header",
-          "value": "{\"id\":\"b55e4581-3e3a-4396-bc57-3cdd9ad15f5a\",\"companyId\":\"4a0a4d55-54ff-4a0e-be66-543f6107874e\",\"accountCode\":\"BANK_HDFC_CURRENT\",\"statementEndDate\":\"2025-10-31\",\"statementEndingBalancePaise\":8406600,\"beginningBalancePaise\":0,\"status\":\"IN_PROGRESS\",\"startedAt\":\"2026-12-04T05:08:06.697Z\",\"finishedAt\":null,\"undoneAt\":null,\"undoReason\":null}"
+          "label": "Reconciliation after the charges were posted (as the app shows it, before any further tick) - header",
+          "value": "{\"id\":\"f7024dc5-4c0b-4f17-9426-6c4351e19904\",\"companyId\":\"149de354-969d-4342-9acf-d0bbf9958fa7\",\"accountCode\":\"BANK_HDFC_CURRENT\",\"statementEndDate\":\"2025-10-31\",\"statementEndingBalancePaise\":8406600,\"beginningBalancePaise\":0,\"status\":\"IN_PROGRESS\",\"startedAt\":\"2026-12-04T06:22:07.097Z\",\"finishedAt\":null,\"undoneAt\":null,\"undoReason\":null}"
         },
         {
           "label": "Finish attempt 2",
@@ -1078,11 +1045,11 @@
         },
         {
           "label": "November reconciliation as first opened - header",
-          "value": "{\"id\":\"377e71f8-63fc-42f4-abc2-39c31441a863\",\"companyId\":\"4a0a4d55-54ff-4a0e-be66-543f6107874e\",\"accountCode\":\"BANK_HDFC_CURRENT\",\"statementEndDate\":\"2025-11-30\",\"statementEndingBalancePaise\":8406600,\"beginningBalancePaise\":8406600,\"status\":\"IN_PROGRESS\",\"startedAt\":\"2026-12-04T05:08:06.716Z\",\"finishedAt\":null,\"undoneAt\":null,\"undoReason\":null}"
+          "value": "{\"id\":\"4b24cc49-688d-45f3-9c33-66619c0da961\",\"companyId\":\"149de354-969d-4342-9acf-d0bbf9958fa7\",\"accountCode\":\"BANK_HDFC_CURRENT\",\"statementEndDate\":\"2025-11-30\",\"statementEndingBalancePaise\":8406600,\"beginningBalancePaise\":8406600,\"status\":\"IN_PROGRESS\",\"startedAt\":\"2026-12-04T06:22:07.114Z\",\"finishedAt\":null,\"undoneAt\":null,\"undoReason\":null}"
         },
         {
           "label": "November reconciliation header",
-          "value": "{\"id\":\"377e71f8-63fc-42f4-abc2-39c31441a863\",\"companyId\":\"4a0a4d55-54ff-4a0e-be66-543f6107874e\",\"accountCode\":\"BANK_HDFC_CURRENT\",\"statementEndDate\":\"2025-11-30\",\"statementEndingBalancePaise\":8406600,\"beginningBalancePaise\":8406600,\"status\":\"IN_PROGRESS\",\"startedAt\":\"2026-12-04T05:08:06.716Z\",\"finishedAt\":null,\"undoneAt\":null,\"undoReason\":null}"
+          "value": "{\"id\":\"4b24cc49-688d-45f3-9c33-66619c0da961\",\"companyId\":\"149de354-969d-4342-9acf-d0bbf9958fa7\",\"accountCode\":\"BANK_HDFC_CURRENT\",\"statementEndDate\":\"2025-11-30\",\"statementEndingBalancePaise\":8406600,\"beginningBalancePaise\":8406600,\"status\":\"IN_PROGRESS\",\"startedAt\":\"2026-12-04T06:22:07.114Z\",\"finishedAt\":null,\"undoneAt\":null,\"undoReason\":null}"
         }
       ],
       "tables": [
@@ -1173,7 +1140,7 @@
             ],
             [
               "28 Oct 2025",
-              "Receipt against opening customer balance 7f330d34-bc38-4826-81c0-11cb01777c06",
+              "Receipt against opening customer balance 55dbf20c-b4f2-4eb6-a995-b00a0211e430",
               "OPENING_BALANCE",
               "Rs 5,900",
               "Rs 72,320"
@@ -1233,7 +1200,7 @@
             ],
             [
               "28 Oct 2025",
-              "Receipt against opening customer balance 7f330d34-bc38-4826-81c0-11cb01777c06",
+              "Receipt against opening customer balance 55dbf20c-b4f2-4eb6-a995-b00a0211e430",
               "OPENING_BALANCE",
               "Rs 5,900",
               "Rs 0",
@@ -1294,7 +1261,7 @@
             ],
             [
               "28 Oct 2025",
-              "Receipt against opening customer balance 7f330d34-bc38-4826-81c0-11cb01777c06",
+              "Receipt against opening customer balance 55dbf20c-b4f2-4eb6-a995-b00a0211e430",
               "OPENING_BALANCE",
               "Rs 5,900",
               "Rs 0",
@@ -1355,76 +1322,7 @@
             ],
             [
               "28 Oct 2025",
-              "Receipt against opening customer balance 7f330d34-bc38-4826-81c0-11cb01777c06",
-              "OPENING_BALANCE",
-              "Rs 5,900",
-              "Rs 0",
-              "no"
-            ],
-            [
-              "31 Oct 2025",
-              "Payment voucher PV-002/25-26",
-              "MONEY_VOUCHER",
-              "Rs 0",
-              "Rs 354",
-              "no"
-            ]
-          ]
-        },
-        {
-          "title": "Reconciliation after ticking the charges line by hand - lines",
-          "columns": [
-            "Date",
-            "What",
-            "Source",
-            "Money in",
-            "Money out",
-            "Ticked"
-          ],
-          "rows": [
-            [
-              "1 Oct 2025",
-              "Opening balances as at 2025-10-01",
-              "OPENING_BALANCE",
-              "Rs 50,000",
-              "Rs 0",
-              "yes"
-            ],
-            [
-              "3 Oct 2025",
-              "Internal transfer TRF-001/25-26: CASH to BANK_HDFC_CURRENT",
-              "INTERNAL_TRANSFER",
-              "Rs 12,000",
-              "Rs 0",
-              "yes"
-            ],
-            [
-              "8 Oct 2025",
-              "Payment for invoice INV-001/25-26",
-              "INVOICE",
-              "Rs 23,600",
-              "Rs 0",
-              "yes"
-            ],
-            [
-              "15 Oct 2025",
-              "Supplier payment for PB-001",
-              "SUPPLIER_PAYMENT",
-              "Rs 0",
-              "Rs 18,000",
-              "no"
-            ],
-            [
-              "20 Oct 2025",
-              "Payment voucher PV-001/25-26",
-              "MONEY_VOUCHER",
-              "Rs 0",
-              "Rs 1,180",
-              "yes"
-            ],
-            [
-              "28 Oct 2025",
-              "Receipt against opening customer balance 7f330d34-bc38-4826-81c0-11cb01777c06",
+              "Receipt against opening customer balance 55dbf20c-b4f2-4eb6-a995-b00a0211e430",
               "OPENING_BALANCE",
               "Rs 5,900",
               "Rs 0",
@@ -1458,12 +1356,12 @@
           "rows": [
             [
               "23",
-              "je-supplier-payment-3c15620e-e020-4e23-80d4-aff5af4d8bec",
+              "je-supplier-payment-feaebae1-e1d5-49db-947f-fc83f1cd1f33",
               "2025-10-15",
               "Supplier payment for PB-001",
-              "7faea31d-5450-4724-8e3f-03c8f5c47503",
+              "4c5cc77a-7a29-4bec-8aff-3675ccfa17e5",
               "SUPPLIER_PAYMENT",
-              "669e1efc-265d-4d8f-a856-c95326abbc49",
+              "a5c3b32e-2633-4dad-b5d6-46739a9ec3b7",
               "false",
               "Rs 0",
               "Rs 18,000",
@@ -1471,12 +1369,12 @@
             ],
             [
               "62",
-              "je-opening-receipt-113a0ae3-c3db-4035-a05a-93f6f3d3b32e",
+              "je-opening-receipt-324732ea-f6b5-4e62-bfd1-a8c3366295fd",
               "2025-10-28",
-              "Receipt against opening customer balance 7f330d34-bc38-4826-81c0-11cb01777c06",
-              "7faea31d-5450-4724-8e3f-03c8f5c47503",
+              "Receipt against opening customer balance 55dbf20c-b4f2-4eb6-a995-b00a0211e430",
+              "4c5cc77a-7a29-4bec-8aff-3675ccfa17e5",
               "OPENING_BALANCE",
-              "7f330d34-bc38-4826-81c0-11cb01777c06",
+              "55dbf20c-b4f2-4eb6-a995-b00a0211e430",
               "false",
               "Rs 5,900",
               "Rs 0",
@@ -1531,7 +1429,7 @@
             ],
             [
               "28 Oct 2025",
-              "Receipt against opening customer balance 7f330d34-bc38-4826-81c0-11cb01777c06",
+              "Receipt against opening customer balance 55dbf20c-b4f2-4eb6-a995-b00a0211e430",
               "OPENING_BALANCE",
               "Rs 5,900",
               "Rs 72,320"
@@ -1562,15 +1460,15 @@
           ],
           "rows": [
             [
-              "b55e4581-3e3a-4396-bc57-3cdd9ad15f5a",
-              "4a0a4d55-54ff-4a0e-be66-543f6107874e",
+              "f7024dc5-4c0b-4f17-9426-6c4351e19904",
+              "149de354-969d-4342-9acf-d0bbf9958fa7",
               "BANK_HDFC_CURRENT",
               "2025-10-31",
               "Rs 84,066",
               "Rs 0",
               "FINISHED",
-              "2026-12-04T05:08:06.697Z",
-              "2026-12-04T05:08:06.710Z",
+              "2026-12-04T06:22:07.097Z",
+              "2026-12-04T06:22:07.108Z",
               "",
               ""
             ]
@@ -1597,7 +1495,7 @@
             ],
             [
               "28 Oct 2025",
-              "Receipt against opening customer balance 7f330d34-bc38-4826-81c0-11cb01777c06",
+              "Receipt against opening customer balance 55dbf20c-b4f2-4eb6-a995-b00a0211e430",
               "OPENING_BALANCE",
               "Rs 5,900",
               "Rs 0",
@@ -1609,7 +1507,7 @@
       "journals": [
         {
           "label": "Bank charges posted from the feed",
-          "entryId": "je-voucher-7044ba7d-6b1d-4f97-b0c4-58e5959a0a9f",
+          "entryId": "je-voucher-ff50e59f-ef3b-4c30-b732-7bca6b29a378",
           "date": "2025-10-31",
           "lines": [
             {
@@ -1637,7 +1535,7 @@
       ],
       "notes": [],
       "files": [],
-      "ranAt": "2026-12-04T05:08:06.168Z"
+      "ranAt": "2026-12-04T06:22:06.624Z"
     },
     {
       "id": "TST-R12-2",
@@ -1661,7 +1559,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "78582ccf-9c17-4800-81b1-a334ca82e96a",
+            "companyId": "095c3f80-c4b5-4773-a668-e52f0aa76c7f",
             "name": "Books"
           },
           "status": 201,
@@ -1672,7 +1570,7 @@
           "method": "POST",
           "url": "/financial-years",
           "sent": {
-            "businessId": "c59d7865-5592-4ea4-bce5-89d35c0d78b0",
+            "businessId": "8f322efb-7a1f-4f5d-a6be-ff3731ec16c7",
             "startsOn": "2025-04-01",
             "endsOn": "2026-03-31"
           },
@@ -1684,7 +1582,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "78582ccf-9c17-4800-81b1-a334ca82e96a",
+            "companyId": "095c3f80-c4b5-4773-a668-e52f0aa76c7f",
             "name": "Raman Books"
           },
           "status": 201,
@@ -1695,7 +1593,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "78582ccf-9c17-4800-81b1-a334ca82e96a",
+            "companyId": "095c3f80-c4b5-4773-a668-e52f0aa76c7f",
             "name": "Sunrise School"
           },
           "status": 201,
@@ -1706,7 +1604,7 @@
           "method": "POST",
           "url": "/suppliers",
           "sent": {
-            "companyId": "78582ccf-9c17-4800-81b1-a334ca82e96a",
+            "companyId": "095c3f80-c4b5-4773-a668-e52f0aa76c7f",
             "name": "Om Publishers"
           },
           "status": 201,
@@ -1717,7 +1615,7 @@
           "method": "POST",
           "url": "/suppliers",
           "sent": {
-            "companyId": "78582ccf-9c17-4800-81b1-a334ca82e96a",
+            "companyId": "095c3f80-c4b5-4773-a668-e52f0aa76c7f",
             "name": "Print Hub"
           },
           "status": 201,
@@ -1728,7 +1626,7 @@
           "method": "POST",
           "url": "/items",
           "sent": {
-            "companyId": "78582ccf-9c17-4800-81b1-a334ca82e96a",
+            "companyId": "095c3f80-c4b5-4773-a668-e52f0aa76c7f",
             "name": "Novel A",
             "unit": "each",
             "trackStock": true
@@ -1741,7 +1639,7 @@
           "method": "POST",
           "url": "/items",
           "sent": {
-            "companyId": "78582ccf-9c17-4800-81b1-a334ca82e96a",
+            "companyId": "095c3f80-c4b5-4773-a668-e52f0aa76c7f",
             "name": "Notebook",
             "unit": "each",
             "trackStock": true
@@ -1754,7 +1652,7 @@
           "method": "POST",
           "url": "/accounts",
           "sent": {
-            "companyId": "78582ccf-9c17-4800-81b1-a334ca82e96a",
+            "companyId": "095c3f80-c4b5-4773-a668-e52f0aa76c7f",
             "code": "PRINTING",
             "name": "Printing",
             "type": "EXPENSE"
@@ -1767,7 +1665,7 @@
           "method": "POST",
           "url": "/accounts",
           "sent": {
-            "companyId": "78582ccf-9c17-4800-81b1-a334ca82e96a",
+            "companyId": "095c3f80-c4b5-4773-a668-e52f0aa76c7f",
             "code": "BANK_CHARGES",
             "name": "Bank Charges",
             "type": "EXPENSE"
@@ -1780,7 +1678,7 @@
           "method": "POST",
           "url": "/bank-accounts",
           "sent": {
-            "companyId": "78582ccf-9c17-4800-81b1-a334ca82e96a",
+            "companyId": "095c3f80-c4b5-4773-a668-e52f0aa76c7f",
             "name": "HDFC Current",
             "kind": "CURRENT"
           },
@@ -1792,8 +1690,8 @@
           "method": "POST",
           "url": "/fairs",
           "sent": {
-            "companyId": "78582ccf-9c17-4800-81b1-a334ca82e96a",
-            "hostCustomerId": "ac9c7c07-09ac-4578-b278-088029191b28",
+            "companyId": "095c3f80-c4b5-4773-a668-e52f0aa76c7f",
+            "hostCustomerId": "86c6a490-d72a-4392-8146-548f695b52fb",
             "name": "Pune Book Fair",
             "startsAt": "2025-10-20",
             "endsAt": "2025-10-22"
@@ -1806,7 +1704,7 @@
           "method": "POST",
           "url": "/opening-balances",
           "sent": {
-            "businessId": "c59d7865-5592-4ea4-bce5-89d35c0d78b0",
+            "businessId": "8f322efb-7a1f-4f5d-a6be-ff3731ec16c7",
             "asAt": "2025-10-01",
             "lines": [
               {
@@ -1829,8 +1727,8 @@
           "method": "POST",
           "url": "/opening-customer-balances",
           "sent": {
-            "businessId": "c59d7865-5592-4ea4-bce5-89d35c0d78b0",
-            "customerId": "94654bff-b1af-43c7-87f5-a68e329bf1b2",
+            "businessId": "8f322efb-7a1f-4f5d-a6be-ff3731ec16c7",
+            "customerId": "4df6266f-2ced-4046-b4ff-2ca65cacfd65",
             "asAt": "2025-10-01",
             "amountPaise": 590000,
             "incomePaise": 0
@@ -1843,8 +1741,8 @@
           "method": "POST",
           "url": "/opening-supplier-balances",
           "sent": {
-            "businessId": "c59d7865-5592-4ea4-bce5-89d35c0d78b0",
-            "supplierId": "77d1d7a5-824e-4c9c-a183-80d00f942c17",
+            "businessId": "8f322efb-7a1f-4f5d-a6be-ff3731ec16c7",
+            "supplierId": "eb82e60f-c71f-40af-bbaf-68a25a115ed5",
             "asAt": "2025-10-01",
             "amountPaise": 300000
           },
@@ -1856,11 +1754,11 @@
           "method": "POST",
           "url": "/inventory/movements",
           "sent": {
-            "itemId": "7ec6c2b9-9f0e-4354-a378-0bc08ba496be",
+            "itemId": "9d925051-f821-4b0b-8642-d4dbcfbfaa42",
             "movementType": "OPENING",
             "quantity": 150,
             "unitCostPaise": 10000,
-            "businessId": "c59d7865-5592-4ea4-bce5-89d35c0d78b0",
+            "businessId": "8f322efb-7a1f-4f5d-a6be-ff3731ec16c7",
             "occurredOn": "2025-10-01"
           },
           "status": 201,
@@ -1872,15 +1770,15 @@
           "url": "/invoices",
           "sent": {
             "id": "inv-001",
-            "businessId": "c59d7865-5592-4ea4-bce5-89d35c0d78b0",
-            "customerId": "94654bff-b1af-43c7-87f5-a68e329bf1b2",
+            "businessId": "8f322efb-7a1f-4f5d-a6be-ff3731ec16c7",
+            "customerId": "4df6266f-2ced-4046-b4ff-2ca65cacfd65",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2025-10-02",
             "taxType": "NONE",
             "taxRateBasisPoints": 0,
             "lines": [
               {
-                "itemId": "7ec6c2b9-9f0e-4354-a378-0bc08ba496be",
+                "itemId": "9d925051-f821-4b0b-8642-d4dbcfbfaa42",
                 "description": "Novel A",
                 "quantity": 118,
                 "unitPricePaise": 20000
@@ -1903,7 +1801,7 @@
           "method": "POST",
           "url": "/internal-transfers",
           "sent": {
-            "businessId": "c59d7865-5592-4ea4-bce5-89d35c0d78b0",
+            "businessId": "8f322efb-7a1f-4f5d-a6be-ff3731ec16c7",
             "date": "2025-10-03",
             "fromAccount": "CASH",
             "toAccount": "BANK_HDFC_CURRENT",
@@ -1916,7 +1814,7 @@
         {
           "text": "Event 7: the opening balance owed to Om Publishers paid in cash, Rs 3,000, 6 Oct 2025",
           "method": "POST",
-          "url": "/opening-supplier-balances/c7cb1704-7d4b-4dde-bac5-5ea0bf8272ac/settlements",
+          "url": "/opening-supplier-balances/2f47d0b7-9243-49a2-b374-a4c6b6984d28/settlements",
           "sent": {
             "amountPaise": 300000,
             "paidOn": "2025-10-06",
@@ -1943,9 +1841,9 @@
           "sent": {
             "fileName": "hdfc-oct.csv",
             "contentBase64": "RGF0ZSxOYXJyYXRpb24sQ2hxLi9SZWYuTm8uLFZhbHVlIER0LFdpdGhkcmF3YWwgQW10LixEZXBvc2l0IEFtdC4sQ2xvc2luZyBCYWxhbmNlDQowMy8xMC8yNSxDQVNIIERFUE9TSVQtRkFJUiwsMDMvMTAvMjUsLCIxMiwwMDAuMDAiLCI2MiwwMDAuMDAiDQowOC8xMC8yNSxORUZUIENSLVJBTUFOIEJPT0tTLFVUUjEyMywwOC8xMC8yNSwsIjIzLDYwMC4wMCIsIjg1LDYwMC4wMCINCjIwLzEwLzI1LFVQSS1QUklOVElORyBIT1VTRSxVUEktMjBPQ1QsMjAvMTAvMjUsIjEsMTgwLjAwIiwsIjg0LDQyMC4wMCINCjMxLzEwLzI1LENIR1MgSU5DTCBHU1QsLDMxLzEwLzI1LDM1NC4wMCwsIjg0LDA2Ni4wMCI=",
-            "companyId": "78582ccf-9c17-4800-81b1-a334ca82e96a",
+            "companyId": "095c3f80-c4b5-4773-a668-e52f0aa76c7f",
             "accountCode": "BANK_HDFC_CURRENT",
-            "businessId": "c59d7865-5592-4ea4-bce5-89d35c0d78b0",
+            "businessId": "8f322efb-7a1f-4f5d-a6be-ff3731ec16c7",
             "columnMap": {
               "date": "Date",
               "description": "Narration",
@@ -1964,7 +1862,7 @@
           "method": "POST",
           "url": "/bank-rules",
           "sent": {
-            "companyId": "78582ccf-9c17-4800-81b1-a334ca82e96a",
+            "companyId": "095c3f80-c4b5-4773-a668-e52f0aa76c7f",
             "name": "Bank charges",
             "action": "ADD",
             "targetAccount": "BANK_CHARGES",
@@ -1983,21 +1881,21 @@
         {
           "text": "Open the bank feed for HDFC (to find the 3 Oct 2025 line)",
           "method": "GET",
-          "url": "/bank-feed/lines?companyId=78582ccf-9c17-4800-81b1-a334ca82e96a&accountCode=BANK_HDFC_CURRENT",
+          "url": "/bank-feed/lines?companyId=095c3f80-c4b5-4773-a668-e52f0aa76c7f&accountCode=BANK_HDFC_CURRENT",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Ask which books entries the 3 Oct Rs 12,000 bank line could match",
           "method": "GET",
-          "url": "/bank-feed/lines/14a79fff-9d9b-40cb-b070-9daf5f84f557/matches",
+          "url": "/bank-feed/lines/227e89bb-ce6f-43d7-a3cd-a9aa12444959/matches",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Event 6 (bank side): match the Rs 12,000 bank line to the existing internal transfer (posts nothing)",
           "method": "POST",
-          "url": "/bank-feed/lines/14a79fff-9d9b-40cb-b070-9daf5f84f557/match",
+          "url": "/bank-feed/lines/227e89bb-ce6f-43d7-a3cd-a9aa12444959/match",
           "sent": {
             "journalLineIds": [
               14
@@ -2009,14 +1907,14 @@
         {
           "text": "Open the bank feed for HDFC (to find the 8 Oct 2025 line)",
           "method": "GET",
-          "url": "/bank-feed/lines?companyId=78582ccf-9c17-4800-81b1-a334ca82e96a&accountCode=BANK_HDFC_CURRENT",
+          "url": "/bank-feed/lines?companyId=095c3f80-c4b5-4773-a668-e52f0aa76c7f&accountCode=BANK_HDFC_CURRENT",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Event 8: the Rs 23,600 NEFT of 8 Oct 2025 matched to INV-001 as its payment",
           "method": "POST",
-          "url": "/bank-feed/lines/06763dec-a29d-4cdb-9b28-b7f8f1449e83/match",
+          "url": "/bank-feed/lines/033c520f-bb1c-4ac9-bda6-bf96287f1f2b/match",
           "sent": {
             "documents": [
               {
@@ -2036,14 +1934,14 @@
           "method": "POST",
           "url": "/purchase-bills",
           "sent": {
-            "businessId": "c59d7865-5592-4ea4-bce5-89d35c0d78b0",
-            "supplierId": "77d1d7a5-824e-4c9c-a183-80d00f942c17",
+            "businessId": "8f322efb-7a1f-4f5d-a6be-ff3731ec16c7",
+            "supplierId": "eb82e60f-c71f-40af-bbaf-68a25a115ed5",
             "number": "PB-001",
             "billDate": "2025-10-10",
             "paymentAccount": "PAYABLES",
             "lines": [
               {
-                "itemId": "7ec6c2b9-9f0e-4354-a378-0bc08ba496be",
+                "itemId": "9d925051-f821-4b0b-8642-d4dbcfbfaa42",
                 "description": "Novel A",
                 "quantity": 120,
                 "unitPricePaise": 15000
@@ -2056,7 +1954,7 @@
         {
           "text": "Finalise PB-001",
           "method": "POST",
-          "url": "/purchase-bills/d71976ed-1638-47cb-95c4-9785ce68279e/finalize",
+          "url": "/purchase-bills/49842b8b-d68f-466f-8198-c90648d8a5c1/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -2066,7 +1964,7 @@
           "method": "POST",
           "url": "/supplier-payments",
           "sent": {
-            "billId": "d71976ed-1638-47cb-95c4-9785ce68279e",
+            "billId": "49842b8b-d68f-466f-8198-c90648d8a5c1",
             "amountPaise": 1800000,
             "paidOn": "2025-10-15",
             "moneyAccount": "BANK_HDFC_CURRENT",
@@ -2081,8 +1979,8 @@
           "method": "POST",
           "url": "/purchase-bills",
           "sent": {
-            "businessId": "c59d7865-5592-4ea4-bce5-89d35c0d78b0",
-            "supplierId": "4d23533c-a40d-4b2a-8162-95c4e4d17620",
+            "businessId": "8f322efb-7a1f-4f5d-a6be-ff3731ec16c7",
+            "supplierId": "034c5145-9abf-417b-8710-e80a8f2e94ff",
             "number": "PB-002",
             "billDate": "2025-10-16",
             "paymentAccount": "CASH",
@@ -2091,7 +1989,7 @@
             "taxRateBasisPoints": 1800,
             "lines": [
               {
-                "itemId": "e00ed26e-2b23-427f-a5ba-ad02c948b412",
+                "itemId": "c9f9348b-f569-443f-985e-c417f80b8682",
                 "description": "Notebook",
                 "quantity": 100,
                 "unitPricePaise": 2500
@@ -2104,7 +2002,7 @@
         {
           "text": "Finalise PB-002",
           "method": "POST",
-          "url": "/purchase-bills/953393cc-0396-4fb9-93d1-9bf652fee99e/finalize",
+          "url": "/purchase-bills/87c6aa4c-2fbb-4969-81d2-4a512c6ba003/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -2114,12 +2012,12 @@
           "method": "POST",
           "url": "/purchase-returns",
           "sent": {
-            "billId": "d71976ed-1638-47cb-95c4-9785ce68279e",
+            "billId": "49842b8b-d68f-466f-8198-c90648d8a5c1",
             "reason": "Damaged copies",
             "returnDate": "2025-10-18",
             "lines": [
               {
-                "itemId": "7ec6c2b9-9f0e-4354-a378-0bc08ba496be",
+                "itemId": "9d925051-f821-4b0b-8642-d4dbcfbfaa42",
                 "description": "Novel A",
                 "quantity": 10,
                 "unitPricePaise": 15000
@@ -2132,7 +2030,7 @@
         {
           "text": "Finalise PR-001",
           "method": "POST",
-          "url": "/purchase-returns/5e24cb19-f8dd-483f-b315-634012099aa1/finalize",
+          "url": "/purchase-returns/2572a89f-2003-4fb5-94f2-d0a84941c9f6/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -2140,14 +2038,14 @@
         {
           "text": "Open the bank feed for HDFC (to find the 20 Oct 2025 line)",
           "method": "GET",
-          "url": "/bank-feed/lines?companyId=78582ccf-9c17-4800-81b1-a334ca82e96a&accountCode=BANK_HDFC_CURRENT",
+          "url": "/bank-feed/lines?companyId=095c3f80-c4b5-4773-a668-e52f0aa76c7f&accountCode=BANK_HDFC_CURRENT",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Event 13: the Rs 1,180 UPI payment of 20 Oct 2025 added as Printing Rs 1,000 plus GST Rs 180",
           "method": "POST",
-          "url": "/bank-feed/lines/9595c84c-46d5-40a6-9342-6cbf3d7bd33f/add",
+          "url": "/bank-feed/lines/c33f312d-0d3e-48d9-b0ac-bc1b81aef349/add",
           "sent": {
             "splits": [
               {
@@ -2176,18 +2074,18 @@
           "url": "/invoices",
           "sent": {
             "id": "inv-002",
-            "businessId": "c59d7865-5592-4ea4-bce5-89d35c0d78b0",
-            "customerId": "ac9c7c07-09ac-4578-b278-088029191b28",
+            "businessId": "8f322efb-7a1f-4f5d-a6be-ff3731ec16c7",
+            "customerId": "86c6a490-d72a-4392-8146-548f695b52fb",
             "buyerName": "Walk-in buyer",
             "paymentAccount": "CASH",
             "moneyAccount": "CASH",
-            "fairId": "ff933d77-7401-400d-8b74-5b80fe666245",
+            "fairId": "dc78856d-c03f-41f3-9837-824993cee5f5",
             "invoiceDate": "2025-10-21",
             "taxType": "NONE",
             "taxRateBasisPoints": 0,
             "lines": [
               {
-                "itemId": "7ec6c2b9-9f0e-4354-a378-0bc08ba496be",
+                "itemId": "9d925051-f821-4b0b-8642-d4dbcfbfaa42",
                 "description": "Novel A",
                 "quantity": 30,
                 "unitPricePaise": 20000
@@ -2211,18 +2109,18 @@
           "url": "/invoices",
           "sent": {
             "id": "inv-003",
-            "businessId": "c59d7865-5592-4ea4-bce5-89d35c0d78b0",
-            "customerId": "ac9c7c07-09ac-4578-b278-088029191b28",
+            "businessId": "8f322efb-7a1f-4f5d-a6be-ff3731ec16c7",
+            "customerId": "86c6a490-d72a-4392-8146-548f695b52fb",
             "buyerName": "Walk-in buyer",
             "paymentAccount": "CASH",
             "moneyAccount": "CASH",
-            "fairId": "ff933d77-7401-400d-8b74-5b80fe666245",
+            "fairId": "dc78856d-c03f-41f3-9837-824993cee5f5",
             "invoiceDate": "2025-10-21",
             "taxType": "CGST_SGST",
             "taxRateBasisPoints": 1800,
             "lines": [
               {
-                "itemId": "e00ed26e-2b23-427f-a5ba-ad02c948b412",
+                "itemId": "c9f9348b-f569-443f-985e-c417f80b8682",
                 "description": "Notebook",
                 "quantity": 50,
                 "unitPricePaise": 4000
@@ -2245,7 +2143,7 @@
           "method": "POST",
           "url": "/expenses",
           "sent": {
-            "businessId": "c59d7865-5592-4ea4-bce5-89d35c0d78b0",
+            "businessId": "8f322efb-7a1f-4f5d-a6be-ff3731ec16c7",
             "number": "EXP-001",
             "expenseDate": "2025-10-21",
             "description": "Fair stall rent",
@@ -2254,7 +2152,7 @@
             "moneyAccount": "CASH",
             "taxType": "CGST_SGST",
             "taxRateBasisPoints": 1800,
-            "fairId": "ff933d77-7401-400d-8b74-5b80fe666245"
+            "fairId": "dc78856d-c03f-41f3-9837-824993cee5f5"
           },
           "status": 201,
           "outcome": "done"
@@ -2262,7 +2160,7 @@
         {
           "text": "Finalise the stall rent expense",
           "method": "POST",
-          "url": "/expenses/e5176c36-67ef-4bab-add4-cd8913163027/finalize",
+          "url": "/expenses/d4f370f1-0d57-45f6-aab2-634123c786eb/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -2279,7 +2177,7 @@
             "moneyAccount": "CASH",
             "lines": [
               {
-                "itemId": "7ec6c2b9-9f0e-4354-a378-0bc08ba496be",
+                "itemId": "9d925051-f821-4b0b-8642-d4dbcfbfaa42",
                 "description": "Novel A",
                 "quantity": 5,
                 "unitPricePaise": 20000
@@ -2302,16 +2200,16 @@
           "url": "/invoices",
           "sent": {
             "id": "inv-004",
-            "businessId": "c59d7865-5592-4ea4-bce5-89d35c0d78b0",
-            "customerId": "ac9c7c07-09ac-4578-b278-088029191b28",
+            "businessId": "8f322efb-7a1f-4f5d-a6be-ff3731ec16c7",
+            "customerId": "86c6a490-d72a-4392-8146-548f695b52fb",
             "paymentAccount": "RECEIVABLES",
-            "fairId": "ff933d77-7401-400d-8b74-5b80fe666245",
+            "fairId": "dc78856d-c03f-41f3-9837-824993cee5f5",
             "invoiceDate": "2025-10-22",
             "taxType": "NONE",
             "taxRateBasisPoints": 0,
             "lines": [
               {
-                "itemId": "7ec6c2b9-9f0e-4354-a378-0bc08ba496be",
+                "itemId": "9d925051-f821-4b0b-8642-d4dbcfbfaa42",
                 "description": "Novel A",
                 "quantity": 20,
                 "unitPricePaise": 25000
@@ -2332,7 +2230,7 @@
         {
           "text": "Event 19: Om Publishers refunds the PR-001 credit in cash, Rs 1,500, 24 Oct 2025",
           "method": "POST",
-          "url": "/purchase-returns/5e24cb19-f8dd-483f-b315-634012099aa1/refunds",
+          "url": "/purchase-returns/2572a89f-2003-4fb5-94f2-d0a84941c9f6/refunds",
           "sent": {
             "amountPaise": 150000,
             "refundedOn": "2025-10-24",
@@ -2356,7 +2254,7 @@
         {
           "text": "Event 21: Raman pays his opening balance Rs 5,900 by cheque into HDFC, 28 Oct 2025",
           "method": "POST",
-          "url": "/opening-customer-balances/386d6b41-37b7-43da-be43-c417d1bd366c/receipts",
+          "url": "/opening-customer-balances/11e59a3a-f359-444f-a3d1-ee34b59fdc9e/receipts",
           "sent": {
             "amountPaise": 590000,
             "receivedOn": "2025-10-28",
@@ -2369,7 +2267,7 @@
         {
           "text": "Event 22: the 25 Oct 2025 payment of Rs 5,000 cancelled by reversal (today is 31 Oct 2025)",
           "method": "POST",
-          "url": "/payments/2c1a8ca9-ff78-42e4-a35b-91bb5a10dbd7/cancel",
+          "url": "/payments/be55818a-3cc5-4109-80e3-6424c9c1b05b/cancel",
           "sent": {
             "reason": "Recorded in error"
           },
@@ -2379,35 +2277,35 @@
         {
           "text": "Open the HDFC register for October",
           "method": "GET",
-          "url": "/bank-accounts/BANK_HDFC_CURRENT/register?companyId=78582ccf-9c17-4800-81b1-a334ca82e96a",
+          "url": "/bank-accounts/BANK_HDFC_CURRENT/register?companyId=095c3f80-c4b5-4773-a668-e52f0aa76c7f",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the HDFC register starting from 10 Oct 2025",
           "method": "GET",
-          "url": "/bank-accounts/BANK_HDFC_CURRENT/register?companyId=78582ccf-9c17-4800-81b1-a334ca82e96a&fromDate=2025-10-10",
+          "url": "/bank-accounts/BANK_HDFC_CURRENT/register?companyId=095c3f80-c4b5-4773-a668-e52f0aa76c7f&fromDate=2025-10-10",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the Cash register",
           "method": "GET",
-          "url": "/bank-accounts/CASH/register?companyId=78582ccf-9c17-4800-81b1-a334ca82e96a",
+          "url": "/bank-accounts/CASH/register?companyId=095c3f80-c4b5-4773-a668-e52f0aa76c7f",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the bank feed for HDFC (to find the 31 Oct 2025 line)",
           "method": "GET",
-          "url": "/bank-feed/lines?companyId=78582ccf-9c17-4800-81b1-a334ca82e96a&accountCode=BANK_HDFC_CURRENT",
+          "url": "/bank-feed/lines?companyId=095c3f80-c4b5-4773-a668-e52f0aa76c7f&accountCode=BANK_HDFC_CURRENT",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Post the Rs 354 bank charges from the feed (Bank Charges 300 + GST 54)",
           "method": "POST",
-          "url": "/bank-feed/lines/02716d54-4dde-43ec-991b-fb7c1e7d4fb6/add",
+          "url": "/bank-feed/lines/6efd8436-4bba-4d6a-b12b-c285ebb71389/add",
           "sent": {
             "splits": [
               {
@@ -2432,21 +2330,21 @@
         {
           "text": "Open the HDFC register again after the charges",
           "method": "GET",
-          "url": "/bank-accounts/BANK_HDFC_CURRENT/register?companyId=78582ccf-9c17-4800-81b1-a334ca82e96a",
+          "url": "/bank-accounts/BANK_HDFC_CURRENT/register?companyId=095c3f80-c4b5-4773-a668-e52f0aa76c7f",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the HDFC register from 10 Oct 2025 again",
           "method": "GET",
-          "url": "/bank-accounts/BANK_HDFC_CURRENT/register?companyId=78582ccf-9c17-4800-81b1-a334ca82e96a&fromDate=2025-10-10",
+          "url": "/bank-accounts/BANK_HDFC_CURRENT/register?companyId=095c3f80-c4b5-4773-a668-e52f0aa76c7f&fromDate=2025-10-10",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Trial Balance at 31 Oct 2025 (to tie the register closings)",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=c59d7865-5592-4ea4-bce5-89d35c0d78b0&asAtDate=2025-10-31",
+          "url": "/reports/trial-balance?businessId=8f322efb-7a1f-4f5d-a6be-ff3731ec16c7&asAtDate=2025-10-31",
           "status": 200,
           "outcome": "done"
         }
@@ -2561,7 +2459,7 @@
             ],
             [
               "28 Oct 2025",
-              "Receipt against opening customer balance 386d6b41-37b7-43da-be43-c417d1bd366c",
+              "Receipt against opening customer balance 11e59a3a-f359-444f-a3d1-ee34b59fdc9e",
               "OPENING_BALANCE",
               "Rs 5,900",
               "Rs 72,320"
@@ -2594,7 +2492,7 @@
             ],
             [
               "28 Oct 2025",
-              "Receipt against opening customer balance 386d6b41-37b7-43da-be43-c417d1bd366c",
+              "Receipt against opening customer balance 11e59a3a-f359-444f-a3d1-ee34b59fdc9e",
               "OPENING_BALANCE",
               "Rs 5,900",
               "Rs 72,320"
@@ -2627,7 +2525,7 @@
             ],
             [
               "6 Oct 2025",
-              "Payment against opening supplier balance c7cb1704-7d4b-4dde-bac5-5ea0bf8272ac",
+              "Payment against opening supplier balance 2f47d0b7-9243-49a2-b374-a4c6b6984d28",
               "OPENING_BALANCE",
               "-Rs 3,000",
               "Rs 5,000"
@@ -2737,7 +2635,7 @@
             ],
             [
               "28 Oct 2025",
-              "Receipt against opening customer balance 386d6b41-37b7-43da-be43-c417d1bd366c",
+              "Receipt against opening customer balance 11e59a3a-f359-444f-a3d1-ee34b59fdc9e",
               "OPENING_BALANCE",
               "Rs 5,900",
               "Rs 72,320"
@@ -2777,7 +2675,7 @@
             ],
             [
               "28 Oct 2025",
-              "Receipt against opening customer balance 386d6b41-37b7-43da-be43-c417d1bd366c",
+              "Receipt against opening customer balance 11e59a3a-f359-444f-a3d1-ee34b59fdc9e",
               "OPENING_BALANCE",
               "Rs 5,900",
               "Rs 72,320"
@@ -2815,7 +2713,7 @@
       "journals": [
         {
           "label": "Bank charges posted from the feed",
-          "entryId": "je-voucher-8dfcf168-36b8-4116-a46a-c4157223292e",
+          "entryId": "je-voucher-e68079d7-0ad7-48d1-8f90-837af71dc017",
           "date": "2025-10-31",
           "lines": [
             {
@@ -2843,7 +2741,7 @@
       ],
       "notes": [],
       "files": [],
-      "ranAt": "2026-12-04T05:08:06.723Z"
+      "ranAt": "2026-12-04T06:22:07.120Z"
     },
     {
       "id": "TST-R12-3",
@@ -2867,7 +2765,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "09e43ce1-493a-41da-9280-b0d01d21e25b",
+            "companyId": "5289001f-ad0d-4dc5-9b67-5204ddc24791",
             "name": "Books"
           },
           "status": 201,
@@ -2878,7 +2776,7 @@
           "method": "POST",
           "url": "/financial-years",
           "sent": {
-            "businessId": "24759de6-4965-453c-a45e-8d5ccc60a65d",
+            "businessId": "78a7eb12-3d45-41f7-825c-fec5c0bbea47",
             "startsOn": "2025-04-01",
             "endsOn": "2026-03-31"
           },
@@ -2890,7 +2788,7 @@
           "method": "POST",
           "url": "/bank-accounts",
           "sent": {
-            "companyId": "09e43ce1-493a-41da-9280-b0d01d21e25b",
+            "companyId": "5289001f-ad0d-4dc5-9b67-5204ddc24791",
             "name": "HDFC Current",
             "kind": "CURRENT"
           },
@@ -2902,7 +2800,7 @@
           "method": "POST",
           "url": "/opening-balances",
           "sent": {
-            "businessId": "24759de6-4965-453c-a45e-8d5ccc60a65d",
+            "businessId": "78a7eb12-3d45-41f7-825c-fec5c0bbea47",
             "asAt": "2025-10-01",
             "lines": [
               {
@@ -2923,7 +2821,7 @@
         {
           "text": "Trial Balance before the statement is imported",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=24759de6-4965-453c-a45e-8d5ccc60a65d&asAtDate=2025-10-31",
+          "url": "/reports/trial-balance?businessId=78a7eb12-3d45-41f7-825c-fec5c0bbea47&asAtDate=2025-10-31",
           "status": 200,
           "outcome": "done"
         },
@@ -2945,9 +2843,9 @@
           "sent": {
             "fileName": "hdfc-oct.csv",
             "contentBase64": "RGF0ZSxOYXJyYXRpb24sQ2hxLi9SZWYuTm8uLFZhbHVlIER0LFdpdGhkcmF3YWwgQW10LixEZXBvc2l0IEFtdC4sQ2xvc2luZyBCYWxhbmNlDQowMy8xMC8yNSxDQVNIIERFUE9TSVQtRkFJUiwsMDMvMTAvMjUsLCIxMiwwMDAuMDAiLCI2MiwwMDAuMDAiDQowOC8xMC8yNSxORUZUIENSLVJBTUFOIEJPT0tTLFVUUjEyMywwOC8xMC8yNSwsIjIzLDYwMC4wMCIsIjg1LDYwMC4wMCINCjIwLzEwLzI1LFVQSS1QUklOVElORyBIT1VTRSxVUEktMjBPQ1QsMjAvMTAvMjUsIjEsMTgwLjAwIiwsIjg0LDQyMC4wMCINCjMxLzEwLzI1LENIR1MgSU5DTCBHU1QsLDMxLzEwLzI1LDM1NC4wMCwsIjg0LDA2Ni4wMCI=",
-            "companyId": "09e43ce1-493a-41da-9280-b0d01d21e25b",
+            "companyId": "5289001f-ad0d-4dc5-9b67-5204ddc24791",
             "accountCode": "BANK_HDFC_CURRENT",
-            "businessId": "24759de6-4965-453c-a45e-8d5ccc60a65d",
+            "businessId": "78a7eb12-3d45-41f7-825c-fec5c0bbea47",
             "columnMap": {
               "date": "Date",
               "description": "Narration",
@@ -2968,9 +2866,9 @@
           "sent": {
             "fileName": "hdfc-oct.csv",
             "contentBase64": "RGF0ZSxOYXJyYXRpb24sQ2hxLi9SZWYuTm8uLFZhbHVlIER0LFdpdGhkcmF3YWwgQW10LixEZXBvc2l0IEFtdC4sQ2xvc2luZyBCYWxhbmNlDQowMy8xMC8yNSxDQVNIIERFUE9TSVQtRkFJUiwsMDMvMTAvMjUsLCIxMiwwMDAuMDAiLCI2MiwwMDAuMDAiDQowOC8xMC8yNSxORUZUIENSLVJBTUFOIEJPT0tTLFVUUjEyMywwOC8xMC8yNSwsIjIzLDYwMC4wMCIsIjg1LDYwMC4wMCINCjIwLzEwLzI1LFVQSS1QUklOVElORyBIT1VTRSxVUEktMjBPQ1QsMjAvMTAvMjUsIjEsMTgwLjAwIiwsIjg0LDQyMC4wMCINCjMxLzEwLzI1LENIR1MgSU5DTCBHU1QsLDMxLzEwLzI1LDM1NC4wMCwsIjg0LDA2Ni4wMCI=",
-            "companyId": "09e43ce1-493a-41da-9280-b0d01d21e25b",
+            "companyId": "5289001f-ad0d-4dc5-9b67-5204ddc24791",
             "accountCode": "BANK_HDFC_CURRENT",
-            "businessId": "24759de6-4965-453c-a45e-8d5ccc60a65d",
+            "businessId": "78a7eb12-3d45-41f7-825c-fec5c0bbea47",
             "columnMap": {
               "date": "Date",
               "description": "Narration",
@@ -2991,9 +2889,9 @@
           "sent": {
             "fileName": "hdfc-oct.csv",
             "contentBase64": "RGF0ZSxOYXJyYXRpb24sQ2hxLi9SZWYuTm8uLFZhbHVlIER0LFdpdGhkcmF3YWwgQW10LixEZXBvc2l0IEFtdC4sQ2xvc2luZyBCYWxhbmNlDQowMy8xMC8yNSxDQVNIIERFUE9TSVQtRkFJUiwsMDMvMTAvMjUsLCIxMiwwMDAuMDAiLCI2MiwwMDAuMDAiDQowOC8xMC8yNSxORUZUIENSLVJBTUFOIEJPT0tTLFVUUjEyMywwOC8xMC8yNSwsIjIzLDYwMC4wMCIsIjg1LDYwMC4wMCINCjIwLzEwLzI1LFVQSS1QUklOVElORyBIT1VTRSxVUEktMjBPQ1QsMjAvMTAvMjUsIjEsMTgwLjAwIiwsIjg0LDQyMC4wMCINCjMxLzEwLzI1LENIR1MgSU5DTCBHU1QsLDMxLzEwLzI1LDM1NC4wMCwsIjg0LDA2Ni4wMCI=",
-            "companyId": "09e43ce1-493a-41da-9280-b0d01d21e25b",
+            "companyId": "5289001f-ad0d-4dc5-9b67-5204ddc24791",
             "accountCode": "BANK_HDFC_CURRENT",
-            "businessId": "24759de6-4965-453c-a45e-8d5ccc60a65d",
+            "businessId": "78a7eb12-3d45-41f7-825c-fec5c0bbea47",
             "columnMap": {
               "date": "Date",
               "description": "Narration",
@@ -3010,49 +2908,49 @@
         {
           "text": "Import history for HDFC",
           "method": "GET",
-          "url": "/bank-statements/imports?companyId=09e43ce1-493a-41da-9280-b0d01d21e25b&accountCode=BANK_HDFC_CURRENT",
+          "url": "/bank-statements/imports?companyId=5289001f-ad0d-4dc5-9b67-5204ddc24791&accountCode=BANK_HDFC_CURRENT",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Bank feed lines with status FOR_REVIEW",
           "method": "GET",
-          "url": "/bank-feed/lines?companyId=09e43ce1-493a-41da-9280-b0d01d21e25b&accountCode=BANK_HDFC_CURRENT&status=FOR_REVIEW",
+          "url": "/bank-feed/lines?companyId=5289001f-ad0d-4dc5-9b67-5204ddc24791&accountCode=BANK_HDFC_CURRENT&status=FOR_REVIEW",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Bank feed lines with status ADDED",
           "method": "GET",
-          "url": "/bank-feed/lines?companyId=09e43ce1-493a-41da-9280-b0d01d21e25b&accountCode=BANK_HDFC_CURRENT&status=ADDED",
+          "url": "/bank-feed/lines?companyId=5289001f-ad0d-4dc5-9b67-5204ddc24791&accountCode=BANK_HDFC_CURRENT&status=ADDED",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Bank feed lines with status MATCHED",
           "method": "GET",
-          "url": "/bank-feed/lines?companyId=09e43ce1-493a-41da-9280-b0d01d21e25b&accountCode=BANK_HDFC_CURRENT&status=MATCHED",
+          "url": "/bank-feed/lines?companyId=5289001f-ad0d-4dc5-9b67-5204ddc24791&accountCode=BANK_HDFC_CURRENT&status=MATCHED",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Bank feed lines with status TRANSFERRED",
           "method": "GET",
-          "url": "/bank-feed/lines?companyId=09e43ce1-493a-41da-9280-b0d01d21e25b&accountCode=BANK_HDFC_CURRENT&status=TRANSFERRED",
+          "url": "/bank-feed/lines?companyId=5289001f-ad0d-4dc5-9b67-5204ddc24791&accountCode=BANK_HDFC_CURRENT&status=TRANSFERRED",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Bank feed lines with status EXCLUDED",
           "method": "GET",
-          "url": "/bank-feed/lines?companyId=09e43ce1-493a-41da-9280-b0d01d21e25b&accountCode=BANK_HDFC_CURRENT&status=EXCLUDED",
+          "url": "/bank-feed/lines?companyId=5289001f-ad0d-4dc5-9b67-5204ddc24791&accountCode=BANK_HDFC_CURRENT&status=EXCLUDED",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Trial Balance after the statement is imported",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=24759de6-4965-453c-a45e-8d5ccc60a65d&asAtDate=2025-10-31",
+          "url": "/reports/trial-balance?businessId=78a7eb12-3d45-41f7-825c-fec5c0bbea47&asAtDate=2025-10-31",
           "status": 200,
           "outcome": "done"
         }
@@ -3160,7 +3058,7 @@
         },
         {
           "label": "Commit - importId",
-          "value": "834deeb7-b4b8-4da1-a976-0163de07d8f4"
+          "value": "306b168a-6975-4f53-b522-82bbdb354c61"
         },
         {
           "label": "Statement lines stored after the commit",
@@ -3212,7 +3110,7 @@
         },
         {
           "label": "Re-import - importId",
-          "value": "c66ead80-220a-4cd3-b687-35431b486e7c"
+          "value": "00f5a1fa-fd60-4f7d-8b6a-c9f6fb2aab66"
         },
         {
           "label": "Statement lines stored after the re-import",
@@ -3247,26 +3145,26 @@
           ],
           "rows": [
             [
-              "c66ead80-220a-4cd3-b687-35431b486e7c",
-              "09e43ce1-493a-41da-9280-b0d01d21e25b",
+              "00f5a1fa-fd60-4f7d-8b6a-c9f6fb2aab66",
+              "5289001f-ad0d-4dc5-9b67-5204ddc24791",
               "BANK_HDFC_CURRENT",
               "hdfc-oct.csv",
-              "24759de6-4965-453c-a45e-8d5ccc60a65d",
+              "78a7eb12-3d45-41f7-825c-fec5c0bbea47",
               "4",
               "0",
               "4",
-              "2026-12-04T05:08:07.196Z"
+              "2026-12-04T06:22:07.492Z"
             ],
             [
-              "834deeb7-b4b8-4da1-a976-0163de07d8f4",
-              "09e43ce1-493a-41da-9280-b0d01d21e25b",
+              "306b168a-6975-4f53-b522-82bbdb354c61",
+              "5289001f-ad0d-4dc5-9b67-5204ddc24791",
               "BANK_HDFC_CURRENT",
               "hdfc-oct.csv",
-              "24759de6-4965-453c-a45e-8d5ccc60a65d",
+              "78a7eb12-3d45-41f7-825c-fec5c0bbea47",
               "4",
               "4",
               "0",
-              "2026-12-04T05:08:07.193Z"
+              "2026-12-04T06:22:07.491Z"
             ]
           ]
         },
@@ -3314,7 +3212,7 @@
       "journals": [],
       "notes": [],
       "files": [],
-      "ranAt": "2026-12-04T05:08:07.028Z"
+      "ranAt": "2026-12-04T06:22:07.355Z"
     },
     {
       "id": "TST-R12-4",
@@ -3338,7 +3236,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "2d1e3d1e-7c7c-4caf-bd3b-9e0aa90f3b02",
+            "companyId": "b4edd407-8592-4378-ac2c-b35f19e56f50",
             "name": "Books"
           },
           "status": 201,
@@ -3349,7 +3247,7 @@
           "method": "POST",
           "url": "/financial-years",
           "sent": {
-            "businessId": "7f375721-6c8c-4b66-bb6c-ffd138e5ecd5",
+            "businessId": "fd9a496f-c285-4949-adc3-768de02cd36c",
             "startsOn": "2025-04-01",
             "endsOn": "2026-03-31"
           },
@@ -3361,7 +3259,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "2d1e3d1e-7c7c-4caf-bd3b-9e0aa90f3b02",
+            "companyId": "b4edd407-8592-4378-ac2c-b35f19e56f50",
             "name": "Raman Books"
           },
           "status": 201,
@@ -3372,7 +3270,7 @@
           "method": "POST",
           "url": "/items",
           "sent": {
-            "companyId": "2d1e3d1e-7c7c-4caf-bd3b-9e0aa90f3b02",
+            "companyId": "b4edd407-8592-4378-ac2c-b35f19e56f50",
             "name": "Novel A",
             "unit": "each",
             "trackStock": true
@@ -3385,7 +3283,7 @@
           "method": "POST",
           "url": "/accounts",
           "sent": {
-            "companyId": "2d1e3d1e-7c7c-4caf-bd3b-9e0aa90f3b02",
+            "companyId": "b4edd407-8592-4378-ac2c-b35f19e56f50",
             "code": "BANK_CHARGES",
             "name": "Bank Charges",
             "type": "EXPENSE"
@@ -3398,7 +3296,7 @@
           "method": "POST",
           "url": "/bank-accounts",
           "sent": {
-            "companyId": "2d1e3d1e-7c7c-4caf-bd3b-9e0aa90f3b02",
+            "companyId": "b4edd407-8592-4378-ac2c-b35f19e56f50",
             "name": "HDFC Current",
             "kind": "CURRENT"
           },
@@ -3410,7 +3308,7 @@
           "method": "POST",
           "url": "/opening-balances",
           "sent": {
-            "businessId": "7f375721-6c8c-4b66-bb6c-ffd138e5ecd5",
+            "businessId": "fd9a496f-c285-4949-adc3-768de02cd36c",
             "asAt": "2025-10-01",
             "lines": [
               {
@@ -3433,11 +3331,11 @@
           "method": "POST",
           "url": "/inventory/movements",
           "sent": {
-            "itemId": "7fa3f1ef-49b8-46a9-8399-34ca121d9ede",
+            "itemId": "4af4c9fb-c7dc-470f-8294-1496299ed1af",
             "movementType": "OPENING",
             "quantity": 150,
             "unitCostPaise": 10000,
-            "businessId": "7f375721-6c8c-4b66-bb6c-ffd138e5ecd5",
+            "businessId": "fd9a496f-c285-4949-adc3-768de02cd36c",
             "occurredOn": "2025-10-01"
           },
           "status": 201,
@@ -3449,15 +3347,15 @@
           "url": "/invoices",
           "sent": {
             "id": "inv-001",
-            "businessId": "7f375721-6c8c-4b66-bb6c-ffd138e5ecd5",
-            "customerId": "fecbd215-7036-4499-965f-6c8b8465824a",
+            "businessId": "fd9a496f-c285-4949-adc3-768de02cd36c",
+            "customerId": "b655aede-f6bd-446f-ba29-2dd92233cb14",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2025-10-02",
             "taxType": "NONE",
             "taxRateBasisPoints": 0,
             "lines": [
               {
-                "itemId": "7fa3f1ef-49b8-46a9-8399-34ca121d9ede",
+                "itemId": "4af4c9fb-c7dc-470f-8294-1496299ed1af",
                 "description": "Novel A",
                 "quantity": 118,
                 "unitPricePaise": 20000
@@ -3480,7 +3378,7 @@
           "method": "POST",
           "url": "/internal-transfers",
           "sent": {
-            "businessId": "7f375721-6c8c-4b66-bb6c-ffd138e5ecd5",
+            "businessId": "fd9a496f-c285-4949-adc3-768de02cd36c",
             "date": "2025-10-03",
             "fromAccount": "CASH",
             "toAccount": "BANK_HDFC_CURRENT",
@@ -3508,9 +3406,9 @@
           "sent": {
             "fileName": "hdfc-oct.csv",
             "contentBase64": "RGF0ZSxOYXJyYXRpb24sQ2hxLi9SZWYuTm8uLFZhbHVlIER0LFdpdGhkcmF3YWwgQW10LixEZXBvc2l0IEFtdC4sQ2xvc2luZyBCYWxhbmNlDQowMy8xMC8yNSxDQVNIIERFUE9TSVQtRkFJUiwsMDMvMTAvMjUsLCIxMiwwMDAuMDAiLCI2MiwwMDAuMDAiDQowOC8xMC8yNSxORUZUIENSLVJBTUFOIEJPT0tTLFVUUjEyMywwOC8xMC8yNSwsIjIzLDYwMC4wMCIsIjg1LDYwMC4wMCINCjIwLzEwLzI1LFVQSS1QUklOVElORyBIT1VTRSxVUEktMjBPQ1QsMjAvMTAvMjUsIjEsMTgwLjAwIiwsIjg0LDQyMC4wMCINCjMxLzEwLzI1LENIR1MgSU5DTCBHU1QsLDMxLzEwLzI1LDM1NC4wMCwsIjg0LDA2Ni4wMCI=",
-            "companyId": "2d1e3d1e-7c7c-4caf-bd3b-9e0aa90f3b02",
+            "companyId": "b4edd407-8592-4378-ac2c-b35f19e56f50",
             "accountCode": "BANK_HDFC_CURRENT",
-            "businessId": "7f375721-6c8c-4b66-bb6c-ffd138e5ecd5",
+            "businessId": "fd9a496f-c285-4949-adc3-768de02cd36c",
             "columnMap": {
               "date": "Date",
               "description": "Narration",
@@ -3529,7 +3427,7 @@
           "method": "POST",
           "url": "/bank-rules",
           "sent": {
-            "companyId": "2d1e3d1e-7c7c-4caf-bd3b-9e0aa90f3b02",
+            "companyId": "b4edd407-8592-4378-ac2c-b35f19e56f50",
             "name": "Bank charges",
             "action": "ADD",
             "targetAccount": "BANK_CHARGES",
@@ -3548,56 +3446,56 @@
         {
           "text": "Receivables list before the match",
           "method": "GET",
-          "url": "/reports/receivables?businessId=7f375721-6c8c-4b66-bb6c-ffd138e5ecd5",
+          "url": "/reports/receivables?businessId=fd9a496f-c285-4949-adc3-768de02cd36c",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Bank feed lines with status FOR_REVIEW",
           "method": "GET",
-          "url": "/bank-feed/lines?companyId=2d1e3d1e-7c7c-4caf-bd3b-9e0aa90f3b02&accountCode=BANK_HDFC_CURRENT&status=FOR_REVIEW",
+          "url": "/bank-feed/lines?companyId=b4edd407-8592-4378-ac2c-b35f19e56f50&accountCode=BANK_HDFC_CURRENT&status=FOR_REVIEW",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Bank feed lines with status ADDED",
           "method": "GET",
-          "url": "/bank-feed/lines?companyId=2d1e3d1e-7c7c-4caf-bd3b-9e0aa90f3b02&accountCode=BANK_HDFC_CURRENT&status=ADDED",
+          "url": "/bank-feed/lines?companyId=b4edd407-8592-4378-ac2c-b35f19e56f50&accountCode=BANK_HDFC_CURRENT&status=ADDED",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Bank feed lines with status MATCHED",
           "method": "GET",
-          "url": "/bank-feed/lines?companyId=2d1e3d1e-7c7c-4caf-bd3b-9e0aa90f3b02&accountCode=BANK_HDFC_CURRENT&status=MATCHED",
+          "url": "/bank-feed/lines?companyId=b4edd407-8592-4378-ac2c-b35f19e56f50&accountCode=BANK_HDFC_CURRENT&status=MATCHED",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Bank feed lines with status TRANSFERRED",
           "method": "GET",
-          "url": "/bank-feed/lines?companyId=2d1e3d1e-7c7c-4caf-bd3b-9e0aa90f3b02&accountCode=BANK_HDFC_CURRENT&status=TRANSFERRED",
+          "url": "/bank-feed/lines?companyId=b4edd407-8592-4378-ac2c-b35f19e56f50&accountCode=BANK_HDFC_CURRENT&status=TRANSFERRED",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Bank feed lines with status EXCLUDED",
           "method": "GET",
-          "url": "/bank-feed/lines?companyId=2d1e3d1e-7c7c-4caf-bd3b-9e0aa90f3b02&accountCode=BANK_HDFC_CURRENT&status=EXCLUDED",
+          "url": "/bank-feed/lines?companyId=b4edd407-8592-4378-ac2c-b35f19e56f50&accountCode=BANK_HDFC_CURRENT&status=EXCLUDED",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the bank feed for HDFC (to find the 8 Oct 2025 line)",
           "method": "GET",
-          "url": "/bank-feed/lines?companyId=2d1e3d1e-7c7c-4caf-bd3b-9e0aa90f3b02&accountCode=BANK_HDFC_CURRENT",
+          "url": "/bank-feed/lines?companyId=b4edd407-8592-4378-ac2c-b35f19e56f50&accountCode=BANK_HDFC_CURRENT",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Match the Rs 23,600 NEFT of 8 Oct to INV-001 as its payment",
           "method": "POST",
-          "url": "/bank-feed/lines/9b7793e0-86cf-4e88-82a7-6bec8e16e85d/match",
+          "url": "/bank-feed/lines/6a6f0012-0e54-4490-ab98-b52989a92e45/match",
           "sent": {
             "documents": [
               {
@@ -3615,49 +3513,49 @@
         {
           "text": "Receivables list after the match",
           "method": "GET",
-          "url": "/reports/receivables?businessId=7f375721-6c8c-4b66-bb6c-ffd138e5ecd5",
+          "url": "/reports/receivables?businessId=fd9a496f-c285-4949-adc3-768de02cd36c",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open Raman Books' statement",
           "method": "GET",
-          "url": "/reports/customer-statement?customerId=fecbd215-7036-4499-965f-6c8b8465824a&businessId=7f375721-6c8c-4b66-bb6c-ffd138e5ecd5",
+          "url": "/reports/customer-statement?customerId=b655aede-f6bd-446f-ba29-2dd92233cb14&businessId=fd9a496f-c285-4949-adc3-768de02cd36c",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "P&L 1-31 Oct, cash basis, before the transfer match",
           "method": "GET",
-          "url": "/reports/profit-and-loss?businessId=7f375721-6c8c-4b66-bb6c-ffd138e5ecd5&fromDate=2025-10-01&toDate=2025-10-31&basis=CASH",
+          "url": "/reports/profit-and-loss?businessId=fd9a496f-c285-4949-adc3-768de02cd36c&fromDate=2025-10-01&toDate=2025-10-31&basis=CASH",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Cash-flow 1-31 Oct before the transfer match",
           "method": "GET",
-          "url": "/reports/cash-flow?businessId=7f375721-6c8c-4b66-bb6c-ffd138e5ecd5&from=2025-10-01&to=2025-10-31",
+          "url": "/reports/cash-flow?businessId=fd9a496f-c285-4949-adc3-768de02cd36c&from=2025-10-01&to=2025-10-31",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the bank feed for HDFC (to find the 3 Oct 2025 line)",
           "method": "GET",
-          "url": "/bank-feed/lines?companyId=2d1e3d1e-7c7c-4caf-bd3b-9e0aa90f3b02&accountCode=BANK_HDFC_CURRENT",
+          "url": "/bank-feed/lines?companyId=b4edd407-8592-4378-ac2c-b35f19e56f50&accountCode=BANK_HDFC_CURRENT",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Ask which books entries the 3 Oct Rs 12,000 bank line could match",
           "method": "GET",
-          "url": "/bank-feed/lines/f15b3c04-6db9-47f2-99d4-c587aa3bf591/matches",
+          "url": "/bank-feed/lines/645ca86b-61f2-4813-a48a-58d994dd6ef8/matches",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Match the Rs 12,000 cash deposit to the Cash to HDFC transfer of 3 Oct",
           "method": "POST",
-          "url": "/bank-feed/lines/f15b3c04-6db9-47f2-99d4-c587aa3bf591/match",
+          "url": "/bank-feed/lines/645ca86b-61f2-4813-a48a-58d994dd6ef8/match",
           "sent": {
             "journalLineIds": [
               10
@@ -3669,35 +3567,35 @@
         {
           "text": "P&L 1-31 Oct, cash basis, after the transfer match",
           "method": "GET",
-          "url": "/reports/profit-and-loss?businessId=7f375721-6c8c-4b66-bb6c-ffd138e5ecd5&fromDate=2025-10-01&toDate=2025-10-31&basis=CASH",
+          "url": "/reports/profit-and-loss?businessId=fd9a496f-c285-4949-adc3-768de02cd36c&fromDate=2025-10-01&toDate=2025-10-31&basis=CASH",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Cash-flow 1-31 Oct after the transfer match",
           "method": "GET",
-          "url": "/reports/cash-flow?businessId=7f375721-6c8c-4b66-bb6c-ffd138e5ecd5&from=2025-10-01&to=2025-10-31",
+          "url": "/reports/cash-flow?businessId=fd9a496f-c285-4949-adc3-768de02cd36c&from=2025-10-01&to=2025-10-31",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the bank feed for HDFC (to find the 31 Oct 2025 line)",
           "method": "GET",
-          "url": "/bank-feed/lines?companyId=2d1e3d1e-7c7c-4caf-bd3b-9e0aa90f3b02&accountCode=BANK_HDFC_CURRENT",
+          "url": "/bank-feed/lines?companyId=b4edd407-8592-4378-ac2c-b35f19e56f50&accountCode=BANK_HDFC_CURRENT",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the queue entry for the 31 Oct charges line (to see the rule's pre-fill)",
           "method": "GET",
-          "url": "/bank-feed/lines?companyId=2d1e3d1e-7c7c-4caf-bd3b-9e0aa90f3b02&accountCode=BANK_HDFC_CURRENT&status=FOR_REVIEW",
+          "url": "/bank-feed/lines?companyId=b4edd407-8592-4378-ac2c-b35f19e56f50&accountCode=BANK_HDFC_CURRENT&status=FOR_REVIEW",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Add the Rs 354 charges: Bank Charges 300 + Input CGST 27 + Input SGST 27",
           "method": "POST",
-          "url": "/bank-feed/lines/dead7b34-c786-41e8-90b6-7926d880609a/add",
+          "url": "/bank-feed/lines/e50825cf-6fa4-4dec-bfa2-ea5e6c043f18/add",
           "sent": {
             "splits": [
               {
@@ -3722,49 +3620,49 @@
         {
           "text": "Bank feed lines with status FOR_REVIEW",
           "method": "GET",
-          "url": "/bank-feed/lines?companyId=2d1e3d1e-7c7c-4caf-bd3b-9e0aa90f3b02&accountCode=BANK_HDFC_CURRENT&status=FOR_REVIEW",
+          "url": "/bank-feed/lines?companyId=b4edd407-8592-4378-ac2c-b35f19e56f50&accountCode=BANK_HDFC_CURRENT&status=FOR_REVIEW",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Bank feed lines with status ADDED",
           "method": "GET",
-          "url": "/bank-feed/lines?companyId=2d1e3d1e-7c7c-4caf-bd3b-9e0aa90f3b02&accountCode=BANK_HDFC_CURRENT&status=ADDED",
+          "url": "/bank-feed/lines?companyId=b4edd407-8592-4378-ac2c-b35f19e56f50&accountCode=BANK_HDFC_CURRENT&status=ADDED",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Bank feed lines with status MATCHED",
           "method": "GET",
-          "url": "/bank-feed/lines?companyId=2d1e3d1e-7c7c-4caf-bd3b-9e0aa90f3b02&accountCode=BANK_HDFC_CURRENT&status=MATCHED",
+          "url": "/bank-feed/lines?companyId=b4edd407-8592-4378-ac2c-b35f19e56f50&accountCode=BANK_HDFC_CURRENT&status=MATCHED",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Bank feed lines with status TRANSFERRED",
           "method": "GET",
-          "url": "/bank-feed/lines?companyId=2d1e3d1e-7c7c-4caf-bd3b-9e0aa90f3b02&accountCode=BANK_HDFC_CURRENT&status=TRANSFERRED",
+          "url": "/bank-feed/lines?companyId=b4edd407-8592-4378-ac2c-b35f19e56f50&accountCode=BANK_HDFC_CURRENT&status=TRANSFERRED",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Bank feed lines with status EXCLUDED",
           "method": "GET",
-          "url": "/bank-feed/lines?companyId=2d1e3d1e-7c7c-4caf-bd3b-9e0aa90f3b02&accountCode=BANK_HDFC_CURRENT&status=EXCLUDED",
+          "url": "/bank-feed/lines?companyId=b4edd407-8592-4378-ac2c-b35f19e56f50&accountCode=BANK_HDFC_CURRENT&status=EXCLUDED",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the HDFC register",
           "method": "GET",
-          "url": "/bank-accounts/BANK_HDFC_CURRENT/register?companyId=2d1e3d1e-7c7c-4caf-bd3b-9e0aa90f3b02",
+          "url": "/bank-accounts/BANK_HDFC_CURRENT/register?companyId=b4edd407-8592-4378-ac2c-b35f19e56f50",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Trial Balance at 31 Oct 2025",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=7f375721-6c8c-4b66-bb6c-ffd138e5ecd5&asAtDate=2025-10-31",
+          "url": "/reports/trial-balance?businessId=fd9a496f-c285-4949-adc3-768de02cd36c&asAtDate=2025-10-31",
           "status": 200,
           "outcome": "done"
         }
@@ -3792,7 +3690,7 @@
         },
         {
           "label": "Raman statement - customerId",
-          "value": "fecbd215-7036-4499-965f-6c8b8465824a"
+          "value": "b655aede-f6bd-446f-ba29-2dd92233cb14"
         },
         {
           "label": "Raman statement - customerName",
@@ -3840,7 +3738,7 @@
         },
         {
           "label": "Rule suggestion on the charges line",
-          "value": "{\"ruleId\":\"223f9603-6351-4b14-8e0e-96e9a5ee7510\",\"ruleName\":\"Bank charges\",\"action\":\"ADD\",\"accountCode\":\"BANK_CHARGES\",\"businessId\":null,\"fairId\":null,\"partyName\":null,\"memo\":null}"
+          "value": "{\"ruleId\":\"c6d5a1ea-24be-4200-8bef-3c2a206a34e6\",\"ruleName\":\"Bank charges\",\"action\":\"ADD\",\"accountCode\":\"BANK_CHARGES\",\"businessId\":null,\"fairId\":null,\"partyName\":null,\"memo\":null}"
         },
         {
           "label": "Step 3: add the charges line",
@@ -3887,7 +3785,7 @@
               "INVOICE",
               "inv-001",
               "INV-001/25-26",
-              "fecbd215-7036-4499-965f-6c8b8465824a",
+              "b655aede-f6bd-446f-ba29-2dd92233cb14",
               "2025-10-02",
               "Rs 23,600",
               "Rs 0",
@@ -3994,11 +3892,11 @@
           "rows": [
             [
               "10",
-              "je-trf-e6f675ce-8da3-493e-92ac-c727bd249787",
+              "je-trf-1b0ea657-4ce9-43eb-be0c-e062a2c7469a",
               "2025-10-03",
               "Internal transfer TRF-001/25-26: CASH to BANK_HDFC_CURRENT",
               "INTERNAL_TRANSFER",
-              "7f375721-6c8c-4b66-bb6c-ffd138e5ecd5",
+              "fd9a496f-c285-4949-adc3-768de02cd36c",
               "Rs 12,000"
             ]
           ]
@@ -4127,7 +4025,7 @@
       "journals": [
         {
           "label": "Step 1: INV-001 match",
-          "entryId": "je-payment-2b2decf1-9e46-4b6b-8ea0-e4c46dcc5dea",
+          "entryId": "je-payment-101e9af3-25f4-4e3e-b13c-a1d0ee1142ad",
           "date": "2025-10-08",
           "lines": [
             {
@@ -4150,7 +4048,7 @@
         },
         {
           "label": "Step 3: bank charges added",
-          "entryId": "je-voucher-fbcf335b-aba9-4971-93b7-ccaa1a3ef929",
+          "entryId": "je-voucher-636f4e8f-134c-4b8c-81d5-7c2f22f16a5c",
           "date": "2025-10-31",
           "lines": [
             {
@@ -4178,7 +4076,7 @@
       ],
       "notes": [],
       "files": [],
-      "ranAt": "2026-12-04T05:08:07.202Z"
+      "ranAt": "2026-12-04T06:22:07.499Z"
     },
     {
       "id": "TST-R12-5",
@@ -4202,7 +4100,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "7f6af8f1-4bfb-45b4-b0fe-56c311502c31",
+            "companyId": "e52c3dc5-89ec-47c0-a5d9-0077056a58dd",
             "name": "Books"
           },
           "status": 201,
@@ -4213,7 +4111,7 @@
           "method": "POST",
           "url": "/financial-years",
           "sent": {
-            "businessId": "443c0e1b-39b4-4968-938d-6d6c3df5eac3",
+            "businessId": "4e762c9a-5629-4cee-96d5-37fdc0168068",
             "startsOn": "2025-04-01",
             "endsOn": "2026-03-31"
           },
@@ -4225,7 +4123,7 @@
           "method": "POST",
           "url": "/bank-accounts",
           "sent": {
-            "companyId": "7f6af8f1-4bfb-45b4-b0fe-56c311502c31",
+            "companyId": "e52c3dc5-89ec-47c0-a5d9-0077056a58dd",
             "name": "HDFC Current",
             "kind": "CURRENT"
           },
@@ -4237,7 +4135,7 @@
           "method": "POST",
           "url": "/opening-balances",
           "sent": {
-            "businessId": "443c0e1b-39b4-4968-938d-6d6c3df5eac3",
+            "businessId": "4e762c9a-5629-4cee-96d5-37fdc0168068",
             "asAt": "2025-10-01",
             "lines": [
               {
@@ -4260,7 +4158,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "7f6af8f1-4bfb-45b4-b0fe-56c311502c31",
+            "companyId": "e52c3dc5-89ec-47c0-a5d9-0077056a58dd",
             "name": "Asha School"
           },
           "status": 201,
@@ -4272,8 +4170,8 @@
           "url": "/invoices",
           "sent": {
             "id": "inv-a",
-            "businessId": "443c0e1b-39b4-4968-938d-6d6c3df5eac3",
-            "customerId": "ab71d7c2-d920-41c2-a33e-793c4188961e",
+            "businessId": "4e762c9a-5629-4cee-96d5-37fdc0168068",
+            "customerId": "aea98702-6118-4b5b-8a32-7b6907c25db8",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2025-10-02",
             "taxType": "NONE",
@@ -4328,9 +4226,9 @@
           "sent": {
             "fileName": "hdfc-chq.csv",
             "contentBase64": "RGF0ZSxOYXJyYXRpb24sQ2hxLi9SZWYuTm8uLFZhbHVlIER0LFdpdGhkcmF3YWwgQW10LixEZXBvc2l0IEFtdC4sQ2xvc2luZyBCYWxhbmNlDQozMC8xMC8yNSxDTEcgQ0hRIEFTSEEsLDMwLzEwLzI1LCwiNSw5MDAuMDAiLCI1NSw5MDAuMDAi",
-            "companyId": "7f6af8f1-4bfb-45b4-b0fe-56c311502c31",
+            "companyId": "e52c3dc5-89ec-47c0-a5d9-0077056a58dd",
             "accountCode": "BANK_HDFC_CURRENT",
-            "businessId": "443c0e1b-39b4-4968-938d-6d6c3df5eac3",
+            "businessId": "4e762c9a-5629-4cee-96d5-37fdc0168068",
             "columnMap": {
               "date": "Date",
               "description": "Narration",
@@ -4347,21 +4245,21 @@
         {
           "text": "Open the bank feed for HDFC (to find the 30 Oct 2025 line)",
           "method": "GET",
-          "url": "/bank-feed/lines?companyId=7f6af8f1-4bfb-45b4-b0fe-56c311502c31&accountCode=BANK_HDFC_CURRENT",
+          "url": "/bank-feed/lines?companyId=e52c3dc5-89ec-47c0-a5d9-0077056a58dd&accountCode=BANK_HDFC_CURRENT",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Ask which books entries the 30 Oct Rs 5,900 bank line could match",
           "method": "GET",
-          "url": "/bank-feed/lines/b4504dbd-e26e-44e6-8292-de22faeaab80/matches",
+          "url": "/bank-feed/lines/e404f1d0-51ed-48ae-9a48-0d3aa260139a/matches",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Match the payment to the bank line",
           "method": "POST",
-          "url": "/bank-feed/lines/b4504dbd-e26e-44e6-8292-de22faeaab80/match",
+          "url": "/bank-feed/lines/e404f1d0-51ed-48ae-9a48-0d3aa260139a/match",
           "sent": {
             "journalLineIds": [
               6
@@ -4373,7 +4271,7 @@
         {
           "text": "Step 2: cancel the payment from its own document",
           "method": "POST",
-          "url": "/payments/0c7d0ebd-8296-45e1-9be8-d450cfc66755/cancel",
+          "url": "/payments/1c4d1f3a-d0f8-4088-99c2-b5f506c3c45c/cancel",
           "sent": {
             "reason": "test"
           },
@@ -4384,42 +4282,42 @@
         {
           "text": "Bank feed lines with status FOR_REVIEW",
           "method": "GET",
-          "url": "/bank-feed/lines?companyId=7f6af8f1-4bfb-45b4-b0fe-56c311502c31&accountCode=BANK_HDFC_CURRENT&status=FOR_REVIEW",
+          "url": "/bank-feed/lines?companyId=e52c3dc5-89ec-47c0-a5d9-0077056a58dd&accountCode=BANK_HDFC_CURRENT&status=FOR_REVIEW",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Bank feed lines with status ADDED",
           "method": "GET",
-          "url": "/bank-feed/lines?companyId=7f6af8f1-4bfb-45b4-b0fe-56c311502c31&accountCode=BANK_HDFC_CURRENT&status=ADDED",
+          "url": "/bank-feed/lines?companyId=e52c3dc5-89ec-47c0-a5d9-0077056a58dd&accountCode=BANK_HDFC_CURRENT&status=ADDED",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Bank feed lines with status MATCHED",
           "method": "GET",
-          "url": "/bank-feed/lines?companyId=7f6af8f1-4bfb-45b4-b0fe-56c311502c31&accountCode=BANK_HDFC_CURRENT&status=MATCHED",
+          "url": "/bank-feed/lines?companyId=e52c3dc5-89ec-47c0-a5d9-0077056a58dd&accountCode=BANK_HDFC_CURRENT&status=MATCHED",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Bank feed lines with status TRANSFERRED",
           "method": "GET",
-          "url": "/bank-feed/lines?companyId=7f6af8f1-4bfb-45b4-b0fe-56c311502c31&accountCode=BANK_HDFC_CURRENT&status=TRANSFERRED",
+          "url": "/bank-feed/lines?companyId=e52c3dc5-89ec-47c0-a5d9-0077056a58dd&accountCode=BANK_HDFC_CURRENT&status=TRANSFERRED",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Bank feed lines with status EXCLUDED",
           "method": "GET",
-          "url": "/bank-feed/lines?companyId=7f6af8f1-4bfb-45b4-b0fe-56c311502c31&accountCode=BANK_HDFC_CURRENT&status=EXCLUDED",
+          "url": "/bank-feed/lines?companyId=e52c3dc5-89ec-47c0-a5d9-0077056a58dd&accountCode=BANK_HDFC_CURRENT&status=EXCLUDED",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the HDFC register",
           "method": "GET",
-          "url": "/bank-accounts/BANK_HDFC_CURRENT/register?companyId=7f6af8f1-4bfb-45b4-b0fe-56c311502c31",
+          "url": "/bank-accounts/BANK_HDFC_CURRENT/register?companyId=e52c3dc5-89ec-47c0-a5d9-0077056a58dd",
           "status": 200,
           "outcome": "done"
         }
@@ -4439,7 +4337,7 @@
         },
         {
           "label": "Cancel the matched payment",
-          "value": "Refused (400): {\"error\":\"This payment is matched to the bank statement line of 2025-10-30 (\\\"CLG CHQ ASHA\\\"). Undo that line in the bank review queue first; then this can be cancelled.\"}"
+          "value": "Refused (400): {\"error\":\"This payment is matched to the bank statement line of 2025-10-30 (\\\"CLG CHQ ASHA\\\"). Undo that line in the bank review queue first; then this can be cancelled.\",\"code\":\"VALIDATION\"}"
         },
         {
           "label": "Journal entries posted by the cancel attempt",
@@ -4473,11 +4371,11 @@
           "rows": [
             [
               "6",
-              "je-payment-0c7d0ebd-8296-45e1-9be8-d450cfc66755",
+              "je-payment-1c4d1f3a-d0f8-4088-99c2-b5f506c3c45c",
               "2025-10-28",
               "Payment for invoice INV-001/25-26",
               "INVOICE",
-              "443c0e1b-39b4-4968-938d-6d6c3df5eac3",
+              "4e762c9a-5629-4cee-96d5-37fdc0168068",
               "Rs 5,900"
             ]
           ]
@@ -4531,7 +4429,7 @@
       "journals": [],
       "notes": [],
       "files": [],
-      "ranAt": "2026-12-04T05:08:07.409Z"
+      "ranAt": "2026-12-04T06:22:07.670Z"
     }
   ]
 }

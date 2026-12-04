@@ -1,6 +1,6 @@
 {
   "area": "dates",
-  "ranAt": "2026-12-04T05:07:52.378Z",
+  "ranAt": "2026-12-04T06:21:54.790Z",
   "cards": [
     {
       "id": "TST-FY-1",
@@ -24,7 +24,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "8e236329-dc6e-4268-838e-6d9388eedc68",
+            "companyId": "f6f131eb-51f0-4a38-8222-9ea7ec53f467",
             "name": "Books"
           },
           "status": 201,
@@ -35,7 +35,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "8e236329-dc6e-4268-838e-6d9388eedc68",
+            "companyId": "f6f131eb-51f0-4a38-8222-9ea7ec53f467",
             "name": "Host School"
           },
           "status": 201,
@@ -46,7 +46,7 @@
           "method": "POST",
           "url": "/financial-years",
           "sent": {
-            "businessId": "d72859e3-5cab-4cfe-a91f-4907a20f14a4",
+            "businessId": "554b6680-2b09-486c-8bb3-57839afe619d",
             "startsOn": "2025-04-01",
             "endsOn": "2026-03-31"
           },
@@ -58,7 +58,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "8e236329-dc6e-4268-838e-6d9388eedc68",
+            "companyId": "f6f131eb-51f0-4a38-8222-9ea7ec53f467",
             "name": "Stationery"
           },
           "status": 201,
@@ -69,8 +69,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "d72859e3-5cab-4cfe-a91f-4907a20f14a4",
-            "customerId": "5ed0c4cf-41a4-4a59-9794-452e2a0b8918",
+            "businessId": "554b6680-2b09-486c-8bb3-57839afe619d",
+            "customerId": "f2f1efba-4d97-4fe7-8a00-713959792101",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-01-05",
             "lines": [
@@ -87,7 +87,7 @@
         {
           "text": "Finalise invoice B dated 5 Jan 2026",
           "method": "POST",
-          "url": "/invoices/9e54f7a5-9479-489c-9b57-766d6494ff48/finalize",
+          "url": "/invoices/b31c7703-4663-4fab-927d-e872327f19eb/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -97,8 +97,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "d72859e3-5cab-4cfe-a91f-4907a20f14a4",
-            "customerId": "5ed0c4cf-41a4-4a59-9794-452e2a0b8918",
+            "businessId": "554b6680-2b09-486c-8bb3-57839afe619d",
+            "customerId": "f2f1efba-4d97-4fe7-8a00-713959792101",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-01-10",
             "lines": [
@@ -117,8 +117,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "a75c9e32-1c85-40a1-9932-b7dad4bc20fa",
-            "customerId": "5ed0c4cf-41a4-4a59-9794-452e2a0b8918",
+            "businessId": "bb4fc7a2-b70a-4f41-b841-85d2f6797fdc",
+            "customerId": "f2f1efba-4d97-4fe7-8a00-713959792101",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-01-11",
             "lines": [
@@ -135,7 +135,7 @@
         {
           "text": "Lock FY 2025-26 (first business)",
           "method": "POST",
-          "url": "/financial-years/7f9aeb8d-154b-421a-842c-9b54009dc05e/lock",
+          "url": "/financial-years/1879a8ac-269e-4d6c-bbe0-ab2571f26176/lock",
           "sent": {
             "locked": true
           },
@@ -145,37 +145,37 @@
         {
           "text": "Finalise the invoice dated 10 Jan 2026 in the locked year",
           "method": "POST",
-          "url": "/invoices/c0c36d5c-62cb-4f93-8fb2-f928b01b20d5/finalize",
+          "url": "/invoices/f5fd497f-d42f-46cf-b146-797f375417bc/finalize",
           "sent": {},
           "status": 400,
           "outcome": "refused",
-          "message": "The financial year 2025-04-01 to 2026-03-31 is locked, so nothing can be posted dated 2026-01-10. Reopen the year, or date the entry in an open period."
+          "message": "The financial year 1 April 2025 to 31 March 2026 is locked, so nothing can be posted dated 10 January 2026. Reopen the year, or date the entry in an open period."
         },
         {
           "text": "Record a payment of Rs 500 on invoice B dated 12 Jan 2026 in the locked year",
           "method": "POST",
-          "url": "/invoices/9e54f7a5-9479-489c-9b57-766d6494ff48/payments",
+          "url": "/invoices/b31c7703-4663-4fab-927d-e872327f19eb/payments",
           "sent": {
             "amountPaise": 50000,
             "paidOn": "2026-01-12"
           },
           "status": 400,
           "outcome": "refused",
-          "message": "The financial year 2025-04-01 to 2026-03-31 is locked, so nothing can be posted dated 2026-01-12. Reopen the year, or date the entry in an open period."
+          "message": "The financial year 1 April 2025 to 31 March 2026 is locked, so nothing can be posted dated 12 January 2026. Reopen the year, or date the entry in an open period."
         },
         {
           "text": "Cancel invoice B today (20 Jan 2026)",
           "method": "POST",
-          "url": "/invoices/9e54f7a5-9479-489c-9b57-766d6494ff48/cancel",
+          "url": "/invoices/b31c7703-4663-4fab-927d-e872327f19eb/cancel",
           "sent": {},
           "status": 400,
           "outcome": "refused",
-          "message": "The financial year 2025-04-01 to 2026-03-31 is locked, so nothing can be posted dated 2026-01-20. Reopen the year, or date the entry in an open period."
+          "message": "The financial year 1 April 2025 to 31 March 2026 is locked, so nothing can be posted dated 20 January 2026. Reopen the year, or date the entry in an open period."
         },
         {
           "text": "Finalise a Jan invoice for the second business",
           "method": "POST",
-          "url": "/invoices/920ff4f2-ff87-4333-a6da-a51915f447ff/finalize",
+          "url": "/invoices/9dfdaaec-20f5-4e42-a8bd-0385afcfdfa9/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -188,8 +188,8 @@
             "kind": "invoices",
             "fileName": "inv.csv",
             "contentBase64": "TnVtYmVyLERhdGUsQ3VzdG9tZXIsRGVzY3JpcHRpb24sUXR5LFByaWNlCklNUC1MMSwyMDI2LTAxLTExLEhvc3QgU2Nob29sLERlc2lnbiwxLDEwMApJTVAtTDIsMjAyNi0wMS0xMixIb3N0IFNjaG9vbCxEZXNpZ24sMSwyMDA=",
-            "companyId": "8e236329-dc6e-4268-838e-6d9388eedc68",
-            "businessId": "d72859e3-5cab-4cfe-a91f-4907a20f14a4",
+            "companyId": "f6f131eb-51f0-4a38-8222-9ea7ec53f467",
+            "businessId": "554b6680-2b09-486c-8bb3-57839afe619d",
             "dateFormat": "YYYY-MM-DD",
             "columnMap": {
               "number": "Number",
@@ -209,7 +209,7 @@
         {
           "text": "Cancel invoice B today (10 Apr 2026)",
           "method": "POST",
-          "url": "/invoices/9e54f7a5-9479-489c-9b57-766d6494ff48/cancel",
+          "url": "/invoices/b31c7703-4663-4fab-927d-e872327f19eb/cancel",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -217,17 +217,18 @@
         {
           "text": "Reopen FY 2025-26 with no reason",
           "method": "POST",
-          "url": "/financial-years/7f9aeb8d-154b-421a-842c-9b54009dc05e/lock",
+          "url": "/financial-years/1879a8ac-269e-4d6c-bbe0-ab2571f26176/lock",
           "sent": {
             "locked": false
           },
-          "status": 200,
-          "outcome": "done"
+          "status": 400,
+          "outcome": "refused",
+          "message": "Request validation failed."
         },
         {
           "text": "Lock FY 2025-26 again",
           "method": "POST",
-          "url": "/financial-years/7f9aeb8d-154b-421a-842c-9b54009dc05e/lock",
+          "url": "/financial-years/1879a8ac-269e-4d6c-bbe0-ab2571f26176/lock",
           "sent": {
             "locked": true
           },
@@ -237,7 +238,7 @@
         {
           "text": "Reopen FY 2025-26, reason \"Late bill to post\"",
           "method": "POST",
-          "url": "/financial-years/7f9aeb8d-154b-421a-842c-9b54009dc05e/lock",
+          "url": "/financial-years/1879a8ac-269e-4d6c-bbe0-ab2571f26176/lock",
           "sent": {
             "locked": false,
             "reason": "Late bill to post"
@@ -248,7 +249,7 @@
         {
           "text": "Finalise invoice A dated 10 Jan 2026 again, with the past-month confirm",
           "method": "POST",
-          "url": "/invoices/c0c36d5c-62cb-4f93-8fb2-f928b01b20d5/finalize",
+          "url": "/invoices/f5fd497f-d42f-46cf-b146-797f375417bc/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -270,15 +271,15 @@
         },
         {
           "label": "Finalise invoice A dated 10 Jan, year locked",
-          "value": "Refused (400): The financial year 2025-04-01 to 2026-03-31 is locked, so nothing can be posted dated 2026-01-10. Reopen the year, or date the entry in an open period."
+          "value": "Refused (400): The financial year 1 April 2025 to 31 March 2026 is locked, so nothing can be posted dated 10 January 2026. Reopen the year, or date the entry in an open period."
         },
         {
           "label": "Payment dated 12 Jan, year locked",
-          "value": "Refused (400): The financial year 2025-04-01 to 2026-03-31 is locked, so nothing can be posted dated 2026-01-12. Reopen the year, or date the entry in an open period."
+          "value": "Refused (400): The financial year 1 April 2025 to 31 March 2026 is locked, so nothing can be posted dated 12 January 2026. Reopen the year, or date the entry in an open period."
         },
         {
           "label": "Cancel invoice B (Jan 2026 invoice) today, year locked",
-          "value": "Refused (400): The financial year 2025-04-01 to 2026-03-31 is locked, so nothing can be posted dated 2026-01-20. Reopen the year, or date the entry in an open period."
+          "value": "Refused (400): The financial year 1 April 2025 to 31 March 2026 is locked, so nothing can be posted dated 20 January 2026. Reopen the year, or date the entry in an open period."
         },
         {
           "label": "Other business: finalise an invoice dated 11 Jan while the first business is locked",
@@ -286,7 +287,7 @@
         },
         {
           "label": "Import into the locked year",
-          "value": "ACCEPTED {\"mode\":\"COMMIT\",\"kind\":\"invoices\",\"totalRows\":2,\"units\":2,\"created\":0,\"updated\":0,\"skipped\":0,\"failed\":2,\"backdatedRows\":0,\"outcomes\":[{\"rowNumbers\":[2],\"reference\":\"IMP-L1\",\"status\":\"FAILED\",\"message\":\"The financial year 2025-04-01 to 2026-03-31 is locked, so nothing can be posted dated 2026-01-11. Reopen the year, or date the entry in an open period.\"},{\"rowNumbers\":[3],\"reference\":\"IMP-L2\",\"status\":\"FAILED\",\"message\":\"The financial year 2025-04-01 to 2026-03-31 is locked, so nothing can be posted dated 2026-01-12. Reopen the year, or date the entry in an open period.\"}],\"backdated\":0}"
+          "value": "ACCEPTED {\"mode\":\"COMMIT\",\"kind\":\"invoices\",\"totalRows\":2,\"units\":2,\"created\":0,\"updated\":0,\"skipped\":0,\"failed\":2,\"backdatedRows\":0,\"outcomes\":[{\"rowNumbers\":[2],\"reference\":\"IMP-L1\",\"status\":\"FAILED\",\"message\":\"The financial year 1 April 2025 to 31 March 2026 is locked, so nothing can be posted dated 11 January 2026. Reopen the year, or date the entry in an open period.\"},{\"rowNumbers\":[3],\"reference\":\"IMP-L2\",\"status\":\"FAILED\",\"message\":\"The financial year 1 April 2025 to 31 March 2026 is locked, so nothing can be posted dated 12 January 2026. Reopen the year, or date the entry in an open period.\"}],\"backdated\":0}"
         },
         {
           "label": "Cancel invoice B with today moved to 10 Apr 2026 (after the year end), year locked",
@@ -294,7 +295,7 @@
         },
         {
           "label": "Reopen the year with NO reason",
-          "value": "ACCEPTED"
+          "value": "Refused (400): Request validation failed."
         },
         {
           "label": "Lock the year again",
@@ -310,7 +311,7 @@
         },
         {
           "label": "Audit verify",
-          "value": "{\"ok\":true,\"checked\":11}"
+          "value": "{\"ok\":true,\"checked\":9}"
         }
       ],
       "tables": [
@@ -332,17 +333,17 @@
               "FINANCIAL_YEAR_CREATED",
               "(blank)",
               "financial_year",
-              "7f9aeb8d-154b-421a-842c-9b54009dc05e",
+              "1879a8ac-269e-4d6c-bbe0-ab2571f26176",
               "",
               "",
-              "{\"businessId\":\"d72859e3-5cab-4cfe-a91f-4907a20f14a4\",\"endsOn\":\"2026-03-31\",\"startsOn\":\"2025-04-01\",\"status\":\"OPEN\"}"
+              "{\"businessId\":\"554b6680-2b09-486c-8bb3-57839afe619d\",\"endsOn\":\"2026-03-31\",\"startsOn\":\"2025-04-01\",\"status\":\"OPEN\"}"
             ],
             [
               "4",
               "FINANCIAL_YEAR_LOCKED",
               "(blank)",
               "financial_year",
-              "7f9aeb8d-154b-421a-842c-9b54009dc05e",
+              "1879a8ac-269e-4d6c-bbe0-ab2571f26176",
               "",
               "{\"status\":\"OPEN\"}",
               "{\"endsOn\":\"2026-03-31\",\"startsOn\":\"2025-04-01\",\"status\":\"LOCKED\"}"
@@ -352,27 +353,7 @@
               "FINANCIAL_YEAR_REOPENED",
               "(blank)",
               "financial_year",
-              "7f9aeb8d-154b-421a-842c-9b54009dc05e",
-              "",
-              "{\"status\":\"LOCKED\"}",
-              "{\"endsOn\":\"2026-03-31\",\"startsOn\":\"2025-04-01\",\"status\":\"OPEN\"}"
-            ],
-            [
-              "9",
-              "FINANCIAL_YEAR_LOCKED",
-              "(blank)",
-              "financial_year",
-              "7f9aeb8d-154b-421a-842c-9b54009dc05e",
-              "",
-              "{\"status\":\"OPEN\"}",
-              "{\"endsOn\":\"2026-03-31\",\"startsOn\":\"2025-04-01\",\"status\":\"LOCKED\"}"
-            ],
-            [
-              "10",
-              "FINANCIAL_YEAR_REOPENED",
-              "(blank)",
-              "financial_year",
-              "7f9aeb8d-154b-421a-842c-9b54009dc05e",
+              "1879a8ac-269e-4d6c-bbe0-ab2571f26176",
               "Late bill to post",
               "{\"status\":\"LOCKED\"}",
               "{\"endsOn\":\"2026-03-31\",\"startsOn\":\"2025-04-01\",\"status\":\"OPEN\"}"
@@ -383,7 +364,7 @@
       "journals": [
         {
           "label": "Setup: invoice B (5 Jan) finalised before the lock",
-          "entryId": "je-9e54f7a5-9479-489c-9b57-766d6494ff48",
+          "entryId": "je-b31c7703-4663-4fab-927d-e872327f19eb",
           "date": "2026-01-05",
           "lines": [
             {
@@ -418,7 +399,7 @@
         },
         {
           "label": "Other business: finalise an invoice dated 11 Jan while the first business is locked",
-          "entryId": "je-920ff4f2-ff87-4333-a6da-a51915f447ff",
+          "entryId": "je-9dfdaaec-20f5-4e42-a8bd-0385afcfdfa9",
           "date": "2026-01-11",
           "lines": [
             {
@@ -435,7 +416,7 @@
         },
         {
           "label": "Cancel invoice B with today moved to 10 Apr 2026 (after the year end), year locked",
-          "entryId": "je-9e54f7a5-9479-489c-9b57-766d6494ff48-reversal",
+          "entryId": "je-b31c7703-4663-4fab-927d-e872327f19eb-reversal",
           "date": "2026-04-10",
           "lines": [
             {
@@ -470,7 +451,7 @@
         },
         {
           "label": "Finalise invoice A after reopening (today is now April, so the past-month confirm is given)",
-          "entryId": "je-c0c36d5c-62cb-4f93-8fb2-f928b01b20d5",
+          "entryId": "je-f5fd497f-d42f-46cf-b146-797f375417bc",
           "date": "2026-01-10",
           "lines": [
             {
@@ -488,7 +469,7 @@
       ],
       "notes": [],
       "files": [],
-      "ranAt": "2026-12-04T05:07:50.848Z"
+      "ranAt": "2026-12-04T06:21:53.483Z"
     },
     {
       "id": "TST-FY-2",
@@ -512,7 +493,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "0226ae64-4763-42b4-853f-eb1acee60ab3",
+            "companyId": "98c9df5f-e8d7-4228-b0ec-71e9866facd4",
             "name": "Books"
           },
           "status": 201,
@@ -523,7 +504,7 @@
           "method": "POST",
           "url": "/financial-years",
           "sent": {
-            "businessId": "e5269ee3-e2b9-4a9a-9563-4419186e3aaa",
+            "businessId": "0b8cd25b-a225-4930-adc2-904601598d32",
             "startsOn": "2025-04-01",
             "endsOn": "2026-03-31"
           },
@@ -535,7 +516,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "0226ae64-4763-42b4-853f-eb1acee60ab3",
+            "companyId": "98c9df5f-e8d7-4228-b0ec-71e9866facd4",
             "name": "Raman Books"
           },
           "status": 201,
@@ -546,7 +527,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "0226ae64-4763-42b4-853f-eb1acee60ab3",
+            "companyId": "98c9df5f-e8d7-4228-b0ec-71e9866facd4",
             "name": "Sunrise School"
           },
           "status": 201,
@@ -557,7 +538,7 @@
           "method": "POST",
           "url": "/suppliers",
           "sent": {
-            "companyId": "0226ae64-4763-42b4-853f-eb1acee60ab3",
+            "companyId": "98c9df5f-e8d7-4228-b0ec-71e9866facd4",
             "name": "Om Publishers"
           },
           "status": 201,
@@ -568,7 +549,7 @@
           "method": "POST",
           "url": "/suppliers",
           "sent": {
-            "companyId": "0226ae64-4763-42b4-853f-eb1acee60ab3",
+            "companyId": "98c9df5f-e8d7-4228-b0ec-71e9866facd4",
             "name": "Print Hub"
           },
           "status": 201,
@@ -579,7 +560,7 @@
           "method": "POST",
           "url": "/items",
           "sent": {
-            "companyId": "0226ae64-4763-42b4-853f-eb1acee60ab3",
+            "companyId": "98c9df5f-e8d7-4228-b0ec-71e9866facd4",
             "name": "Novel A",
             "unit": "each",
             "trackStock": true
@@ -592,7 +573,7 @@
           "method": "POST",
           "url": "/items",
           "sent": {
-            "companyId": "0226ae64-4763-42b4-853f-eb1acee60ab3",
+            "companyId": "98c9df5f-e8d7-4228-b0ec-71e9866facd4",
             "name": "Notebook",
             "unit": "each",
             "trackStock": true
@@ -605,7 +586,7 @@
           "method": "POST",
           "url": "/accounts",
           "sent": {
-            "companyId": "0226ae64-4763-42b4-853f-eb1acee60ab3",
+            "companyId": "98c9df5f-e8d7-4228-b0ec-71e9866facd4",
             "code": "PRINTING",
             "name": "Printing",
             "type": "EXPENSE"
@@ -618,7 +599,7 @@
           "method": "POST",
           "url": "/accounts",
           "sent": {
-            "companyId": "0226ae64-4763-42b4-853f-eb1acee60ab3",
+            "companyId": "98c9df5f-e8d7-4228-b0ec-71e9866facd4",
             "code": "BANK_CHARGES",
             "name": "Bank Charges",
             "type": "EXPENSE"
@@ -631,7 +612,7 @@
           "method": "POST",
           "url": "/bank-accounts",
           "sent": {
-            "companyId": "0226ae64-4763-42b4-853f-eb1acee60ab3",
+            "companyId": "98c9df5f-e8d7-4228-b0ec-71e9866facd4",
             "name": "HDFC Current",
             "kind": "CURRENT"
           },
@@ -643,8 +624,8 @@
           "method": "POST",
           "url": "/fairs",
           "sent": {
-            "companyId": "0226ae64-4763-42b4-853f-eb1acee60ab3",
-            "hostCustomerId": "3ca80059-c873-4324-924a-d33cb509fe22",
+            "companyId": "98c9df5f-e8d7-4228-b0ec-71e9866facd4",
+            "hostCustomerId": "c136c69e-415b-4d61-99e5-2b6ef6f370f6",
             "name": "Pune Book Fair",
             "startsAt": "2025-10-20",
             "endsAt": "2025-10-22"
@@ -657,7 +638,7 @@
           "method": "POST",
           "url": "/opening-balances",
           "sent": {
-            "businessId": "e5269ee3-e2b9-4a9a-9563-4419186e3aaa",
+            "businessId": "0b8cd25b-a225-4930-adc2-904601598d32",
             "asAt": "2025-10-01",
             "lines": [
               {
@@ -680,8 +661,8 @@
           "method": "POST",
           "url": "/opening-customer-balances",
           "sent": {
-            "businessId": "e5269ee3-e2b9-4a9a-9563-4419186e3aaa",
-            "customerId": "4f9e91f5-118b-4881-a682-4472127a000f",
+            "businessId": "0b8cd25b-a225-4930-adc2-904601598d32",
+            "customerId": "de15a852-d063-4b4a-bbb6-6c622d1afe10",
             "asAt": "2025-10-01",
             "amountPaise": 590000,
             "incomePaise": 0
@@ -694,8 +675,8 @@
           "method": "POST",
           "url": "/opening-supplier-balances",
           "sent": {
-            "businessId": "e5269ee3-e2b9-4a9a-9563-4419186e3aaa",
-            "supplierId": "fb76ec31-08a8-4d08-8842-57521e24e8de",
+            "businessId": "0b8cd25b-a225-4930-adc2-904601598d32",
+            "supplierId": "594b5340-2576-4635-89d1-cbd3c56c7d7a",
             "asAt": "2025-10-01",
             "amountPaise": 300000
           },
@@ -707,11 +688,11 @@
           "method": "POST",
           "url": "/inventory/movements",
           "sent": {
-            "itemId": "88503056-8478-49d3-adec-fecc7174e59e",
+            "itemId": "28e734f4-563a-48b5-a8c9-e1a403e8c7a7",
             "movementType": "OPENING",
             "quantity": 150,
             "unitCostPaise": 10000,
-            "businessId": "e5269ee3-e2b9-4a9a-9563-4419186e3aaa",
+            "businessId": "0b8cd25b-a225-4930-adc2-904601598d32",
             "occurredOn": "2025-10-01"
           },
           "status": 201,
@@ -723,15 +704,15 @@
           "url": "/invoices",
           "sent": {
             "id": "inv-001",
-            "businessId": "e5269ee3-e2b9-4a9a-9563-4419186e3aaa",
-            "customerId": "4f9e91f5-118b-4881-a682-4472127a000f",
+            "businessId": "0b8cd25b-a225-4930-adc2-904601598d32",
+            "customerId": "de15a852-d063-4b4a-bbb6-6c622d1afe10",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2025-10-02",
             "taxType": "NONE",
             "taxRateBasisPoints": 0,
             "lines": [
               {
-                "itemId": "88503056-8478-49d3-adec-fecc7174e59e",
+                "itemId": "28e734f4-563a-48b5-a8c9-e1a403e8c7a7",
                 "description": "Novel A",
                 "quantity": 118,
                 "unitPricePaise": 20000
@@ -754,7 +735,7 @@
           "method": "POST",
           "url": "/internal-transfers",
           "sent": {
-            "businessId": "e5269ee3-e2b9-4a9a-9563-4419186e3aaa",
+            "businessId": "0b8cd25b-a225-4930-adc2-904601598d32",
             "date": "2025-10-03",
             "fromAccount": "CASH",
             "toAccount": "BANK_HDFC_CURRENT",
@@ -767,7 +748,7 @@
         {
           "text": "Event 7: the opening balance owed to Om Publishers paid in cash, Rs 3,000, 6 Oct 2025",
           "method": "POST",
-          "url": "/opening-supplier-balances/afc144c9-2a49-4727-81e9-05d8876d836c/settlements",
+          "url": "/opening-supplier-balances/5aa55496-2022-46a2-95dc-746ba1831a3d/settlements",
           "sent": {
             "amountPaise": 300000,
             "paidOn": "2025-10-06",
@@ -794,9 +775,9 @@
           "sent": {
             "fileName": "hdfc-oct.csv",
             "contentBase64": "RGF0ZSxOYXJyYXRpb24sQ2hxLi9SZWYuTm8uLFZhbHVlIER0LFdpdGhkcmF3YWwgQW10LixEZXBvc2l0IEFtdC4sQ2xvc2luZyBCYWxhbmNlDQowMy8xMC8yNSxDQVNIIERFUE9TSVQtRkFJUiwsMDMvMTAvMjUsLCIxMiwwMDAuMDAiLCI2MiwwMDAuMDAiDQowOC8xMC8yNSxORUZUIENSLVJBTUFOIEJPT0tTLFVUUjEyMywwOC8xMC8yNSwsIjIzLDYwMC4wMCIsIjg1LDYwMC4wMCINCjIwLzEwLzI1LFVQSS1QUklOVElORyBIT1VTRSxVUEktMjBPQ1QsMjAvMTAvMjUsIjEsMTgwLjAwIiwsIjg0LDQyMC4wMCINCjMxLzEwLzI1LENIR1MgSU5DTCBHU1QsLDMxLzEwLzI1LDM1NC4wMCwsIjg0LDA2Ni4wMCI=",
-            "companyId": "0226ae64-4763-42b4-853f-eb1acee60ab3",
+            "companyId": "98c9df5f-e8d7-4228-b0ec-71e9866facd4",
             "accountCode": "BANK_HDFC_CURRENT",
-            "businessId": "e5269ee3-e2b9-4a9a-9563-4419186e3aaa",
+            "businessId": "0b8cd25b-a225-4930-adc2-904601598d32",
             "columnMap": {
               "date": "Date",
               "description": "Narration",
@@ -813,14 +794,14 @@
         {
           "text": "Open the bank feed for HDFC (to find the 8 Oct 2025 line)",
           "method": "GET",
-          "url": "/bank-feed/lines?companyId=0226ae64-4763-42b4-853f-eb1acee60ab3&accountCode=BANK_HDFC_CURRENT",
+          "url": "/bank-feed/lines?companyId=98c9df5f-e8d7-4228-b0ec-71e9866facd4&accountCode=BANK_HDFC_CURRENT",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Event 8: the Rs 23,600 NEFT of 8 Oct 2025 matched to INV-001 as its payment",
           "method": "POST",
-          "url": "/bank-feed/lines/c1abb8ee-015c-43af-8963-35a905b6df87/match",
+          "url": "/bank-feed/lines/1d31fcd0-f323-4a54-991a-2bd8b658a643/match",
           "sent": {
             "documents": [
               {
@@ -840,14 +821,14 @@
           "method": "POST",
           "url": "/purchase-bills",
           "sent": {
-            "businessId": "e5269ee3-e2b9-4a9a-9563-4419186e3aaa",
-            "supplierId": "fb76ec31-08a8-4d08-8842-57521e24e8de",
+            "businessId": "0b8cd25b-a225-4930-adc2-904601598d32",
+            "supplierId": "594b5340-2576-4635-89d1-cbd3c56c7d7a",
             "number": "PB-001",
             "billDate": "2025-10-10",
             "paymentAccount": "PAYABLES",
             "lines": [
               {
-                "itemId": "88503056-8478-49d3-adec-fecc7174e59e",
+                "itemId": "28e734f4-563a-48b5-a8c9-e1a403e8c7a7",
                 "description": "Novel A",
                 "quantity": 120,
                 "unitPricePaise": 15000
@@ -860,7 +841,7 @@
         {
           "text": "Finalise PB-001",
           "method": "POST",
-          "url": "/purchase-bills/e0fe3aaa-2608-411f-882e-3d9796250de7/finalize",
+          "url": "/purchase-bills/a614113e-8a3f-447c-9376-21c3840cae03/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -870,7 +851,7 @@
           "method": "POST",
           "url": "/supplier-payments",
           "sent": {
-            "billId": "e0fe3aaa-2608-411f-882e-3d9796250de7",
+            "billId": "a614113e-8a3f-447c-9376-21c3840cae03",
             "amountPaise": 1800000,
             "paidOn": "2025-10-15",
             "moneyAccount": "BANK_HDFC_CURRENT",
@@ -885,8 +866,8 @@
           "method": "POST",
           "url": "/purchase-bills",
           "sent": {
-            "businessId": "e5269ee3-e2b9-4a9a-9563-4419186e3aaa",
-            "supplierId": "957de31d-a478-4e68-9c72-957eb26936b0",
+            "businessId": "0b8cd25b-a225-4930-adc2-904601598d32",
+            "supplierId": "e8c0049f-ea5d-4dc1-aaf2-5ceeb148e34a",
             "number": "PB-002",
             "billDate": "2025-10-16",
             "paymentAccount": "CASH",
@@ -895,7 +876,7 @@
             "taxRateBasisPoints": 1800,
             "lines": [
               {
-                "itemId": "e34e9362-f2c6-4787-80bb-cb44eeeb6a19",
+                "itemId": "d817dc80-fd00-4786-835f-7d07d9af9481",
                 "description": "Notebook",
                 "quantity": 100,
                 "unitPricePaise": 2500
@@ -908,7 +889,7 @@
         {
           "text": "Finalise PB-002",
           "method": "POST",
-          "url": "/purchase-bills/0d56f0f4-0c7f-4ad1-87ef-2fca6779379e/finalize",
+          "url": "/purchase-bills/f7978012-7f0a-436d-9904-8077af5d7d43/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -918,12 +899,12 @@
           "method": "POST",
           "url": "/purchase-returns",
           "sent": {
-            "billId": "e0fe3aaa-2608-411f-882e-3d9796250de7",
+            "billId": "a614113e-8a3f-447c-9376-21c3840cae03",
             "reason": "Damaged copies",
             "returnDate": "2025-10-18",
             "lines": [
               {
-                "itemId": "88503056-8478-49d3-adec-fecc7174e59e",
+                "itemId": "28e734f4-563a-48b5-a8c9-e1a403e8c7a7",
                 "description": "Novel A",
                 "quantity": 10,
                 "unitPricePaise": 15000
@@ -936,7 +917,7 @@
         {
           "text": "Finalise PR-001",
           "method": "POST",
-          "url": "/purchase-returns/eaf591ef-1264-421d-84a6-935e2cd4db6b/finalize",
+          "url": "/purchase-returns/ba47bf7a-572e-4049-8d1f-595095585ee0/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -944,14 +925,14 @@
         {
           "text": "Open the bank feed for HDFC (to find the 20 Oct 2025 line)",
           "method": "GET",
-          "url": "/bank-feed/lines?companyId=0226ae64-4763-42b4-853f-eb1acee60ab3&accountCode=BANK_HDFC_CURRENT",
+          "url": "/bank-feed/lines?companyId=98c9df5f-e8d7-4228-b0ec-71e9866facd4&accountCode=BANK_HDFC_CURRENT",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Event 13: the Rs 1,180 UPI payment of 20 Oct 2025 added as Printing Rs 1,000 plus GST Rs 180",
           "method": "POST",
-          "url": "/bank-feed/lines/e6193d67-1783-4ddc-940b-9d9e6fde9ec4/add",
+          "url": "/bank-feed/lines/362f1d5d-1ef7-4836-b12f-c227302b924a/add",
           "sent": {
             "splits": [
               {
@@ -980,18 +961,18 @@
           "url": "/invoices",
           "sent": {
             "id": "inv-002",
-            "businessId": "e5269ee3-e2b9-4a9a-9563-4419186e3aaa",
-            "customerId": "3ca80059-c873-4324-924a-d33cb509fe22",
+            "businessId": "0b8cd25b-a225-4930-adc2-904601598d32",
+            "customerId": "c136c69e-415b-4d61-99e5-2b6ef6f370f6",
             "buyerName": "Walk-in buyer",
             "paymentAccount": "CASH",
             "moneyAccount": "CASH",
-            "fairId": "e673896e-30c7-4dba-affd-7d99db3acd2c",
+            "fairId": "1ff2c46d-4b5a-43be-b58a-52cc392c8e70",
             "invoiceDate": "2025-10-21",
             "taxType": "NONE",
             "taxRateBasisPoints": 0,
             "lines": [
               {
-                "itemId": "88503056-8478-49d3-adec-fecc7174e59e",
+                "itemId": "28e734f4-563a-48b5-a8c9-e1a403e8c7a7",
                 "description": "Novel A",
                 "quantity": 30,
                 "unitPricePaise": 20000
@@ -1015,18 +996,18 @@
           "url": "/invoices",
           "sent": {
             "id": "inv-003",
-            "businessId": "e5269ee3-e2b9-4a9a-9563-4419186e3aaa",
-            "customerId": "3ca80059-c873-4324-924a-d33cb509fe22",
+            "businessId": "0b8cd25b-a225-4930-adc2-904601598d32",
+            "customerId": "c136c69e-415b-4d61-99e5-2b6ef6f370f6",
             "buyerName": "Walk-in buyer",
             "paymentAccount": "CASH",
             "moneyAccount": "CASH",
-            "fairId": "e673896e-30c7-4dba-affd-7d99db3acd2c",
+            "fairId": "1ff2c46d-4b5a-43be-b58a-52cc392c8e70",
             "invoiceDate": "2025-10-21",
             "taxType": "CGST_SGST",
             "taxRateBasisPoints": 1800,
             "lines": [
               {
-                "itemId": "e34e9362-f2c6-4787-80bb-cb44eeeb6a19",
+                "itemId": "d817dc80-fd00-4786-835f-7d07d9af9481",
                 "description": "Notebook",
                 "quantity": 50,
                 "unitPricePaise": 4000
@@ -1049,7 +1030,7 @@
           "method": "POST",
           "url": "/expenses",
           "sent": {
-            "businessId": "e5269ee3-e2b9-4a9a-9563-4419186e3aaa",
+            "businessId": "0b8cd25b-a225-4930-adc2-904601598d32",
             "number": "EXP-001",
             "expenseDate": "2025-10-21",
             "description": "Fair stall rent",
@@ -1058,7 +1039,7 @@
             "moneyAccount": "CASH",
             "taxType": "CGST_SGST",
             "taxRateBasisPoints": 1800,
-            "fairId": "e673896e-30c7-4dba-affd-7d99db3acd2c"
+            "fairId": "1ff2c46d-4b5a-43be-b58a-52cc392c8e70"
           },
           "status": 201,
           "outcome": "done"
@@ -1066,7 +1047,7 @@
         {
           "text": "Finalise the stall rent expense",
           "method": "POST",
-          "url": "/expenses/41e18686-4114-4968-bcdf-f58a980bedb8/finalize",
+          "url": "/expenses/1e383f87-4b4f-4103-a80a-2aabb964bfec/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -1083,7 +1064,7 @@
             "moneyAccount": "CASH",
             "lines": [
               {
-                "itemId": "88503056-8478-49d3-adec-fecc7174e59e",
+                "itemId": "28e734f4-563a-48b5-a8c9-e1a403e8c7a7",
                 "description": "Novel A",
                 "quantity": 5,
                 "unitPricePaise": 20000
@@ -1099,16 +1080,16 @@
           "url": "/invoices",
           "sent": {
             "id": "inv-004",
-            "businessId": "e5269ee3-e2b9-4a9a-9563-4419186e3aaa",
-            "customerId": "3ca80059-c873-4324-924a-d33cb509fe22",
+            "businessId": "0b8cd25b-a225-4930-adc2-904601598d32",
+            "customerId": "c136c69e-415b-4d61-99e5-2b6ef6f370f6",
             "paymentAccount": "RECEIVABLES",
-            "fairId": "e673896e-30c7-4dba-affd-7d99db3acd2c",
+            "fairId": "1ff2c46d-4b5a-43be-b58a-52cc392c8e70",
             "invoiceDate": "2025-10-22",
             "taxType": "NONE",
             "taxRateBasisPoints": 0,
             "lines": [
               {
-                "itemId": "88503056-8478-49d3-adec-fecc7174e59e",
+                "itemId": "28e734f4-563a-48b5-a8c9-e1a403e8c7a7",
                 "description": "Novel A",
                 "quantity": 20,
                 "unitPricePaise": 25000
@@ -1129,7 +1110,7 @@
         {
           "text": "Event 19: Om Publishers refunds the PR-001 credit in cash, Rs 1,500, 24 Oct 2025",
           "method": "POST",
-          "url": "/purchase-returns/eaf591ef-1264-421d-84a6-935e2cd4db6b/refunds",
+          "url": "/purchase-returns/ba47bf7a-572e-4049-8d1f-595095585ee0/refunds",
           "sent": {
             "amountPaise": 150000,
             "refundedOn": "2025-10-24",
@@ -1153,7 +1134,7 @@
         {
           "text": "Event 21: Raman pays his opening balance Rs 5,900 by cheque into HDFC, 28 Oct 2025",
           "method": "POST",
-          "url": "/opening-customer-balances/660d691e-88e9-4fa9-8c2a-791e9bf53352/receipts",
+          "url": "/opening-customer-balances/663e3f70-673d-4c14-994d-b6986d627b2b/receipts",
           "sent": {
             "amountPaise": 590000,
             "receivedOn": "2025-10-28",
@@ -1166,7 +1147,7 @@
         {
           "text": "Event 22: the 25 Oct 2025 payment of Rs 5,000 cancelled by reversal (today is 31 Oct 2025)",
           "method": "POST",
-          "url": "/payments/45160f51-cdbe-4cf8-a80a-ecdcc696bade/cancel",
+          "url": "/payments/b294dd0b-6fee-47fa-bef3-2299e802630f/cancel",
           "sent": {
             "reason": "Recorded in error"
           },
@@ -1176,14 +1157,14 @@
         {
           "text": "Open the bank feed for HDFC (to find the 31 Oct 2025 line)",
           "method": "GET",
-          "url": "/bank-feed/lines?companyId=0226ae64-4763-42b4-853f-eb1acee60ab3&accountCode=BANK_HDFC_CURRENT",
+          "url": "/bank-feed/lines?companyId=98c9df5f-e8d7-4228-b0ec-71e9866facd4&accountCode=BANK_HDFC_CURRENT",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Event 23: the Rs 354 bank charges of 31 Oct 2025 added as Bank Charges Rs 300 plus GST Rs 54",
           "method": "POST",
-          "url": "/bank-feed/lines/1a368d18-f776-4a2a-b797-d2d85a4b1509/add",
+          "url": "/bank-feed/lines/1cea8579-2cd5-4585-b48e-a90c2f7200be/add",
           "sent": {
             "splits": [
               {
@@ -1208,7 +1189,7 @@
         {
           "text": "Open the trial balance (before the lock (October world))",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=e5269ee3-e2b9-4a9a-9563-4419186e3aaa",
+          "url": "/reports/trial-balance?businessId=0b8cd25b-a225-4930-adc2-904601598d32",
           "status": 200,
           "outcome": "done"
         },
@@ -1222,14 +1203,14 @@
         {
           "text": "Find the financial year",
           "method": "GET",
-          "url": "/financial-years?businessId=e5269ee3-e2b9-4a9a-9563-4419186e3aaa",
+          "url": "/financial-years?businessId=0b8cd25b-a225-4930-adc2-904601598d32",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Lock FY 2025-26",
           "method": "POST",
-          "url": "/financial-years/a75aaf75-dc14-4111-b2ea-9457b4c8e811/lock",
+          "url": "/financial-years/d9c31e1f-b318-4d56-a97e-9a54f8a15603/lock",
           "sent": {
             "locked": true
           },
@@ -1242,7 +1223,7 @@
           "url": "/expenses",
           "sent": {
             "id": "exp-locked",
-            "businessId": "e5269ee3-e2b9-4a9a-9563-4419186e3aaa",
+            "businessId": "0b8cd25b-a225-4930-adc2-904601598d32",
             "number": "EXP-LOCKED",
             "expenseDate": "2025-10-31",
             "description": "Late cash expense",
@@ -1260,12 +1241,12 @@
           "sent": {},
           "status": 400,
           "outcome": "refused",
-          "message": "The financial year 2025-04-01 to 2026-03-31 is locked, so nothing can be posted dated 2025-10-31. Reopen the year, or date the entry in an open period."
+          "message": "The financial year 1 April 2025 to 31 March 2026 is locked, so nothing can be posted dated 31 October 2025. Reopen the year, or date the entry in an open period."
         },
         {
           "text": "Open the trial balance (after the refused expense)",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=e5269ee3-e2b9-4a9a-9563-4419186e3aaa",
+          "url": "/reports/trial-balance?businessId=0b8cd25b-a225-4930-adc2-904601598d32",
           "status": 200,
           "outcome": "done"
         },
@@ -1288,7 +1269,7 @@
         },
         {
           "label": "Finalising the cash expense in the locked year",
-          "value": "Refused (400): The financial year 2025-04-01 to 2026-03-31 is locked, so nothing can be posted dated 2025-10-31. Reopen the year, or date the entry in an open period."
+          "value": "Refused (400): The financial year 1 April 2025 to 31 March 2026 is locked, so nothing can be posted dated 31 October 2025. Reopen the year, or date the entry in an open period."
         },
         {
           "label": "Trial balance identical before and after",
@@ -1501,7 +1482,7 @@
       ],
       "notes": [],
       "files": [],
-      "ranAt": "2026-12-04T05:07:51.018Z"
+      "ranAt": "2026-12-04T06:21:53.627Z"
     },
     {
       "id": "TST-G-1",
@@ -1525,7 +1506,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "f51aac39-eac4-4c99-bdec-04d6b0b79bb2",
+            "companyId": "25904af9-8dd3-4b4c-81c3-635e7beb13a1",
             "name": "Books"
           },
           "status": 201,
@@ -1536,7 +1517,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "f51aac39-eac4-4c99-bdec-04d6b0b79bb2",
+            "companyId": "25904af9-8dd3-4b4c-81c3-635e7beb13a1",
             "name": "Host School"
           },
           "status": 201,
@@ -1547,7 +1528,7 @@
           "method": "POST",
           "url": "/financial-years",
           "sent": {
-            "businessId": "2497f16b-9529-4f22-851f-d53869e2af4f",
+            "businessId": "0fb741b1-38bf-48bc-90a8-b6ccf6d3ecba",
             "startsOn": "2025-04-01",
             "endsOn": "2026-03-31"
           },
@@ -1559,8 +1540,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "2497f16b-9529-4f22-851f-d53869e2af4f",
-            "customerId": "05fd724d-4bd2-41c7-b62e-86b386ec65fa",
+            "businessId": "0fb741b1-38bf-48bc-90a8-b6ccf6d3ecba",
+            "customerId": "d4304b88-ae54-4b49-8f82-d49c4ebc4fe2",
             "paymentAccount": "CASH",
             "moneyAccount": "CASH",
             "invoiceDate": "2026-03-10",
@@ -1578,7 +1559,7 @@
         {
           "text": "Finalise the cash sale",
           "method": "POST",
-          "url": "/invoices/b5884331-8361-40fd-870c-1147ed8fc9ed/finalize",
+          "url": "/invoices/48d81a64-ebde-412c-97c2-e165516b8d6d/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -1588,8 +1569,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "2497f16b-9529-4f22-851f-d53869e2af4f",
-            "customerId": "05fd724d-4bd2-41c7-b62e-86b386ec65fa",
+            "businessId": "0fb741b1-38bf-48bc-90a8-b6ccf6d3ecba",
+            "customerId": "d4304b88-ae54-4b49-8f82-d49c4ebc4fe2",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-02-10",
             "lines": [
@@ -1608,8 +1589,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "2497f16b-9529-4f22-851f-d53869e2af4f",
-            "customerId": "05fd724d-4bd2-41c7-b62e-86b386ec65fa",
+            "businessId": "0fb741b1-38bf-48bc-90a8-b6ccf6d3ecba",
+            "customerId": "d4304b88-ae54-4b49-8f82-d49c4ebc4fe2",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-03-10",
             "lines": [
@@ -1628,8 +1609,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "2497f16b-9529-4f22-851f-d53869e2af4f",
-            "customerId": "05fd724d-4bd2-41c7-b62e-86b386ec65fa",
+            "businessId": "0fb741b1-38bf-48bc-90a8-b6ccf6d3ecba",
+            "customerId": "d4304b88-ae54-4b49-8f82-d49c4ebc4fe2",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-02-12",
             "lines": [
@@ -1646,7 +1627,7 @@
         {
           "text": "Finalise the invoice dated 10 Feb 2026 with no confirm",
           "method": "POST",
-          "url": "/invoices/234b9b4b-05c9-498c-a9db-2ebdd2016aaf/finalize",
+          "url": "/invoices/47bd70ef-fa06-4be8-918d-547e6fc464f8/finalize",
           "sent": {},
           "status": 400,
           "outcome": "refused",
@@ -1655,7 +1636,7 @@
         {
           "text": "Finalise the same invoice with confirmBackdatedMonth",
           "method": "POST",
-          "url": "/invoices/234b9b4b-05c9-498c-a9db-2ebdd2016aaf/finalize",
+          "url": "/invoices/47bd70ef-fa06-4be8-918d-547e6fc464f8/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -1665,7 +1646,7 @@
         {
           "text": "Finalise the invoice dated 10 Mar 2026 with no confirm",
           "method": "POST",
-          "url": "/invoices/83136a35-a36b-4c89-9e03-e0c003a0a38b/finalize",
+          "url": "/invoices/bdef9659-ded2-4508-a03f-11b02ef39c7e/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -1673,7 +1654,7 @@
         {
           "text": "Cancel the Feb invoice with no confirm (the reversal is dated today)",
           "method": "POST",
-          "url": "/invoices/234b9b4b-05c9-498c-a9db-2ebdd2016aaf/cancel",
+          "url": "/invoices/47bd70ef-fa06-4be8-918d-547e6fc464f8/cancel",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -1681,7 +1662,7 @@
         {
           "text": "Lock the financial year 2025-26",
           "method": "POST",
-          "url": "/financial-years/56a015f6-35ce-4bad-9fe8-b1f6bb249b3c/lock",
+          "url": "/financial-years/732a1dfe-3597-4505-8a4b-ba6fb24065bb/lock",
           "sent": {
             "locked": true
           },
@@ -1691,22 +1672,22 @@
         {
           "text": "Finalise the second Feb invoice (12 Feb) with the year locked, no confirm",
           "method": "POST",
-          "url": "/invoices/83e7020a-3f33-4bc2-ae42-6fb12ac0adad/finalize",
+          "url": "/invoices/724d84ed-4559-466b-821e-76cd9f558657/finalize",
           "sent": {},
           "status": 400,
           "outcome": "refused",
-          "message": "The financial year 2025-04-01 to 2026-03-31 is locked, so nothing can be posted dated 2026-02-12. Reopen the year, or date the entry in an open period."
+          "message": "The financial year 1 April 2025 to 31 March 2026 is locked, so nothing can be posted dated 12 February 2026. Reopen the year, or date the entry in an open period."
         },
         {
           "text": "Finalise the second Feb invoice with the year locked AND confirmBackdatedMonth",
           "method": "POST",
-          "url": "/invoices/83e7020a-3f33-4bc2-ae42-6fb12ac0adad/finalize",
+          "url": "/invoices/724d84ed-4559-466b-821e-76cd9f558657/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
           "status": 400,
           "outcome": "refused",
-          "message": "The financial year 2025-04-01 to 2026-03-31 is locked, so nothing can be posted dated 2026-02-12. Reopen the year, or date the entry in an open period."
+          "message": "The financial year 1 April 2025 to 31 March 2026 is locked, so nothing can be posted dated 12 February 2026. Reopen the year, or date the entry in an open period."
         }
       ],
       "got": [
@@ -1732,18 +1713,18 @@
         },
         {
           "label": "Second Feb invoice, year locked, no confirm",
-          "value": "Refused (400): The financial year 2025-04-01 to 2026-03-31 is locked, so nothing can be posted dated 2026-02-12. Reopen the year, or date the entry in an open period."
+          "value": "Refused (400): The financial year 1 April 2025 to 31 March 2026 is locked, so nothing can be posted dated 12 February 2026. Reopen the year, or date the entry in an open period."
         },
         {
           "label": "Second Feb invoice, year locked, WITH confirm",
-          "value": "Refused (400): The financial year 2025-04-01 to 2026-03-31 is locked, so nothing can be posted dated 2026-02-12. Reopen the year, or date the entry in an open period."
+          "value": "Refused (400): The financial year 1 April 2025 to 31 March 2026 is locked, so nothing can be posted dated 12 February 2026. Reopen the year, or date the entry in an open period."
         }
       ],
       "tables": [],
       "journals": [
         {
           "label": "Setup: cash sale dated 10 Mar (so the till holds money)",
-          "entryId": "je-b5884331-8361-40fd-870c-1147ed8fc9ed",
+          "entryId": "je-48d81a64-ebde-412c-97c2-e165516b8d6d",
           "date": "2026-03-10",
           "lines": [
             {
@@ -1766,7 +1747,7 @@
         },
         {
           "label": "Feb invoice (dated 10 Feb), with the confirm",
-          "entryId": "je-234b9b4b-05c9-498c-a9db-2ebdd2016aaf",
+          "entryId": "je-47bd70ef-fa06-4be8-918d-547e6fc464f8",
           "date": "2026-02-10",
           "lines": [
             {
@@ -1783,7 +1764,7 @@
         },
         {
           "label": "Mar invoice (dated 10 Mar), no confirm",
-          "entryId": "je-83136a35-a36b-4c89-9e03-e0c003a0a38b",
+          "entryId": "je-bdef9659-ded2-4508-a03f-11b02ef39c7e",
           "date": "2026-03-10",
           "lines": [
             {
@@ -1800,7 +1781,7 @@
         },
         {
           "label": "Cancel the Feb invoice (no confirm)",
-          "entryId": "je-234b9b4b-05c9-498c-a9db-2ebdd2016aaf-reversal",
+          "entryId": "je-47bd70ef-fa06-4be8-918d-547e6fc464f8-reversal",
           "date": "2026-03-15",
           "lines": [
             {
@@ -1830,7 +1811,7 @@
       ],
       "notes": [],
       "files": [],
-      "ranAt": "2026-12-04T05:07:49.473Z"
+      "ranAt": "2026-12-04T06:21:52.299Z"
     },
     {
       "id": "TST-G-2",
@@ -1854,7 +1835,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "8b8435cb-5e55-4415-bed5-7f963185147a",
+            "companyId": "c7cfb7bc-b356-4097-8d8c-22de85bbff30",
             "name": "Books"
           },
           "status": 201,
@@ -1865,7 +1846,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "8b8435cb-5e55-4415-bed5-7f963185147a",
+            "companyId": "c7cfb7bc-b356-4097-8d8c-22de85bbff30",
             "name": "Host School"
           },
           "status": 201,
@@ -1876,8 +1857,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "8d59a98c-10b6-4392-b89f-a9efb1735b9f",
-            "customerId": "0069d9d9-d7b5-42c1-bd5f-f42828cdcf98",
+            "businessId": "7a5364ed-1794-4a5d-8d3f-2e9b81871931",
+            "customerId": "53bd1c21-ca71-4bad-842b-58dc907c1434",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-11-30",
             "lines": [
@@ -1896,8 +1877,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "8d59a98c-10b6-4392-b89f-a9efb1735b9f",
-            "customerId": "0069d9d9-d7b5-42c1-bd5f-f42828cdcf98",
+            "businessId": "7a5364ed-1794-4a5d-8d3f-2e9b81871931",
+            "customerId": "53bd1c21-ca71-4bad-842b-58dc907c1434",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-12-01",
             "lines": [
@@ -1914,7 +1895,7 @@
         {
           "text": "With today 1 Dec 2026, finalise the invoice dated 30 Nov 2026, no confirm",
           "method": "POST",
-          "url": "/invoices/a61c0976-3216-4f19-aaa7-aca9247539c9/finalize",
+          "url": "/invoices/4f6b3e1d-dc28-444c-9275-02d6875e7e77/finalize",
           "sent": {},
           "status": 400,
           "outcome": "refused",
@@ -1926,7 +1907,7 @@
         {
           "text": "With today 31 Dec 2026, finalise the invoice dated 1 Dec 2026, no confirm",
           "method": "POST",
-          "url": "/invoices/4420d75e-bae8-4c09-a7ab-b2b515d0f44c/finalize",
+          "url": "/invoices/1aea2946-7b14-4cdd-b23f-095db5919b85/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -1963,7 +1944,7 @@
         },
         {
           "label": "Today 31 Dec, entry dated 1 Dec, no confirm",
-          "entryId": "je-4420d75e-bae8-4c09-a7ab-b2b515d0f44c",
+          "entryId": "je-1aea2946-7b14-4cdd-b23f-095db5919b85",
           "date": "2026-12-01",
           "lines": [
             {
@@ -1981,7 +1962,7 @@
       ],
       "notes": [],
       "files": [],
-      "ranAt": "2026-12-04T05:07:49.870Z"
+      "ranAt": "2026-12-04T06:21:52.638Z"
     },
     {
       "id": "TST-G-3",
@@ -2005,7 +1986,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "fe986da0-e0cd-4e97-a4a4-e8f3bd7122de",
+            "companyId": "753c8fe1-0a64-446d-a09d-f97a969639a8",
             "name": "Books"
           },
           "status": 201,
@@ -2016,7 +1997,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "fe986da0-e0cd-4e97-a4a4-e8f3bd7122de",
+            "companyId": "753c8fe1-0a64-446d-a09d-f97a969639a8",
             "name": "Host School"
           },
           "status": 201,
@@ -2027,7 +2008,7 @@
           "method": "POST",
           "url": "/bank-accounts",
           "sent": {
-            "companyId": "fe986da0-e0cd-4e97-a4a4-e8f3bd7122de",
+            "companyId": "753c8fe1-0a64-446d-a09d-f97a969639a8",
             "name": "HDFC",
             "kind": "CURRENT"
           },
@@ -2039,8 +2020,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "a5d7378f-0311-41cc-9971-a761572da1cd",
-            "customerId": "8524c376-5053-43ab-867d-a51d09c9f294",
+            "businessId": "9ef8b97c-deec-4980-9572-6cfa60ed4d4a",
+            "customerId": "52009e5b-d958-4055-b3cd-a54bde5b6d6f",
             "paymentAccount": "CASH",
             "moneyAccount": "CASH",
             "invoiceDate": "2026-03-10",
@@ -2058,7 +2039,7 @@
         {
           "text": "Finalise the cash sale so the till holds money",
           "method": "POST",
-          "url": "/invoices/c215287d-cd5f-4b45-80a4-2a74a48b14bd/finalize",
+          "url": "/invoices/13b7b47d-3143-4f18-9207-9c130818d26f/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -2068,7 +2049,7 @@
           "method": "POST",
           "url": "/internal-transfers",
           "sent": {
-            "businessId": "a5d7378f-0311-41cc-9971-a761572da1cd",
+            "businessId": "9ef8b97c-deec-4980-9572-6cfa60ed4d4a",
             "date": "2026-02-10",
             "fromAccount": "CASH",
             "toAccount": "BANK_HDFC",
@@ -2084,7 +2065,7 @@
           "method": "POST",
           "url": "/internal-transfers",
           "sent": {
-            "businessId": "a5d7378f-0311-41cc-9971-a761572da1cd",
+            "businessId": "9ef8b97c-deec-4980-9572-6cfa60ed4d4a",
             "date": "2026-02-10",
             "fromAccount": "CASH",
             "toAccount": "BANK_HDFC",
@@ -2101,7 +2082,7 @@
           "url": "/vouchers",
           "sent": {
             "kind": "PAYMENT",
-            "businessId": "a5d7378f-0311-41cc-9971-a761572da1cd",
+            "businessId": "9ef8b97c-deec-4980-9572-6cfa60ed4d4a",
             "date": "2026-02-11",
             "moneyAccount": "CASH",
             "lines": [
@@ -2124,7 +2105,7 @@
           "url": "/vouchers",
           "sent": {
             "kind": "PAYMENT",
-            "businessId": "a5d7378f-0311-41cc-9971-a761572da1cd",
+            "businessId": "9ef8b97c-deec-4980-9572-6cfa60ed4d4a",
             "date": "2026-02-11",
             "moneyAccount": "CASH",
             "lines": [
@@ -2159,9 +2140,9 @@
           "sent": {
             "fileName": "hdfc-feb.csv",
             "contentBase64": "RGF0ZSxOYXJyYXRpb24sQ2hxLi9SZWYuTm8uLFZhbHVlIER0LFdpdGhkcmF3YWwgQW10LixEZXBvc2l0IEFtdC4sQ2xvc2luZyBCYWxhbmNlDQoxMi8wMi8yMDI2LFVQSS1PRkZJQ0UsUkVGLTEsMTIvMDIvMjAyNiwiMiwwMDAuMDAiLCwiMSwwMDAuMDAi",
-            "companyId": "fe986da0-e0cd-4e97-a4a4-e8f3bd7122de",
+            "companyId": "753c8fe1-0a64-446d-a09d-f97a969639a8",
             "accountCode": "BANK_HDFC",
-            "businessId": "a5d7378f-0311-41cc-9971-a761572da1cd",
+            "businessId": "9ef8b97c-deec-4980-9572-6cfa60ed4d4a",
             "columnMap": {
               "date": "Date",
               "description": "Narration",
@@ -2178,14 +2159,14 @@
         {
           "text": "Open the bank feed for HDFC",
           "method": "GET",
-          "url": "/bank-feed/lines?companyId=fe986da0-e0cd-4e97-a4a4-e8f3bd7122de&accountCode=BANK_HDFC",
+          "url": "/bank-feed/lines?companyId=753c8fe1-0a64-446d-a09d-f97a969639a8&accountCode=BANK_HDFC",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Add the 12 Feb bank line as an expense, no back-dated confirm",
           "method": "POST",
-          "url": "/bank-feed/lines/f7cca134-3c11-49c8-b9ef-b59485582e32/add",
+          "url": "/bank-feed/lines/c381702b-c5b3-4e2b-9831-2bb147247371/add",
           "sent": {
             "splits": [
               {
@@ -2199,12 +2180,12 @@
           },
           "status": 400,
           "outcome": "refused",
-          "message": "This payment voucher is dated 12 February 2026, in a month that has already passed. Posting it will change the figures already reported for February 2026. If that is what you want, confirm and post it again."
+          "message": "This bank entry is dated 12 February 2026, in a month that has already passed. Posting it will change the figures already reported for February 2026. If that is what you want, confirm and post it again."
         },
         {
           "text": "Add the same line with confirmBackdatedMonth",
           "method": "POST",
-          "url": "/bank-feed/lines/f7cca134-3c11-49c8-b9ef-b59485582e32/add",
+          "url": "/bank-feed/lines/c381702b-c5b3-4e2b-9831-2bb147247371/add",
           "sent": {
             "splits": [
               {
@@ -2244,7 +2225,7 @@
         },
         {
           "label": "Bank-feed Add of the 12 Feb line, no confirm",
-          "value": "Refused (400): This payment voucher is dated 12 February 2026, in a month that has already passed. Posting it will change the figures already reported for February 2026. If that is what you want, confirm and post it again."
+          "value": "Refused (400): This bank entry is dated 12 February 2026, in a month that has already passed. Posting it will change the figures already reported for February 2026. If that is what you want, confirm and post it again."
         },
         {
           "label": "Bank-feed Add of the 12 Feb line, with confirm",
@@ -2255,7 +2236,7 @@
       "journals": [
         {
           "label": "Setup: cash sale dated 10 Mar",
-          "entryId": "je-c215287d-cd5f-4b45-80a4-2a74a48b14bd",
+          "entryId": "je-13b7b47d-3143-4f18-9207-9c130818d26f",
           "date": "2026-03-10",
           "lines": [
             {
@@ -2278,7 +2259,7 @@
         },
         {
           "label": "Internal transfer dated 10 Feb, with confirm",
-          "entryId": "je-trf-18119b9d-7e2b-4f3c-bbd2-33be2a5d7455",
+          "entryId": "je-trf-469151e8-e7e5-4261-922c-191a637c0336",
           "date": "2026-02-10",
           "lines": [
             {
@@ -2301,7 +2282,7 @@
         },
         {
           "label": "Money voucher dated 11 Feb, with confirm",
-          "entryId": "je-voucher-f2de9c8e-05a5-4c8d-bc27-1f19a11606ee",
+          "entryId": "je-voucher-f3653362-b61c-4eee-8fea-43e9e66631b0",
           "date": "2026-02-11",
           "lines": [
             {
@@ -2324,7 +2305,7 @@
         },
         {
           "label": "Bank-feed Add of the 12 Feb line, with confirm",
-          "entryId": "je-voucher-e8b0e8f8-a00e-4a85-8da2-ca7caa520f27",
+          "entryId": "je-voucher-b364db58-dc4c-45f5-8bfe-319954780022",
           "date": "2026-02-12",
           "lines": [
             {
@@ -2342,7 +2323,7 @@
       ],
       "notes": [],
       "files": [],
-      "ranAt": "2026-12-04T05:07:50.036Z"
+      "ranAt": "2026-12-04T06:21:52.792Z"
     },
     {
       "id": "TST-N2-1",
@@ -2377,7 +2358,7 @@
           },
           "status": 400,
           "outcome": "refused",
-          "message": "Moving today back from 2026-03-15 to 2026-03-01 changes which entries count as back-dated. Give a reason for the change."
+          "message": "Moving today back from 15 March 2026 to 1 March 2026 changes which entries count as back-dated. Give a reason for the change."
         },
         {
           "text": "Read today",
@@ -2422,7 +2403,7 @@
         },
         {
           "label": "1 Mar, no reason",
-          "value": "Refused (400): Moving today back from 2026-03-15 to 2026-03-01 changes which entries count as back-dated. Give a reason for the change."
+          "value": "Refused (400): Moving today back from 15 March 2026 to 1 March 2026 changes which entries count as back-dated. Give a reason for the change."
         },
         {
           "label": "Today after the refusal",
@@ -2493,7 +2474,7 @@
         "Script workaround: the harness's in-memory pin of today was replaced by the repository's own default clock (stored setting, else the real date) for this card, because a pinned clock wins over the stored setting. Today was then SET to 15 Mar 2026 through the same route, with a reason because the real date is later."
       ],
       "files": [],
-      "ranAt": "2026-12-04T05:07:50.220Z"
+      "ranAt": "2026-12-04T06:21:52.953Z"
     },
     {
       "id": "TST-N2-2",
@@ -2517,7 +2498,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "277e8bb4-32ac-4ef2-8b02-87f23c440e48",
+            "companyId": "09838415-23d4-4266-bc8e-a70c3a6bc29b",
             "name": "Books"
           },
           "status": 201,
@@ -2528,7 +2509,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "277e8bb4-32ac-4ef2-8b02-87f23c440e48",
+            "companyId": "09838415-23d4-4266-bc8e-a70c3a6bc29b",
             "name": "Host School"
           },
           "status": 201,
@@ -2542,8 +2523,8 @@
             "kind": "invoices",
             "fileName": "inv.csv",
             "contentBase64": "TnVtYmVyLERhdGUsQ3VzdG9tZXIsRGVzY3JpcHRpb24sUXR5LFByaWNlCklNUC1GRUIsMjAyNi0wMi0xMCxIb3N0IFNjaG9vbCxEZXNpZ24sMSwxMDAKSU1QLU1BUiwyMDI2LTAzLTEwLEhvc3QgU2Nob29sLERlc2lnbiwxLDEwMA==",
-            "companyId": "277e8bb4-32ac-4ef2-8b02-87f23c440e48",
-            "businessId": "07b26a8f-7176-4b4f-99ee-02a5451c0271",
+            "companyId": "09838415-23d4-4266-bc8e-a70c3a6bc29b",
+            "businessId": "ea6fe1e6-d2e0-49fc-bbbc-4b56833b023c",
             "dateFormat": "YYYY-MM-DD",
             "columnMap": {
               "number": "Number",
@@ -2565,8 +2546,8 @@
             "kind": "invoices",
             "fileName": "inv.csv",
             "contentBase64": "TnVtYmVyLERhdGUsQ3VzdG9tZXIsRGVzY3JpcHRpb24sUXR5LFByaWNlCklNUC1GRUIsMjAyNi0wMi0xMCxIb3N0IFNjaG9vbCxEZXNpZ24sMSwxMDAKSU1QLU1BUiwyMDI2LTAzLTEwLEhvc3QgU2Nob29sLERlc2lnbiwxLDEwMA==",
-            "companyId": "277e8bb4-32ac-4ef2-8b02-87f23c440e48",
-            "businessId": "07b26a8f-7176-4b4f-99ee-02a5451c0271",
+            "companyId": "09838415-23d4-4266-bc8e-a70c3a6bc29b",
+            "businessId": "ea6fe1e6-d2e0-49fc-bbbc-4b56833b023c",
             "dateFormat": "YYYY-MM-DD",
             "columnMap": {
               "number": "Number",
@@ -2589,8 +2570,8 @@
             "kind": "invoices",
             "fileName": "inv.csv",
             "contentBase64": "TnVtYmVyLERhdGUsQ3VzdG9tZXIsRGVzY3JpcHRpb24sUXR5LFByaWNlCklNUC1GRUIsMjAyNi0wMi0xMCxIb3N0IFNjaG9vbCxEZXNpZ24sMSwxMDAKSU1QLU1BUiwyMDI2LTAzLTEwLEhvc3QgU2Nob29sLERlc2lnbiwxLDEwMA==",
-            "companyId": "277e8bb4-32ac-4ef2-8b02-87f23c440e48",
-            "businessId": "07b26a8f-7176-4b4f-99ee-02a5451c0271",
+            "companyId": "09838415-23d4-4266-bc8e-a70c3a6bc29b",
+            "businessId": "ea6fe1e6-d2e0-49fc-bbbc-4b56833b023c",
             "dateFormat": "YYYY-MM-DD",
             "columnMap": {
               "number": "Number",
@@ -2650,7 +2631,7 @@
         },
         {
           "label": "Backup",
-          "value": "ACCEPTED id bk-20261204T050750550Z-d8a8a6"
+          "value": "ACCEPTED id bk-20261204T062153230Z-dce411"
         },
         {
           "label": "Restore warnings",
@@ -2662,7 +2643,7 @@
         },
         {
           "label": "Restored books: audit verify",
-          "value": "{\"ok\":true,\"checked\":7,\"headHash\":\"78b807927196298ff77c4170ba9e384e52890e09d8168d00e116030935962cb5\"}"
+          "value": "{\"ok\":true,\"checked\":7,\"headHash\":\"2af3cf0b3fdde40b8ca7f49159869c37a081970b292244672fe4be844080f896\"}"
         },
         {
           "label": "Today after closing and re-opening the restored books (a restart)",
@@ -2723,10 +2704,10 @@
               "backup.restored",
               "restore",
               "backup",
-              "bk-20261204T050750550Z-d8a8a6",
+              "bk-20261204T062153230Z-dce411",
               "n2-2",
               "",
-              "{\"backupDate\":\"2026-12-04\",\"backupFolder\":\"bk-20261204T050750550Z-d8a8a6\",\"manifestId\":\"bk-20261204T050750550Z-d8a8a6\"}"
+              "{\"backupDate\":\"2026-12-04\",\"backupFolder\":\"bk-20261204T062153230Z-dce411\",\"manifestId\":\"bk-20261204T062153230Z-dce411\"}"
             ],
             [
               "7",
@@ -2744,7 +2725,7 @@
       "journals": [
         {
           "label": "Import commit (1 of 2)",
-          "entryId": "je-972c4e6f-6092-4908-96ea-1aa30da8dec9",
+          "entryId": "je-2068a652-c302-495b-9d70-618c5466f282",
           "date": "2026-02-10",
           "lines": [
             {
@@ -2761,7 +2742,7 @@
         },
         {
           "label": "Import commit (2 of 2)",
-          "entryId": "je-e827c61d-0824-43fa-b327-98a0b9b5f65b",
+          "entryId": "je-7a2ad913-ef2d-4f9f-9e82-1c8ee4e8b73e",
           "date": "2026-03-10",
           "lines": [
             {
@@ -2781,7 +2762,7 @@
         "Restore is not a route: the app has deliberately no restore HTTP route (backup.ts header). The restore was run by calling the app's restoreBackup function on the backup the route made, into a fresh folder."
       ],
       "files": [],
-      "ranAt": "2026-12-04T05:07:50.371Z"
+      "ranAt": "2026-12-04T06:21:53.085Z"
     },
     {
       "id": "TST-N4",
@@ -2805,7 +2786,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "c195add2-e36c-4042-8c1c-1151b35595c7",
+            "companyId": "919d3cbd-25b2-40b2-945c-ec5da7459186",
             "name": "Books"
           },
           "status": 201,
@@ -2816,7 +2797,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "c195add2-e36c-4042-8c1c-1151b35595c7",
+            "companyId": "919d3cbd-25b2-40b2-945c-ec5da7459186",
             "name": "Host School"
           },
           "status": 201,
@@ -2827,7 +2808,7 @@
           "method": "POST",
           "url": "/suppliers",
           "sent": {
-            "companyId": "c195add2-e36c-4042-8c1c-1151b35595c7",
+            "companyId": "919d3cbd-25b2-40b2-945c-ec5da7459186",
             "name": "Paper Co"
           },
           "status": 201,
@@ -2838,8 +2819,8 @@
           "method": "POST",
           "url": "/purchase-bills",
           "sent": {
-            "businessId": "3f728d18-3bb7-4797-a915-7cc669adbef5",
-            "supplierId": "51bdba66-3eed-4be9-9a3e-8a9492266204",
+            "businessId": "42110508-0546-4d11-bd12-fac777896a39",
+            "supplierId": "bd7b632d-64c9-49f3-82a1-0ef4dac0c597",
             "number": "PB-1",
             "billDate": "2026-03-10",
             "paymentAccount": "PAYABLES",
@@ -2857,7 +2838,7 @@
         {
           "text": "Finalise the bill",
           "method": "POST",
-          "url": "/purchase-bills/076a42c9-3e3e-46c4-bf6f-9661f514ab1e/finalize",
+          "url": "/purchase-bills/34cd5982-75cb-4335-b985-0cdfe77a9f79/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -2865,7 +2846,7 @@
         {
           "text": "Cancel the bill, reason \"Entered twice\"",
           "method": "POST",
-          "url": "/purchase-bills/076a42c9-3e3e-46c4-bf6f-9661f514ab1e/cancel",
+          "url": "/purchase-bills/34cd5982-75cb-4335-b985-0cdfe77a9f79/cancel",
           "sent": {
             "reason": "Entered twice"
           },
@@ -2877,7 +2858,7 @@
           "method": "POST",
           "url": "/expenses",
           "sent": {
-            "businessId": "3f728d18-3bb7-4797-a915-7cc669adbef5",
+            "businessId": "42110508-0546-4d11-bd12-fac777896a39",
             "number": "EXP-1",
             "expenseDate": "2026-03-10",
             "description": "Stall rent",
@@ -2891,7 +2872,7 @@
         {
           "text": "Finalise the expense",
           "method": "POST",
-          "url": "/expenses/2bf7d76d-5341-423c-941c-8a890c3d2a05/finalize",
+          "url": "/expenses/5e88525d-7d1d-4b0b-9fe5-9f458d15fe5f/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -2899,7 +2880,7 @@
         {
           "text": "Cancel the expense, reason \"Wrong amount\"",
           "method": "POST",
-          "url": "/expenses/2bf7d76d-5341-423c-941c-8a890c3d2a05/cancel",
+          "url": "/expenses/5e88525d-7d1d-4b0b-9fe5-9f458d15fe5f/cancel",
           "sent": {
             "reason": "Wrong amount"
           },
@@ -2911,8 +2892,8 @@
           "method": "POST",
           "url": "/fairs",
           "sent": {
-            "companyId": "c195add2-e36c-4042-8c1c-1151b35595c7",
-            "hostCustomerId": "102e4667-2f8a-49ca-aca4-1a028d41cea5",
+            "companyId": "919d3cbd-25b2-40b2-945c-ec5da7459186",
+            "hostCustomerId": "531ab4f1-eeb7-4011-b8f2-3c473b26edff",
             "name": "Pune Book Fair",
             "startsAt": "2026-03-10",
             "endsAt": "2026-03-12"
@@ -2923,14 +2904,14 @@
         {
           "text": "Open the fair by its id",
           "method": "GET",
-          "url": "/fairs/77a81ff4-a335-4916-a844-42f11bdb9373",
+          "url": "/fairs/a0a49a9c-440e-4912-b6c1-88570f225906",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Edit the fair: new name and end date",
           "method": "PATCH",
-          "url": "/fairs/77a81ff4-a335-4916-a844-42f11bdb9373",
+          "url": "/fairs/a0a49a9c-440e-4912-b6c1-88570f225906",
           "sent": {
             "name": "Pune Book Fair 2026",
             "endsAt": "2026-03-14"
@@ -2941,7 +2922,7 @@
         {
           "text": "Open the fair again",
           "method": "GET",
-          "url": "/fairs/77a81ff4-a335-4916-a844-42f11bdb9373",
+          "url": "/fairs/a0a49a9c-440e-4912-b6c1-88570f225906",
           "status": 200,
           "outcome": "done"
         },
@@ -2950,8 +2931,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "3f728d18-3bb7-4797-a915-7cc669adbef5",
-            "customerId": "102e4667-2f8a-49ca-aca4-1a028d41cea5",
+            "businessId": "42110508-0546-4d11-bd12-fac777896a39",
+            "customerId": "531ab4f1-eeb7-4011-b8f2-3c473b26edff",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-03-10",
             "lines": [
@@ -2968,7 +2949,7 @@
         {
           "text": "Finalise the Rs 5,000 invoice",
           "method": "POST",
-          "url": "/invoices/dde6bf65-b345-4a77-8b6e-00fd0679fe7f/finalize",
+          "url": "/invoices/2804bb18-c891-4f12-b7a8-3ca56e7afce7/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -2976,7 +2957,7 @@
         {
           "text": "Receive Rs 2,000 on 11 Mar",
           "method": "POST",
-          "url": "/invoices/dde6bf65-b345-4a77-8b6e-00fd0679fe7f/payments",
+          "url": "/invoices/2804bb18-c891-4f12-b7a8-3ca56e7afce7/payments",
           "sent": {
             "amountPaise": 200000,
             "paidOn": "2026-03-11"
@@ -2987,7 +2968,7 @@
         {
           "text": "Receive Rs 1,000 on 12 Mar",
           "method": "POST",
-          "url": "/invoices/dde6bf65-b345-4a77-8b6e-00fd0679fe7f/payments",
+          "url": "/invoices/2804bb18-c891-4f12-b7a8-3ca56e7afce7/payments",
           "sent": {
             "amountPaise": 100000,
             "paidOn": "2026-03-12"
@@ -2998,7 +2979,7 @@
         {
           "text": "Cancel receipt 1",
           "method": "POST",
-          "url": "/payments/bdfe9de0-c840-4ccd-aae2-4609329eddb6/cancel",
+          "url": "/payments/323814f2-bbdb-48a0-8dc8-e05aef397e8e/cancel",
           "sent": {
             "reason": "Cheque bounced"
           },
@@ -3010,8 +2991,8 @@
           "method": "POST",
           "url": "/purchase-bills",
           "sent": {
-            "businessId": "3f728d18-3bb7-4797-a915-7cc669adbef5",
-            "supplierId": "51bdba66-3eed-4be9-9a3e-8a9492266204",
+            "businessId": "42110508-0546-4d11-bd12-fac777896a39",
+            "supplierId": "bd7b632d-64c9-49f3-82a1-0ef4dac0c597",
             "number": "PB-2",
             "billDate": "2026-03-10",
             "paymentAccount": "PAYABLES",
@@ -3029,7 +3010,7 @@
         {
           "text": "Finalise the second bill",
           "method": "POST",
-          "url": "/purchase-bills/441343e3-f0b2-4d40-b9a0-7bdfd149dd8c/finalize",
+          "url": "/purchase-bills/15341b07-40c3-43c5-b1bc-5165bb6e590b/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -3039,7 +3020,7 @@
           "method": "POST",
           "url": "/supplier-payments",
           "sent": {
-            "billId": "441343e3-f0b2-4d40-b9a0-7bdfd149dd8c",
+            "billId": "15341b07-40c3-43c5-b1bc-5165bb6e590b",
             "amountPaise": 100000,
             "paidOn": "2026-03-13",
             "moneyAccount": "CASH"
@@ -3050,14 +3031,14 @@
         {
           "text": "Open the all-payments list (customer)",
           "method": "GET",
-          "url": "/payments?companyId=c195add2-e36c-4042-8c1c-1151b35595c7",
+          "url": "/payments?companyId=919d3cbd-25b2-40b2-945c-ec5da7459186",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the all-payments list (supplier)",
           "method": "GET",
-          "url": "/payments?companyId=c195add2-e36c-4042-8c1c-1151b35595c7&kind=supplier",
+          "url": "/payments?companyId=919d3cbd-25b2-40b2-945c-ec5da7459186&kind=supplier",
           "status": 200,
           "outcome": "done"
         },
@@ -3066,7 +3047,7 @@
           "method": "POST",
           "url": "/opening-balances",
           "sent": {
-            "businessId": "3f728d18-3bb7-4797-a915-7cc669adbef5",
+            "businessId": "42110508-0546-4d11-bd12-fac777896a39",
             "asAt": "2026-03-20",
             "lines": [
               {
@@ -3085,7 +3066,7 @@
           "method": "POST",
           "url": "/opening-balances",
           "sent": {
-            "businessId": "3f728d18-3bb7-4797-a915-7cc669adbef5",
+            "businessId": "42110508-0546-4d11-bd12-fac777896a39",
             "asAt": "2026-03-20",
             "lines": [
               {
@@ -3119,7 +3100,7 @@
         },
         {
           "label": "Fair as opened",
-          "value": "{\"id\":\"77a81ff4-a335-4916-a844-42f11bdb9373\",\"companyId\":\"c195add2-e36c-4042-8c1c-1151b35595c7\",\"hostCustomerId\":\"102e4667-2f8a-49ca-aca4-1a028d41cea5\",\"name\":\"Pune Book Fair\",\"startsAt\":\"2026-03-10\",\"endsAt\":\"2026-03-12\",\"active\":true}"
+          "value": "{\"id\":\"a0a49a9c-440e-4912-b6c1-88570f225906\",\"companyId\":\"919d3cbd-25b2-40b2-945c-ec5da7459186\",\"hostCustomerId\":\"531ab4f1-eeb7-4011-b8f2-3c473b26edff\",\"name\":\"Pune Book Fair\",\"startsAt\":\"2026-03-10\",\"endsAt\":\"2026-03-12\",\"active\":true}"
         },
         {
           "label": "Fair edit",
@@ -3127,7 +3108,7 @@
         },
         {
           "label": "Fair after the edit",
-          "value": "{\"id\":\"77a81ff4-a335-4916-a844-42f11bdb9373\",\"companyId\":\"c195add2-e36c-4042-8c1c-1151b35595c7\",\"hostCustomerId\":\"102e4667-2f8a-49ca-aca4-1a028d41cea5\",\"name\":\"Pune Book Fair 2026\",\"startsAt\":\"2026-03-10\",\"endsAt\":\"2026-03-14\",\"active\":true}"
+          "value": "{\"id\":\"a0a49a9c-440e-4912-b6c1-88570f225906\",\"companyId\":\"919d3cbd-25b2-40b2-945c-ec5da7459186\",\"hostCustomerId\":\"531ab4f1-eeb7-4011-b8f2-3c473b26edff\",\"name\":\"Pune Book Fair 2026\",\"startsAt\":\"2026-03-10\",\"endsAt\":\"2026-03-14\",\"active\":true}"
         },
         {
           "label": "Finalise the invoice",
@@ -3181,7 +3162,7 @@
               "purchase_bill.created",
               "(blank)",
               "",
-              "076a42c9-3e3e-46c4-bf6f-9661f514ab1e",
+              "34cd5982-75cb-4335-b985-0cdfe77a9f79",
               "",
               "",
               ""
@@ -3191,7 +3172,7 @@
               "purchase_bill.finalized",
               "(blank)",
               "",
-              "076a42c9-3e3e-46c4-bf6f-9661f514ab1e",
+              "34cd5982-75cb-4335-b985-0cdfe77a9f79",
               "",
               "",
               ""
@@ -3201,7 +3182,7 @@
               "purchase_bill.cancelled",
               "(blank)",
               "",
-              "076a42c9-3e3e-46c4-bf6f-9661f514ab1e",
+              "34cd5982-75cb-4335-b985-0cdfe77a9f79",
               "Entered twice",
               "",
               ""
@@ -3211,7 +3192,7 @@
               "expense.created",
               "(blank)",
               "",
-              "2bf7d76d-5341-423c-941c-8a890c3d2a05",
+              "5e88525d-7d1d-4b0b-9fe5-9f458d15fe5f",
               "",
               "",
               ""
@@ -3221,7 +3202,7 @@
               "expense.finalized",
               "(blank)",
               "",
-              "2bf7d76d-5341-423c-941c-8a890c3d2a05",
+              "5e88525d-7d1d-4b0b-9fe5-9f458d15fe5f",
               "",
               "",
               ""
@@ -3231,7 +3212,7 @@
               "expense.cancelled",
               "(blank)",
               "",
-              "2bf7d76d-5341-423c-941c-8a890c3d2a05",
+              "5e88525d-7d1d-4b0b-9fe5-9f458d15fe5f",
               "Wrong amount",
               "",
               ""
@@ -3256,10 +3237,10 @@
               "fair.updated",
               "(blank)",
               "fair",
-              "77a81ff4-a335-4916-a844-42f11bdb9373",
+              "a0a49a9c-440e-4912-b6c1-88570f225906",
               "",
-              "{\"endsAt\":\"2026-03-12\",\"hostCustomerId\":\"102e4667-2f8a-49ca-aca4-1a028d41cea5\",\"name\":\"Pune Book Fair\",\"startsAt\":\"2026-03-10\"}",
-              "{\"endsAt\":\"2026-03-14\",\"hostCustomerId\":\"102e4667-2f8a-49ca-aca4-1a028d41cea5\",\"name\":\"Pune Book Fair 2026\",\"startsAt\":\"2026-03-10\"}"
+              "{\"endsAt\":\"2026-03-12\",\"hostCustomerId\":\"531ab4f1-eeb7-4011-b8f2-3c473b26edff\",\"name\":\"Pune Book Fair\",\"startsAt\":\"2026-03-10\"}",
+              "{\"endsAt\":\"2026-03-14\",\"hostCustomerId\":\"531ab4f1-eeb7-4011-b8f2-3c473b26edff\",\"name\":\"Pune Book Fair 2026\",\"startsAt\":\"2026-03-10\"}"
             ]
           ]
         },
@@ -3270,10 +3251,10 @@
           ],
           "rows": [
             [
-              "{\"id\":\"1998550b-64d7-4fdb-95a4-5d003e633d9b\",\"kind\":\"customer\",\"source\":\"DOCUMENT\",\"documentId\":\"dde6bf65-b345-4a77-8b6e-00fd0679fe7f\",\"documentNumber\":\"INV-001/25-26\",\"partyId\":\"102e4667-2f8a-49ca-aca4-1a028d41cea5\",\"partyName\":\"Host School\",\"amountPaise\":100000,\"moneyAccount\":\"CASH\",\"paidAt\":\"2026-03-12T06:30:00.000Z\",\"cancelled\":false,\"cancelledAt\":null,\"cancellationReason\":null}"
+              "{\"id\":\"d21f9d85-031b-4ca2-8d2b-4212d32a32f6\",\"kind\":\"customer\",\"source\":\"DOCUMENT\",\"documentId\":\"2804bb18-c891-4f12-b7a8-3ca56e7afce7\",\"documentNumber\":\"INV-001/25-26\",\"partyId\":\"531ab4f1-eeb7-4011-b8f2-3c473b26edff\",\"partyName\":\"Host School\",\"amountPaise\":100000,\"moneyAccount\":\"CASH\",\"paidAt\":\"2026-03-12T06:30:00.000Z\",\"cancelled\":false,\"cancelledAt\":null,\"cancellationReason\":null}"
             ],
             [
-              "{\"id\":\"bdfe9de0-c840-4ccd-aae2-4609329eddb6\",\"kind\":\"customer\",\"source\":\"DOCUMENT\",\"documentId\":\"dde6bf65-b345-4a77-8b6e-00fd0679fe7f\",\"documentNumber\":\"INV-001/25-26\",\"partyId\":\"102e4667-2f8a-49ca-aca4-1a028d41cea5\",\"partyName\":\"Host School\",\"amountPaise\":200000,\"moneyAccount\":\"CASH\",\"paidAt\":\"2026-03-11T06:30:00.000Z\",\"cancelled\":true,\"cancelledAt\":\"2026-12-04T05:07:50.829Z\",\"cancellationReason\":\"Cheque bounced\"}"
+              "{\"id\":\"323814f2-bbdb-48a0-8dc8-e05aef397e8e\",\"kind\":\"customer\",\"source\":\"DOCUMENT\",\"documentId\":\"2804bb18-c891-4f12-b7a8-3ca56e7afce7\",\"documentNumber\":\"INV-001/25-26\",\"partyId\":\"531ab4f1-eeb7-4011-b8f2-3c473b26edff\",\"partyName\":\"Host School\",\"amountPaise\":200000,\"moneyAccount\":\"CASH\",\"paidAt\":\"2026-03-11T06:30:00.000Z\",\"cancelled\":true,\"cancelledAt\":\"2026-12-04T06:21:53.466Z\",\"cancellationReason\":\"Cheque bounced\"}"
             ]
           ]
         },
@@ -3284,7 +3265,7 @@
           ],
           "rows": [
             [
-              "{\"id\":\"0d45398b-6064-4b10-afd5-ad36523597ed\",\"kind\":\"supplier\",\"source\":\"DOCUMENT\",\"documentId\":\"441343e3-f0b2-4d40-b9a0-7bdfd149dd8c\",\"documentNumber\":\"PB-2\",\"partyId\":\"51bdba66-3eed-4be9-9a3e-8a9492266204\",\"partyName\":\"Paper Co\",\"amountPaise\":100000,\"moneyAccount\":\"CASH\",\"paidAt\":\"2026-03-13T06:30:00.000Z\",\"cancelled\":false,\"cancelledAt\":null,\"cancellationReason\":null}"
+              "{\"id\":\"2ce2b6c6-2762-4951-be07-b91b922191be\",\"kind\":\"supplier\",\"source\":\"DOCUMENT\",\"documentId\":\"15341b07-40c3-43c5-b1bc-5165bb6e590b\",\"documentNumber\":\"PB-2\",\"partyId\":\"bd7b632d-64c9-49f3-82a1-0ef4dac0c597\",\"partyName\":\"Paper Co\",\"amountPaise\":100000,\"moneyAccount\":\"CASH\",\"paidAt\":\"2026-03-13T06:30:00.000Z\",\"cancelled\":false,\"cancelledAt\":null,\"cancellationReason\":null}"
             ]
           ]
         }
@@ -3292,7 +3273,7 @@
       "journals": [
         {
           "label": "Finalise the bill",
-          "entryId": "je-bill-076a42c9-3e3e-46c4-bf6f-9661f514ab1e",
+          "entryId": "je-bill-34cd5982-75cb-4335-b985-0cdfe77a9f79",
           "date": "2026-03-10",
           "lines": [
             {
@@ -3309,7 +3290,7 @@
         },
         {
           "label": "Cancel the bill with a reason",
-          "entryId": "je-bill-076a42c9-3e3e-46c4-bf6f-9661f514ab1e-reversal",
+          "entryId": "je-bill-34cd5982-75cb-4335-b985-0cdfe77a9f79-reversal",
           "date": "2026-03-15",
           "lines": [
             {
@@ -3326,7 +3307,7 @@
         },
         {
           "label": "Finalise the expense",
-          "entryId": "je-expense-2bf7d76d-5341-423c-941c-8a890c3d2a05",
+          "entryId": "je-expense-5e88525d-7d1d-4b0b-9fe5-9f458d15fe5f",
           "date": "2026-03-10",
           "lines": [
             {
@@ -3343,7 +3324,7 @@
         },
         {
           "label": "Cancel the expense with a reason",
-          "entryId": "je-expense-2bf7d76d-5341-423c-941c-8a890c3d2a05-reversal",
+          "entryId": "je-expense-5e88525d-7d1d-4b0b-9fe5-9f458d15fe5f-reversal",
           "date": "2026-03-15",
           "lines": [
             {
@@ -3360,7 +3341,7 @@
         },
         {
           "label": "Finalise the invoice",
-          "entryId": "je-dde6bf65-b345-4a77-8b6e-00fd0679fe7f",
+          "entryId": "je-2804bb18-c891-4f12-b7a8-3ca56e7afce7",
           "date": "2026-03-10",
           "lines": [
             {
@@ -3377,7 +3358,7 @@
         },
         {
           "label": "Receipt 1 (Rs 2,000, 11 Mar)",
-          "entryId": "je-payment-bdfe9de0-c840-4ccd-aae2-4609329eddb6",
+          "entryId": "je-payment-323814f2-bbdb-48a0-8dc8-e05aef397e8e",
           "date": "2026-03-11",
           "lines": [
             {
@@ -3394,7 +3375,7 @@
         },
         {
           "label": "Receipt 2 (Rs 1,000, 12 Mar)",
-          "entryId": "je-payment-1998550b-64d7-4fdb-95a4-5d003e633d9b",
+          "entryId": "je-payment-d21f9d85-031b-4ca2-8d2b-4212d32a32f6",
           "date": "2026-03-12",
           "lines": [
             {
@@ -3411,7 +3392,7 @@
         },
         {
           "label": "Cancel receipt 1",
-          "entryId": "je-payment-bdfe9de0-c840-4ccd-aae2-4609329eddb6-reversal",
+          "entryId": "je-payment-323814f2-bbdb-48a0-8dc8-e05aef397e8e-reversal",
           "date": "2026-03-15",
           "lines": [
             {
@@ -3428,7 +3409,7 @@
         },
         {
           "label": "Finalise the second bill",
-          "entryId": "je-bill-441343e3-f0b2-4d40-b9a0-7bdfd149dd8c",
+          "entryId": "je-bill-15341b07-40c3-43c5-b1bc-5165bb6e590b",
           "date": "2026-03-10",
           "lines": [
             {
@@ -3445,7 +3426,7 @@
         },
         {
           "label": "Pay the second bill Rs 1,000 on 13 Mar",
-          "entryId": "je-supplier-payment-0d45398b-6064-4b10-afd5-ad36523597ed",
+          "entryId": "je-supplier-payment-2ce2b6c6-2762-4951-be07-b91b922191be",
           "date": "2026-03-13",
           "lines": [
             {
@@ -3468,7 +3449,7 @@
         },
         {
           "label": "Opening set dated 20 Mar, with confirmOpeningOverlap",
-          "entryId": "je-opening-balance-b472302c-b65d-4612-961c-2f967d9a9f40",
+          "entryId": "je-opening-balance-2bea4ee9-16b6-4d38-8095-a65989446f3b",
           "date": "2026-03-20",
           "lines": [
             {
@@ -3486,7 +3467,7 @@
       ],
       "notes": [],
       "files": [],
-      "ranAt": "2026-12-04T05:07:50.633Z"
+      "ranAt": "2026-12-04T06:21:53.302Z"
     },
     {
       "id": "TST-R6-1",
@@ -3510,7 +3491,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "8145e62a-5d41-4c66-a81e-2b85e12ff2ca",
+            "companyId": "2239f511-be7c-41b1-bd97-dede8b045bbe",
             "name": "Books"
           },
           "status": 201,
@@ -3521,7 +3502,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "8145e62a-5d41-4c66-a81e-2b85e12ff2ca",
+            "companyId": "2239f511-be7c-41b1-bd97-dede8b045bbe",
             "name": "Host School"
           },
           "status": 201,
@@ -3532,8 +3513,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "fd7c44c5-a67b-40aa-9c70-b974f8d78408",
-            "customerId": "dd161291-8ee0-4669-9ca6-50e8ec93e350",
+            "businessId": "0784cde0-8878-416b-8219-9f2d6baa8748",
+            "customerId": "d96b983f-d2ee-4f7e-b149-223a767f75ef",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-03-10",
             "lines": [
@@ -3550,7 +3531,7 @@
         {
           "text": "Finalise the invoice",
           "method": "POST",
-          "url": "/invoices/eeb65360-f4bd-4da9-a8dc-5fa788d8e770/finalize",
+          "url": "/invoices/4b0b60ab-fd20-4572-8711-af77d9892a12/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -3859,7 +3840,7 @@
               "customer.created",
               "(blank)",
               "",
-              "dd161291-8ee0-4669-9ca6-50e8ec93e350",
+              "d96b983f-d2ee-4f7e-b149-223a767f75ef",
               "",
               "",
               ""
@@ -3869,7 +3850,7 @@
               "invoice.finalized",
               "(blank)",
               "",
-              "eeb65360-f4bd-4da9-a8dc-5fa788d8e770",
+              "4b0b60ab-fd20-4572-8711-af77d9892a12",
               "",
               "",
               ""
@@ -3902,7 +3883,7 @@
         "Not a user action: to simulate a tamperer who bypasses the app, the append-only guards were dropped on the in-memory copy, then the reason was changed to \"forged\"."
       ],
       "files": [],
-      "ranAt": "2026-12-04T05:07:51.307Z"
+      "ranAt": "2026-12-04T06:21:53.874Z"
     },
     {
       "id": "TST-R6-2",
@@ -3926,7 +3907,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "8e8f2e16-3340-453d-b563-6c073598a790",
+            "companyId": "4e8f498c-ce62-4183-bae6-4751f7e1f1b6",
             "name": "Books"
           },
           "status": 201,
@@ -3937,7 +3918,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "8e8f2e16-3340-453d-b563-6c073598a790",
+            "companyId": "4e8f498c-ce62-4183-bae6-4751f7e1f1b6",
             "name": "Host School"
           },
           "status": 201,
@@ -3948,8 +3929,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "0f57533e-c2ea-43b1-bedc-854843809904",
-            "customerId": "c07d9e77-f26c-4c99-98e9-5dda9eeefce9",
+            "businessId": "99f3329e-19e7-4d94-9ad4-d171e40a5db6",
+            "customerId": "7db431c9-061b-4a83-b301-418325fdfa42",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-03-10",
             "lines": [
@@ -3966,40 +3947,40 @@
         {
           "text": "Finalise the invoice",
           "method": "POST",
-          "url": "/invoices/7218c650-8602-4949-b650-17f855c105cb/finalize",
+          "url": "/invoices/775351e9-08b8-4d98-8139-e2fb323aa87b/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
         },
         {
-          "text": "Try PUT /journal-entries/je-7218c650-8602-4949-b650-17f855c105cb over HTTP",
+          "text": "Try PUT /journal-entries/je-775351e9-08b8-4d98-8139-e2fb323aa87b over HTTP",
           "method": "PUT",
-          "url": "/journal-entries/je-7218c650-8602-4949-b650-17f855c105cb",
+          "url": "/journal-entries/je-775351e9-08b8-4d98-8139-e2fb323aa87b",
           "sent": {
             "reason": "forged"
           },
           "status": 404,
           "outcome": "refused",
-          "message": "Route PUT:/journal-entries/je-7218c650-8602-4949-b650-17f855c105cb not found"
+          "message": "Route PUT:/journal-entries/je-775351e9-08b8-4d98-8139-e2fb323aa87b not found"
         },
         {
-          "text": "Try PATCH /journal-entries/je-7218c650-8602-4949-b650-17f855c105cb over HTTP",
+          "text": "Try PATCH /journal-entries/je-775351e9-08b8-4d98-8139-e2fb323aa87b over HTTP",
           "method": "PATCH",
-          "url": "/journal-entries/je-7218c650-8602-4949-b650-17f855c105cb",
+          "url": "/journal-entries/je-775351e9-08b8-4d98-8139-e2fb323aa87b",
           "sent": {
             "reason": "forged"
           },
           "status": 404,
           "outcome": "refused",
-          "message": "Route PATCH:/journal-entries/je-7218c650-8602-4949-b650-17f855c105cb not found"
+          "message": "Route PATCH:/journal-entries/je-775351e9-08b8-4d98-8139-e2fb323aa87b not found"
         },
         {
-          "text": "Try DELETE /journal-entries/je-7218c650-8602-4949-b650-17f855c105cb over HTTP",
+          "text": "Try DELETE /journal-entries/je-775351e9-08b8-4d98-8139-e2fb323aa87b over HTTP",
           "method": "DELETE",
-          "url": "/journal-entries/je-7218c650-8602-4949-b650-17f855c105cb",
+          "url": "/journal-entries/je-775351e9-08b8-4d98-8139-e2fb323aa87b",
           "status": 404,
           "outcome": "refused",
-          "message": "Route DELETE:/journal-entries/je-7218c650-8602-4949-b650-17f855c105cb not found"
+          "message": "Route DELETE:/journal-entries/je-775351e9-08b8-4d98-8139-e2fb323aa87b not found"
         },
         {
           "text": "Try DELETE /audit-events/1 over HTTP",
@@ -4066,16 +4047,16 @@
           "value": "2/1/2 before; 2/1/2 after"
         },
         {
-          "label": "PUT /journal-entries/je-7218c650-8602-4949-b650-17f855c105cb",
-          "value": "Refused (404): Route PUT:/journal-entries/je-7218c650-8602-4949-b650-17f855c105cb not found"
+          "label": "PUT /journal-entries/je-775351e9-08b8-4d98-8139-e2fb323aa87b",
+          "value": "Refused (404): Route PUT:/journal-entries/je-775351e9-08b8-4d98-8139-e2fb323aa87b not found"
         },
         {
-          "label": "PATCH /journal-entries/je-7218c650-8602-4949-b650-17f855c105cb",
-          "value": "Refused (404): Route PATCH:/journal-entries/je-7218c650-8602-4949-b650-17f855c105cb not found"
+          "label": "PATCH /journal-entries/je-775351e9-08b8-4d98-8139-e2fb323aa87b",
+          "value": "Refused (404): Route PATCH:/journal-entries/je-775351e9-08b8-4d98-8139-e2fb323aa87b not found"
         },
         {
-          "label": "DELETE /journal-entries/je-7218c650-8602-4949-b650-17f855c105cb",
-          "value": "Refused (404): Route DELETE:/journal-entries/je-7218c650-8602-4949-b650-17f855c105cb not found"
+          "label": "DELETE /journal-entries/je-775351e9-08b8-4d98-8139-e2fb323aa87b",
+          "value": "Refused (404): Route DELETE:/journal-entries/je-775351e9-08b8-4d98-8139-e2fb323aa87b not found"
         },
         {
           "label": "DELETE /audit-events/1",
@@ -4094,7 +4075,7 @@
       "journals": [
         {
           "label": "Setup: finalise an invoice",
-          "entryId": "je-7218c650-8602-4949-b650-17f855c105cb",
+          "entryId": "je-775351e9-08b8-4d98-8139-e2fb323aa87b",
           "date": "2026-03-10",
           "lines": [
             {
@@ -4111,7 +4092,7 @@
         },
         {
           "label": "Posted entry after the attempts",
-          "entryId": "je-7218c650-8602-4949-b650-17f855c105cb",
+          "entryId": "je-775351e9-08b8-4d98-8139-e2fb323aa87b",
           "date": "2026-03-10",
           "lines": [
             {
@@ -4129,7 +4110,7 @@
       ],
       "notes": [],
       "files": [],
-      "ranAt": "2026-12-04T05:07:51.902Z"
+      "ranAt": "2026-12-04T06:21:54.377Z"
     },
     {
       "id": "TST-R6-3",
@@ -4167,7 +4148,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "dce1d4f4-d0bb-4f9a-88b4-3c3e6f5fb6fa",
+            "companyId": "34564b04-b91c-4f6a-a015-dfce8970320d",
             "name": "Books"
           },
           "status": 201,
@@ -4178,7 +4159,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "dce1d4f4-d0bb-4f9a-88b4-3c3e6f5fb6fa",
+            "companyId": "34564b04-b91c-4f6a-a015-dfce8970320d",
             "name": "Host School"
           },
           "status": 201,
@@ -4189,8 +4170,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "0e5648ba-b624-4cbf-9a25-7fd38ad1d2e6",
-            "customerId": "852afa55-02f3-4fa1-b579-ea559f469488",
+            "businessId": "2e4a76de-6fa4-4d6f-a76d-28aebee5fb51",
+            "customerId": "58394d78-a79c-4066-8d84-d2611f07d5e4",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-03-10",
             "lines": [
@@ -4210,7 +4191,7 @@
           "url": "/attachments",
           "sent": {
             "entityType": "INVOICE",
-            "entityId": "0c7c79b6-f13c-45ec-a45e-8d982a0efdca",
+            "entityId": "41697b67-3233-402d-9b42-5cdee4eba3a1",
             "fileName": "scan.pdf",
             "mimeType": "application/pdf",
             "contentBase64": "JVBERi0xLjQKQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUE="
@@ -4221,7 +4202,7 @@
         {
           "text": "Delete the attachment",
           "method": "DELETE",
-          "url": "/attachments/f56f4ad3-1f53-4623-a1fa-da5ef5e33388",
+          "url": "/attachments/7eeb0003-526e-4fd9-aca4-83b7eea8e1e5",
           "status": 204,
           "outcome": "done"
         },
@@ -4240,7 +4221,7 @@
       "got": [
         {
           "label": "Signed-in user id",
-          "value": "1b845bb9-9bdb-4e0c-9495-44cf92c64e2f"
+          "value": "c0be00e3-c0d0-4b6e-b17c-3ae2d3852687"
         },
         {
           "label": "Upload",
@@ -4260,7 +4241,7 @@
         },
         {
           "label": "Restored books: audit verify",
-          "value": "{\"ok\":true,\"checked\":6,\"headHash\":\"88bb2a670486ffba73a1063a2ff3577b27305b06ac78d4746deacd895af263c1\"}"
+          "value": "{\"ok\":true,\"checked\":6,\"headHash\":\"6cfc81cfd4d3570c3c5f3ba4941c8ce903e693a58cf5dc04660fdd2c8ff7fc1d\"}"
         },
         {
           "label": "Live books: audit events with an empty actor",
@@ -4284,9 +4265,9 @@
             [
               "1",
               "auth.admin_created",
-              "1b845bb9-9bdb-4e0c-9495-44cf92c64e2f",
+              "c0be00e3-c0d0-4b6e-b17c-3ae2d3852687",
               "",
-              "1b845bb9-9bdb-4e0c-9495-44cf92c64e2f",
+              "c0be00e3-c0d0-4b6e-b17c-3ae2d3852687",
               "",
               "",
               ""
@@ -4294,9 +4275,9 @@
             [
               "2",
               "auth.login_succeeded",
-              "1b845bb9-9bdb-4e0c-9495-44cf92c64e2f",
+              "c0be00e3-c0d0-4b6e-b17c-3ae2d3852687",
               "",
-              "1b845bb9-9bdb-4e0c-9495-44cf92c64e2f",
+              "c0be00e3-c0d0-4b6e-b17c-3ae2d3852687",
               "",
               "",
               ""
@@ -4304,9 +4285,9 @@
             [
               "3",
               "customer.created",
-              "1b845bb9-9bdb-4e0c-9495-44cf92c64e2f",
+              "c0be00e3-c0d0-4b6e-b17c-3ae2d3852687",
               "",
-              "852afa55-02f3-4fa1-b579-ea559f469488",
+              "58394d78-a79c-4066-8d84-d2611f07d5e4",
               "",
               "",
               ""
@@ -4314,22 +4295,32 @@
             [
               "4",
               "attachment.uploaded",
-              "1b845bb9-9bdb-4e0c-9495-44cf92c64e2f",
+              "c0be00e3-c0d0-4b6e-b17c-3ae2d3852687",
               "attachment",
-              "f56f4ad3-1f53-4623-a1fa-da5ef5e33388",
+              "7eeb0003-526e-4fd9-aca4-83b7eea8e1e5",
               "",
               "",
-              "{\"entityId\":\"0c7c79b6-f13c-45ec-a45e-8d982a0efdca\",\"entityType\":\"INVOICE\",\"filename\":\"scan.pdf\",\"sha256\":\"4317453fb4f4573b8cc6149bcec0e963d62af8151a281d3d60c21856f57d4e7f\"}"
+              "{\"entityId\":\"41697b67-3233-402d-9b42-5cdee4eba3a1\",\"entityType\":\"INVOICE\",\"filename\":\"scan.pdf\",\"sha256\":\"4317453fb4f4573b8cc6149bcec0e963d62af8151a281d3d60c21856f57d4e7f\"}"
             ],
             [
               "5",
               "attachment.deleted",
-              "1b845bb9-9bdb-4e0c-9495-44cf92c64e2f",
+              "c0be00e3-c0d0-4b6e-b17c-3ae2d3852687",
               "attachment",
-              "f56f4ad3-1f53-4623-a1fa-da5ef5e33388",
+              "7eeb0003-526e-4fd9-aca4-83b7eea8e1e5",
               "",
-              "{\"entityId\":\"0c7c79b6-f13c-45ec-a45e-8d982a0efdca\",\"entityType\":\"INVOICE\",\"filename\":\"scan.pdf\",\"sha256\":\"4317453fb4f4573b8cc6149bcec0e963d62af8151a281d3d60c21856f57d4e7f\"}",
+              "{\"entityId\":\"41697b67-3233-402d-9b42-5cdee4eba3a1\",\"entityType\":\"INVOICE\",\"filename\":\"scan.pdf\",\"sha256\":\"4317453fb4f4573b8cc6149bcec0e963d62af8151a281d3d60c21856f57d4e7f\"}",
               ""
+            ],
+            [
+              "6",
+              "backup.created",
+              "c0be00e3-c0d0-4b6e-b17c-3ae2d3852687",
+              "backup",
+              "bk-20261204T062154716Z-e2559c",
+              "",
+              "",
+              "{\"auditFingerprint\":{\"eventCount\":5,\"headHash\":\"61ebc4dfaa073c03fad47a4ec75734d1d56a0dff0d135d068b2a78a46d155e96\"},\"fileName\":\"bk-20261204T062154716Z-e2559c\",\"kind\":\"MANUAL\"}"
             ]
           ]
         },
@@ -4349,9 +4340,9 @@
             [
               "1",
               "auth.admin_created",
-              "1b845bb9-9bdb-4e0c-9495-44cf92c64e2f",
+              "c0be00e3-c0d0-4b6e-b17c-3ae2d3852687",
               "",
-              "1b845bb9-9bdb-4e0c-9495-44cf92c64e2f",
+              "c0be00e3-c0d0-4b6e-b17c-3ae2d3852687",
               "",
               "",
               ""
@@ -4359,9 +4350,9 @@
             [
               "2",
               "auth.login_succeeded",
-              "1b845bb9-9bdb-4e0c-9495-44cf92c64e2f",
+              "c0be00e3-c0d0-4b6e-b17c-3ae2d3852687",
               "",
-              "1b845bb9-9bdb-4e0c-9495-44cf92c64e2f",
+              "c0be00e3-c0d0-4b6e-b17c-3ae2d3852687",
               "",
               "",
               ""
@@ -4369,9 +4360,9 @@
             [
               "3",
               "customer.created",
-              "1b845bb9-9bdb-4e0c-9495-44cf92c64e2f",
+              "c0be00e3-c0d0-4b6e-b17c-3ae2d3852687",
               "",
-              "852afa55-02f3-4fa1-b579-ea559f469488",
+              "58394d78-a79c-4066-8d84-d2611f07d5e4",
               "",
               "",
               ""
@@ -4379,21 +4370,21 @@
             [
               "4",
               "attachment.uploaded",
-              "1b845bb9-9bdb-4e0c-9495-44cf92c64e2f",
+              "c0be00e3-c0d0-4b6e-b17c-3ae2d3852687",
               "attachment",
-              "f56f4ad3-1f53-4623-a1fa-da5ef5e33388",
+              "7eeb0003-526e-4fd9-aca4-83b7eea8e1e5",
               "",
               "",
-              "{\"entityId\":\"0c7c79b6-f13c-45ec-a45e-8d982a0efdca\",\"entityType\":\"INVOICE\",\"filename\":\"scan.pdf\",\"sha256\":\"4317453fb4f4573b8cc6149bcec0e963d62af8151a281d3d60c21856f57d4e7f\"}"
+              "{\"entityId\":\"41697b67-3233-402d-9b42-5cdee4eba3a1\",\"entityType\":\"INVOICE\",\"filename\":\"scan.pdf\",\"sha256\":\"4317453fb4f4573b8cc6149bcec0e963d62af8151a281d3d60c21856f57d4e7f\"}"
             ],
             [
               "5",
               "attachment.deleted",
-              "1b845bb9-9bdb-4e0c-9495-44cf92c64e2f",
+              "c0be00e3-c0d0-4b6e-b17c-3ae2d3852687",
               "attachment",
-              "f56f4ad3-1f53-4623-a1fa-da5ef5e33388",
+              "7eeb0003-526e-4fd9-aca4-83b7eea8e1e5",
               "",
-              "{\"entityId\":\"0c7c79b6-f13c-45ec-a45e-8d982a0efdca\",\"entityType\":\"INVOICE\",\"filename\":\"scan.pdf\",\"sha256\":\"4317453fb4f4573b8cc6149bcec0e963d62af8151a281d3d60c21856f57d4e7f\"}",
+              "{\"entityId\":\"41697b67-3233-402d-9b42-5cdee4eba3a1\",\"entityType\":\"INVOICE\",\"filename\":\"scan.pdf\",\"sha256\":\"4317453fb4f4573b8cc6149bcec0e963d62af8151a281d3d60c21856f57d4e7f\"}",
               ""
             ],
             [
@@ -4401,10 +4392,10 @@
               "backup.restored",
               "restore",
               "backup",
-              "bk-20261204T050752293Z-256868",
+              "bk-20261204T062154716Z-e2559c",
               "r6-3 backup",
               "",
-              "{\"backupDate\":\"2026-12-04\",\"backupFolder\":\"bk-20261204T050752293Z-256868\",\"manifestId\":\"bk-20261204T050752293Z-256868\"}"
+              "{\"backupDate\":\"2026-12-04\",\"backupFolder\":\"bk-20261204T062154716Z-e2559c\",\"manifestId\":\"bk-20261204T062154716Z-e2559c\"}"
             ]
           ]
         }
@@ -4414,7 +4405,7 @@
         "Restore is not a route: the app has deliberately no restore HTTP route (backup.ts header). The restore was run by calling the app's restoreBackup function on the backup the route made, into a fresh folder."
       ],
       "files": [],
-      "ranAt": "2026-12-04T05:07:52.050Z"
+      "ranAt": "2026-12-04T06:21:54.503Z"
     }
   ]
 }

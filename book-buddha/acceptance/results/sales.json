@@ -1,6 +1,6 @@
 {
   "area": "sales",
-  "ranAt": "2026-12-04T05:08:05.103Z",
+  "ranAt": "2026-12-04T06:22:05.691Z",
   "cards": [
     {
       "id": "TST-C12",
@@ -24,7 +24,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "6ebc751d-e6aa-45db-bbea-c1403b68a06c",
+            "companyId": "e8b53e9b-1f5c-467a-a47b-83fc86b5ce4e",
             "name": "Books"
           },
           "status": 201,
@@ -35,7 +35,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "6ebc751d-e6aa-45db-bbea-c1403b68a06c",
+            "companyId": "e8b53e9b-1f5c-467a-a47b-83fc86b5ce4e",
             "name": "Acme Books"
           },
           "status": 201,
@@ -47,8 +47,8 @@
           "url": "/invoices",
           "sent": {
             "id": "issued",
-            "businessId": "63e60adc-78e1-4441-98aa-fa616c45ac41",
-            "customerId": "2cbf8863-3922-4375-98a8-755ce06c4a82",
+            "businessId": "a832ca59-be9c-43e6-87b8-f0e509b835db",
+            "customerId": "5708085b-6227-4695-902a-eb92d5cba5f5",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-03-15",
             "status": "DRAFT",
@@ -77,8 +77,8 @@
           "url": "/invoices/issued",
           "sent": {
             "id": "issued",
-            "businessId": "63e60adc-78e1-4441-98aa-fa616c45ac41",
-            "customerId": "2cbf8863-3922-4375-98a8-755ce06c4a82",
+            "businessId": "a832ca59-be9c-43e6-87b8-f0e509b835db",
+            "customerId": "5708085b-6227-4695-902a-eb92d5cba5f5",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-03-15",
             "status": "DRAFT",
@@ -100,8 +100,8 @@
           "url": "/invoices",
           "sent": {
             "id": "gone",
-            "businessId": "63e60adc-78e1-4441-98aa-fa616c45ac41",
-            "customerId": "2cbf8863-3922-4375-98a8-755ce06c4a82",
+            "businessId": "a832ca59-be9c-43e6-87b8-f0e509b835db",
+            "customerId": "5708085b-6227-4695-902a-eb92d5cba5f5",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-03-15",
             "status": "DRAFT",
@@ -141,8 +141,8 @@
           "url": "/invoices/gone",
           "sent": {
             "id": "gone",
-            "businessId": "63e60adc-78e1-4441-98aa-fa616c45ac41",
-            "customerId": "2cbf8863-3922-4375-98a8-755ce06c4a82",
+            "businessId": "a832ca59-be9c-43e6-87b8-f0e509b835db",
+            "customerId": "5708085b-6227-4695-902a-eb92d5cba5f5",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-03-15",
             "status": "DRAFT",
@@ -164,8 +164,8 @@
           "url": "/invoices",
           "sent": {
             "id": "a",
-            "businessId": "63e60adc-78e1-4441-98aa-fa616c45ac41",
-            "customerId": "2cbf8863-3922-4375-98a8-755ce06c4a82",
+            "businessId": "a832ca59-be9c-43e6-87b8-f0e509b835db",
+            "customerId": "5708085b-6227-4695-902a-eb92d5cba5f5",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-03-20",
             "status": "DRAFT",
@@ -193,8 +193,8 @@
           "url": "/invoices/a",
           "sent": {
             "id": "a",
-            "businessId": "63e60adc-78e1-4441-98aa-fa616c45ac41",
-            "customerId": "2cbf8863-3922-4375-98a8-755ce06c4a82",
+            "businessId": "a832ca59-be9c-43e6-87b8-f0e509b835db",
+            "customerId": "5708085b-6227-4695-902a-eb92d5cba5f5",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-04-05",
             "status": "DRAFT",
@@ -222,8 +222,8 @@
           "url": "/invoices/a",
           "sent": {
             "id": "a",
-            "businessId": "63e60adc-78e1-4441-98aa-fa616c45ac41",
-            "customerId": "2cbf8863-3922-4375-98a8-755ce06c4a82",
+            "businessId": "a832ca59-be9c-43e6-87b8-f0e509b835db",
+            "customerId": "5708085b-6227-4695-902a-eb92d5cba5f5",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-05-09",
             "status": "DRAFT",
@@ -251,8 +251,8 @@
           "url": "/invoices",
           "sent": {
             "id": "b",
-            "businessId": "63e60adc-78e1-4441-98aa-fa616c45ac41",
-            "customerId": "2cbf8863-3922-4375-98a8-755ce06c4a82",
+            "businessId": "a832ca59-be9c-43e6-87b8-f0e509b835db",
+            "customerId": "5708085b-6227-4695-902a-eb92d5cba5f5",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-03-21",
             "status": "DRAFT",
@@ -280,8 +280,8 @@
           "url": "/invoices",
           "sent": {
             "id": "c",
-            "businessId": "63e60adc-78e1-4441-98aa-fa616c45ac41",
-            "customerId": "2cbf8863-3922-4375-98a8-755ce06c4a82",
+            "businessId": "a832ca59-be9c-43e6-87b8-f0e509b835db",
+            "customerId": "5708085b-6227-4695-902a-eb92d5cba5f5",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-03-22",
             "status": "DRAFT",
@@ -302,8 +302,8 @@
           "url": "/invoices",
           "sent": {
             "id": "d",
-            "businessId": "63e60adc-78e1-4441-98aa-fa616c45ac41",
-            "customerId": "2cbf8863-3922-4375-98a8-755ce06c4a82",
+            "businessId": "a832ca59-be9c-43e6-87b8-f0e509b835db",
+            "customerId": "5708085b-6227-4695-902a-eb92d5cba5f5",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-03-23",
             "status": "DRAFT",
@@ -331,8 +331,8 @@
           "url": "/invoices/c",
           "sent": {
             "id": "c",
-            "businessId": "63e60adc-78e1-4441-98aa-fa616c45ac41",
-            "customerId": "2cbf8863-3922-4375-98a8-755ce06c4a82",
+            "businessId": "a832ca59-be9c-43e6-87b8-f0e509b835db",
+            "customerId": "5708085b-6227-4695-902a-eb92d5cba5f5",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-04-05",
             "status": "DRAFT",
@@ -360,8 +360,8 @@
           "url": "/invoices",
           "sent": {
             "id": "e",
-            "businessId": "63e60adc-78e1-4441-98aa-fa616c45ac41",
-            "customerId": "2cbf8863-3922-4375-98a8-755ce06c4a82",
+            "businessId": "a832ca59-be9c-43e6-87b8-f0e509b835db",
+            "customerId": "5708085b-6227-4695-902a-eb92d5cba5f5",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-03-24",
             "status": "DRAFT",
@@ -389,8 +389,8 @@
           "url": "/invoices",
           "sent": {
             "id": "s",
-            "businessId": "63e60adc-78e1-4441-98aa-fa616c45ac41",
-            "customerId": "2cbf8863-3922-4375-98a8-755ce06c4a82",
+            "businessId": "a832ca59-be9c-43e6-87b8-f0e509b835db",
+            "customerId": "5708085b-6227-4695-902a-eb92d5cba5f5",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-03-21",
             "status": "DRAFT",
@@ -418,8 +418,8 @@
           "url": "/invoices/s",
           "sent": {
             "id": "s",
-            "businessId": "63e60adc-78e1-4441-98aa-fa616c45ac41",
-            "customerId": "2cbf8863-3922-4375-98a8-755ce06c4a82",
+            "businessId": "a832ca59-be9c-43e6-87b8-f0e509b835db",
+            "customerId": "5708085b-6227-4695-902a-eb92d5cba5f5",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-03-28",
             "status": "DRAFT",
@@ -454,8 +454,8 @@
           "url": "/quotations",
           "sent": {
             "id": "q",
-            "businessId": "63e60adc-78e1-4441-98aa-fa616c45ac41",
-            "customerId": "2cbf8863-3922-4375-98a8-755ce06c4a82",
+            "businessId": "a832ca59-be9c-43e6-87b8-f0e509b835db",
+            "customerId": "5708085b-6227-4695-902a-eb92d5cba5f5",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-03-10",
             "status": "QUOTATION",
@@ -477,8 +477,8 @@
           "url": "/quotations",
           "sent": {
             "id": "q2",
-            "businessId": "63e60adc-78e1-4441-98aa-fa616c45ac41",
-            "customerId": "2cbf8863-3922-4375-98a8-755ce06c4a82",
+            "businessId": "a832ca59-be9c-43e6-87b8-f0e509b835db",
+            "customerId": "5708085b-6227-4695-902a-eb92d5cba5f5",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-03-10",
             "status": "QUOTATION",
@@ -571,7 +571,7 @@
         },
         {
           "label": "Quotation links forward to the invoice",
-          "value": "[\"9925135f-c055-479c-8465-4215edcac9d3\"]"
+          "value": "[\"b889b4b8-1138-406b-bf1f-b615e030fcd7\"]"
         },
         {
           "label": "Convert quotation (no due date)",
@@ -592,11 +592,11 @@
           "rows": [
             [
               "invoice.draft_updated",
-              "{\"action\":\"invoice.draft_updated\",\"entityId\":\"a\",\"occurredAt\":\"2026-12-04T05:08:05.062Z\"}"
+              "{\"action\":\"invoice.draft_updated\",\"entityId\":\"a\",\"occurredAt\":\"2026-12-04T06:22:05.654Z\"}"
             ],
             [
               "invoice.draft_updated",
-              "{\"action\":\"invoice.draft_updated\",\"entityId\":\"a\",\"occurredAt\":\"2026-12-04T05:08:05.064Z\"}"
+              "{\"action\":\"invoice.draft_updated\",\"entityId\":\"a\",\"occurredAt\":\"2026-12-04T06:22:05.657Z\"}"
             ]
           ]
         },
@@ -607,10 +607,10 @@
           ],
           "rows": [
             [
-              "{\"id\":5,\"action\":\"invoice.draft_updated\",\"entity_id\":\"a\",\"occurred_at\":\"2026-12-04T05:08:05.062Z\",\"actor_id\":null,\"company_id\":null,\"entity_type\":null,\"reason\":\"S25-1: re-dated into another financial year\",\"before_values\":\"{\\\"number\\\":\\\"INV-003/25-26\\\"}\",\"after_values\":\"{\\\"number\\\":\\\"INV-001/26-27\\\"}\",\"prev_hash\":\"58efe464fc8534c1605e76beac7480a51911b0dfeab257c6576f73bff640423b\",\"hash\":\"16e8bae4bfae96b6126da2ab52ef01326c6566d6dd27bbf2812497007d082b6b\"}"
+              "{\"id\":5,\"action\":\"invoice.draft_updated\",\"entity_id\":\"a\",\"occurred_at\":\"2026-12-04T06:22:05.654Z\",\"actor_id\":null,\"company_id\":null,\"entity_type\":null,\"reason\":\"S25-1: re-dated into another financial year\",\"before_values\":\"{\\\"number\\\":\\\"INV-003/25-26\\\"}\",\"after_values\":\"{\\\"number\\\":\\\"INV-001/26-27\\\"}\",\"prev_hash\":\"875ee23ae1f7241ef2b4f20edbb972af27f6c844edbec8c3ed1ab1e507f11d9a\",\"hash\":\"f7b0e5f4ef3c03655ef148a5f8b3b5faf580af220edb720ec80452926bcd3487\"}"
             ],
             [
-              "{\"id\":6,\"action\":\"invoice.draft_updated\",\"entity_id\":\"a\",\"occurred_at\":\"2026-12-04T05:08:05.064Z\",\"actor_id\":null,\"company_id\":null,\"entity_type\":null,\"reason\":null,\"before_values\":null,\"after_values\":null,\"prev_hash\":\"16e8bae4bfae96b6126da2ab52ef01326c6566d6dd27bbf2812497007d082b6b\",\"hash\":\"ec8dfc30d64d473844c213d895360b3c8963173e9949549aa1c3667f0c81074d\"}"
+              "{\"id\":6,\"action\":\"invoice.draft_updated\",\"entity_id\":\"a\",\"occurred_at\":\"2026-12-04T06:22:05.657Z\",\"actor_id\":null,\"company_id\":null,\"entity_type\":null,\"reason\":null,\"before_values\":null,\"after_values\":null,\"prev_hash\":\"f7b0e5f4ef3c03655ef148a5f8b3b5faf580af220edb720ec80452926bcd3487\",\"hash\":\"54367f442bfa1b748afe9d6b7c3561325197bc50730b568b5be53de87c455c64\"}"
             ]
           ]
         }
@@ -633,7 +633,7 @@
         "Screens for this card are not built (frontend phase 4): only the engine side was run."
       ],
       "files": [],
-      "ranAt": "2026-12-04T05:08:04.901Z"
+      "ranAt": "2026-12-04T06:22:05.525Z"
     },
     {
       "id": "TST-I-1",
@@ -657,7 +657,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "80d8d6a2-7fae-4a83-a037-e3513e226bf7",
+            "companyId": "ed346877-84af-441f-97ec-227a8423b987",
             "name": "Books"
           },
           "status": 201,
@@ -668,7 +668,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "80d8d6a2-7fae-4a83-a037-e3513e226bf7",
+            "companyId": "ed346877-84af-441f-97ec-227a8423b987",
             "name": "Acme Books"
           },
           "status": 201,
@@ -679,8 +679,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "b21697ce-cc20-4d78-a945-954c6d732c2b",
-            "customerId": "e80faa55-268d-4b0f-98ec-be00a348c69c",
+            "businessId": "c32631c1-a864-4e82-b59a-d708f972b450",
+            "customerId": "a1e1d9c0-9d94-4617-b520-7f5001666ca3",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-11-01",
             "taxType": "CGST_SGST",
@@ -712,7 +712,7 @@
         {
           "text": "Finalise invoice INV (5% and 18% lines)",
           "method": "POST",
-          "url": "/invoices/8f659262-3caf-47e9-9dee-db6632562340/finalize",
+          "url": "/invoices/2045d729-dcd9-4753-94fe-7d65259a8630/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -720,42 +720,42 @@
         {
           "text": "Read invoice INV (5% and 18% lines) back",
           "method": "GET",
-          "url": "/invoices/8f659262-3caf-47e9-9dee-db6632562340",
+          "url": "/invoices/2045d729-dcd9-4753-94fe-7d65259a8630",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the receivables list",
           "method": "GET",
-          "url": "/reports/receivables?businessId=b21697ce-cc20-4d78-a945-954c6d732c2b",
+          "url": "/reports/receivables?businessId=c32631c1-a864-4e82-b59a-d708f972b450",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the trial balance",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=b21697ce-cc20-4d78-a945-954c6d732c2b",
+          "url": "/reports/trial-balance?businessId=c32631c1-a864-4e82-b59a-d708f972b450",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the trial balance",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=b21697ce-cc20-4d78-a945-954c6d732c2b",
+          "url": "/reports/trial-balance?businessId=c32631c1-a864-4e82-b59a-d708f972b450",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the trial balance",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=b21697ce-cc20-4d78-a945-954c6d732c2b",
+          "url": "/reports/trial-balance?businessId=c32631c1-a864-4e82-b59a-d708f972b450",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the trial balance",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=b21697ce-cc20-4d78-a945-954c6d732c2b",
+          "url": "/reports/trial-balance?businessId=c32631c1-a864-4e82-b59a-d708f972b450",
           "status": 200,
           "outcome": "done"
         }
@@ -908,7 +908,7 @@
       "journals": [
         {
           "label": "Invoice INV (5% and 18% lines)",
-          "entryId": "je-8f659262-3caf-47e9-9dee-db6632562340",
+          "entryId": "je-2045d729-dcd9-4753-94fe-7d65259a8630",
           "date": "2026-11-01",
           "lines": [
             {
@@ -956,7 +956,7 @@
       ],
       "notes": [],
       "files": [],
-      "ranAt": "2026-12-04T05:08:03.575Z"
+      "ranAt": "2026-12-04T06:22:04.432Z"
     },
     {
       "id": "TST-I-2",
@@ -980,7 +980,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "e00e7893-e930-426d-a5e6-834bb8ae1959",
+            "companyId": "b42fdda7-ce73-40e9-ab86-f0e664441d51",
             "name": "Books"
           },
           "status": 201,
@@ -991,7 +991,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "e00e7893-e930-426d-a5e6-834bb8ae1959",
+            "companyId": "b42fdda7-ce73-40e9-ab86-f0e664441d51",
             "name": "Acme Books"
           },
           "status": 201,
@@ -1002,8 +1002,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "46ee0a4b-30f7-4731-a04c-26642a659fb7",
-            "customerId": "2e0e881a-117d-4636-b0cd-df9127766436",
+            "businessId": "61499c95-064c-4d5e-b1bd-645fa6eccf72",
+            "customerId": "3c9294d4-2571-4c5a-b52d-73bb5ade89f0",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-11-01",
             "taxType": "CGST_SGST",
@@ -1029,7 +1029,7 @@
         {
           "text": "Finalise invoice A: two lines of 10.10 at 5%",
           "method": "POST",
-          "url": "/invoices/198965c6-3980-425c-bb58-2eb2a0bc7e42/finalize",
+          "url": "/invoices/a5ce078b-6628-45e8-a512-1e7ea1019505/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -1037,14 +1037,14 @@
         {
           "text": "Read invoice A: two lines of 10.10 at 5% back",
           "method": "GET",
-          "url": "/invoices/198965c6-3980-425c-bb58-2eb2a0bc7e42",
+          "url": "/invoices/a5ce078b-6628-45e8-a512-1e7ea1019505",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the receivables list",
           "method": "GET",
-          "url": "/reports/receivables?businessId=46ee0a4b-30f7-4731-a04c-26642a659fb7",
+          "url": "/reports/receivables?businessId=61499c95-064c-4d5e-b1bd-645fa6eccf72",
           "status": 200,
           "outcome": "done"
         },
@@ -1053,8 +1053,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "46ee0a4b-30f7-4731-a04c-26642a659fb7",
-            "customerId": "2e0e881a-117d-4636-b0cd-df9127766436",
+            "businessId": "61499c95-064c-4d5e-b1bd-645fa6eccf72",
+            "customerId": "3c9294d4-2571-4c5a-b52d-73bb5ade89f0",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-11-01",
             "taxType": "CGST_SGST",
@@ -1080,7 +1080,7 @@
         {
           "text": "Finalise invoice B: one 5% line and one 0% line",
           "method": "POST",
-          "url": "/invoices/be12f09a-9520-459b-9f4c-ea7a780661ef/finalize",
+          "url": "/invoices/0068c7cd-23fb-41bf-906e-648c31613740/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -1088,14 +1088,14 @@
         {
           "text": "Read invoice B: one 5% line and one 0% line back",
           "method": "GET",
-          "url": "/invoices/be12f09a-9520-459b-9f4c-ea7a780661ef",
+          "url": "/invoices/0068c7cd-23fb-41bf-906e-648c31613740",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the receivables list",
           "method": "GET",
-          "url": "/reports/receivables?businessId=46ee0a4b-30f7-4731-a04c-26642a659fb7",
+          "url": "/reports/receivables?businessId=61499c95-064c-4d5e-b1bd-645fa6eccf72",
           "status": 200,
           "outcome": "done"
         },
@@ -1104,8 +1104,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "46ee0a4b-30f7-4731-a04c-26642a659fb7",
-            "customerId": "2e0e881a-117d-4636-b0cd-df9127766436",
+            "businessId": "61499c95-064c-4d5e-b1bd-645fa6eccf72",
+            "customerId": "3c9294d4-2571-4c5a-b52d-73bb5ade89f0",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-11-01",
             "taxType": "CGST_SGST",
@@ -1124,7 +1124,7 @@
         {
           "text": "Finalise invoice C: old style, one 18% rate on the whole invoice, lines carry no rate",
           "method": "POST",
-          "url": "/invoices/39d8ae19-0dfe-4688-8a95-b2c645b8e14f/finalize",
+          "url": "/invoices/ae895693-972c-4551-8c6e-18758a8b0d95/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -1132,21 +1132,21 @@
         {
           "text": "Read invoice C: old style, one 18% rate on the whole invoice, lines carry no rate back",
           "method": "GET",
-          "url": "/invoices/39d8ae19-0dfe-4688-8a95-b2c645b8e14f",
+          "url": "/invoices/ae895693-972c-4551-8c6e-18758a8b0d95",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the receivables list",
           "method": "GET",
-          "url": "/reports/receivables?businessId=46ee0a4b-30f7-4731-a04c-26642a659fb7",
+          "url": "/reports/receivables?businessId=61499c95-064c-4d5e-b1bd-645fa6eccf72",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open sales by tax",
           "method": "GET",
-          "url": "/reports/sales-by-tax?businessId=46ee0a4b-30f7-4731-a04c-26642a659fb7",
+          "url": "/reports/sales-by-tax?businessId=61499c95-064c-4d5e-b1bd-645fa6eccf72",
           "status": 200,
           "outcome": "done"
         }
@@ -1492,7 +1492,7 @@
       "journals": [
         {
           "label": "Invoice A: two lines of 10.10 at 5%",
-          "entryId": "je-198965c6-3980-425c-bb58-2eb2a0bc7e42",
+          "entryId": "je-a5ce078b-6628-45e8-a512-1e7ea1019505",
           "date": "2026-11-01",
           "lines": [
             {
@@ -1524,7 +1524,7 @@
         },
         {
           "label": "Invoice B: one 5% line and one 0% line",
-          "entryId": "je-be12f09a-9520-459b-9f4c-ea7a780661ef",
+          "entryId": "je-0068c7cd-23fb-41bf-906e-648c31613740",
           "date": "2026-11-01",
           "lines": [
             {
@@ -1556,7 +1556,7 @@
         },
         {
           "label": "Invoice C: old style, one 18% rate on the whole invoice, lines carry no rate",
-          "entryId": "je-39d8ae19-0dfe-4688-8a95-b2c645b8e14f",
+          "entryId": "je-ae895693-972c-4551-8c6e-18758a8b0d95",
           "date": "2026-11-01",
           "lines": [
             {
@@ -1584,7 +1584,7 @@
       ],
       "notes": [],
       "files": [],
-      "ranAt": "2026-12-04T05:08:03.951Z"
+      "ranAt": "2026-12-04T06:22:04.737Z"
     },
     {
       "id": "TST-I-3",
@@ -1608,7 +1608,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "98a857eb-f628-48c8-bd02-25ca36e26181",
+            "companyId": "35870960-604e-4fe6-b376-8f0f3deb25df",
             "name": "Books"
           },
           "status": 201,
@@ -1619,7 +1619,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "98a857eb-f628-48c8-bd02-25ca36e26181",
+            "companyId": "35870960-604e-4fe6-b376-8f0f3deb25df",
             "name": "Acme Books"
           },
           "status": 201,
@@ -1630,8 +1630,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "85db54aa-c1bb-46bb-aa6a-dad3ed433015",
-            "customerId": "6673192d-c454-4600-9f16-732c50bfd438",
+            "businessId": "dc190187-720a-4279-9b3c-a52fc9952298",
+            "customerId": "2a9365ac-174f-40d6-9e94-2f81546b003c",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-11-01",
             "taxType": "CGST_SGST",
@@ -1663,7 +1663,7 @@
         {
           "text": "Finalise invoice INV (the TST-I-1 invoice)",
           "method": "POST",
-          "url": "/invoices/661482c6-0bc3-4ece-89c3-84be39c20756/finalize",
+          "url": "/invoices/fec741a9-f03a-45a1-8d88-90ffdb5bd817/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -1671,28 +1671,28 @@
         {
           "text": "Read invoice INV (the TST-I-1 invoice) back",
           "method": "GET",
-          "url": "/invoices/661482c6-0bc3-4ece-89c3-84be39c20756",
+          "url": "/invoices/fec741a9-f03a-45a1-8d88-90ffdb5bd817",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the receivables list",
           "method": "GET",
-          "url": "/reports/receivables?businessId=85db54aa-c1bb-46bb-aa6a-dad3ed433015",
+          "url": "/reports/receivables?businessId=dc190187-720a-4279-9b3c-a52fc9952298",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Read the invoice with its line ids",
           "method": "GET",
-          "url": "/invoices/661482c6-0bc3-4ece-89c3-84be39c20756",
+          "url": "/invoices/fec741a9-f03a-45a1-8d88-90ffdb5bd817",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the receivables list",
           "method": "GET",
-          "url": "/reports/receivables?businessId=85db54aa-c1bb-46bb-aa6a-dad3ed433015",
+          "url": "/reports/receivables?businessId=dc190187-720a-4279-9b3c-a52fc9952298",
           "status": 200,
           "outcome": "done"
         },
@@ -1701,7 +1701,7 @@
           "method": "POST",
           "url": "/credit-notes",
           "sent": {
-            "invoiceId": "661482c6-0bc3-4ece-89c3-84be39c20756",
+            "invoiceId": "fec741a9-f03a-45a1-8d88-90ffdb5bd817",
             "reason": "Pen back",
             "noteDate": "2026-11-01",
             "lines": [
@@ -1719,7 +1719,7 @@
         {
           "text": "Finalise credit note 1",
           "method": "POST",
-          "url": "/credit-notes/11fbb625-fdab-4f08-8a77-2fb9909e5da6/finalize",
+          "url": "/credit-notes/e748b29b-24af-4181-a206-9cd2fe0c07d0/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -1727,21 +1727,21 @@
         {
           "text": "List credit notes",
           "method": "GET",
-          "url": "/credit-notes?invoiceId=661482c6-0bc3-4ece-89c3-84be39c20756",
+          "url": "/credit-notes?invoiceId=fec741a9-f03a-45a1-8d88-90ffdb5bd817",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the receivables list",
           "method": "GET",
-          "url": "/reports/receivables?businessId=85db54aa-c1bb-46bb-aa6a-dad3ed433015",
+          "url": "/reports/receivables?businessId=dc190187-720a-4279-9b3c-a52fc9952298",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the trial balance",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=85db54aa-c1bb-46bb-aa6a-dad3ed433015",
+          "url": "/reports/trial-balance?businessId=dc190187-720a-4279-9b3c-a52fc9952298",
           "status": 200,
           "outcome": "done"
         },
@@ -1750,7 +1750,7 @@
           "method": "POST",
           "url": "/credit-notes",
           "sent": {
-            "invoiceId": "661482c6-0bc3-4ece-89c3-84be39c20756",
+            "invoiceId": "fec741a9-f03a-45a1-8d88-90ffdb5bd817",
             "reason": "The rest",
             "noteDate": "2026-11-01",
             "lines": [
@@ -1774,7 +1774,7 @@
         {
           "text": "Finalise credit note 2",
           "method": "POST",
-          "url": "/credit-notes/e588d9aa-602d-4ce3-ba63-1a2e06f27d14/finalize",
+          "url": "/credit-notes/d933d0a1-0b30-4854-a4f8-d586e4638cad/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -1782,35 +1782,35 @@
         {
           "text": "List credit notes",
           "method": "GET",
-          "url": "/credit-notes?invoiceId=661482c6-0bc3-4ece-89c3-84be39c20756",
+          "url": "/credit-notes?invoiceId=fec741a9-f03a-45a1-8d88-90ffdb5bd817",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the receivables list",
           "method": "GET",
-          "url": "/reports/receivables?businessId=85db54aa-c1bb-46bb-aa6a-dad3ed433015",
+          "url": "/reports/receivables?businessId=dc190187-720a-4279-9b3c-a52fc9952298",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the trial balance",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=85db54aa-c1bb-46bb-aa6a-dad3ed433015",
+          "url": "/reports/trial-balance?businessId=dc190187-720a-4279-9b3c-a52fc9952298",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the trial balance",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=85db54aa-c1bb-46bb-aa6a-dad3ed433015",
+          "url": "/reports/trial-balance?businessId=dc190187-720a-4279-9b3c-a52fc9952298",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Cancel credit note 2",
           "method": "POST",
-          "url": "/credit-notes/e588d9aa-602d-4ce3-ba63-1a2e06f27d14/cancel",
+          "url": "/credit-notes/d933d0a1-0b30-4854-a4f8-d586e4638cad/cancel",
           "sent": {
             "reason": "Cancelled to test"
           },
@@ -1820,21 +1820,21 @@
         {
           "text": "List credit notes",
           "method": "GET",
-          "url": "/credit-notes?invoiceId=661482c6-0bc3-4ece-89c3-84be39c20756",
+          "url": "/credit-notes?invoiceId=fec741a9-f03a-45a1-8d88-90ffdb5bd817",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the receivables list",
           "method": "GET",
-          "url": "/reports/receivables?businessId=85db54aa-c1bb-46bb-aa6a-dad3ed433015",
+          "url": "/reports/receivables?businessId=dc190187-720a-4279-9b3c-a52fc9952298",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the trial balance",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=85db54aa-c1bb-46bb-aa6a-dad3ed433015",
+          "url": "/reports/trial-balance?businessId=dc190187-720a-4279-9b3c-a52fc9952298",
           "status": 200,
           "outcome": "done"
         }
@@ -2029,13 +2029,13 @@
           ],
           "rows": [
             [
-              "11fbb625-fdab-4f08-8a77-2fb9909e5da6",
-              "661482c6-0bc3-4ece-89c3-84be39c20756",
+              "e748b29b-24af-4181-a206-9cd2fe0c07d0",
+              "fec741a9-f03a-45a1-8d88-90ffdb5bd817",
               "INV-001/26-27",
               "CN-001/26-27",
               "Pen back",
               "FINALIZED",
-              "2026-12-04T05:08:04.297Z",
+              "2026-12-04T06:22:05.036Z",
               "false",
               "Rs 86.29",
               "Rs 15.53",
@@ -2130,13 +2130,13 @@
           ],
           "rows": [
             [
-              "e588d9aa-602d-4ce3-ba63-1a2e06f27d14",
-              "661482c6-0bc3-4ece-89c3-84be39c20756",
+              "d933d0a1-0b30-4854-a4f8-d586e4638cad",
+              "fec741a9-f03a-45a1-8d88-90ffdb5bd817",
               "INV-001/26-27",
               "CN-002/26-27",
               "The rest",
               "FINALIZED",
-              "2026-12-04T05:08:04.308Z",
+              "2026-12-04T06:22:05.045Z",
               "false",
               "Rs 993",
               "Rs 139.74",
@@ -2144,13 +2144,13 @@
               "Rs 1,133.18"
             ],
             [
-              "11fbb625-fdab-4f08-8a77-2fb9909e5da6",
-              "661482c6-0bc3-4ece-89c3-84be39c20756",
+              "e748b29b-24af-4181-a206-9cd2fe0c07d0",
+              "fec741a9-f03a-45a1-8d88-90ffdb5bd817",
               "INV-001/26-27",
               "CN-001/26-27",
               "Pen back",
               "FINALIZED",
-              "2026-12-04T05:08:04.297Z",
+              "2026-12-04T06:22:05.036Z",
               "false",
               "Rs 86.29",
               "Rs 15.53",
@@ -2245,13 +2245,13 @@
           ],
           "rows": [
             [
-              "e588d9aa-602d-4ce3-ba63-1a2e06f27d14",
-              "661482c6-0bc3-4ece-89c3-84be39c20756",
+              "d933d0a1-0b30-4854-a4f8-d586e4638cad",
+              "fec741a9-f03a-45a1-8d88-90ffdb5bd817",
               "INV-001/26-27",
               "CN-002/26-27",
               "The rest",
               "CANCELLED",
-              "2026-12-04T05:08:04.308Z",
+              "2026-12-04T06:22:05.045Z",
               "false",
               "Rs 993",
               "Rs 139.74",
@@ -2259,13 +2259,13 @@
               "Rs 1,133.18"
             ],
             [
-              "11fbb625-fdab-4f08-8a77-2fb9909e5da6",
-              "661482c6-0bc3-4ece-89c3-84be39c20756",
+              "e748b29b-24af-4181-a206-9cd2fe0c07d0",
+              "fec741a9-f03a-45a1-8d88-90ffdb5bd817",
               "INV-001/26-27",
               "CN-001/26-27",
               "Pen back",
               "FINALIZED",
-              "2026-12-04T05:08:04.297Z",
+              "2026-12-04T06:22:05.036Z",
               "false",
               "Rs 86.29",
               "Rs 15.53",
@@ -2278,7 +2278,7 @@
       "journals": [
         {
           "label": "Invoice INV (the TST-I-1 invoice)",
-          "entryId": "je-661482c6-0bc3-4ece-89c3-84be39c20756",
+          "entryId": "je-fec741a9-f03a-45a1-8d88-90ffdb5bd817",
           "date": "2026-11-01",
           "lines": [
             {
@@ -2325,7 +2325,7 @@
         },
         {
           "label": "Credit note 1 finalise",
-          "entryId": "je-credit-note-11fbb625-fdab-4f08-8a77-2fb9909e5da6",
+          "entryId": "je-credit-note-e748b29b-24af-4181-a206-9cd2fe0c07d0",
           "date": "2026-11-01",
           "lines": [
             {
@@ -2352,7 +2352,7 @@
         },
         {
           "label": "Credit note 2 finalise",
-          "entryId": "je-credit-note-e588d9aa-602d-4ce3-ba63-1a2e06f27d14",
+          "entryId": "je-credit-note-d933d0a1-0b30-4854-a4f8-d586e4638cad",
           "date": "2026-11-01",
           "lines": [
             {
@@ -2399,7 +2399,7 @@
         },
         {
           "label": "Cancel credit note 2",
-          "entryId": "je-credit-note-cancel-e588d9aa-602d-4ce3-ba63-1a2e06f27d14",
+          "entryId": "je-credit-note-cancel-d933d0a1-0b30-4854-a4f8-d586e4638cad",
           "date": "2026-11-01",
           "lines": [
             {
@@ -2447,7 +2447,7 @@
       ],
       "notes": [],
       "files": [],
-      "ranAt": "2026-12-04T05:08:04.138Z"
+      "ranAt": "2026-12-04T06:22:04.895Z"
     },
     {
       "id": "TST-I-4",
@@ -2471,7 +2471,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "eb1a9ffe-c38e-4c45-8f64-6f0599e6b29e",
+            "companyId": "5d3c5e10-654f-46c5-9b86-02bf2d6df179",
             "name": "Books"
           },
           "status": 201,
@@ -2482,7 +2482,7 @@
           "method": "POST",
           "url": "/suppliers",
           "sent": {
-            "companyId": "eb1a9ffe-c38e-4c45-8f64-6f0599e6b29e",
+            "companyId": "5d3c5e10-654f-46c5-9b86-02bf2d6df179",
             "name": "Paper House"
           },
           "status": 201,
@@ -2493,8 +2493,8 @@
           "method": "POST",
           "url": "/purchase-bills",
           "sent": {
-            "businessId": "e4b0d799-08d9-4666-806c-409d1b9c064d",
-            "supplierId": "ae94cea8-01a0-425c-8a24-010a2ec54cfb",
+            "businessId": "9b3845b7-ffd5-424e-b119-feb0fd27fdd9",
+            "supplierId": "f98f1e01-d3a0-4d0a-9804-1ae717094100",
             "number": "PB-1",
             "billDate": "2026-11-01",
             "paymentAccount": "PAYABLES",
@@ -2519,7 +2519,7 @@
         {
           "text": "Finalise bill Bill 1 (Paper 60, Ink 40, round-off +0.30)",
           "method": "POST",
-          "url": "/purchase-bills/cbe502e3-3edb-45d9-a35e-b7ecc28ecec4/finalize",
+          "url": "/purchase-bills/934f1a04-8cb0-4489-b4fc-70c591a2b401/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -2527,14 +2527,14 @@
         {
           "text": "Open the payables list",
           "method": "GET",
-          "url": "/reports/payables?businessId=e4b0d799-08d9-4666-806c-409d1b9c064d",
+          "url": "/reports/payables?businessId=9b3845b7-ffd5-424e-b119-feb0fd27fdd9",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the trial balance",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=e4b0d799-08d9-4666-806c-409d1b9c064d",
+          "url": "/reports/trial-balance?businessId=9b3845b7-ffd5-424e-b119-feb0fd27fdd9",
           "status": 200,
           "outcome": "done"
         },
@@ -2543,7 +2543,7 @@
           "method": "POST",
           "url": "/purchase-returns",
           "sent": {
-            "billId": "cbe502e3-3edb-45d9-a35e-b7ecc28ecec4",
+            "billId": "934f1a04-8cb0-4489-b4fc-70c591a2b401",
             "reason": "Goods back",
             "returnDate": "2026-11-01",
             "lines": [
@@ -2560,7 +2560,7 @@
         {
           "text": "Finalise purchase return Return 1a (Paper only)",
           "method": "POST",
-          "url": "/purchase-returns/81290e60-e13e-416a-aa3b-50f9c6f3c015/finalize",
+          "url": "/purchase-returns/e39fc19f-df9d-48cd-8f64-b97f541a15e5/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -2568,7 +2568,7 @@
         {
           "text": "Open the payables list",
           "method": "GET",
-          "url": "/reports/payables?businessId=e4b0d799-08d9-4666-806c-409d1b9c064d",
+          "url": "/reports/payables?businessId=9b3845b7-ffd5-424e-b119-feb0fd27fdd9",
           "status": 200,
           "outcome": "done"
         },
@@ -2577,7 +2577,7 @@
           "method": "POST",
           "url": "/purchase-returns",
           "sent": {
-            "billId": "cbe502e3-3edb-45d9-a35e-b7ecc28ecec4",
+            "billId": "934f1a04-8cb0-4489-b4fc-70c591a2b401",
             "reason": "Goods back",
             "returnDate": "2026-11-01",
             "lines": [
@@ -2594,7 +2594,7 @@
         {
           "text": "Finalise purchase return Return 1b (Ink, the rest)",
           "method": "POST",
-          "url": "/purchase-returns/e54b25f9-d42b-45a2-affc-2fb1c7c745b5/finalize",
+          "url": "/purchase-returns/8dd927a6-6895-44e4-aa33-0c81f51837d1/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -2602,14 +2602,14 @@
         {
           "text": "Open the payables list",
           "method": "GET",
-          "url": "/reports/payables?businessId=e4b0d799-08d9-4666-806c-409d1b9c064d",
+          "url": "/reports/payables?businessId=9b3845b7-ffd5-424e-b119-feb0fd27fdd9",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the trial balance",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=e4b0d799-08d9-4666-806c-409d1b9c064d",
+          "url": "/reports/trial-balance?businessId=9b3845b7-ffd5-424e-b119-feb0fd27fdd9",
           "status": 200,
           "outcome": "done"
         },
@@ -2618,8 +2618,8 @@
           "method": "POST",
           "url": "/purchase-bills",
           "sent": {
-            "businessId": "e4b0d799-08d9-4666-806c-409d1b9c064d",
-            "supplierId": "ae94cea8-01a0-425c-8a24-010a2ec54cfb",
+            "businessId": "9b3845b7-ffd5-424e-b119-feb0fd27fdd9",
+            "supplierId": "f98f1e01-d3a0-4d0a-9804-1ae717094100",
             "number": "PB-2",
             "billDate": "2026-11-01",
             "paymentAccount": "PAYABLES",
@@ -2644,7 +2644,7 @@
         {
           "text": "Finalise bill Bill 2 (Paper 100.00, Pin 0.20, round-off +0.30)",
           "method": "POST",
-          "url": "/purchase-bills/3b099935-8d0a-4d70-a67e-afe6a683cbae/finalize",
+          "url": "/purchase-bills/1b73c3ae-c8ce-4f1c-b3fb-f0aa91284077/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -2652,7 +2652,7 @@
         {
           "text": "Open the payables list",
           "method": "GET",
-          "url": "/reports/payables?businessId=e4b0d799-08d9-4666-806c-409d1b9c064d",
+          "url": "/reports/payables?businessId=9b3845b7-ffd5-424e-b119-feb0fd27fdd9",
           "status": 200,
           "outcome": "done"
         },
@@ -2661,7 +2661,7 @@
           "method": "POST",
           "url": "/purchase-returns",
           "sent": {
-            "billId": "3b099935-8d0a-4d70-a67e-afe6a683cbae",
+            "billId": "1b73c3ae-c8ce-4f1c-b3fb-f0aa91284077",
             "reason": "Goods back",
             "returnDate": "2026-11-01",
             "lines": [
@@ -2678,7 +2678,7 @@
         {
           "text": "Finalise purchase return Return 2a (Paper only)",
           "method": "POST",
-          "url": "/purchase-returns/c97fef08-9b7b-4e76-a84b-780e0e03b182/finalize",
+          "url": "/purchase-returns/9ab301ed-06fa-4202-9002-0adc8b736b90/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -2688,7 +2688,7 @@
           "method": "POST",
           "url": "/purchase-returns",
           "sent": {
-            "billId": "3b099935-8d0a-4d70-a67e-afe6a683cbae",
+            "billId": "1b73c3ae-c8ce-4f1c-b3fb-f0aa91284077",
             "reason": "Goods back",
             "returnDate": "2026-11-01",
             "lines": [
@@ -2705,7 +2705,7 @@
         {
           "text": "Finalise purchase return Return 2b (final return: Pin 0.20, worth less than the round-off)",
           "method": "POST",
-          "url": "/purchase-returns/7d4a8d2c-c65b-4766-9053-e52220532971/finalize",
+          "url": "/purchase-returns/52d64c4e-b8ef-48e8-80ef-7119765ab9dd/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -2713,7 +2713,7 @@
         {
           "text": "Open the payables list",
           "method": "GET",
-          "url": "/reports/payables?businessId=e4b0d799-08d9-4666-806c-409d1b9c064d",
+          "url": "/reports/payables?businessId=9b3845b7-ffd5-424e-b119-feb0fd27fdd9",
           "status": 200,
           "outcome": "done"
         },
@@ -2722,8 +2722,8 @@
           "method": "POST",
           "url": "/purchase-bills",
           "sent": {
-            "businessId": "e4b0d799-08d9-4666-806c-409d1b9c064d",
-            "supplierId": "ae94cea8-01a0-425c-8a24-010a2ec54cfb",
+            "businessId": "9b3845b7-ffd5-424e-b119-feb0fd27fdd9",
+            "supplierId": "f98f1e01-d3a0-4d0a-9804-1ae717094100",
             "number": "PB-3",
             "billDate": "2026-11-01",
             "paymentAccount": "PAYABLES",
@@ -2748,7 +2748,7 @@
         {
           "text": "Finalise bill Bill 3 (Paper 100.00, Pin 0.20, round-off -0.30)",
           "method": "POST",
-          "url": "/purchase-bills/3391fe2e-f397-4c1c-9bd8-59f6418245eb/finalize",
+          "url": "/purchase-bills/ea743150-72f9-4a83-a3e8-1840222240d5/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -2756,7 +2756,7 @@
         {
           "text": "Open the payables list",
           "method": "GET",
-          "url": "/reports/payables?businessId=e4b0d799-08d9-4666-806c-409d1b9c064d",
+          "url": "/reports/payables?businessId=9b3845b7-ffd5-424e-b119-feb0fd27fdd9",
           "status": 200,
           "outcome": "done"
         },
@@ -2765,7 +2765,7 @@
           "method": "POST",
           "url": "/purchase-returns",
           "sent": {
-            "billId": "3391fe2e-f397-4c1c-9bd8-59f6418245eb",
+            "billId": "ea743150-72f9-4a83-a3e8-1840222240d5",
             "reason": "Goods back",
             "returnDate": "2026-11-01",
             "lines": [
@@ -2782,7 +2782,7 @@
         {
           "text": "Finalise purchase return Return 3a (Paper only)",
           "method": "POST",
-          "url": "/purchase-returns/140a5b47-c75f-46ad-a0de-e909e154c452/finalize",
+          "url": "/purchase-returns/376122d1-b850-491c-9aca-7528c5348840/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -2792,7 +2792,7 @@
           "method": "POST",
           "url": "/purchase-returns",
           "sent": {
-            "billId": "3391fe2e-f397-4c1c-9bd8-59f6418245eb",
+            "billId": "ea743150-72f9-4a83-a3e8-1840222240d5",
             "reason": "Goods back",
             "returnDate": "2026-11-01",
             "lines": [
@@ -2809,16 +2809,15 @@
         {
           "text": "Finalise purchase return Return 3b (final return: Pin 0.20, round-off -0.30)",
           "method": "POST",
-          "url": "/purchase-returns/e540f79f-8375-4f72-a264-d6bba3626f6d/finalize",
+          "url": "/purchase-returns/fd6239db-ee27-4826-981e-4135a8743cae/finalize",
           "sent": {},
-          "status": 400,
-          "outcome": "refused",
-          "message": "This return is worth less than the round-off it would carry. Return the other lines together with it."
+          "status": 200,
+          "outcome": "done"
         },
         {
           "text": "Open the payables list",
           "method": "GET",
-          "url": "/reports/payables?businessId=e4b0d799-08d9-4666-806c-409d1b9c064d",
+          "url": "/reports/payables?businessId=9b3845b7-ffd5-424e-b119-feb0fd27fdd9",
           "status": 200,
           "outcome": "done"
         }
@@ -2850,7 +2849,7 @@
         },
         {
           "label": "Return 1a (Paper only) draft - figures the app holds",
-          "value": "value Rs 60"
+          "value": "value Rs 60; postedValue Rs 0"
         },
         {
           "label": "Return 1a (Paper only) - finalise",
@@ -2866,7 +2865,7 @@
         },
         {
           "label": "Return 1b (Ink, the rest) draft - figures the app holds",
-          "value": "value Rs 40"
+          "value": "value Rs 40; postedValue Rs 0"
         },
         {
           "label": "Return 1b (Ink, the rest) - finalise",
@@ -2902,7 +2901,7 @@
         },
         {
           "label": "Return 2a (Paper only) draft - figures the app holds",
-          "value": "value Rs 100"
+          "value": "value Rs 100; postedValue Rs 0"
         },
         {
           "label": "Return 2a (Paper only) - finalise",
@@ -2914,7 +2913,7 @@
         },
         {
           "label": "Return 2b (final return: Pin 0.20, worth less than the round-off) draft - figures the app holds",
-          "value": "value Rs 0.20"
+          "value": "value Rs 0.20; postedValue Rs 0"
         },
         {
           "label": "Return 2b (final return: Pin 0.20, worth less than the round-off) - finalise",
@@ -2946,7 +2945,7 @@
         },
         {
           "label": "Return 3a (Paper only) draft - figures the app holds",
-          "value": "value Rs 100"
+          "value": "value Rs 100; postedValue Rs 0"
         },
         {
           "label": "Return 3a (Paper only) - finalise",
@@ -2958,11 +2957,11 @@
         },
         {
           "label": "Return 3b (final return: Pin 0.20, round-off -0.30) draft - figures the app holds",
-          "value": "value Rs 0.20"
+          "value": "value Rs 0.20; postedValue Rs 0"
         },
         {
           "label": "Return 3b (final return: Pin 0.20, round-off -0.30) - finalise",
-          "value": "Refused (400): This return is worth less than the round-off it would carry. Return the other lines together with it."
+          "value": "ACCEPTED"
         },
         {
           "label": "Bill 3 owed after the attempts",
@@ -3166,7 +3165,7 @@
       "journals": [
         {
           "label": "Bill Bill 1 (Paper 60, Ink 40, round-off +0.30)",
-          "entryId": "je-bill-cbe502e3-3edb-45d9-a35e-b7ecc28ecec4",
+          "entryId": "je-bill-934f1a04-8cb0-4489-b4fc-70c591a2b401",
           "date": "2026-11-01",
           "lines": [
             {
@@ -3188,7 +3187,7 @@
         },
         {
           "label": "Return 1a (Paper only) - finalise",
-          "entryId": "je-purchase-return-81290e60-e13e-416a-aa3b-50f9c6f3c015",
+          "entryId": "je-purchase-return-e39fc19f-df9d-48cd-8f64-b97f541a15e5",
           "date": "2026-11-01",
           "lines": [
             {
@@ -3205,7 +3204,7 @@
         },
         {
           "label": "Return 1b (Ink, the rest) - finalise",
-          "entryId": "je-purchase-return-e54b25f9-d42b-45a2-affc-2fb1c7c745b5",
+          "entryId": "je-purchase-return-8dd927a6-6895-44e4-aa33-0c81f51837d1",
           "date": "2026-11-01",
           "lines": [
             {
@@ -3227,7 +3226,7 @@
         },
         {
           "label": "Bill Bill 2 (Paper 100.00, Pin 0.20, round-off +0.30)",
-          "entryId": "je-bill-3b099935-8d0a-4d70-a67e-afe6a683cbae",
+          "entryId": "je-bill-1b73c3ae-c8ce-4f1c-b3fb-f0aa91284077",
           "date": "2026-11-01",
           "lines": [
             {
@@ -3249,7 +3248,7 @@
         },
         {
           "label": "Return 2a (Paper only) - finalise",
-          "entryId": "je-purchase-return-c97fef08-9b7b-4e76-a84b-780e0e03b182",
+          "entryId": "je-purchase-return-9ab301ed-06fa-4202-9002-0adc8b736b90",
           "date": "2026-11-01",
           "lines": [
             {
@@ -3266,7 +3265,7 @@
         },
         {
           "label": "Return 2b (final return: Pin 0.20, worth less than the round-off) - finalise",
-          "entryId": "je-purchase-return-7d4a8d2c-c65b-4766-9053-e52220532971",
+          "entryId": "je-purchase-return-52d64c4e-b8ef-48e8-80ef-7119765ab9dd",
           "date": "2026-11-01",
           "lines": [
             {
@@ -3288,7 +3287,7 @@
         },
         {
           "label": "Bill Bill 3 (Paper 100.00, Pin 0.20, round-off -0.30)",
-          "entryId": "je-bill-3391fe2e-f397-4c1c-9bd8-59f6418245eb",
+          "entryId": "je-bill-ea743150-72f9-4a83-a3e8-1840222240d5",
           "date": "2026-11-01",
           "lines": [
             {
@@ -3310,7 +3309,7 @@
         },
         {
           "label": "Return 3a (Paper only) - finalise",
-          "entryId": "je-purchase-return-140a5b47-c75f-46ad-a0de-e909e154c452",
+          "entryId": "je-purchase-return-376122d1-b850-491c-9aca-7528c5348840",
           "date": "2026-11-01",
           "lines": [
             {
@@ -3331,17 +3330,33 @@
           ]
         },
         {
-          "label": "Return 3b (final return: Pin 0.20, round-off -0.30) - finalise: posted nothing",
-          "entryId": "",
-          "date": null,
-          "lines": []
+          "label": "Return 3b (final return: Pin 0.20, round-off -0.30) - finalise",
+          "entryId": "je-purchase-return-fd6239db-ee27-4826-981e-4135a8743cae",
+          "date": "2026-11-01",
+          "lines": [
+            {
+              "account": "SUPPLIER_CREDITS",
+              "dr": "",
+              "cr": "Rs 0.10"
+            },
+            {
+              "account": "EXPENSE",
+              "dr": "",
+              "cr": "Rs 0.20"
+            },
+            {
+              "account": "ROUND_OFF",
+              "dr": "Rs 0.30",
+              "cr": ""
+            }
+          ]
         }
       ],
       "notes": [
         "Bill 3 (negative round-off) is an extra case, not on the card: with a +0.30 round-off the final return can only grow, so the 'worth less than the round-off' refusal was also tried with -0.30."
       ],
       "files": [],
-      "ranAt": "2026-12-04T05:08:04.327Z"
+      "ranAt": "2026-12-04T06:22:05.059Z"
     },
     {
       "id": "TST-I-5",
@@ -3365,7 +3380,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "f851838c-86fc-4a52-b6da-dcdaec40a1ff",
+            "companyId": "d5b55266-7945-41c5-b681-315e11e1bb2e",
             "name": "Books"
           },
           "status": 201,
@@ -3376,7 +3391,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "f851838c-86fc-4a52-b6da-dcdaec40a1ff",
+            "companyId": "d5b55266-7945-41c5-b681-315e11e1bb2e",
             "name": "Acme Books"
           },
           "status": 201,
@@ -3387,8 +3402,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "c080c357-4aa2-4e70-b6cb-296e12830c90",
-            "customerId": "83b334b9-9cad-438f-86c2-f6db2397517b",
+            "businessId": "0b6f2c1f-788c-44e7-b888-fd33340b30c0",
+            "customerId": "6c781034-dfa4-46ea-92e6-99c043c5648b",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-11-01",
             "taxType": "CGST_SGST",
@@ -3420,7 +3435,7 @@
         {
           "text": "Finalise invoice 1,234.56 (the TST-I-1 invoice)",
           "method": "POST",
-          "url": "/invoices/2eeb01cd-b446-43e2-b818-2a979a902fe5/finalize",
+          "url": "/invoices/5d76e98e-678b-4ad9-b2b0-62968381d295/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -3428,14 +3443,14 @@
         {
           "text": "Read invoice 1,234.56 (the TST-I-1 invoice) back",
           "method": "GET",
-          "url": "/invoices/2eeb01cd-b446-43e2-b818-2a979a902fe5",
+          "url": "/invoices/5d76e98e-678b-4ad9-b2b0-62968381d295",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the receivables list",
           "method": "GET",
-          "url": "/reports/receivables?businessId=c080c357-4aa2-4e70-b6cb-296e12830c90",
+          "url": "/reports/receivables?businessId=0b6f2c1f-788c-44e7-b888-fd33340b30c0",
           "status": 200,
           "outcome": "done"
         },
@@ -3444,8 +3459,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "c080c357-4aa2-4e70-b6cb-296e12830c90",
-            "customerId": "83b334b9-9cad-438f-86c2-f6db2397517b",
+            "businessId": "0b6f2c1f-788c-44e7-b888-fd33340b30c0",
+            "customerId": "6c781034-dfa4-46ea-92e6-99c043c5648b",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-11-01",
             "taxType": "NONE",
@@ -3464,7 +3479,7 @@
         {
           "text": "Finalise invoice Total ending .40 (500.40, no GST)",
           "method": "POST",
-          "url": "/invoices/dd3ba89d-b088-492e-9170-ce13137d24bd/finalize",
+          "url": "/invoices/cb9ccc3d-cb97-480d-bf32-0060be77fd1f/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -3472,14 +3487,14 @@
         {
           "text": "Read invoice Total ending .40 (500.40, no GST) back",
           "method": "GET",
-          "url": "/invoices/dd3ba89d-b088-492e-9170-ce13137d24bd",
+          "url": "/invoices/cb9ccc3d-cb97-480d-bf32-0060be77fd1f",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the receivables list",
           "method": "GET",
-          "url": "/reports/receivables?businessId=c080c357-4aa2-4e70-b6cb-296e12830c90",
+          "url": "/reports/receivables?businessId=0b6f2c1f-788c-44e7-b888-fd33340b30c0",
           "status": 200,
           "outcome": "done"
         },
@@ -3488,8 +3503,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "c080c357-4aa2-4e70-b6cb-296e12830c90",
-            "customerId": "83b334b9-9cad-438f-86c2-f6db2397517b",
+            "businessId": "0b6f2c1f-788c-44e7-b888-fd33340b30c0",
+            "customerId": "6c781034-dfa4-46ea-92e6-99c043c5648b",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-11-01",
             "taxType": "NONE",
@@ -3508,7 +3523,7 @@
         {
           "text": "Finalise invoice Total ending .50 (100.50, no GST) - 50 paise rule",
           "method": "POST",
-          "url": "/invoices/91a6c11b-f978-4a75-a56f-15a70fb62c68/finalize",
+          "url": "/invoices/31b01e80-b36b-434c-b066-d8f62b6cdf08/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -3516,14 +3531,14 @@
         {
           "text": "Read invoice Total ending .50 (100.50, no GST) - 50 paise rule back",
           "method": "GET",
-          "url": "/invoices/91a6c11b-f978-4a75-a56f-15a70fb62c68",
+          "url": "/invoices/31b01e80-b36b-434c-b066-d8f62b6cdf08",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the receivables list",
           "method": "GET",
-          "url": "/reports/receivables?businessId=c080c357-4aa2-4e70-b6cb-296e12830c90",
+          "url": "/reports/receivables?businessId=0b6f2c1f-788c-44e7-b888-fd33340b30c0",
           "status": 200,
           "outcome": "done"
         },
@@ -3532,8 +3547,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "c080c357-4aa2-4e70-b6cb-296e12830c90",
-            "customerId": "83b334b9-9cad-438f-86c2-f6db2397517b",
+            "businessId": "0b6f2c1f-788c-44e7-b888-fd33340b30c0",
+            "customerId": "6c781034-dfa4-46ea-92e6-99c043c5648b",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-11-01",
             "taxType": "NONE",
@@ -3552,7 +3567,7 @@
         {
           "text": "Finalise invoice Total under 0.50 (0.30, no GST)",
           "method": "POST",
-          "url": "/invoices/7ca1af78-8e14-45c0-8fbc-725043c3e950/finalize",
+          "url": "/invoices/2e7001e6-bba0-4bfc-8050-f70b4cbb683d/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -3560,21 +3575,21 @@
         {
           "text": "Read invoice Total under 0.50 (0.30, no GST) back",
           "method": "GET",
-          "url": "/invoices/7ca1af78-8e14-45c0-8fbc-725043c3e950",
+          "url": "/invoices/2e7001e6-bba0-4bfc-8050-f70b4cbb683d",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the receivables list",
           "method": "GET",
-          "url": "/reports/receivables?businessId=c080c357-4aa2-4e70-b6cb-296e12830c90",
+          "url": "/reports/receivables?businessId=0b6f2c1f-788c-44e7-b888-fd33340b30c0",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Receive Rs 500 on the 1,234.56 invoice (part payment, for the cash basis)",
           "method": "POST",
-          "url": "/invoices/2eeb01cd-b446-43e2-b818-2a979a902fe5/payments",
+          "url": "/invoices/5d76e98e-678b-4ad9-b2b0-62968381d295/payments",
           "sent": {
             "amountPaise": 50000,
             "paidOn": "2026-11-01"
@@ -3585,35 +3600,35 @@
         {
           "text": "Open the accrual-basis profit and loss (After the four invoices and the part payment)",
           "method": "GET",
-          "url": "/reports/profit-and-loss?businessId=c080c357-4aa2-4e70-b6cb-296e12830c90&fromDate=2026-11-01&toDate=2026-11-30&basis=ACCRUAL",
+          "url": "/reports/profit-and-loss?businessId=0b6f2c1f-788c-44e7-b888-fd33340b30c0&fromDate=2026-11-01&toDate=2026-11-30&basis=ACCRUAL",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the cash-basis profit and loss (After the four invoices and the part payment)",
           "method": "GET",
-          "url": "/reports/profit-and-loss?businessId=c080c357-4aa2-4e70-b6cb-296e12830c90&fromDate=2026-11-01&toDate=2026-11-30&basis=CASH",
+          "url": "/reports/profit-and-loss?businessId=0b6f2c1f-788c-44e7-b888-fd33340b30c0&fromDate=2026-11-01&toDate=2026-11-30&basis=CASH",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open sales by customer",
           "method": "GET",
-          "url": "/reports/sales-by-customer?businessId=c080c357-4aa2-4e70-b6cb-296e12830c90",
+          "url": "/reports/sales-by-customer?businessId=0b6f2c1f-788c-44e7-b888-fd33340b30c0",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open sales by tax",
           "method": "GET",
-          "url": "/reports/sales-by-tax?businessId=c080c357-4aa2-4e70-b6cb-296e12830c90",
+          "url": "/reports/sales-by-tax?businessId=0b6f2c1f-788c-44e7-b888-fd33340b30c0",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the trial balance",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=c080c357-4aa2-4e70-b6cb-296e12830c90",
+          "url": "/reports/trial-balance?businessId=0b6f2c1f-788c-44e7-b888-fd33340b30c0",
           "status": 200,
           "outcome": "done"
         }
@@ -4054,7 +4069,7 @@
           ],
           "rows": [
             [
-              "83b334b9-9cad-438f-86c2-f6db2397517b",
+              "6c781034-dfa4-46ea-92e6-99c043c5648b",
               "Acme Books",
               "Rs 1,680.49",
               "Rs 0",
@@ -4121,7 +4136,7 @@
       "journals": [
         {
           "label": "Invoice 1,234.56 (the TST-I-1 invoice)",
-          "entryId": "je-2eeb01cd-b446-43e2-b818-2a979a902fe5",
+          "entryId": "je-5d76e98e-678b-4ad9-b2b0-62968381d295",
           "date": "2026-11-01",
           "lines": [
             {
@@ -4168,7 +4183,7 @@
         },
         {
           "label": "Invoice Total ending .40 (500.40, no GST)",
-          "entryId": "je-dd3ba89d-b088-492e-9170-ce13137d24bd",
+          "entryId": "je-cb9ccc3d-cb97-480d-bf32-0060be77fd1f",
           "date": "2026-11-01",
           "lines": [
             {
@@ -4190,7 +4205,7 @@
         },
         {
           "label": "Invoice Total ending .50 (100.50, no GST) - 50 paise rule",
-          "entryId": "je-91a6c11b-f978-4a75-a56f-15a70fb62c68",
+          "entryId": "je-31b01e80-b36b-434c-b066-d8f62b6cdf08",
           "date": "2026-11-01",
           "lines": [
             {
@@ -4212,7 +4227,7 @@
         },
         {
           "label": "Invoice Total under 0.50 (0.30, no GST)",
-          "entryId": "je-7ca1af78-8e14-45c0-8fbc-725043c3e950",
+          "entryId": "je-2e7001e6-bba0-4bfc-8050-f70b4cbb683d",
           "date": "2026-11-01",
           "lines": [
             {
@@ -4229,7 +4244,7 @@
         },
         {
           "label": "Part payment of Rs 500",
-          "entryId": "je-payment-db72c259-8885-44f3-90af-3c40992c1988",
+          "entryId": "je-payment-fb3868f2-39ef-4bc8-adcc-41e5ff43ee24",
           "date": "2026-11-01",
           "lines": [
             {
@@ -4249,7 +4264,7 @@
         "The sales reports (sales by customer, sales by tax) are tabled above: compare their totals with the Sales ledger to see whether Round off is left out of them."
       ],
       "files": [],
-      "ranAt": "2026-12-04T05:08:04.544Z"
+      "ranAt": "2026-12-04T06:22:05.238Z"
     },
     {
       "id": "TST-I-6",
@@ -4273,7 +4288,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "d99e478b-43b6-4d2a-9a75-558e60ba9eaf",
+            "companyId": "5c8966ee-d42a-497a-ac3c-49786739b809",
             "name": "Books"
           },
           "status": 201,
@@ -4284,7 +4299,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "d99e478b-43b6-4d2a-9a75-558e60ba9eaf",
+            "companyId": "5c8966ee-d42a-497a-ac3c-49786739b809",
             "name": "Acme Books"
           },
           "status": 201,
@@ -4295,8 +4310,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "74661b15-7ac3-4381-be2a-3260160929ea",
-            "customerId": "1bd92290-8940-4af5-8641-2b570a53499d",
+            "businessId": "74b09308-b6d4-4b62-b59c-ee77b9e1fe1f",
+            "customerId": "df00ec24-9cb9-492a-a37b-eee5e49cad25",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-11-01",
             "taxType": "CGST_SGST",
@@ -4324,7 +4339,7 @@
         {
           "text": "Finalise invoice Simple: A 1,000 at 5%, B 1,000 at 18%, discount 200, freight 100 (CGST+SGST)",
           "method": "POST",
-          "url": "/invoices/f4223418-c956-4618-bad4-5452d9c6c266/finalize",
+          "url": "/invoices/2bfedb6c-ea60-4647-988b-ce7492ff73cd/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -4332,14 +4347,14 @@
         {
           "text": "Read invoice Simple: A 1,000 at 5%, B 1,000 at 18%, discount 200, freight 100 (CGST+SGST) back",
           "method": "GET",
-          "url": "/invoices/f4223418-c956-4618-bad4-5452d9c6c266",
+          "url": "/invoices/2bfedb6c-ea60-4647-988b-ce7492ff73cd",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the receivables list",
           "method": "GET",
-          "url": "/reports/receivables?businessId=74661b15-7ac3-4381-be2a-3260160929ea",
+          "url": "/reports/receivables?businessId=74b09308-b6d4-4b62-b59c-ee77b9e1fe1f",
           "status": 200,
           "outcome": "done"
         },
@@ -4348,8 +4363,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "74661b15-7ac3-4381-be2a-3260160929ea",
-            "customerId": "1bd92290-8940-4af5-8641-2b570a53499d",
+            "businessId": "74b09308-b6d4-4b62-b59c-ee77b9e1fe1f",
+            "customerId": "df00ec24-9cb9-492a-a37b-eee5e49cad25",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-11-01",
             "taxType": "CGST_SGST",
@@ -4377,7 +4392,7 @@
         {
           "text": "Finalise invoice Awkward paise: A 3 x 33.33 at 5%, B 150.01 at 18%, discount 25.00, freight 7.00 (CGST+SGST)",
           "method": "POST",
-          "url": "/invoices/ddb3542f-4072-43de-b46b-acbc15d7b6c7/finalize",
+          "url": "/invoices/6cc2a057-2c25-47e9-ba25-8d69d13a3f68/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -4385,14 +4400,14 @@
         {
           "text": "Read invoice Awkward paise: A 3 x 33.33 at 5%, B 150.01 at 18%, discount 25.00, freight 7.00 (CGST+SGST) back",
           "method": "GET",
-          "url": "/invoices/ddb3542f-4072-43de-b46b-acbc15d7b6c7",
+          "url": "/invoices/6cc2a057-2c25-47e9-ba25-8d69d13a3f68",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the receivables list",
           "method": "GET",
-          "url": "/reports/receivables?businessId=74661b15-7ac3-4381-be2a-3260160929ea",
+          "url": "/reports/receivables?businessId=74b09308-b6d4-4b62-b59c-ee77b9e1fe1f",
           "status": 200,
           "outcome": "done"
         },
@@ -4401,8 +4416,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "74661b15-7ac3-4381-be2a-3260160929ea",
-            "customerId": "1bd92290-8940-4af5-8641-2b570a53499d",
+            "businessId": "74b09308-b6d4-4b62-b59c-ee77b9e1fe1f",
+            "customerId": "df00ec24-9cb9-492a-a37b-eee5e49cad25",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-11-01",
             "taxType": "IGST",
@@ -4430,7 +4445,7 @@
         {
           "text": "Finalise invoice Simple again as inter-state (IGST), discount 200, freight 100",
           "method": "POST",
-          "url": "/invoices/854c62ba-2496-492c-a598-0041eb12042d/finalize",
+          "url": "/invoices/eb032cf7-fe3e-4bfd-8b0a-387d90e5d9e0/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -4438,21 +4453,21 @@
         {
           "text": "Read invoice Simple again as inter-state (IGST), discount 200, freight 100 back",
           "method": "GET",
-          "url": "/invoices/854c62ba-2496-492c-a598-0041eb12042d",
+          "url": "/invoices/eb032cf7-fe3e-4bfd-8b0a-387d90e5d9e0",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the receivables list",
           "method": "GET",
-          "url": "/reports/receivables?businessId=74661b15-7ac3-4381-be2a-3260160929ea",
+          "url": "/reports/receivables?businessId=74b09308-b6d4-4b62-b59c-ee77b9e1fe1f",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open sales by tax",
           "method": "GET",
-          "url": "/reports/sales-by-tax?businessId=74661b15-7ac3-4381-be2a-3260160929ea",
+          "url": "/reports/sales-by-tax?businessId=74b09308-b6d4-4b62-b59c-ee77b9e1fe1f",
           "status": 200,
           "outcome": "done"
         }
@@ -4869,7 +4884,7 @@
       "journals": [
         {
           "label": "Invoice Simple: A 1,000 at 5%, B 1,000 at 18%, discount 200, freight 100 (CGST+SGST)",
-          "entryId": "je-f4223418-c956-4618-bad4-5452d9c6c266",
+          "entryId": "je-2bfedb6c-ea60-4647-988b-ce7492ff73cd",
           "date": "2026-11-01",
           "lines": [
             {
@@ -4916,7 +4931,7 @@
         },
         {
           "label": "Invoice Awkward paise: A 3 x 33.33 at 5%, B 150.01 at 18%, discount 25.00, freight 7.00 (CGST+SGST)",
-          "entryId": "je-ddb3542f-4072-43de-b46b-acbc15d7b6c7",
+          "entryId": "je-6cc2a057-2c25-47e9-ba25-8d69d13a3f68",
           "date": "2026-11-01",
           "lines": [
             {
@@ -4963,7 +4978,7 @@
         },
         {
           "label": "Invoice Simple again as inter-state (IGST), discount 200, freight 100",
-          "entryId": "je-854c62ba-2496-492c-a598-0041eb12042d",
+          "entryId": "je-eb032cf7-fe3e-4bfd-8b0a-387d90e5d9e0",
           "date": "2026-11-01",
           "lines": [
             {
@@ -5001,7 +5016,7 @@
       ],
       "notes": [],
       "files": [],
-      "ranAt": "2026-12-04T05:08:04.727Z"
+      "ranAt": "2026-12-04T06:22:05.395Z"
     }
   ]
 }

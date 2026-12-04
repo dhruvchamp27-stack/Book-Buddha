@@ -242,7 +242,7 @@ C({id:"TST-S21-9b",s:"open",sl:"F to S21-3",t:"Import row dated on or before the
 C({id:"TST-S21-6",s:"open",sl:"F to S21-3",t:"Credit note or purchase return dated before the opening date",
  p:"A note dated on or before the opening date against an already posted document is refused until re-dated.",
  st:["Post an invoice dated before the opening date (with the confirm). Raise a credit note dated before opening.","Do the same with a purchase return on a posted bill.","Re-date each after the opening date."],
- ex:["Refused: \"date it after the opening date\" (S21-2).","After re-dating, the customer owes the reduced amount (no figure on file; use your own)."],
+ ex:["Not refused (S31-3): like every other entry (S21-3) it asks for both confirms, before-opening and past month, then posts.","After re-dating, the customer owes the reduced amount (no figure on file; use your own)."],
  r:"a",rn:"API",src:"Testing.md Part B, S21-1 point 6; review card B1 watch.",
  n:"Sources disagree on a related point: before-opening.test.ts line ~306 says a PAYMENT dated before the opening on an earlier posted invoice is not refused outright (confirm, then it posts), while the review card says payment or note is refused. Record what the app does."});
 C({id:"TST-F-3",s:"open",sl:"F to S21-3",t:"Opening set saved after documents are already posted",
@@ -272,7 +272,7 @@ C({id:"TST-I-3",s:"sales",sl:"I",t:"Credit notes and the invoice round-off",
 C({id:"TST-I-4",s:"sales",sl:"I",t:"Supplier round-off on a bill and its return",
  p:"On a bill you type the supplier's round-off (under Rs 1); the return that completes the bill carries it.",
  st:["Enter a bill with a typed round-off of +0.30.","Return part of it, then the rest.","Try a final return worth less than the round-off."],
- ex:["The round-off of 0.30 raises the payable and is a Dr Round off.","The return that completes the bill carries the bill's round-off, so a fully returned bill owes exactly nil.","A final return worth less than the round-off is refused (\"return the other lines together with it\")."],
+ ex:["The round-off of 0.30 raises the payable and is a Dr Round off.","The return that completes the bill carries the bill's round-off, so a fully returned bill owes exactly nil.","Positive round-off: the final return is accepted and nets to nil (Dr Payables 0.50 / Cr Expense 0.20 / Cr Round off 0.30). Negative round-off -0.30 (DEF-7): the final return posts Dr Round off 0.30 / Cr Expense 0.20 / Cr Supplier Credits 0.10 and the bill ends at nil."],
  j:["Bill round-off: Dr Round off 0.30 (payable raised by 0.30)"],
  r:"a",rn:"API",src:"Review card C4 hand-check row and flag C4-F2; line-tax.test.ts."});
 C({id:"TST-I-5",s:"sales",sl:"I",t:"Round to the nearest rupee, and the exceptions",
@@ -573,7 +573,7 @@ C({id:"TST-N4",s:"dates",sl:"N2-N5, F2",t:"Cancel reasons, fair get/edit, all-pa
 C({id:"TST-FY-1",s:"dates",sl:"S16 slice (FY lock)",t:"Lock a financial year",
  p:"Nothing can post inside a locked year; cancelling still works; reopening is audited.",
  st:["Lock FY 2025-26.","Finalise an invoice dated Jan 2026. Record a payment dated Jan 2026.","Cancel a Jan 2026 invoice today.","Reopen FY 2025-26 and finalise."],
- ex:["Invoice and payment: refused \"year locked\".","Cancel: allowed, the reversal is dated today.","After reopening it posts; lock and reopen are both in the audit log.","Locking one business leaves another business free; an import lists each refused row."],
+ ex:["Invoice and payment: refused \"year locked\".","Cancel: refused while today is still inside the locked year; once today is after the year end it is allowed and the reversal is dated today.","Reopening needs a reason (BF-6); after reopening it posts; lock and reopen (with the reason) are both in the audit log.","Locking one business leaves another business free; an import lists each refused row."],
  r:"a",rn:"API",src:"Review card C5 hand-check (financial-year-lock.test.ts). Reason-required-to-reopen is in After the B-F fixes."});
 C({id:"TST-FY-2",s:"dates",sl:"S16 slice / October Step 9",t:"Lock the year on the October world",
  p:"The October world ends with a lock, a refused entry and a verified chain.",

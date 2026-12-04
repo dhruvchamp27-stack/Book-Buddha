@@ -1,6 +1,6 @@
 {
   "area": "mast",
-  "ranAt": "2026-12-04T05:08:02.520Z",
+  "ranAt": "2026-12-04T06:22:03.476Z",
   "cards": [
     {
       "id": "TST-BC-1",
@@ -24,7 +24,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "0be5474e-c2c4-4835-ab39-bd14ca212e07",
+            "companyId": "db4a4851-9f57-4d54-a26d-e2cc8f03c744",
             "name": "Books"
           },
           "status": 201,
@@ -35,7 +35,7 @@
           "method": "POST",
           "url": "/items",
           "sent": {
-            "companyId": "0be5474e-c2c4-4835-ab39-bd14ca212e07",
+            "companyId": "db4a4851-9f57-4d54-a26d-e2cc8f03c744",
             "name": "B1",
             "unit": "each",
             "barcode": "0-306-40615-2"
@@ -48,7 +48,7 @@
           "method": "POST",
           "url": "/items",
           "sent": {
-            "companyId": "0be5474e-c2c4-4835-ab39-bd14ca212e07",
+            "companyId": "db4a4851-9f57-4d54-a26d-e2cc8f03c744",
             "name": "B2",
             "unit": "each",
             "barcode": "0 8044 2957 X"
@@ -61,7 +61,7 @@
           "method": "POST",
           "url": "/items",
           "sent": {
-            "companyId": "0be5474e-c2c4-4835-ab39-bd14ca212e07",
+            "companyId": "db4a4851-9f57-4d54-a26d-e2cc8f03c744",
             "name": "B3",
             "unit": "each",
             "barcode": "978-0-306-40615-7"
@@ -74,7 +74,7 @@
           "method": "POST",
           "url": "/items",
           "sent": {
-            "companyId": "0be5474e-c2c4-4835-ab39-bd14ca212e07",
+            "companyId": "db4a4851-9f57-4d54-a26d-e2cc8f03c744",
             "name": "B4",
             "unit": "each",
             "barcode": "0306406153"
@@ -87,7 +87,7 @@
           "method": "POST",
           "url": "/items",
           "sent": {
-            "companyId": "0be5474e-c2c4-4835-ab39-bd14ca212e07",
+            "companyId": "db4a4851-9f57-4d54-a26d-e2cc8f03c744",
             "name": "B5",
             "unit": "each",
             "barcode": "96385074"
@@ -100,7 +100,7 @@
           "method": "POST",
           "url": "/items",
           "sent": {
-            "companyId": "0be5474e-c2c4-4835-ab39-bd14ca212e07",
+            "companyId": "db4a4851-9f57-4d54-a26d-e2cc8f03c744",
             "name": "B6",
             "unit": "each",
             "barcode": "036000291452"
@@ -113,7 +113,7 @@
           "method": "POST",
           "url": "/items",
           "sent": {
-            "companyId": "0be5474e-c2c4-4835-ab39-bd14ca212e07",
+            "companyId": "db4a4851-9f57-4d54-a26d-e2cc8f03c744",
             "name": "B7",
             "unit": "each",
             "barcode": "SHELF-A12"
@@ -124,14 +124,14 @@
         {
           "text": "Open the items list",
           "method": "GET",
-          "url": "/items?companyId=0be5474e-c2c4-4835-ab39-bd14ca212e07",
+          "url": "/items?companyId=db4a4851-9f57-4d54-a26d-e2cc8f03c744",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the items list",
           "method": "GET",
-          "url": "/items?companyId=0be5474e-c2c4-4835-ab39-bd14ca212e07",
+          "url": "/items?companyId=db4a4851-9f57-4d54-a26d-e2cc8f03c744",
           "status": 200,
           "outcome": "done"
         },
@@ -140,7 +140,7 @@
           "method": "POST",
           "url": "/items",
           "sent": {
-            "companyId": "0be5474e-c2c4-4835-ab39-bd14ca212e07",
+            "companyId": "db4a4851-9f57-4d54-a26d-e2cc8f03c744",
             "name": "Long",
             "unit": "each",
             "barcode": "11111111111111111111111111111111111111111111111111111111111111111"
@@ -154,7 +154,7 @@
           "method": "POST",
           "url": "/items",
           "sent": {
-            "companyId": "0be5474e-c2c4-4835-ab39-bd14ca212e07",
+            "companyId": "db4a4851-9f57-4d54-a26d-e2cc8f03c744",
             "name": "Star",
             "unit": "each",
             "barcode": "12*34"
@@ -166,7 +166,7 @@
         {
           "text": "Change B5's barcode to 65 characters (patch)",
           "method": "PATCH",
-          "url": "/items/017c9d56-cae0-4c4a-8da0-4a12c463c515",
+          "url": "/items/a0f7d11b-5315-4c47-bd18-097bb67338d1",
           "sent": {
             "barcode": "11111111111111111111111111111111111111111111111111111111111111111"
           },
@@ -177,7 +177,7 @@
         {
           "text": "Change B5's barcode to 12*34 (patch)",
           "method": "PATCH",
-          "url": "/items/017c9d56-cae0-4c4a-8da0-4a12c463c515",
+          "url": "/items/a0f7d11b-5315-4c47-bd18-097bb67338d1",
           "sent": {
             "barcode": "12*34"
           },
@@ -188,7 +188,7 @@
         {
           "text": "Open the items list",
           "method": "GET",
-          "url": "/items?companyId=0be5474e-c2c4-4835-ab39-bd14ca212e07",
+          "url": "/items?companyId=db4a4851-9f57-4d54-a26d-e2cc8f03c744",
           "status": 200,
           "outcome": "done"
         }
@@ -297,7 +297,7 @@
       "journals": [],
       "notes": [],
       "files": [],
-      "ranAt": "2026-12-04T05:08:01.879Z"
+      "ranAt": "2026-12-04T06:22:02.962Z"
     },
     {
       "id": "TST-BC-2",
@@ -321,7 +321,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "a19aeb23-6ff4-4490-82e0-5e299aa2dfe0",
+            "companyId": "783e34e0-30fb-4672-992d-25e04bda97ef",
             "name": "Books"
           },
           "status": 201,
@@ -332,7 +332,7 @@
           "method": "POST",
           "url": "/items",
           "sent": {
-            "companyId": "a19aeb23-6ff4-4490-82e0-5e299aa2dfe0",
+            "companyId": "783e34e0-30fb-4672-992d-25e04bda97ef",
             "name": "Atlas",
             "unit": "each",
             "trackStock": true,
@@ -350,11 +350,11 @@
           "method": "POST",
           "url": "/inventory/movements",
           "sent": {
-            "itemId": "4cff24f3-76dc-4a18-bf71-97b6d44621d6",
+            "itemId": "d3c4e94b-68d0-4b2a-9612-2927ae0fd64e",
             "movementType": "OPENING",
             "quantity": 12,
             "unitCostPaise": 30000,
-            "businessId": "56c5ad44-0149-429e-94b4-d3fbe093b1c3",
+            "businessId": "6553f13a-8c17-4967-a018-ad517f3fbcf0",
             "occurredOn": "2025-11-01",
             "confirmBackdatedMonth": true
           },
@@ -364,7 +364,7 @@
         {
           "text": "Scan 0 306 40615 2",
           "method": "GET",
-          "url": "/items/by-barcode?companyId=a19aeb23-6ff4-4490-82e0-5e299aa2dfe0&code=0%20306%2040615%202",
+          "url": "/items/by-barcode?companyId=783e34e0-30fb-4672-992d-25e04bda97ef&code=0%20306%2040615%202",
           "status": 200,
           "outcome": "done"
         },
@@ -384,7 +384,7 @@
           "method": "POST",
           "url": "/items",
           "sent": {
-            "companyId": "36d217da-519d-4024-82a0-f3fa43581b80",
+            "companyId": "dd9eae0c-d2c9-4d70-9689-cb8af16ce5b4",
             "name": "Theirs",
             "unit": "each",
             "barcode": "9780306406157"
@@ -395,7 +395,7 @@
         {
           "text": "Scan the same code asking about the second company",
           "method": "GET",
-          "url": "/items/by-barcode?companyId=36d217da-519d-4024-82a0-f3fa43581b80&code=9780306406157",
+          "url": "/items/by-barcode?companyId=dd9eae0c-d2c9-4d70-9689-cb8af16ce5b4&code=9780306406157",
           "status": 200,
           "outcome": "done"
         },
@@ -415,7 +415,7 @@
         },
         {
           "label": "Raw scan answer",
-          "value": "[{\"id\":\"4cff24f3-76dc-4a18-bf71-97b6d44621d6\",\"name\":\"Atlas\",\"unit\":\"each\",\"barcode\":\"9780306406157\",\"sellingPricePaise\":45000,\"costPricePaise\":30000,\"mrpPaise\":50000,\"defaultTaxRateBasisPoints\":500,\"stockOnHand\":12,\"active\":true}]"
+          "value": "[{\"id\":\"d3c4e94b-68d0-4b2a-9612-2927ae0fd64e\",\"name\":\"Atlas\",\"unit\":\"each\",\"barcode\":\"9780306406157\",\"sellingPricePaise\":45000,\"costPricePaise\":30000,\"mrpPaise\":50000,\"defaultTaxRateBasisPoints\":500,\"stockOnHand\":12,\"active\":true}]"
         },
         {
           "label": "Scan with no company",
@@ -465,7 +465,7 @@
       "journals": [],
       "notes": [],
       "files": [],
-      "ranAt": "2026-12-04T05:08:02.049Z"
+      "ranAt": "2026-12-04T06:22:03.088Z"
     },
     {
       "id": "TST-BC-3",
@@ -489,7 +489,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "fc08b021-d04c-4907-949d-09e022c70cda",
+            "companyId": "ff8eca6d-a3ea-49b8-8fb4-524219ea2e3f",
             "name": "Books"
           },
           "status": 201,
@@ -500,7 +500,7 @@
           "method": "POST",
           "url": "/items",
           "sent": {
-            "companyId": "fc08b021-d04c-4907-949d-09e022c70cda",
+            "companyId": "ff8eca6d-a3ea-49b8-8fb4-524219ea2e3f",
             "name": "Zed Atlas",
             "unit": "each",
             "trackStock": false,
@@ -514,7 +514,7 @@
           "method": "POST",
           "url": "/items",
           "sent": {
-            "companyId": "fc08b021-d04c-4907-949d-09e022c70cda",
+            "companyId": "ff8eca6d-a3ea-49b8-8fb4-524219ea2e3f",
             "name": "Aaa Old Atlas",
             "unit": "each",
             "trackStock": false,
@@ -526,7 +526,7 @@
         {
           "text": "Make Aaa Old Atlas inactive",
           "method": "POST",
-          "url": "/items/8bf1bdce-892e-4323-9112-06a35c798ff4/active",
+          "url": "/items/0d2924f4-1bf5-4172-88a3-8fb33e4c7612/active",
           "sent": {
             "active": false
           },
@@ -536,28 +536,28 @@
         {
           "text": "Scan the code",
           "method": "GET",
-          "url": "/items/by-barcode?companyId=fc08b021-d04c-4907-949d-09e022c70cda&code=9780306406157",
+          "url": "/items/by-barcode?companyId=ff8eca6d-a3ea-49b8-8fb4-524219ea2e3f&code=9780306406157",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Duplicate check for the code (nothing excluded)",
           "method": "GET",
-          "url": "/items/duplicates?companyId=fc08b021-d04c-4907-949d-09e022c70cda&barcode=9780306406157",
+          "url": "/items/duplicates?companyId=ff8eca6d-a3ea-49b8-8fb4-524219ea2e3f&barcode=9780306406157",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Duplicate check while editing Zed Atlas",
           "method": "GET",
-          "url": "/items/duplicates?companyId=fc08b021-d04c-4907-949d-09e022c70cda&barcode=9780306406157&excludeItemId=549d00b6-d878-44f5-bb14-2f4331b3ba0e",
+          "url": "/items/duplicates?companyId=ff8eca6d-a3ea-49b8-8fb4-524219ea2e3f&barcode=9780306406157&excludeItemId=a57688c6-c741-4a2e-851f-5409da9d734c",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Duplicate check while editing Aaa Old Atlas",
           "method": "GET",
-          "url": "/items/duplicates?companyId=fc08b021-d04c-4907-949d-09e022c70cda&barcode=9780306406157&excludeItemId=8bf1bdce-892e-4323-9112-06a35c798ff4",
+          "url": "/items/duplicates?companyId=ff8eca6d-a3ea-49b8-8fb4-524219ea2e3f&barcode=9780306406157&excludeItemId=0d2924f4-1bf5-4172-88a3-8fb33e4c7612",
           "status": 200,
           "outcome": "done"
         }
@@ -634,7 +634,7 @@
       "journals": [],
       "notes": [],
       "files": [],
-      "ranAt": "2026-12-04T05:08:02.204Z"
+      "ranAt": "2026-12-04T06:22:03.213Z"
     },
     {
       "id": "TST-BC-4",
@@ -658,7 +658,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "b766cc25-36c6-4431-bef9-03d728f1b9a2",
+            "companyId": "1fb9038f-a9ee-4fe9-9c4f-ace298d0a954",
             "name": "Books"
           },
           "status": 201,
@@ -689,8 +689,8 @@
               "unit": "Unit",
               "barcode": "Barcode"
             },
-            "companyId": "b766cc25-36c6-4431-bef9-03d728f1b9a2",
-            "businessId": "23cd2989-c78f-475a-b257-1017f87fc99b",
+            "companyId": "1fb9038f-a9ee-4fe9-9c4f-ace298d0a954",
+            "businessId": "ee8dc5e5-73b1-4794-ae14-841aaf0229fd",
             "dateFormat": "YYYY-MM-DD"
           },
           "status": 200,
@@ -699,7 +699,7 @@
         {
           "text": "Open the items list",
           "method": "GET",
-          "url": "/items?companyId=b766cc25-36c6-4431-bef9-03d728f1b9a2",
+          "url": "/items?companyId=1fb9038f-a9ee-4fe9-9c4f-ace298d0a954",
           "status": 200,
           "outcome": "done"
         },
@@ -728,8 +728,8 @@
               "sellingPrice": "Selling price",
               "barcode": "Barcode"
             },
-            "companyId": "b766cc25-36c6-4431-bef9-03d728f1b9a2",
-            "businessId": "23cd2989-c78f-475a-b257-1017f87fc99b",
+            "companyId": "1fb9038f-a9ee-4fe9-9c4f-ace298d0a954",
+            "businessId": "ee8dc5e5-73b1-4794-ae14-841aaf0229fd",
             "dateFormat": "YYYY-MM-DD"
           },
           "status": 200,
@@ -738,14 +738,14 @@
         {
           "text": "Open the items list",
           "method": "GET",
-          "url": "/items?companyId=b766cc25-36c6-4431-bef9-03d728f1b9a2",
+          "url": "/items?companyId=1fb9038f-a9ee-4fe9-9c4f-ace298d0a954",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Export items (CSV)",
           "method": "GET",
-          "url": "/exports/items?companyId=b766cc25-36c6-4431-bef9-03d728f1b9a2",
+          "url": "/exports/items?companyId=1fb9038f-a9ee-4fe9-9c4f-ace298d0a954",
           "status": 200,
           "outcome": "done"
         }
@@ -840,7 +840,7 @@
           "path": "files/TST-BC-4-items.csv"
         }
       ],
-      "ranAt": "2026-12-04T05:08:02.358Z"
+      "ranAt": "2026-12-04T06:22:03.337Z"
     },
     {
       "id": "TST-R14-1",
@@ -864,7 +864,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "557ab0ba-689e-4274-8a21-969ab762680c",
+            "companyId": "0602e475-d556-4f08-8f4d-3b6021997348",
             "name": "Books"
           },
           "status": 201,
@@ -875,7 +875,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "557ab0ba-689e-4274-8a21-969ab762680c",
+            "companyId": "0602e475-d556-4f08-8f4d-3b6021997348",
             "name": "Acme Books"
           },
           "status": 201,
@@ -886,8 +886,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "ed230cd2-edd0-413b-87e5-09be5eb883b8",
-            "customerId": "d8fec4fe-9a1b-4e79-97fd-204422ca6a68",
+            "businessId": "a3b90338-8074-4817-9040-3872988e088a",
+            "customerId": "df45bd14-62e6-4f80-a9c1-c42d87ed1ac2",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2025-12-01",
             "lines": [
@@ -904,7 +904,7 @@
         {
           "text": "Make Acme Books inactive (open draft invoice)",
           "method": "POST",
-          "url": "/customers/d8fec4fe-9a1b-4e79-97fd-204422ca6a68/active",
+          "url": "/customers/df45bd14-62e6-4f80-a9c1-c42d87ed1ac2/active",
           "sent": {
             "active": false
           },
@@ -915,7 +915,7 @@
         {
           "text": "Finalise the invoice (1,000 unpaid)",
           "method": "POST",
-          "url": "/invoices/e941d0d2-d881-4b4d-8fdc-8385aa65a7ba/finalize",
+          "url": "/invoices/9e5a1cf1-2cfc-416d-880b-ba014d749c3d/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -925,7 +925,7 @@
         {
           "text": "Make Acme Books inactive (invoice unpaid)",
           "method": "POST",
-          "url": "/customers/d8fec4fe-9a1b-4e79-97fd-204422ca6a68/active",
+          "url": "/customers/df45bd14-62e6-4f80-a9c1-c42d87ed1ac2/active",
           "sent": {
             "active": false
           },
@@ -936,7 +936,7 @@
         {
           "text": "Receive 1,000 on the invoice",
           "method": "POST",
-          "url": "/invoices/e941d0d2-d881-4b4d-8fdc-8385aa65a7ba/payments",
+          "url": "/invoices/9e5a1cf1-2cfc-416d-880b-ba014d749c3d/payments",
           "sent": {
             "amountPaise": 100000,
             "paidOn": "2025-12-01",
@@ -948,7 +948,7 @@
         {
           "text": "Make Acme Books inactive (invoice fully paid)",
           "method": "POST",
-          "url": "/customers/d8fec4fe-9a1b-4e79-97fd-204422ca6a68/active",
+          "url": "/customers/df45bd14-62e6-4f80-a9c1-c42d87ed1ac2/active",
           "sent": {
             "active": false
           },
@@ -958,14 +958,14 @@
         {
           "text": "Open the audit log for Acme Books",
           "method": "GET",
-          "url": "/audit-events?entityId=d8fec4fe-9a1b-4e79-97fd-204422ca6a68",
+          "url": "/audit-events?entityId=df45bd14-62e6-4f80-a9c1-c42d87ed1ac2",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the customer",
           "method": "GET",
-          "url": "/customers?companyId=557ab0ba-689e-4274-8a21-969ab762680c",
+          "url": "/customers?companyId=0602e475-d556-4f08-8f4d-3b6021997348",
           "status": 200,
           "outcome": "done"
         }
@@ -1023,7 +1023,7 @@
       "journals": [
         {
           "label": "Invoice finalised (unpaid)",
-          "entryId": "je-e941d0d2-d881-4b4d-8fdc-8385aa65a7ba",
+          "entryId": "je-9e5a1cf1-2cfc-416d-880b-ba014d749c3d",
           "date": "2025-12-01",
           "lines": [
             {
@@ -1040,7 +1040,7 @@
         },
         {
           "label": "Receipt of 1,000",
-          "entryId": "je-payment-27585c3c-9da2-463d-805c-9c97b4daf358",
+          "entryId": "je-payment-2a6a9eba-9b6e-4fb4-804d-b7bbcd30dcd1",
           "date": "2025-12-01",
           "lines": [
             {
@@ -1058,7 +1058,7 @@
       ],
       "notes": [],
       "files": [],
-      "ranAt": "2026-12-04T05:08:00.830Z"
+      "ranAt": "2026-12-04T06:22:02.087Z"
     },
     {
       "id": "TST-R14-2",
@@ -1082,7 +1082,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "25abcece-0a02-4309-a28d-7fa3fdda7aa6",
+            "companyId": "9462b533-93b1-4946-bf11-5d5427db4812",
             "name": "Books"
           },
           "status": 201,
@@ -1093,7 +1093,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "25abcece-0a02-4309-a28d-7fa3fdda7aa6",
+            "companyId": "9462b533-93b1-4946-bf11-5d5427db4812",
             "name": "Acme Books"
           },
           "status": 201,
@@ -1102,7 +1102,7 @@
         {
           "text": "Make Acme Books inactive",
           "method": "POST",
-          "url": "/customers/74566318-93ba-465b-9a7f-e4d6f91ab98a/active",
+          "url": "/customers/36c615d5-2592-4117-aa3b-2dd29147a048/active",
           "sent": {
             "active": false
           },
@@ -1114,8 +1114,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "7d330bc3-50ab-48ca-ac82-c8a73ee6ac3d",
-            "customerId": "74566318-93ba-465b-9a7f-e4d6f91ab98a",
+            "businessId": "2f4a31ef-5bb8-4872-9d1d-ab3d4215aac3",
+            "customerId": "36c615d5-2592-4117-aa3b-2dd29147a048",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2025-12-01",
             "lines": [
@@ -1133,7 +1133,7 @@
         {
           "text": "Rename inactive Acme to Acme Renamed",
           "method": "PATCH",
-          "url": "/customers/74566318-93ba-465b-9a7f-e4d6f91ab98a",
+          "url": "/customers/36c615d5-2592-4117-aa3b-2dd29147a048",
           "sent": {
             "name": "Acme Renamed"
           },
@@ -1144,7 +1144,7 @@
         {
           "text": "Reactivate Acme Books",
           "method": "POST",
-          "url": "/customers/74566318-93ba-465b-9a7f-e4d6f91ab98a/active",
+          "url": "/customers/36c615d5-2592-4117-aa3b-2dd29147a048/active",
           "sent": {
             "active": true
           },
@@ -1156,8 +1156,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "7d330bc3-50ab-48ca-ac82-c8a73ee6ac3d",
-            "customerId": "74566318-93ba-465b-9a7f-e4d6f91ab98a",
+            "businessId": "2f4a31ef-5bb8-4872-9d1d-ab3d4215aac3",
+            "customerId": "36c615d5-2592-4117-aa3b-2dd29147a048",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2025-12-01",
             "lines": [
@@ -1176,7 +1176,7 @@
           "method": "POST",
           "url": "/items",
           "sent": {
-            "companyId": "25abcece-0a02-4309-a28d-7fa3fdda7aa6",
+            "companyId": "9462b533-93b1-4946-bf11-5d5427db4812",
             "name": "Atlas",
             "unit": "each",
             "trackStock": true
@@ -1189,11 +1189,11 @@
           "method": "POST",
           "url": "/inventory/movements",
           "sent": {
-            "itemId": "720d257b-c281-4a09-a790-e88676643809",
+            "itemId": "7b653ada-a8c6-4659-a185-5d59e0cbdb0f",
             "movementType": "OPENING",
             "quantity": 3,
             "unitCostPaise": 100,
-            "businessId": "7d330bc3-50ab-48ca-ac82-c8a73ee6ac3d",
+            "businessId": "2f4a31ef-5bb8-4872-9d1d-ab3d4215aac3",
             "occurredOn": "2025-11-01",
             "confirmBackdatedMonth": true
           },
@@ -1205,7 +1205,7 @@
           "method": "POST",
           "url": "/items",
           "sent": {
-            "companyId": "25abcece-0a02-4309-a28d-7fa3fdda7aa6",
+            "companyId": "9462b533-93b1-4946-bf11-5d5427db4812",
             "name": "Delivery service",
             "unit": "each",
             "trackStock": false
@@ -1216,7 +1216,7 @@
         {
           "text": "Make Atlas inactive",
           "method": "POST",
-          "url": "/items/720d257b-c281-4a09-a790-e88676643809/active",
+          "url": "/items/7b653ada-a8c6-4659-a185-5d59e0cbdb0f/active",
           "sent": {
             "active": false
           },
@@ -1227,7 +1227,7 @@
         {
           "text": "Make the service item inactive",
           "method": "POST",
-          "url": "/items/06f4ed54-3b7f-4a56-a81f-f793524612d6/active",
+          "url": "/items/075701d9-8e44-42c1-aa1f-dcacbbd36f2c/active",
           "sent": {
             "active": false
           },
@@ -1237,14 +1237,14 @@
         {
           "text": "Open the items list (active only)",
           "method": "GET",
-          "url": "/items?companyId=25abcece-0a02-4309-a28d-7fa3fdda7aa6&activeOnly=true",
+          "url": "/items?companyId=9462b533-93b1-4946-bf11-5d5427db4812&activeOnly=true",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the items list",
           "method": "GET",
-          "url": "/items?companyId=25abcece-0a02-4309-a28d-7fa3fdda7aa6",
+          "url": "/items?companyId=9462b533-93b1-4946-bf11-5d5427db4812",
           "status": 200,
           "outcome": "done"
         }
@@ -1338,7 +1338,7 @@
       "journals": [],
       "notes": [],
       "files": [],
-      "ranAt": "2026-12-04T05:08:01.211Z"
+      "ranAt": "2026-12-04T06:22:02.394Z"
     },
     {
       "id": "TST-R14-3",
@@ -1362,7 +1362,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "b400128a-30be-4727-a8fb-b3a5c68ad992",
+            "companyId": "8e411ad2-2cd2-4b0a-889a-8f81dd1b99f5",
             "name": "Books"
           },
           "status": 201,
@@ -1373,7 +1373,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "b400128a-30be-4727-a8fb-b3a5c68ad992",
+            "companyId": "8e411ad2-2cd2-4b0a-889a-8f81dd1b99f5",
             "name": "Host School"
           },
           "status": 201,
@@ -1384,8 +1384,8 @@
           "method": "POST",
           "url": "/fairs",
           "sent": {
-            "companyId": "b400128a-30be-4727-a8fb-b3a5c68ad992",
-            "hostCustomerId": "62a5b590-18e1-416e-91bf-b338ff1cabf6",
+            "companyId": "8e411ad2-2cd2-4b0a-889a-8f81dd1b99f5",
+            "hostCustomerId": "2dc00beb-e345-4844-a5db-91031c0d9c11",
             "name": "No end fair"
           },
           "status": 201,
@@ -1396,8 +1396,8 @@
           "method": "POST",
           "url": "/fairs",
           "sent": {
-            "companyId": "b400128a-30be-4727-a8fb-b3a5c68ad992",
-            "hostCustomerId": "62a5b590-18e1-416e-91bf-b338ff1cabf6",
+            "companyId": "8e411ad2-2cd2-4b0a-889a-8f81dd1b99f5",
+            "hostCustomerId": "2dc00beb-e345-4844-a5db-91031c0d9c11",
             "name": "Future fair",
             "endsAt": "2027-01-01"
           },
@@ -1409,8 +1409,8 @@
           "method": "POST",
           "url": "/fairs",
           "sent": {
-            "companyId": "b400128a-30be-4727-a8fb-b3a5c68ad992",
-            "hostCustomerId": "62a5b590-18e1-416e-91bf-b338ff1cabf6",
+            "companyId": "8e411ad2-2cd2-4b0a-889a-8f81dd1b99f5",
+            "hostCustomerId": "2dc00beb-e345-4844-a5db-91031c0d9c11",
             "name": "Over fair",
             "endsAt": "2025-01-01"
           },
@@ -1420,7 +1420,7 @@
         {
           "text": "Make 'No end fair' inactive",
           "method": "POST",
-          "url": "/fairs/5e906f69-8983-45ef-8169-6df976d9ce85/active",
+          "url": "/fairs/48d5a890-482f-4905-b314-9a29083a13e4/active",
           "sent": {
             "active": false
           },
@@ -1431,18 +1431,18 @@
         {
           "text": "Make 'Future fair' inactive",
           "method": "POST",
-          "url": "/fairs/954f1c66-c3aa-4082-80db-eb99b0233157/active",
+          "url": "/fairs/005cacc9-c8b1-492a-bc1b-8c774bc3f078/active",
           "sent": {
             "active": false
           },
           "status": 400,
           "outcome": "refused",
-          "message": "Fair 'Future fair' cannot be made inactive yet. Open item: it has not ended yet (it ends on 2027-01-01); it can be made inactive after that date. Clear it first, then try again."
+          "message": "Fair 'Future fair' cannot be made inactive yet. Open item: it has not ended yet (it ends on 1 January 2027); it can be made inactive after that date. Clear it first, then try again."
         },
         {
           "text": "Make 'Over fair' inactive",
           "method": "POST",
-          "url": "/fairs/e45085d9-a6af-46ae-8bad-4c19a49b211a/active",
+          "url": "/fairs/838f3f31-0ac9-4ec5-b269-fa29f53d2a29/active",
           "sent": {
             "active": false
           },
@@ -1452,14 +1452,14 @@
         {
           "text": "Open the active fairs list",
           "method": "GET",
-          "url": "/fairs?companyId=b400128a-30be-4727-a8fb-b3a5c68ad992&activeOnly=true",
+          "url": "/fairs?companyId=8e411ad2-2cd2-4b0a-889a-8f81dd1b99f5&activeOnly=true",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the full fairs list",
           "method": "GET",
-          "url": "/fairs?companyId=b400128a-30be-4727-a8fb-b3a5c68ad992",
+          "url": "/fairs?companyId=8e411ad2-2cd2-4b0a-889a-8f81dd1b99f5",
           "status": 200,
           "outcome": "done"
         }
@@ -1475,7 +1475,7 @@
         },
         {
           "label": "Make the fair ending 1 Jan 2027 inactive",
-          "value": "Refused (400): Fair 'Future fair' cannot be made inactive yet. Open item: it has not ended yet (it ends on 2027-01-01); it can be made inactive after that date. Clear it first, then try again."
+          "value": "Refused (400): Fair 'Future fair' cannot be made inactive yet. Open item: it has not ended yet (it ends on 1 January 2027); it can be made inactive after that date. Clear it first, then try again."
         },
         {
           "label": "Make the fair ending 1 Jan 2027 inactive - journal entries posted",
@@ -1533,7 +1533,7 @@
       "journals": [],
       "notes": [],
       "files": [],
-      "ranAt": "2026-12-04T05:08:01.383Z"
+      "ranAt": "2026-12-04T06:22:02.541Z"
     },
     {
       "id": "TST-R14-4",
@@ -1557,7 +1557,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "5390c5f1-8611-427c-9493-69f0680cc596",
+            "companyId": "dc3dcd97-bca4-4bc5-b114-4d729cf8ff31",
             "name": "Books"
           },
           "status": 201,
@@ -1588,8 +1588,8 @@
               "unit": "Unit",
               "active": "Active"
             },
-            "companyId": "5390c5f1-8611-427c-9493-69f0680cc596",
-            "businessId": "5e79ab99-119b-4e4e-9045-3e8ff24af696",
+            "companyId": "dc3dcd97-bca4-4bc5-b114-4d729cf8ff31",
+            "businessId": "9a8f7136-fa90-4b9f-bff6-b624d1eeee64",
             "dateFormat": "YYYY-MM-DD"
           },
           "status": 200,
@@ -1598,7 +1598,7 @@
         {
           "text": "Open the items list",
           "method": "GET",
-          "url": "/items?companyId=5390c5f1-8611-427c-9493-69f0680cc596",
+          "url": "/items?companyId=dc3dcd97-bca4-4bc5-b114-4d729cf8ff31",
           "status": 200,
           "outcome": "done"
         },
@@ -1627,8 +1627,8 @@
               "sellingPrice": "Selling price",
               "active": "Active"
             },
-            "companyId": "5390c5f1-8611-427c-9493-69f0680cc596",
-            "businessId": "5e79ab99-119b-4e4e-9045-3e8ff24af696",
+            "companyId": "dc3dcd97-bca4-4bc5-b114-4d729cf8ff31",
+            "businessId": "9a8f7136-fa90-4b9f-bff6-b624d1eeee64",
             "dateFormat": "YYYY-MM-DD"
           },
           "status": 200,
@@ -1637,14 +1637,14 @@
         {
           "text": "Open the items list",
           "method": "GET",
-          "url": "/items?companyId=5390c5f1-8611-427c-9493-69f0680cc596",
+          "url": "/items?companyId=dc3dcd97-bca4-4bc5-b114-4d729cf8ff31",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Make Atlas inactive by hand",
           "method": "POST",
-          "url": "/items/b747f75e-5aa7-42bc-abd2-0c94b512e573/active",
+          "url": "/items/25a69fc0-1030-43f9-ab11-4f97718840f1/active",
           "sent": {
             "active": false
           },
@@ -1676,8 +1676,8 @@
               "sellingPrice": "Selling price",
               "active": "Active"
             },
-            "companyId": "5390c5f1-8611-427c-9493-69f0680cc596",
-            "businessId": "5e79ab99-119b-4e4e-9045-3e8ff24af696",
+            "companyId": "dc3dcd97-bca4-4bc5-b114-4d729cf8ff31",
+            "businessId": "9a8f7136-fa90-4b9f-bff6-b624d1eeee64",
             "dateFormat": "YYYY-MM-DD"
           },
           "status": 200,
@@ -1686,7 +1686,7 @@
         {
           "text": "Open the items list",
           "method": "GET",
-          "url": "/items?companyId=5390c5f1-8611-427c-9493-69f0680cc596",
+          "url": "/items?companyId=dc3dcd97-bca4-4bc5-b114-4d729cf8ff31",
           "status": 200,
           "outcome": "done"
         },
@@ -1695,7 +1695,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "5390c5f1-8611-427c-9493-69f0680cc596",
+            "companyId": "dc3dcd97-bca4-4bc5-b114-4d729cf8ff31",
             "name": "Acme Books"
           },
           "status": 201,
@@ -1704,7 +1704,7 @@
         {
           "text": "Make Acme Books inactive",
           "method": "POST",
-          "url": "/customers/a57b4249-acfa-440f-b799-bcaee2d59151/active",
+          "url": "/customers/7e584580-129e-47f2-a103-c79c2ddc1b70/active",
           "sent": {
             "active": false
           },
@@ -1739,8 +1739,8 @@
               "quantity": "Quantity",
               "unitPrice": "Unit price"
             },
-            "companyId": "5390c5f1-8611-427c-9493-69f0680cc596",
-            "businessId": "5e79ab99-119b-4e4e-9045-3e8ff24af696",
+            "companyId": "dc3dcd97-bca4-4bc5-b114-4d729cf8ff31",
+            "businessId": "9a8f7136-fa90-4b9f-bff6-b624d1eeee64",
             "dateFormat": "YYYY-MM-DD"
           },
           "status": 200,
@@ -1770,8 +1770,8 @@
               "name": "Name",
               "active": "Active"
             },
-            "companyId": "5390c5f1-8611-427c-9493-69f0680cc596",
-            "businessId": "5e79ab99-119b-4e4e-9045-3e8ff24af696",
+            "companyId": "dc3dcd97-bca4-4bc5-b114-4d729cf8ff31",
+            "businessId": "9a8f7136-fa90-4b9f-bff6-b624d1eeee64",
             "dateFormat": "YYYY-MM-DD"
           },
           "status": 200,
@@ -1801,8 +1801,8 @@
               "name": "Name",
               "active": "Active"
             },
-            "companyId": "5390c5f1-8611-427c-9493-69f0680cc596",
-            "businessId": "5e79ab99-119b-4e4e-9045-3e8ff24af696",
+            "companyId": "dc3dcd97-bca4-4bc5-b114-4d729cf8ff31",
+            "businessId": "9a8f7136-fa90-4b9f-bff6-b624d1eeee64",
             "dateFormat": "YYYY-MM-DD"
           },
           "status": 200,
@@ -1832,8 +1832,8 @@
               "name": "Name",
               "active": "Active"
             },
-            "companyId": "5390c5f1-8611-427c-9493-69f0680cc596",
-            "businessId": "5e79ab99-119b-4e4e-9045-3e8ff24af696",
+            "companyId": "dc3dcd97-bca4-4bc5-b114-4d729cf8ff31",
+            "businessId": "9a8f7136-fa90-4b9f-bff6-b624d1eeee64",
             "dateFormat": "YYYY-MM-DD"
           },
           "status": 200,
@@ -1842,14 +1842,14 @@
         {
           "text": "Open the customers list",
           "method": "GET",
-          "url": "/customers?companyId=5390c5f1-8611-427c-9493-69f0680cc596",
+          "url": "/customers?companyId=dc3dcd97-bca4-4bc5-b114-4d729cf8ff31",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the suppliers list",
           "method": "GET",
-          "url": "/suppliers?companyId=5390c5f1-8611-427c-9493-69f0680cc596",
+          "url": "/suppliers?companyId=dc3dcd97-bca4-4bc5-b114-4d729cf8ff31",
           "status": 200,
           "outcome": "done"
         },
@@ -1869,7 +1869,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "94fe3340-9498-4cc7-9de5-9b0edea25a92",
+            "companyId": "b5127601-ce7b-412d-90f5-3fc7c4220496",
             "name": "Books"
           },
           "status": 201,
@@ -1903,8 +1903,8 @@
               "openingQuantity": "Opening quantity",
               "openingUnitCost": "Opening unit cost"
             },
-            "companyId": "94fe3340-9498-4cc7-9de5-9b0edea25a92",
-            "businessId": "f777577d-42bc-41e5-89fe-9f518a6055ed",
+            "companyId": "b5127601-ce7b-412d-90f5-3fc7c4220496",
+            "businessId": "f9fbbc56-3ace-4f45-a315-949e06f63ec6",
             "dateFormat": "YYYY-MM-DD"
           },
           "status": 200,
@@ -1913,7 +1913,7 @@
         {
           "text": "Open the items list",
           "method": "GET",
-          "url": "/items?companyId=94fe3340-9498-4cc7-9de5-9b0edea25a92",
+          "url": "/items?companyId=b5127601-ce7b-412d-90f5-3fc7c4220496",
           "status": 200,
           "outcome": "done"
         },
@@ -2203,7 +2203,7 @@
       "journals": [],
       "notes": [],
       "files": [],
-      "ranAt": "2026-12-04T05:08:01.548Z"
+      "ranAt": "2026-12-04T06:22:02.674Z"
     }
   ]
 }

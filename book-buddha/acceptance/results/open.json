@@ -1,6 +1,6 @@
 {
   "area": "open",
-  "ranAt": "2026-12-04T05:07:48.361Z",
+  "ranAt": "2026-12-04T06:21:51.295Z",
   "cards": [
     {
       "id": "TST-F-2",
@@ -24,7 +24,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "84df2794-cb2a-44b6-ba52-db078d1222f8",
+            "companyId": "19c2ea26-fc81-417e-b9c8-c6f3c1b60fc5",
             "name": "Books"
           },
           "status": 201,
@@ -35,7 +35,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "84df2794-cb2a-44b6-ba52-db078d1222f8",
+            "companyId": "19c2ea26-fc81-417e-b9c8-c6f3c1b60fc5",
             "name": "Host School"
           },
           "status": 201,
@@ -46,7 +46,7 @@
           "method": "POST",
           "url": "/suppliers",
           "sent": {
-            "companyId": "84df2794-cb2a-44b6-ba52-db078d1222f8",
+            "companyId": "19c2ea26-fc81-417e-b9c8-c6f3c1b60fc5",
             "name": "Paper Co"
           },
           "status": 201,
@@ -57,8 +57,8 @@
           "method": "POST",
           "url": "/opening-customer-balances",
           "sent": {
-            "businessId": "d2faef7f-5dee-42da-a7d8-abb2402739df",
-            "customerId": "b6a23f48-d401-453d-9b4e-0dce11b75900",
+            "businessId": "4bb8d5f3-cea6-45d4-b725-4e81f951a95b",
+            "customerId": "5242682e-31e3-4db2-9f33-d79273dd9dcf",
             "asAt": "2026-03-31",
             "amountPaise": 1000000,
             "incomePaise": 0,
@@ -72,8 +72,8 @@
           "method": "POST",
           "url": "/opening-supplier-balances",
           "sent": {
-            "businessId": "d2faef7f-5dee-42da-a7d8-abb2402739df",
-            "supplierId": "d65f5d84-bdca-4ded-905a-38731b0aedac",
+            "businessId": "4bb8d5f3-cea6-45d4-b725-4e81f951a95b",
+            "supplierId": "232622d4-2b20-4cbc-baaf-a25f4b4f8089",
             "asAt": "2026-03-31",
             "amountPaise": 500000,
             "confirmBackdatedMonth": true
@@ -86,8 +86,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "d2faef7f-5dee-42da-a7d8-abb2402739df",
-            "customerId": "b6a23f48-d401-453d-9b4e-0dce11b75900",
+            "businessId": "4bb8d5f3-cea6-45d4-b725-4e81f951a95b",
+            "customerId": "5242682e-31e3-4db2-9f33-d79273dd9dcf",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-03-31",
             "lines": [
@@ -104,18 +104,18 @@
         {
           "text": "Try to finalise the invoice dated 31 Mar 2026 with only the past-month confirm",
           "method": "POST",
-          "url": "/invoices/f8cdf6bc-12c0-4787-b67c-c10cb2973c35/finalize",
+          "url": "/invoices/d09c80e5-e3b9-4a8b-855d-8ce455935f94/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
           "status": 400,
           "outcome": "refused",
-          "message": "This is dated 2026-03-31, on or before your opening date (2026-03-31). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
+          "message": "This is dated 31 March 2026, on or before your opening date (31 March 2026). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
         },
         {
           "text": "Finalise the invoice dated 31 Mar 2026 with both confirms",
           "method": "POST",
-          "url": "/invoices/f8cdf6bc-12c0-4787-b67c-c10cb2973c35/finalize",
+          "url": "/invoices/d09c80e5-e3b9-4a8b-855d-8ce455935f94/finalize",
           "sent": {
             "confirmBeforeOpening": true,
             "confirmBackdatedMonth": true
@@ -128,8 +128,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "d2faef7f-5dee-42da-a7d8-abb2402739df",
-            "customerId": "b6a23f48-d401-453d-9b4e-0dce11b75900",
+            "businessId": "4bb8d5f3-cea6-45d4-b725-4e81f951a95b",
+            "customerId": "5242682e-31e3-4db2-9f33-d79273dd9dcf",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-04-01",
             "lines": [
@@ -146,14 +146,14 @@
         {
           "text": "Finalise the invoice dated 1 Apr 2026 with no confirm",
           "method": "POST",
-          "url": "/invoices/956cecd5-e725-4dfd-935c-9db28bcc02c1/finalize",
+          "url": "/invoices/e8ff81f3-3b3d-4cc6-b71b-f66e14959f49/finalize",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Try an opening receipt of Rs 1,000 into Cash dated 31 Mar 2026",
           "method": "POST",
-          "url": "/opening-customer-balances/7d14cd7a-13af-4c8d-afed-2f111cdf6338/receipts",
+          "url": "/opening-customer-balances/534522ae-4c91-4626-8c04-2e6f98adeece/receipts",
           "sent": {
             "amountPaise": 100000,
             "receivedOn": "2026-03-31",
@@ -162,12 +162,12 @@
           },
           "status": 400,
           "outcome": "refused",
-          "message": "This receipt is dated on or before the opening date (2026-03-31), so it is already included in the opening balance."
+          "message": "This receipt is dated on or before the opening date (31 March 2026), so it is already included in the opening balance."
         },
         {
           "text": "Try an opening receipt of Rs 1,000 into Cash dated 1 Apr 2026",
           "method": "POST",
-          "url": "/opening-customer-balances/7d14cd7a-13af-4c8d-afed-2f111cdf6338/receipts",
+          "url": "/opening-customer-balances/534522ae-4c91-4626-8c04-2e6f98adeece/receipts",
           "sent": {
             "amountPaise": 100000,
             "receivedOn": "2026-04-01",
@@ -179,7 +179,7 @@
         {
           "text": "Try an opening settlement of Rs 1,000 from Cash dated 31 Mar 2026",
           "method": "POST",
-          "url": "/opening-supplier-balances/51b76408-1c2b-4597-8190-ed08d7b84f1c/settlements",
+          "url": "/opening-supplier-balances/2fb948b5-22d6-4a8b-a79e-9b934422bd91/settlements",
           "sent": {
             "amountPaise": 100000,
             "paidOn": "2026-03-31",
@@ -188,12 +188,12 @@
           },
           "status": 400,
           "outcome": "refused",
-          "message": "This settlement is dated on or before the opening date (2026-03-31), so it is already included in the opening balance."
+          "message": "This settlement is dated on or before the opening date (31 March 2026), so it is already included in the opening balance."
         },
         {
           "text": "Try an opening settlement of Rs 1,000 from Cash dated 1 Apr 2026",
           "method": "POST",
-          "url": "/opening-supplier-balances/51b76408-1c2b-4597-8190-ed08d7b84f1c/settlements",
+          "url": "/opening-supplier-balances/2fb948b5-22d6-4a8b-a79e-9b934422bd91/settlements",
           "sent": {
             "amountPaise": 100000,
             "paidOn": "2026-04-01",
@@ -205,7 +205,7 @@
         {
           "text": "Open the customer statement (at the end)",
           "method": "GET",
-          "url": "/reports/customer-statement?customerId=b6a23f48-d401-453d-9b4e-0dce11b75900",
+          "url": "/reports/customer-statement?customerId=5242682e-31e3-4db2-9f33-d79273dd9dcf",
           "status": 200,
           "outcome": "done"
         },
@@ -225,7 +225,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "e75addd1-1745-427c-a6d0-69f9f32c2b4b",
+            "companyId": "4b57147e-a9d2-4d02-ae7b-b4dc03525ec1",
             "name": "Books"
           },
           "status": 201,
@@ -236,7 +236,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "e75addd1-1745-427c-a6d0-69f9f32c2b4b",
+            "companyId": "4b57147e-a9d2-4d02-ae7b-b4dc03525ec1",
             "name": "Host School"
           },
           "status": 201,
@@ -247,8 +247,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "2c13a918-21d6-4022-89b7-682fd72e8ff4",
-            "customerId": "83117642-f3d8-4d44-9dd9-66d7d7875a8c",
+            "businessId": "65516b7f-dbaf-465b-922d-81cf13875ad9",
+            "customerId": "b4d07c74-ee4e-405f-97f2-04c3566e921a",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-01-01",
             "lines": [
@@ -265,7 +265,7 @@
         {
           "text": "No opening set: try to finalise an invoice dated 1 Jan 2026 with no confirm",
           "method": "POST",
-          "url": "/invoices/06efed38-8997-4950-95ca-ca1f1c50c5c6/finalize",
+          "url": "/invoices/2c220e86-a9a1-42c2-bf77-fe3744363d67/finalize",
           "status": 400,
           "outcome": "refused",
           "message": "This invoice is dated 1 January 2026, in a month that has already passed. Posting it will change the figures already reported for January 2026. If that is what you want, confirm and finalize it again."
@@ -273,7 +273,7 @@
         {
           "text": "No opening set: finalise it with only the past-month confirm",
           "method": "POST",
-          "url": "/invoices/06efed38-8997-4950-95ca-ca1f1c50c5c6/finalize",
+          "url": "/invoices/2c220e86-a9a1-42c2-bf77-fe3744363d67/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -296,7 +296,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "29b9c6a8-c773-47f9-bd76-fe27a1c36eea",
+            "companyId": "d790ac50-0214-4f54-a7cc-3ee552650c01",
             "name": "Books"
           },
           "status": 201,
@@ -307,7 +307,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "29b9c6a8-c773-47f9-bd76-fe27a1c36eea",
+            "companyId": "d790ac50-0214-4f54-a7cc-3ee552650c01",
             "name": "Host School"
           },
           "status": 201,
@@ -318,8 +318,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "f4e34ca8-15d3-45f3-ba98-02ae8f17c95d",
-            "customerId": "d67b5a03-123c-4a7b-8ecf-19c5369e7cdc",
+            "businessId": "c8ce53d7-92c9-4594-a1a1-f40a80361505",
+            "customerId": "5dafeb27-3657-46f2-9d04-6e62dbd30d75",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-04-02",
             "lines": [
@@ -336,7 +336,7 @@
         {
           "text": "No opening set, today 20 Apr 2026: finalise an invoice dated 2 Apr 2026 with no confirm",
           "method": "POST",
-          "url": "/invoices/773f8e2f-97b8-4aae-bda9-5a3db624c00a/finalize",
+          "url": "/invoices/0080a19b-6111-4029-97b0-73b0bf7a6502/finalize",
           "status": 200,
           "outcome": "done"
         }
@@ -344,7 +344,7 @@
       "got": [
         {
           "label": "Invoice dated 31 Mar (opening date): past-month confirm only",
-          "value": "Refused (400): This is dated 2026-03-31, on or before your opening date (2026-03-31). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
+          "value": "Refused (400): This is dated 31 March 2026, on or before your opening date (31 March 2026). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
         },
         {
           "label": "Invoice dated 31 Mar (opening date): past-month confirm only - journal entries posted",
@@ -368,7 +368,7 @@
         },
         {
           "label": "Opening receipt dated 31 Mar",
-          "value": "Refused (400): This receipt is dated on or before the opening date (2026-03-31), so it is already included in the opening balance."
+          "value": "Refused (400): This receipt is dated on or before the opening date (31 March 2026), so it is already included in the opening balance."
         },
         {
           "label": "Opening receipt dated 31 Mar - journal entries posted",
@@ -384,7 +384,7 @@
         },
         {
           "label": "Opening settlement dated 31 Mar",
-          "value": "Refused (400): This settlement is dated on or before the opening date (2026-03-31), so it is already included in the opening balance."
+          "value": "Refused (400): This settlement is dated on or before the opening date (31 March 2026), so it is already included in the opening balance."
         },
         {
           "label": "Opening settlement dated 31 Mar - journal entries posted",
@@ -472,7 +472,7 @@
       "journals": [
         {
           "label": "Invoice dated 31 Mar",
-          "entryId": "je-f8cdf6bc-12c0-4787-b67c-c10cb2973c35",
+          "entryId": "je-d09c80e5-e3b9-4a8b-855d-8ce455935f94",
           "date": "2026-03-31",
           "lines": [
             {
@@ -489,7 +489,7 @@
         },
         {
           "label": "Invoice dated 1 Apr",
-          "entryId": "je-956cecd5-e725-4dfd-935c-9db28bcc02c1",
+          "entryId": "je-e8ff81f3-3b3d-4cc6-b71b-f66e14959f49",
           "date": "2026-04-01",
           "lines": [
             {
@@ -506,7 +506,7 @@
         },
         {
           "label": "Opening receipt 1 Apr",
-          "entryId": "je-opening-receipt-5b1617fc-5b8c-4241-b4ad-43ce95b29199",
+          "entryId": "je-opening-receipt-4362ad5c-aa67-4443-aab3-a16681a42049",
           "date": "2026-04-01",
           "lines": [
             {
@@ -523,7 +523,7 @@
         },
         {
           "label": "Opening settlement 1 Apr",
-          "entryId": "je-opening-settlement-b3c3917b-a04e-419a-b948-ce32ef94e2fb",
+          "entryId": "je-opening-settlement-a2665a45-2f19-43e9-aba0-4fae58bab162",
           "date": "2026-04-01",
           "lines": [
             {
@@ -540,7 +540,7 @@
         },
         {
           "label": "No opening set: invoice dated 1 Jan",
-          "entryId": "je-06efed38-8997-4950-95ca-ca1f1c50c5c6",
+          "entryId": "je-2c220e86-a9a1-42c2-bf77-fe3744363d67",
           "date": "2026-01-01",
           "lines": [
             {
@@ -557,7 +557,7 @@
         },
         {
           "label": "No opening set: invoice dated 2 Apr",
-          "entryId": "je-773f8e2f-97b8-4aae-bda9-5a3db624c00a",
+          "entryId": "je-0080a19b-6111-4029-97b0-73b0bf7a6502",
           "date": "2026-04-02",
           "lines": [
             {
@@ -575,7 +575,7 @@
       ],
       "notes": [],
       "files": [],
-      "ranAt": "2026-12-04T05:07:47.334Z"
+      "ranAt": "2026-12-04T06:21:50.386Z"
     },
     {
       "id": "TST-F-3",
@@ -599,7 +599,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "6aa2aa24-0843-4ec4-93db-958c04f689f1",
+            "companyId": "cf0a4752-f019-49c4-b4d3-6e1e8608cfb5",
             "name": "Books"
           },
           "status": 201,
@@ -610,7 +610,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "6aa2aa24-0843-4ec4-93db-958c04f689f1",
+            "companyId": "cf0a4752-f019-49c4-b4d3-6e1e8608cfb5",
             "name": "Host School"
           },
           "status": 201,
@@ -621,7 +621,7 @@
           "method": "POST",
           "url": "/suppliers",
           "sent": {
-            "companyId": "6aa2aa24-0843-4ec4-93db-958c04f689f1",
+            "companyId": "cf0a4752-f019-49c4-b4d3-6e1e8608cfb5",
             "name": "Paper Co"
           },
           "status": 201,
@@ -632,8 +632,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "4defb3dd-affc-49ff-a739-6bbaf8a23d19",
-            "customerId": "241b7737-9e30-4c80-9d8b-2336c01814df",
+            "businessId": "67186d02-6065-452a-9fcc-7d94579ead95",
+            "customerId": "098191fc-a05a-41e6-b2a0-3afc5370e615",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-03-10",
             "lines": [
@@ -650,7 +650,7 @@
         {
           "text": "Finalise an invoice of Rs 10,000 dated 10 Mar 2026 (no opening set yet; past-month confirm given)",
           "method": "POST",
-          "url": "/invoices/c9be6fb1-c238-48e9-b0a0-14dcc3afb744/finalize",
+          "url": "/invoices/52499347-dee4-4cce-9996-16183639395a/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -662,8 +662,8 @@
           "method": "POST",
           "url": "/purchase-bills",
           "sent": {
-            "businessId": "4defb3dd-affc-49ff-a739-6bbaf8a23d19",
-            "supplierId": "f4c880a9-eed0-4c02-8141-60e2d62279fa",
+            "businessId": "67186d02-6065-452a-9fcc-7d94579ead95",
+            "supplierId": "07f474ae-dd36-49b7-b90c-ba1f6f718626",
             "number": "PB-6",
             "billDate": "2026-03-12",
             "paymentAccount": "PAYABLES",
@@ -681,7 +681,7 @@
         {
           "text": "Finalise a bill of Rs 5,000 dated 12 Mar 2026 (no opening set yet; past-month confirm given)",
           "method": "POST",
-          "url": "/purchase-bills/06c7f8e6-3158-4039-a96a-e1ef625c236a/finalize",
+          "url": "/purchase-bills/c4cba982-e565-42e2-9b76-c594dcf443ac/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -693,8 +693,8 @@
           "method": "POST",
           "url": "/opening-customer-balances",
           "sent": {
-            "businessId": "4defb3dd-affc-49ff-a739-6bbaf8a23d19",
-            "customerId": "241b7737-9e30-4c80-9d8b-2336c01814df",
+            "businessId": "67186d02-6065-452a-9fcc-7d94579ead95",
+            "customerId": "098191fc-a05a-41e6-b2a0-3afc5370e615",
             "asAt": "2026-03-31",
             "amountPaise": 700000,
             "incomePaise": 0,
@@ -709,8 +709,8 @@
           "method": "POST",
           "url": "/opening-customer-balances",
           "sent": {
-            "businessId": "4defb3dd-affc-49ff-a739-6bbaf8a23d19",
-            "customerId": "241b7737-9e30-4c80-9d8b-2336c01814df",
+            "businessId": "67186d02-6065-452a-9fcc-7d94579ead95",
+            "customerId": "098191fc-a05a-41e6-b2a0-3afc5370e615",
             "asAt": "2026-03-31",
             "amountPaise": 700000,
             "incomePaise": 0,
@@ -725,8 +725,8 @@
           "method": "POST",
           "url": "/opening-supplier-balances",
           "sent": {
-            "businessId": "4defb3dd-affc-49ff-a739-6bbaf8a23d19",
-            "supplierId": "f4c880a9-eed0-4c02-8141-60e2d62279fa",
+            "businessId": "67186d02-6065-452a-9fcc-7d94579ead95",
+            "supplierId": "07f474ae-dd36-49b7-b90c-ba1f6f718626",
             "asAt": "2026-04-30",
             "amountPaise": 300000,
             "confirmOpeningOverlap": true,
@@ -734,14 +734,14 @@
           },
           "status": 400,
           "outcome": "refused",
-          "message": "Your opening date is 2026-03-31; every opening balance uses that date. To move it, reverse your opening balances and enter them again on the new date."
+          "message": "Your opening date is 31 March 2026; every opening balance uses that date. To move it, reverse your opening balances and enter them again on the new date."
         },
         {
           "text": "Try a general opening set dated 28 Feb 2026",
           "method": "POST",
           "url": "/opening-balances",
           "sent": {
-            "businessId": "4defb3dd-affc-49ff-a739-6bbaf8a23d19",
+            "businessId": "67186d02-6065-452a-9fcc-7d94579ead95",
             "asAt": "2026-02-28",
             "lines": [
               {
@@ -760,15 +760,15 @@
           },
           "status": 400,
           "outcome": "refused",
-          "message": "Your opening date is 2026-03-31; every opening balance uses that date. To move it, reverse your opening balances and enter them again on the new date."
+          "message": "Your opening date is 31 March 2026; every opening balance uses that date. To move it, reverse your opening balances and enter them again on the new date."
         },
         {
           "text": "Try a customer opening credit of Rs 1,000 dated 30 Apr 2026 for Host School",
           "method": "POST",
           "url": "/opening-customer-credits",
           "sent": {
-            "businessId": "4defb3dd-affc-49ff-a739-6bbaf8a23d19",
-            "customerId": "241b7737-9e30-4c80-9d8b-2336c01814df",
+            "businessId": "67186d02-6065-452a-9fcc-7d94579ead95",
+            "customerId": "098191fc-a05a-41e6-b2a0-3afc5370e615",
             "asAt": "2026-04-30",
             "amountPaise": 100000,
             "confirmOpeningOverlap": true,
@@ -783,7 +783,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "6aa2aa24-0843-4ec4-93db-958c04f689f1",
+            "companyId": "cf0a4752-f019-49c4-b4d3-6e1e8608cfb5",
             "name": "Ramesh"
           },
           "status": 201,
@@ -794,7 +794,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "6aa2aa24-0843-4ec4-93db-958c04f689f1",
+            "companyId": "cf0a4752-f019-49c4-b4d3-6e1e8608cfb5",
             "name": "City Library"
           },
           "status": 201,
@@ -805,8 +805,8 @@
           "method": "POST",
           "url": "/opening-customer-balances",
           "sent": {
-            "businessId": "4defb3dd-affc-49ff-a739-6bbaf8a23d19",
-            "customerId": "49df6acf-8161-4001-8451-6a6f63c03a8c",
+            "businessId": "67186d02-6065-452a-9fcc-7d94579ead95",
+            "customerId": "1bd40b79-8dcd-4275-b1f8-414839ce15f2",
             "asAt": "2026-04-30",
             "amountPaise": 200000,
             "incomePaise": 0,
@@ -815,15 +815,15 @@
           },
           "status": 400,
           "outcome": "refused",
-          "message": "Your opening date is 2026-03-31; every opening balance uses that date. To move it, reverse your opening balances and enter them again on the new date."
+          "message": "Your opening date is 31 March 2026; every opening balance uses that date. To move it, reverse your opening balances and enter them again on the new date."
         },
         {
           "text": "Try a customer opening credit of Rs 1,000 dated 30 Apr 2026 for City Library (no opening entry of its own)",
           "method": "POST",
           "url": "/opening-customer-credits",
           "sent": {
-            "businessId": "4defb3dd-affc-49ff-a739-6bbaf8a23d19",
-            "customerId": "258b99ea-2381-4207-a1bf-4d9f16c7c9c1",
+            "businessId": "67186d02-6065-452a-9fcc-7d94579ead95",
+            "customerId": "549eabc6-9f31-4f0c-a3be-babfec3f383a",
             "asAt": "2026-04-30",
             "amountPaise": 100000,
             "confirmOpeningOverlap": true,
@@ -831,15 +831,15 @@
           },
           "status": 400,
           "outcome": "refused",
-          "message": "Your opening date is 2026-03-31; every opening balance uses that date. To move it, reverse your opening balances and enter them again on the new date."
+          "message": "Your opening date is 31 March 2026; every opening balance uses that date. To move it, reverse your opening balances and enter them again on the new date."
         },
         {
           "text": "Supplier opening balance of Rs 3,000 dated 31 Mar 2026",
           "method": "POST",
           "url": "/opening-supplier-balances",
           "sent": {
-            "businessId": "4defb3dd-affc-49ff-a739-6bbaf8a23d19",
-            "supplierId": "f4c880a9-eed0-4c02-8141-60e2d62279fa",
+            "businessId": "67186d02-6065-452a-9fcc-7d94579ead95",
+            "supplierId": "07f474ae-dd36-49b7-b90c-ba1f6f718626",
             "asAt": "2026-03-31",
             "amountPaise": 300000,
             "confirmOpeningOverlap": true,
@@ -851,7 +851,7 @@
         {
           "text": "Reverse the customer opening balance dated 31 Mar 2026 (past-month confirm given)",
           "method": "POST",
-          "url": "/opening-customer-balances/50f30e4e-f9c7-4ae4-967b-29adfb19a93d/reverse",
+          "url": "/opening-customer-balances/569bb76e-aa77-4f39-84a9-18805c8d662f/reverse",
           "sent": {
             "reversedOn": "2026-03-31",
             "confirmBackdatedMonth": true
@@ -862,7 +862,7 @@
         {
           "text": "Reverse the supplier opening balance dated 31 Mar 2026 (past-month confirm given)",
           "method": "POST",
-          "url": "/opening-supplier-balances/adf6cebe-9f99-4633-ac99-757941df5f03/reverse",
+          "url": "/opening-supplier-balances/8dd3b0d4-2fc4-45a1-84ad-fcb952ae0174/reverse",
           "sent": {
             "reversedOn": "2026-03-31",
             "confirmBackdatedMonth": true
@@ -875,8 +875,8 @@
           "method": "POST",
           "url": "/opening-customer-balances",
           "sent": {
-            "businessId": "4defb3dd-affc-49ff-a739-6bbaf8a23d19",
-            "customerId": "241b7737-9e30-4c80-9d8b-2336c01814df",
+            "businessId": "67186d02-6065-452a-9fcc-7d94579ead95",
+            "customerId": "098191fc-a05a-41e6-b2a0-3afc5370e615",
             "asAt": "2026-03-15",
             "amountPaise": 700000,
             "incomePaise": 0,
@@ -889,7 +889,7 @@
         {
           "text": "List the opening customer balances",
           "method": "GET",
-          "url": "/opening-customer-balances?businessId=4defb3dd-affc-49ff-a739-6bbaf8a23d19",
+          "url": "/opening-customer-balances?businessId=67186d02-6065-452a-9fcc-7d94579ead95",
           "status": 200,
           "outcome": "done"
         }
@@ -913,7 +913,7 @@
         },
         {
           "label": "Supplier opening set on a DIFFERENT date (30 Apr)",
-          "value": "Refused (400): Your opening date is 2026-03-31; every opening balance uses that date. To move it, reverse your opening balances and enter them again on the new date."
+          "value": "Refused (400): Your opening date is 31 March 2026; every opening balance uses that date. To move it, reverse your opening balances and enter them again on the new date."
         },
         {
           "label": "Supplier opening set on a DIFFERENT date (30 Apr) - journal entries posted",
@@ -921,7 +921,7 @@
         },
         {
           "label": "General opening set on a DIFFERENT date (28 Feb)",
-          "value": "Refused (400): Your opening date is 2026-03-31; every opening balance uses that date. To move it, reverse your opening balances and enter them again on the new date."
+          "value": "Refused (400): Your opening date is 31 March 2026; every opening balance uses that date. To move it, reverse your opening balances and enter them again on the new date."
         },
         {
           "label": "General opening set on a DIFFERENT date (28 Feb) - journal entries posted",
@@ -937,7 +937,7 @@
         },
         {
           "label": "Customer opening balance on a DIFFERENT date (30 Apr), new customer",
-          "value": "Refused (400): Your opening date is 2026-03-31; every opening balance uses that date. To move it, reverse your opening balances and enter them again on the new date."
+          "value": "Refused (400): Your opening date is 31 March 2026; every opening balance uses that date. To move it, reverse your opening balances and enter them again on the new date."
         },
         {
           "label": "Customer opening balance on a DIFFERENT date (30 Apr), new customer - journal entries posted",
@@ -945,7 +945,7 @@
         },
         {
           "label": "Customer opening credit on a DIFFERENT date (30 Apr), new customer",
-          "value": "Refused (400): Your opening date is 2026-03-31; every opening balance uses that date. To move it, reverse your opening balances and enter them again on the new date."
+          "value": "Refused (400): Your opening date is 31 March 2026; every opening balance uses that date. To move it, reverse your opening balances and enter them again on the new date."
         },
         {
           "label": "Customer opening credit on a DIFFERENT date (30 Apr), new customer - journal entries posted",
@@ -1009,7 +1009,7 @@
       "journals": [
         {
           "label": "Finalise an invoice of Rs 10,000 dated 10 Mar 2026 (no opening set yet; past-month confirm given)",
-          "entryId": "je-c9be6fb1-c238-48e9-b0a0-14dcc3afb744",
+          "entryId": "je-52499347-dee4-4cce-9996-16183639395a",
           "date": "2026-03-10",
           "lines": [
             {
@@ -1026,7 +1026,7 @@
         },
         {
           "label": "Finalise a bill of Rs 5,000 dated 12 Mar 2026 (no opening set yet; past-month confirm given)",
-          "entryId": "je-bill-06c7f8e6-3158-4039-a96a-e1ef625c236a",
+          "entryId": "je-bill-c4cba982-e565-42e2-9b76-c594dcf443ac",
           "date": "2026-03-12",
           "lines": [
             {
@@ -1043,7 +1043,7 @@
         },
         {
           "label": "Opening customer balance",
-          "entryId": "je-opening-customer-50f30e4e-f9c7-4ae4-967b-29adfb19a93d",
+          "entryId": "je-opening-customer-569bb76e-aa77-4f39-84a9-18805c8d662f",
           "date": "2026-03-31",
           "lines": [
             {
@@ -1060,7 +1060,7 @@
         },
         {
           "label": "Opening supplier balance (same date)",
-          "entryId": "je-opening-supplier-adf6cebe-9f99-4633-ac99-757941df5f03",
+          "entryId": "je-opening-supplier-8dd3b0d4-2fc4-45a1-84ad-fcb952ae0174",
           "date": "2026-03-31",
           "lines": [
             {
@@ -1077,7 +1077,7 @@
         },
         {
           "label": "Reversal of the customer opening balance",
-          "entryId": "je-opening-customer-reversal-50f30e4e-f9c7-4ae4-967b-29adfb19a93d",
+          "entryId": "je-opening-customer-reversal-569bb76e-aa77-4f39-84a9-18805c8d662f",
           "date": "2026-03-31",
           "lines": [
             {
@@ -1094,7 +1094,7 @@
         },
         {
           "label": "Reversal of the supplier opening balance",
-          "entryId": "je-opening-supplier-reversal-adf6cebe-9f99-4633-ac99-757941df5f03",
+          "entryId": "je-opening-supplier-reversal-8dd3b0d4-2fc4-45a1-84ad-fcb952ae0174",
           "date": "2026-03-31",
           "lines": [
             {
@@ -1111,7 +1111,7 @@
         },
         {
           "label": "Opening customer balance on the new date",
-          "entryId": "je-opening-customer-95f29e44-ac1c-4972-8a67-b7fa21b05447",
+          "entryId": "je-opening-customer-0ffc931f-5772-4c02-b0a3-9d248f8342e5",
           "date": "2026-03-15",
           "lines": [
             {
@@ -1131,7 +1131,7 @@
         "The customer-credit attempt for Host School on a different date was refused for a different reason (that customer already has an opening balance owed). So the date rule for the customer side was also tried on two customers with no opening entry of their own (Ramesh, City Library)."
       ],
       "files": [],
-      "ranAt": "2026-12-04T05:07:48.177Z"
+      "ranAt": "2026-12-04T06:21:51.140Z"
     },
     {
       "id": "TST-OC1",
@@ -1155,7 +1155,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "6e3e6c10-e3ce-43c7-9ff0-e79baab4b87d",
+            "companyId": "043d8226-cf10-40fa-ae88-65eb5ada8345",
             "name": "Books"
           },
           "status": 201,
@@ -1166,7 +1166,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "6e3e6c10-e3ce-43c7-9ff0-e79baab4b87d",
+            "companyId": "043d8226-cf10-40fa-ae88-65eb5ada8345",
             "name": "Host School"
           },
           "status": 201,
@@ -1177,7 +1177,7 @@
           "method": "POST",
           "url": "/bank-accounts",
           "sent": {
-            "companyId": "6e3e6c10-e3ce-43c7-9ff0-e79baab4b87d",
+            "companyId": "043d8226-cf10-40fa-ae88-65eb5ada8345",
             "name": "SBI",
             "kind": "CURRENT"
           },
@@ -1189,8 +1189,8 @@
           "method": "POST",
           "url": "/opening-customer-credits",
           "sent": {
-            "businessId": "6cc04974-10f2-46e8-9b8e-fd40369a8741",
-            "customerId": "e7ca1535-7f94-469d-a2f6-931b094aa319",
+            "businessId": "ffaa2a84-1cd6-4904-b28c-2c3509f169b5",
+            "customerId": "fc9d35f5-3dd8-4ed5-84bc-f8c0c0e6390b",
             "asAt": "2026-03-31",
             "amountPaise": 500000,
             "confirmBackdatedMonth": true
@@ -1201,21 +1201,21 @@
         {
           "text": "Open Host School's statement",
           "method": "GET",
-          "url": "/reports/customer-statement?customerId=e7ca1535-7f94-469d-a2f6-931b094aa319",
+          "url": "/reports/customer-statement?customerId=fc9d35f5-3dd8-4ed5-84bc-f8c0c0e6390b",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the receivables list",
           "method": "GET",
-          "url": "/reports/receivables?businessId=6cc04974-10f2-46e8-9b8e-fd40369a8741",
+          "url": "/reports/receivables?businessId=ffaa2a84-1cd6-4904-b28c-2c3509f169b5",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Refund Rs 3,000 on 10 Apr 2026 with NO money account picked",
           "method": "POST",
-          "url": "/opening-customer-credits/18458f6b-b7fa-43f0-a3aa-9556a9a7c694/refunds",
+          "url": "/opening-customer-credits/1b40f3f2-5c7f-4691-9996-113296149725/refunds",
           "sent": {
             "amountPaise": 300000,
             "refundedOn": "2026-04-10",
@@ -1228,7 +1228,7 @@
         {
           "text": "Refund Rs 3,000 on 10 Apr 2026 from SBI",
           "method": "POST",
-          "url": "/opening-customer-credits/18458f6b-b7fa-43f0-a3aa-9556a9a7c694/refunds",
+          "url": "/opening-customer-credits/1b40f3f2-5c7f-4691-9996-113296149725/refunds",
           "sent": {
             "amountPaise": 300000,
             "refundedOn": "2026-04-10",
@@ -1241,14 +1241,14 @@
         {
           "text": "Open Host School's statement again",
           "method": "GET",
-          "url": "/reports/customer-statement?customerId=e7ca1535-7f94-469d-a2f6-931b094aa319",
+          "url": "/reports/customer-statement?customerId=fc9d35f5-3dd8-4ed5-84bc-f8c0c0e6390b",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Refund the remaining Rs 2,000 on 15 Apr 2026 from SBI",
           "method": "POST",
-          "url": "/opening-customer-credits/18458f6b-b7fa-43f0-a3aa-9556a9a7c694/refunds",
+          "url": "/opening-customer-credits/1b40f3f2-5c7f-4691-9996-113296149725/refunds",
           "sent": {
             "amountPaise": 200000,
             "refundedOn": "2026-04-15",
@@ -1261,7 +1261,7 @@
         {
           "text": "Open Host School's statement after the full refund",
           "method": "GET",
-          "url": "/reports/customer-statement?customerId=e7ca1535-7f94-469d-a2f6-931b094aa319",
+          "url": "/reports/customer-statement?customerId=fc9d35f5-3dd8-4ed5-84bc-f8c0c0e6390b",
           "status": 200,
           "outcome": "done"
         }
@@ -1371,7 +1371,7 @@
       "journals": [
         {
           "label": "Opening credit",
-          "entryId": "je-opening-customer-credit-18458f6b-b7fa-43f0-a3aa-9556a9a7c694",
+          "entryId": "je-opening-customer-credit-1b40f3f2-5c7f-4691-9996-113296149725",
           "date": "2026-03-31",
           "lines": [
             {
@@ -1388,7 +1388,7 @@
         },
         {
           "label": "Refund from SBI",
-          "entryId": "je-opening-credit-refund-3c34b8d5-8be8-4c54-9801-ce33cac6c698",
+          "entryId": "je-opening-credit-refund-85c18a14-21b5-4745-bbeb-0b666b0eea22",
           "date": "2026-04-10",
           "lines": [
             {
@@ -1405,7 +1405,7 @@
         },
         {
           "label": "Second refund from SBI",
-          "entryId": "je-opening-credit-refund-e069fd1a-362d-4904-ad70-c152e52d30b4",
+          "entryId": "je-opening-credit-refund-e3209f88-767e-42cc-b537-f75bdd5712d4",
           "date": "2026-04-15",
           "lines": [
             {
@@ -1423,7 +1423,7 @@
       ],
       "notes": [],
       "files": [],
-      "ranAt": "2026-12-04T05:07:45.050Z"
+      "ranAt": "2026-12-04T06:21:48.585Z"
     },
     {
       "id": "TST-OC2",
@@ -1447,7 +1447,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "ca470799-0426-4230-801c-89bfb6858d6a",
+            "companyId": "0bbc5cba-decd-45a7-9a5d-45f3669831ce",
             "name": "Books"
           },
           "status": 201,
@@ -1458,7 +1458,7 @@
           "method": "POST",
           "url": "/suppliers",
           "sent": {
-            "companyId": "ca470799-0426-4230-801c-89bfb6858d6a",
+            "companyId": "0bbc5cba-decd-45a7-9a5d-45f3669831ce",
             "name": "Paper Co"
           },
           "status": 201,
@@ -1469,8 +1469,8 @@
           "method": "POST",
           "url": "/opening-supplier-credits",
           "sent": {
-            "businessId": "76b8ace8-c395-4e6d-8e77-c531e2cce581",
-            "supplierId": "776af579-476b-4acf-b7b3-5f8d3a4733bf",
+            "businessId": "9f668817-c780-487a-930b-7475c9c14d78",
+            "supplierId": "e56bac64-5244-4f05-8322-8338e7fd819d",
             "asAt": "2026-03-31",
             "amountPaise": 200000,
             "confirmBackdatedMonth": true
@@ -1481,21 +1481,21 @@
         {
           "text": "Open the supplier statement (after the opening entry)",
           "method": "GET",
-          "url": "/reports/supplier-statement?supplierId=776af579-476b-4acf-b7b3-5f8d3a4733bf",
+          "url": "/reports/supplier-statement?supplierId=e56bac64-5244-4f05-8322-8338e7fd819d",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the opening supplier credits list",
           "method": "GET",
-          "url": "/opening-supplier-credits?businessId=76b8ace8-c395-4e6d-8e77-c531e2cce581",
+          "url": "/opening-supplier-credits?businessId=9f668817-c780-487a-930b-7475c9c14d78",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Try to receive Rs 2,000 on 5 Apr 2026 with no account picked",
           "method": "POST",
-          "url": "/opening-supplier-credits/e4c7269f-ecd5-42fc-83be-44b74bab1147/receipts",
+          "url": "/opening-supplier-credits/776d3f61-4864-43f9-b6cc-d2e36dd0bd96/receipts",
           "sent": {
             "amountPaise": 200000,
             "receivedOn": "2026-04-05",
@@ -1508,7 +1508,7 @@
         {
           "text": "Try to receive Rs 2,000 into Cash dated 31 Mar 2026",
           "method": "POST",
-          "url": "/opening-supplier-credits/e4c7269f-ecd5-42fc-83be-44b74bab1147/receipts",
+          "url": "/opening-supplier-credits/776d3f61-4864-43f9-b6cc-d2e36dd0bd96/receipts",
           "sent": {
             "amountPaise": 200000,
             "receivedOn": "2026-03-31",
@@ -1517,12 +1517,12 @@
           },
           "status": 400,
           "outcome": "refused",
-          "message": "This receipt is dated on or before the opening date (2026-03-31), so it is already included in the opening credit."
+          "message": "This receipt is dated on or before the opening date (31 March 2026), so it is already included in the opening credit."
         },
         {
           "text": "Try to receive Rs 2,000 into Cash dated 15 Mar 2026",
           "method": "POST",
-          "url": "/opening-supplier-credits/e4c7269f-ecd5-42fc-83be-44b74bab1147/receipts",
+          "url": "/opening-supplier-credits/776d3f61-4864-43f9-b6cc-d2e36dd0bd96/receipts",
           "sent": {
             "amountPaise": 200000,
             "receivedOn": "2026-03-15",
@@ -1531,12 +1531,12 @@
           },
           "status": 400,
           "outcome": "refused",
-          "message": "This receipt is dated on or before the opening date (2026-03-31), so it is already included in the opening credit."
+          "message": "This receipt is dated on or before the opening date (31 March 2026), so it is already included in the opening credit."
         },
         {
           "text": "Try to receive Rs 2,500 into Cash on 5 Apr 2026",
           "method": "POST",
-          "url": "/opening-supplier-credits/e4c7269f-ecd5-42fc-83be-44b74bab1147/receipts",
+          "url": "/opening-supplier-credits/776d3f61-4864-43f9-b6cc-d2e36dd0bd96/receipts",
           "sent": {
             "amountPaise": 250000,
             "receivedOn": "2026-04-05",
@@ -1545,12 +1545,12 @@
           },
           "status": 400,
           "outcome": "refused",
-          "message": "Only 200000 paise is outstanding on this opening credit; a receipt of 250000 paise exceeds it."
+          "message": "Only Rs 2,000 is outstanding on this opening credit; a receipt of Rs 2,500 exceeds it."
         },
         {
           "text": "Receive Rs 2,000 into Cash on 5 Apr 2026",
           "method": "POST",
-          "url": "/opening-supplier-credits/e4c7269f-ecd5-42fc-83be-44b74bab1147/receipts",
+          "url": "/opening-supplier-credits/776d3f61-4864-43f9-b6cc-d2e36dd0bd96/receipts",
           "sent": {
             "amountPaise": 200000,
             "receivedOn": "2026-04-05",
@@ -1563,21 +1563,21 @@
         {
           "text": "Open the supplier statement (after the receipt)",
           "method": "GET",
-          "url": "/reports/supplier-statement?supplierId=776af579-476b-4acf-b7b3-5f8d3a4733bf",
+          "url": "/reports/supplier-statement?supplierId=e56bac64-5244-4f05-8322-8338e7fd819d",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the opening supplier credits list",
           "method": "GET",
-          "url": "/opening-supplier-credits?businessId=76b8ace8-c395-4e6d-8e77-c531e2cce581",
+          "url": "/opening-supplier-credits?businessId=9f668817-c780-487a-930b-7475c9c14d78",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the payables list",
           "method": "GET",
-          "url": "/reports/payables?businessId=76b8ace8-c395-4e6d-8e77-c531e2cce581",
+          "url": "/reports/payables?businessId=9f668817-c780-487a-930b-7475c9c14d78",
           "status": 200,
           "outcome": "done"
         }
@@ -1601,7 +1601,7 @@
         },
         {
           "label": "Receive dated ON the opening date",
-          "value": "Refused (400): This receipt is dated on or before the opening date (2026-03-31), so it is already included in the opening credit."
+          "value": "Refused (400): This receipt is dated on or before the opening date (31 March 2026), so it is already included in the opening credit."
         },
         {
           "label": "Receive dated ON the opening date - journal entries posted",
@@ -1609,7 +1609,7 @@
         },
         {
           "label": "Receive dated BEFORE the opening date",
-          "value": "Refused (400): This receipt is dated on or before the opening date (2026-03-31), so it is already included in the opening credit."
+          "value": "Refused (400): This receipt is dated on or before the opening date (31 March 2026), so it is already included in the opening credit."
         },
         {
           "label": "Receive dated BEFORE the opening date - journal entries posted",
@@ -1617,7 +1617,7 @@
         },
         {
           "label": "Receive MORE than the outstanding amount",
-          "value": "Refused (400): Only 200000 paise is outstanding on this opening credit; a receipt of 250000 paise exceeds it."
+          "value": "Refused (400): Only Rs 2,000 is outstanding on this opening credit; a receipt of Rs 2,500 exceeds it."
         },
         {
           "label": "Receive MORE than the outstanding amount - journal entries posted",
@@ -1694,7 +1694,7 @@
       "journals": [
         {
           "label": "Opening supplier credit",
-          "entryId": "je-opening-supplier-credit-e4c7269f-ecd5-42fc-83be-44b74bab1147",
+          "entryId": "je-opening-supplier-credit-776d3f61-4864-43f9-b6cc-d2e36dd0bd96",
           "date": "2026-03-31",
           "lines": [
             {
@@ -1711,7 +1711,7 @@
         },
         {
           "label": "Receipt into Cash",
-          "entryId": "je-opening-credit-receipt-5b411b90-dee7-40ee-9cae-a6b3098fe8f6",
+          "entryId": "je-opening-credit-receipt-dfaa9cc6-1204-4c6f-bc3e-a76f25fd9a02",
           "date": "2026-04-05",
           "lines": [
             {
@@ -1729,7 +1729,7 @@
       ],
       "notes": [],
       "files": [],
-      "ranAt": "2026-12-04T05:07:45.453Z"
+      "ranAt": "2026-12-04T06:21:48.916Z"
     },
     {
       "id": "TST-OC3",
@@ -1753,7 +1753,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "175077ce-26e1-4db3-b304-30c562bcaa55",
+            "companyId": "de5a9907-a05f-44f7-91f6-d3b5204f5b62",
             "name": "Books"
           },
           "status": 201,
@@ -1764,7 +1764,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "175077ce-26e1-4db3-b304-30c562bcaa55",
+            "companyId": "de5a9907-a05f-44f7-91f6-d3b5204f5b62",
             "name": "Host School"
           },
           "status": 201,
@@ -1775,7 +1775,7 @@
           "method": "POST",
           "url": "/bank-accounts",
           "sent": {
-            "companyId": "175077ce-26e1-4db3-b304-30c562bcaa55",
+            "companyId": "de5a9907-a05f-44f7-91f6-d3b5204f5b62",
             "name": "SBI",
             "kind": "CURRENT"
           },
@@ -1787,8 +1787,8 @@
           "method": "POST",
           "url": "/opening-customer-credits",
           "sent": {
-            "businessId": "3e3515c1-1ef4-4a57-9455-398123feb9df",
-            "customerId": "fa4182a7-7284-41de-9943-5f061b5ab9cf",
+            "businessId": "1d0966c1-8c15-4556-af42-62afa3182e7c",
+            "customerId": "5344d808-db7f-452f-b860-a444212aa22a",
             "asAt": "2026-03-31",
             "amountPaise": 500000,
             "confirmBackdatedMonth": true
@@ -1801,8 +1801,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "3e3515c1-1ef4-4a57-9455-398123feb9df",
-            "customerId": "fa4182a7-7284-41de-9943-5f061b5ab9cf",
+            "businessId": "1d0966c1-8c15-4556-af42-62afa3182e7c",
+            "customerId": "5344d808-db7f-452f-b860-a444212aa22a",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-04-15",
             "lines": [
@@ -1819,7 +1819,7 @@
         {
           "text": "Finalise the Rs 8,000 invoice dated 15 Apr 2026 (past-month confirm given)",
           "method": "POST",
-          "url": "/invoices/7c8d7266-aa56-403a-a500-482cd4f71ed6/finalize",
+          "url": "/invoices/d0c2e5cb-f342-42b9-b19e-f2cd4c40d85c/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -1829,16 +1829,16 @@
         {
           "text": "Open the receivables list",
           "method": "GET",
-          "url": "/reports/receivables?businessId=3e3515c1-1ef4-4a57-9455-398123feb9df",
+          "url": "/reports/receivables?businessId=1d0966c1-8c15-4556-af42-62afa3182e7c",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Use Rs 5,000 of the opening credit on the invoice, dated 20 Apr 2026 (past-month confirm given)",
           "method": "POST",
-          "url": "/opening-customer-credits/0427fcaa-e9c0-4f00-aa19-f0c9ecfeef3b/applications",
+          "url": "/opening-customer-credits/f11320d0-3151-46b4-b4ac-216ddf278562/applications",
           "sent": {
-            "invoiceId": "7c8d7266-aa56-403a-a500-482cd4f71ed6",
+            "invoiceId": "d0c2e5cb-f342-42b9-b19e-f2cd4c40d85c",
             "amountPaise": 500000,
             "appliedOn": "2026-04-20",
             "confirmBackdatedMonth": true
@@ -1849,39 +1849,39 @@
         {
           "text": "Open the receivables list",
           "method": "GET",
-          "url": "/reports/receivables?businessId=3e3515c1-1ef4-4a57-9455-398123feb9df",
+          "url": "/reports/receivables?businessId=1d0966c1-8c15-4556-af42-62afa3182e7c",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the customer statement (after the use)",
           "method": "GET",
-          "url": "/reports/customer-statement?customerId=fa4182a7-7284-41de-9943-5f061b5ab9cf",
+          "url": "/reports/customer-statement?customerId=5344d808-db7f-452f-b860-a444212aa22a",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the opening customer credits list",
           "method": "GET",
-          "url": "/opening-customer-credits?businessId=3e3515c1-1ef4-4a57-9455-398123feb9df",
+          "url": "/opening-customer-credits?businessId=1d0966c1-8c15-4556-af42-62afa3182e7c",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Try to reverse the opening credit (dated 20 May 2026) while the use stands",
           "method": "POST",
-          "url": "/opening-customer-credits/0427fcaa-e9c0-4f00-aa19-f0c9ecfeef3b/reverse",
+          "url": "/opening-customer-credits/f11320d0-3151-46b4-b4ac-216ddf278562/reverse",
           "sent": {
             "reversedOn": "2026-05-20"
           },
           "status": 400,
           "outcome": "refused",
-          "message": "Opening customer credit 0427fcaa-e9c0-4f00-aa19-f0c9ecfeef3b is used on an invoice. Undo that first, then reverse the credit."
+          "message": "This opening customer credit is used on an invoice. Undo that first, then reverse the credit."
         },
         {
           "text": "Try to cancel the invoice while the use stands",
           "method": "POST",
-          "url": "/invoices/7c8d7266-aa56-403a-a500-482cd4f71ed6/cancel",
+          "url": "/invoices/d0c2e5cb-f342-42b9-b19e-f2cd4c40d85c/cancel",
           "sent": {},
           "status": 400,
           "outcome": "refused",
@@ -1890,7 +1890,7 @@
         {
           "text": "Try to refund Rs 1,000 of the credit from SBI on 22 Apr 2026",
           "method": "POST",
-          "url": "/opening-customer-credits/0427fcaa-e9c0-4f00-aa19-f0c9ecfeef3b/refunds",
+          "url": "/opening-customer-credits/f11320d0-3151-46b4-b4ac-216ddf278562/refunds",
           "sent": {
             "amountPaise": 100000,
             "refundedOn": "2026-04-22",
@@ -1899,12 +1899,12 @@
           },
           "status": 400,
           "outcome": "refused",
-          "message": "Only 0 paise is outstanding on this opening credit; a refund of 100000 paise exceeds it."
+          "message": "Only Rs 0 is outstanding on this opening credit; a refund of Rs 1,000 exceeds it."
         },
         {
           "text": "Try to receive Rs 5,000 on the invoice on 25 Apr 2026 into SBI (past-month confirm given)",
           "method": "POST",
-          "url": "/invoices/7c8d7266-aa56-403a-a500-482cd4f71ed6/payments",
+          "url": "/invoices/d0c2e5cb-f342-42b9-b19e-f2cd4c40d85c/payments",
           "sent": {
             "amountPaise": 500000,
             "paidOn": "2026-04-25",
@@ -1913,12 +1913,12 @@
           },
           "status": 400,
           "outcome": "refused",
-          "message": "Payment cannot exceed the invoice outstanding balance of 300000 paise."
+          "message": "Payment cannot exceed the invoice outstanding balance of Rs 3,000."
         },
         {
           "text": "Try to receive Rs 3,000 on the invoice on 25 Apr 2026 into SBI (past-month confirm given)",
           "method": "POST",
-          "url": "/invoices/7c8d7266-aa56-403a-a500-482cd4f71ed6/payments",
+          "url": "/invoices/d0c2e5cb-f342-42b9-b19e-f2cd4c40d85c/payments",
           "sent": {
             "amountPaise": 300000,
             "paidOn": "2026-04-25",
@@ -1931,14 +1931,14 @@
         {
           "text": "Open the receivables list",
           "method": "GET",
-          "url": "/reports/receivables?businessId=3e3515c1-1ef4-4a57-9455-398123feb9df",
+          "url": "/reports/receivables?businessId=1d0966c1-8c15-4556-af42-62afa3182e7c",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Undo the use on 25 Apr 2026 (past-month confirm given); the Rs 3,000 receipt above is still in place",
           "method": "POST",
-          "url": "/opening-credit-applications/5955dd2a-981d-4164-87d4-3e1ef09d1049/undo",
+          "url": "/opening-credit-applications/e8e10490-abcf-451f-ae79-5c5cc4c3507a/undo",
           "sent": {
             "reversedOn": "2026-04-25",
             "confirmBackdatedMonth": true
@@ -1949,21 +1949,21 @@
         {
           "text": "Open the receivables list",
           "method": "GET",
-          "url": "/reports/receivables?businessId=3e3515c1-1ef4-4a57-9455-398123feb9df",
+          "url": "/reports/receivables?businessId=1d0966c1-8c15-4556-af42-62afa3182e7c",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the customer statement (after the undo (receipt still in place))",
           "method": "GET",
-          "url": "/reports/customer-statement?customerId=fa4182a7-7284-41de-9943-5f061b5ab9cf",
+          "url": "/reports/customer-statement?customerId=5344d808-db7f-452f-b860-a444212aa22a",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the opening customer credits list",
           "method": "GET",
-          "url": "/opening-customer-credits?businessId=3e3515c1-1ef4-4a57-9455-398123feb9df",
+          "url": "/opening-customer-credits?businessId=1d0966c1-8c15-4556-af42-62afa3182e7c",
           "status": 200,
           "outcome": "done"
         },
@@ -1983,7 +1983,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "ccb8551d-0cec-405a-96b4-7be863eba16e",
+            "companyId": "a9d3b5b0-25f6-4109-ae59-8e3db547636e",
             "name": "Books"
           },
           "status": 201,
@@ -1994,7 +1994,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "ccb8551d-0cec-405a-96b4-7be863eba16e",
+            "companyId": "a9d3b5b0-25f6-4109-ae59-8e3db547636e",
             "name": "Host School"
           },
           "status": 201,
@@ -2005,7 +2005,7 @@
           "method": "POST",
           "url": "/bank-accounts",
           "sent": {
-            "companyId": "ccb8551d-0cec-405a-96b4-7be863eba16e",
+            "companyId": "a9d3b5b0-25f6-4109-ae59-8e3db547636e",
             "name": "SBI",
             "kind": "CURRENT"
           },
@@ -2017,8 +2017,8 @@
           "method": "POST",
           "url": "/opening-customer-credits",
           "sent": {
-            "businessId": "09c2cea7-f532-42f9-88c6-0145d9ef2051",
-            "customerId": "2002669f-8382-47c2-bb45-af530d5afaea",
+            "businessId": "9ff3b9ae-6555-4fe1-8b14-9a3992e350d2",
+            "customerId": "a71417d2-46a6-44a4-923a-837c84d43cde",
             "asAt": "2026-03-31",
             "amountPaise": 500000,
             "confirmBackdatedMonth": true
@@ -2031,8 +2031,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "09c2cea7-f532-42f9-88c6-0145d9ef2051",
-            "customerId": "2002669f-8382-47c2-bb45-af530d5afaea",
+            "businessId": "9ff3b9ae-6555-4fe1-8b14-9a3992e350d2",
+            "customerId": "a71417d2-46a6-44a4-923a-837c84d43cde",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-04-15",
             "lines": [
@@ -2049,7 +2049,7 @@
         {
           "text": "Finalise the Rs 8,000 invoice dated 15 Apr 2026 (past-month confirm given)",
           "method": "POST",
-          "url": "/invoices/0ba3b088-7ac1-405e-a1e5-b8f43d4ea588/finalize",
+          "url": "/invoices/a8c275d8-6178-41fb-8e25-5141afb974b1/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -2059,9 +2059,9 @@
         {
           "text": "Use Rs 5,000 of the opening credit on the invoice, dated 20 Apr 2026 (past-month confirm given)",
           "method": "POST",
-          "url": "/opening-customer-credits/53f0e733-9b47-411a-b7b5-4da86602200a/applications",
+          "url": "/opening-customer-credits/614605dd-c634-4cf2-b506-ae5c76b5c171/applications",
           "sent": {
-            "invoiceId": "0ba3b088-7ac1-405e-a1e5-b8f43d4ea588",
+            "invoiceId": "a8c275d8-6178-41fb-8e25-5141afb974b1",
             "amountPaise": 500000,
             "appliedOn": "2026-04-20",
             "confirmBackdatedMonth": true
@@ -2072,7 +2072,7 @@
         {
           "text": "Run 2: undo the use on 25 Apr 2026 (past-month confirm given)",
           "method": "POST",
-          "url": "/opening-credit-applications/bef3f788-821b-495c-92f2-5036cc966c60/undo",
+          "url": "/opening-credit-applications/539a4392-f6c7-4d7c-933d-1fb1bee3bb60/undo",
           "sent": {
             "reversedOn": "2026-04-25",
             "confirmBackdatedMonth": true
@@ -2083,21 +2083,21 @@
         {
           "text": "Open the receivables list",
           "method": "GET",
-          "url": "/reports/receivables?businessId=09c2cea7-f532-42f9-88c6-0145d9ef2051",
+          "url": "/reports/receivables?businessId=9ff3b9ae-6555-4fe1-8b14-9a3992e350d2",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the customer statement ((run 2) after the undo)",
           "method": "GET",
-          "url": "/reports/customer-statement?customerId=2002669f-8382-47c2-bb45-af530d5afaea",
+          "url": "/reports/customer-statement?customerId=a71417d2-46a6-44a4-923a-837c84d43cde",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the opening customer credits list",
           "method": "GET",
-          "url": "/opening-customer-credits?businessId=09c2cea7-f532-42f9-88c6-0145d9ef2051",
+          "url": "/opening-customer-credits?businessId=9ff3b9ae-6555-4fe1-8b14-9a3992e350d2",
           "status": 200,
           "outcome": "done"
         },
@@ -2117,7 +2117,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "fcb967a9-f192-4561-9ff8-22d759a908d9",
+            "companyId": "8a1ef7cf-2bec-4fa9-b02e-4e1b6cb89c39",
             "name": "Books"
           },
           "status": 201,
@@ -2128,7 +2128,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "fcb967a9-f192-4561-9ff8-22d759a908d9",
+            "companyId": "8a1ef7cf-2bec-4fa9-b02e-4e1b6cb89c39",
             "name": "Host School"
           },
           "status": 201,
@@ -2139,7 +2139,7 @@
           "method": "POST",
           "url": "/bank-accounts",
           "sent": {
-            "companyId": "fcb967a9-f192-4561-9ff8-22d759a908d9",
+            "companyId": "8a1ef7cf-2bec-4fa9-b02e-4e1b6cb89c39",
             "name": "SBI",
             "kind": "CURRENT"
           },
@@ -2151,8 +2151,8 @@
           "method": "POST",
           "url": "/opening-customer-credits",
           "sent": {
-            "businessId": "5c904f87-71b4-44ee-a489-e914feb57550",
-            "customerId": "854f5942-5cae-45b3-bb55-8b38903151aa",
+            "businessId": "5375e5e4-011b-4f2d-b36e-a2b194fb506e",
+            "customerId": "f4059fec-b8ae-442a-818b-8866423e449b",
             "asAt": "2026-03-31",
             "amountPaise": 500000,
             "confirmBackdatedMonth": true
@@ -2165,8 +2165,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "5c904f87-71b4-44ee-a489-e914feb57550",
-            "customerId": "854f5942-5cae-45b3-bb55-8b38903151aa",
+            "businessId": "5375e5e4-011b-4f2d-b36e-a2b194fb506e",
+            "customerId": "f4059fec-b8ae-442a-818b-8866423e449b",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-04-15",
             "lines": [
@@ -2183,7 +2183,7 @@
         {
           "text": "Finalise the Rs 8,000 invoice dated 15 Apr 2026 (past-month confirm given)",
           "method": "POST",
-          "url": "/invoices/13ce6d63-9276-471d-90e0-2b66c1a22293/finalize",
+          "url": "/invoices/4d8044fd-f6d7-4c42-b3ae-267a675e835d/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -2193,9 +2193,9 @@
         {
           "text": "Use Rs 2,000 of the opening credit on the invoice, dated 20 Apr 2026 (past-month confirm given)",
           "method": "POST",
-          "url": "/opening-customer-credits/60a6d6ec-c600-45d7-84cb-d0003dedf1f0/applications",
+          "url": "/opening-customer-credits/49445b7a-5202-4958-a22c-dc7ab13e50b6/applications",
           "sent": {
-            "invoiceId": "13ce6d63-9276-471d-90e0-2b66c1a22293",
+            "invoiceId": "4d8044fd-f6d7-4c42-b3ae-267a675e835d",
             "amountPaise": 200000,
             "appliedOn": "2026-04-20",
             "confirmBackdatedMonth": true
@@ -2206,14 +2206,14 @@
         {
           "text": "Open the opening customer credits list",
           "method": "GET",
-          "url": "/opening-customer-credits?businessId=5c904f87-71b4-44ee-a489-e914feb57550",
+          "url": "/opening-customer-credits?businessId=5375e5e4-011b-4f2d-b36e-a2b194fb506e",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Run 3: try to refund Rs 3,500 from SBI on 22 Apr 2026",
           "method": "POST",
-          "url": "/opening-customer-credits/60a6d6ec-c600-45d7-84cb-d0003dedf1f0/refunds",
+          "url": "/opening-customer-credits/49445b7a-5202-4958-a22c-dc7ab13e50b6/refunds",
           "sent": {
             "amountPaise": 350000,
             "refundedOn": "2026-04-22",
@@ -2222,12 +2222,12 @@
           },
           "status": 400,
           "outcome": "refused",
-          "message": "Only 300000 paise is outstanding on this opening credit; a refund of 350000 paise exceeds it."
+          "message": "Only Rs 3,000 is outstanding on this opening credit; a refund of Rs 3,500 exceeds it."
         },
         {
           "text": "Run 3: try to refund Rs 3,000 from SBI on 22 Apr 2026",
           "method": "POST",
-          "url": "/opening-customer-credits/60a6d6ec-c600-45d7-84cb-d0003dedf1f0/refunds",
+          "url": "/opening-customer-credits/49445b7a-5202-4958-a22c-dc7ab13e50b6/refunds",
           "sent": {
             "amountPaise": 300000,
             "refundedOn": "2026-04-22",
@@ -2240,7 +2240,7 @@
         {
           "text": "Open the opening customer credits list",
           "method": "GET",
-          "url": "/opening-customer-credits?businessId=5c904f87-71b4-44ee-a489-e914feb57550",
+          "url": "/opening-customer-credits?businessId=5375e5e4-011b-4f2d-b36e-a2b194fb506e",
           "status": 200,
           "outcome": "done"
         }
@@ -2272,7 +2272,7 @@
         },
         {
           "label": "Reverse the opening credit while the use stands",
-          "value": "Refused (400): Opening customer credit 0427fcaa-e9c0-4f00-aa19-f0c9ecfeef3b is used on an invoice. Undo that first, then reverse the credit."
+          "value": "Refused (400): This opening customer credit is used on an invoice. Undo that first, then reverse the credit."
         },
         {
           "label": "Reverse the opening credit while the use stands - journal entries posted",
@@ -2288,7 +2288,7 @@
         },
         {
           "label": "Refund the (fully used) credit while the use stands",
-          "value": "Refused (400): Only 0 paise is outstanding on this opening credit; a refund of 100000 paise exceeds it."
+          "value": "Refused (400): Only Rs 0 is outstanding on this opening credit; a refund of Rs 1,000 exceeds it."
         },
         {
           "label": "Refund the (fully used) credit while the use stands - journal entries posted",
@@ -2296,7 +2296,7 @@
         },
         {
           "label": "Receive Rs 5,000 on the invoice",
-          "value": "Refused (400): Payment cannot exceed the invoice outstanding balance of 300000 paise."
+          "value": "Refused (400): Payment cannot exceed the invoice outstanding balance of Rs 3,000."
         },
         {
           "label": "Receive Rs 5,000 on the invoice - journal entries posted",
@@ -2376,7 +2376,7 @@
         },
         {
           "label": "Run 3: refund Rs 3,500 (more than is left)",
-          "value": "Refused (400): Only 300000 paise is outstanding on this opening credit; a refund of 350000 paise exceeds it."
+          "value": "Refused (400): Only Rs 3,000 is outstanding on this opening credit; a refund of Rs 3,500 exceeds it."
         },
         {
           "label": "Run 3: refund Rs 3,500 (more than is left) - journal entries posted",
@@ -2499,7 +2499,7 @@
       "journals": [
         {
           "label": "Opening credit",
-          "entryId": "je-opening-customer-credit-0427fcaa-e9c0-4f00-aa19-f0c9ecfeef3b",
+          "entryId": "je-opening-customer-credit-f11320d0-3151-46b4-b4ac-216ddf278562",
           "date": "2026-03-31",
           "lines": [
             {
@@ -2516,7 +2516,7 @@
         },
         {
           "label": "Finalise the Rs 8,000 invoice dated 15 Apr 2026 (past-month confirm given)",
-          "entryId": "je-7c8d7266-aa56-403a-a500-482cd4f71ed6",
+          "entryId": "je-d0c2e5cb-f342-42b9-b19e-f2cd4c40d85c",
           "date": "2026-04-15",
           "lines": [
             {
@@ -2533,7 +2533,7 @@
         },
         {
           "label": "Use of credit (20 Apr 2026)",
-          "entryId": "je-opening-credit-apply-5955dd2a-981d-4164-87d4-3e1ef09d1049",
+          "entryId": "je-opening-credit-apply-e8e10490-abcf-451f-ae79-5c5cc4c3507a",
           "date": "2026-04-20",
           "lines": [
             {
@@ -2550,7 +2550,7 @@
         },
         {
           "label": "Receipt of Rs 3,000",
-          "entryId": "je-payment-3959c2d3-5ab7-4691-9d11-f55804b6f1f1",
+          "entryId": "je-payment-fdc831b1-0ad9-4069-9b45-0ad1be2b6e51",
           "date": "2026-04-25",
           "lines": [
             {
@@ -2567,7 +2567,7 @@
         },
         {
           "label": "Undo of the use (25 Apr)",
-          "entryId": "je-opening-credit-unapply-5955dd2a-981d-4164-87d4-3e1ef09d1049",
+          "entryId": "je-opening-credit-unapply-e8e10490-abcf-451f-ae79-5c5cc4c3507a",
           "date": "2026-04-25",
           "lines": [
             {
@@ -2584,7 +2584,7 @@
         },
         {
           "label": "Opening credit",
-          "entryId": "je-opening-customer-credit-53f0e733-9b47-411a-b7b5-4da86602200a",
+          "entryId": "je-opening-customer-credit-614605dd-c634-4cf2-b506-ae5c76b5c171",
           "date": "2026-03-31",
           "lines": [
             {
@@ -2601,7 +2601,7 @@
         },
         {
           "label": "Finalise the Rs 8,000 invoice dated 15 Apr 2026 (past-month confirm given)",
-          "entryId": "je-0ba3b088-7ac1-405e-a1e5-b8f43d4ea588",
+          "entryId": "je-a8c275d8-6178-41fb-8e25-5141afb974b1",
           "date": "2026-04-15",
           "lines": [
             {
@@ -2618,7 +2618,7 @@
         },
         {
           "label": "Use of credit (20 Apr 2026)",
-          "entryId": "je-opening-credit-apply-bef3f788-821b-495c-92f2-5036cc966c60",
+          "entryId": "je-opening-credit-apply-539a4392-f6c7-4d7c-933d-1fb1bee3bb60",
           "date": "2026-04-20",
           "lines": [
             {
@@ -2635,7 +2635,7 @@
         },
         {
           "label": "Run 2: undo of the use (25 Apr)",
-          "entryId": "je-opening-credit-unapply-bef3f788-821b-495c-92f2-5036cc966c60",
+          "entryId": "je-opening-credit-unapply-539a4392-f6c7-4d7c-933d-1fb1bee3bb60",
           "date": "2026-04-25",
           "lines": [
             {
@@ -2652,7 +2652,7 @@
         },
         {
           "label": "Opening credit",
-          "entryId": "je-opening-customer-credit-60a6d6ec-c600-45d7-84cb-d0003dedf1f0",
+          "entryId": "je-opening-customer-credit-49445b7a-5202-4958-a22c-dc7ab13e50b6",
           "date": "2026-03-31",
           "lines": [
             {
@@ -2669,7 +2669,7 @@
         },
         {
           "label": "Finalise the Rs 8,000 invoice dated 15 Apr 2026 (past-month confirm given)",
-          "entryId": "je-13ce6d63-9276-471d-90e0-2b66c1a22293",
+          "entryId": "je-4d8044fd-f6d7-4c42-b3ae-267a675e835d",
           "date": "2026-04-15",
           "lines": [
             {
@@ -2686,7 +2686,7 @@
         },
         {
           "label": "Use of credit (20 Apr 2026)",
-          "entryId": "je-opening-credit-apply-07fdd0c7-e84d-4a63-9e2b-82a5cbded6cc",
+          "entryId": "je-opening-credit-apply-9222ce46-3057-4a36-ba3b-6f3dffabc954",
           "date": "2026-04-20",
           "lines": [
             {
@@ -2703,7 +2703,7 @@
         },
         {
           "label": "Run 3: refund from SBI",
-          "entryId": "je-opening-credit-refund-e2e442e3-76ea-4769-98c2-af02ca482443",
+          "entryId": "je-opening-credit-refund-99f0bcb2-fac9-426c-941c-01ad2751a8f0",
           "date": "2026-04-22",
           "lines": [
             {
@@ -2723,7 +2723,7 @@
         "Run 1 follows the card literally: the Rs 3,000 receipt is taken BEFORE the undo, so the invoice figure after the undo includes that receipt. Run 2 below repeats the use and undo with no receipt, to show the invoice with nothing else on it."
       ],
       "files": [],
-      "ranAt": "2026-12-04T05:07:45.634Z"
+      "ranAt": "2026-12-04T06:21:49.066Z"
     },
     {
       "id": "TST-OC4",
@@ -2747,7 +2747,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "682bb81c-21bd-48e5-932a-f50f136882a8",
+            "companyId": "ccb67b6a-ab7f-4633-9b5f-384a7270e6c3",
             "name": "Books"
           },
           "status": 201,
@@ -2758,7 +2758,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "682bb81c-21bd-48e5-932a-f50f136882a8",
+            "companyId": "ccb67b6a-ab7f-4633-9b5f-384a7270e6c3",
             "name": "Host School"
           },
           "status": 201,
@@ -2769,7 +2769,7 @@
           "method": "POST",
           "url": "/bank-accounts",
           "sent": {
-            "companyId": "682bb81c-21bd-48e5-932a-f50f136882a8",
+            "companyId": "ccb67b6a-ab7f-4633-9b5f-384a7270e6c3",
             "name": "SBI",
             "kind": "CURRENT"
           },
@@ -2781,8 +2781,8 @@
           "method": "POST",
           "url": "/opening-customer-credits",
           "sent": {
-            "businessId": "4929929a-bd0f-4975-8bb8-01c617741df1",
-            "customerId": "35598cdf-d485-4d2a-9a51-9690fd325246",
+            "businessId": "35929100-cce0-47d6-9f2a-bb11d05f95f2",
+            "customerId": "de2e0624-d7c2-4ea6-8867-712e711043a7",
             "asAt": "2026-03-31",
             "amountPaise": 500000,
             "confirmBackdatedMonth": true
@@ -2795,8 +2795,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "4929929a-bd0f-4975-8bb8-01c617741df1",
-            "customerId": "35598cdf-d485-4d2a-9a51-9690fd325246",
+            "businessId": "35929100-cce0-47d6-9f2a-bb11d05f95f2",
+            "customerId": "de2e0624-d7c2-4ea6-8867-712e711043a7",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-04-15",
             "lines": [
@@ -2813,7 +2813,7 @@
         {
           "text": "Finalise the Rs 8,000 invoice dated 15 Apr 2026 (past-month confirm given)",
           "method": "POST",
-          "url": "/invoices/ebfd84f0-a87f-4bea-a105-1a2d8052521b/finalize",
+          "url": "/invoices/42a628c2-cdca-46a0-a9e6-e6272bd538b1/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -2823,9 +2823,9 @@
         {
           "text": "Use Rs 5,000 of the opening credit on the invoice, dated 20 Apr 2026 (past-month confirm given)",
           "method": "POST",
-          "url": "/opening-customer-credits/5c43882f-54c8-40a4-b454-698d4f184bcf/applications",
+          "url": "/opening-customer-credits/111ab42f-e8a5-43f1-aff5-146b91d80174/applications",
           "sent": {
-            "invoiceId": "ebfd84f0-a87f-4bea-a105-1a2d8052521b",
+            "invoiceId": "42a628c2-cdca-46a0-a9e6-e6272bd538b1",
             "amountPaise": 500000,
             "appliedOn": "2026-04-20",
             "confirmBackdatedMonth": true
@@ -2836,7 +2836,7 @@
         {
           "text": "Open the receivables list",
           "method": "GET",
-          "url": "/reports/receivables?businessId=4929929a-bd0f-4975-8bb8-01c617741df1",
+          "url": "/reports/receivables?businessId=35929100-cce0-47d6-9f2a-bb11d05f95f2",
           "status": 200,
           "outcome": "done"
         },
@@ -2845,7 +2845,7 @@
           "method": "POST",
           "url": "/credit-notes",
           "sent": {
-            "invoiceId": "ebfd84f0-a87f-4bea-a105-1a2d8052521b",
+            "invoiceId": "42a628c2-cdca-46a0-a9e6-e6272bd538b1",
             "reason": "Goods returned",
             "noteDate": "2026-05-20",
             "lines": [
@@ -2862,7 +2862,7 @@
         {
           "text": "Finalise the credit note",
           "method": "POST",
-          "url": "/credit-notes/5b9381b1-cdad-47c1-9362-bd5864f818b6/finalize",
+          "url": "/credit-notes/1b931542-d227-4400-a747-d8c05b51b3a9/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -2870,21 +2870,21 @@
         {
           "text": "Open the receivables list",
           "method": "GET",
-          "url": "/reports/receivables?businessId=4929929a-bd0f-4975-8bb8-01c617741df1",
+          "url": "/reports/receivables?businessId=35929100-cce0-47d6-9f2a-bb11d05f95f2",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the credit note's balance",
           "method": "GET",
-          "url": "/credit-notes/5b9381b1-cdad-47c1-9362-bd5864f818b6/balance",
+          "url": "/credit-notes/1b931542-d227-4400-a747-d8c05b51b3a9/balance",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Undo the credit use on 20 May 2026",
           "method": "POST",
-          "url": "/opening-credit-applications/3ff28741-b12e-4d9d-a1c6-89ece4c40946/undo",
+          "url": "/opening-credit-applications/10a226ba-c335-453f-9748-bb811814e98a/undo",
           "sent": {
             "reversedOn": "2026-05-20"
           },
@@ -2894,49 +2894,49 @@
         {
           "text": "Open the receivables list",
           "method": "GET",
-          "url": "/reports/receivables?businessId=4929929a-bd0f-4975-8bb8-01c617741df1",
+          "url": "/reports/receivables?businessId=35929100-cce0-47d6-9f2a-bb11d05f95f2",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the opening customer credits list",
           "method": "GET",
-          "url": "/opening-customer-credits?businessId=4929929a-bd0f-4975-8bb8-01c617741df1",
+          "url": "/opening-customer-credits?businessId=35929100-cce0-47d6-9f2a-bb11d05f95f2",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the credit note's balance again",
           "method": "GET",
-          "url": "/credit-notes/5b9381b1-cdad-47c1-9362-bd5864f818b6/balance",
+          "url": "/credit-notes/1b931542-d227-4400-a747-d8c05b51b3a9/balance",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the trial balance",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=4929929a-bd0f-4975-8bb8-01c617741df1",
+          "url": "/reports/trial-balance?businessId=35929100-cce0-47d6-9f2a-bb11d05f95f2",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the trial balance",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=4929929a-bd0f-4975-8bb8-01c617741df1",
+          "url": "/reports/trial-balance?businessId=35929100-cce0-47d6-9f2a-bb11d05f95f2",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the customer statement (after the undo)",
           "method": "GET",
-          "url": "/reports/customer-statement?customerId=35598cdf-d485-4d2a-9a51-9690fd325246",
+          "url": "/reports/customer-statement?customerId=de2e0624-d7c2-4ea6-8867-712e711043a7",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open Customer Balance Detail",
           "method": "GET",
-          "url": "/reports/customer-balance-detail?businessId=4929929a-bd0f-4975-8bb8-01c617741df1",
+          "url": "/reports/customer-balance-detail?businessId=35929100-cce0-47d6-9f2a-bb11d05f95f2",
           "status": 200,
           "outcome": "done"
         }
@@ -3004,7 +3004,7 @@
         },
         {
           "label": "Customer Balance Detail after the undo - grand total",
-          "value": "Rs 0"
+          "value": "-Rs 5,000"
         }
       ],
       "tables": [
@@ -3073,12 +3073,21 @@
             ],
             [
               "Host School",
+              "CREDIT_NOTE",
+              "CN-001/26-27",
+              "20 May 2026",
+              "-Rs 5,000",
+              "Rs 0",
+              "-Rs 5,000"
+            ],
+            [
+              "Host School",
               "Subtotal",
               "",
               "",
               "",
               "",
-              "Rs 0"
+              "-Rs 5,000"
             ]
           ]
         }
@@ -3086,7 +3095,7 @@
       "journals": [
         {
           "label": "Opening credit",
-          "entryId": "je-opening-customer-credit-5c43882f-54c8-40a4-b454-698d4f184bcf",
+          "entryId": "je-opening-customer-credit-111ab42f-e8a5-43f1-aff5-146b91d80174",
           "date": "2026-03-31",
           "lines": [
             {
@@ -3103,7 +3112,7 @@
         },
         {
           "label": "Finalise the Rs 8,000 invoice dated 15 Apr 2026 (past-month confirm given)",
-          "entryId": "je-ebfd84f0-a87f-4bea-a105-1a2d8052521b",
+          "entryId": "je-42a628c2-cdca-46a0-a9e6-e6272bd538b1",
           "date": "2026-04-15",
           "lines": [
             {
@@ -3120,7 +3129,7 @@
         },
         {
           "label": "Use of credit (20 Apr 2026)",
-          "entryId": "je-opening-credit-apply-3ff28741-b12e-4d9d-a1c6-89ece4c40946",
+          "entryId": "je-opening-credit-apply-10a226ba-c335-453f-9748-bb811814e98a",
           "date": "2026-04-20",
           "lines": [
             {
@@ -3137,7 +3146,7 @@
         },
         {
           "label": "Credit note of Rs 8,000",
-          "entryId": "je-credit-note-5b9381b1-cdad-47c1-9362-bd5864f818b6",
+          "entryId": "je-credit-note-1b931542-d227-4400-a747-d8c05b51b3a9",
           "date": "2026-05-20",
           "lines": [
             {
@@ -3159,7 +3168,7 @@
         },
         {
           "label": "Undo of the use (20 May)",
-          "entryId": "je-opening-credit-unapply-3ff28741-b12e-4d9d-a1c6-89ece4c40946",
+          "entryId": "je-opening-credit-unapply-10a226ba-c335-453f-9748-bb811814e98a",
           "date": "2026-05-20",
           "lines": [
             {
@@ -3179,7 +3188,7 @@
         "The views above are recorded side by side and are not all the same figure: the statement, Balance Detail and the two ledgers each answer a slightly different question. Compare them with your hand figure."
       ],
       "files": [],
-      "ranAt": "2026-12-04T05:07:46.219Z"
+      "ranAt": "2026-12-04T06:21:49.501Z"
     },
     {
       "id": "TST-OC5",
@@ -3203,7 +3212,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "c0f40a7b-7fd1-4a6c-adc4-1975abae2f17",
+            "companyId": "9feaf84a-9d72-4236-9edc-d9b1888c201f",
             "name": "Books"
           },
           "status": 201,
@@ -3214,7 +3223,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "c0f40a7b-7fd1-4a6c-adc4-1975abae2f17",
+            "companyId": "9feaf84a-9d72-4236-9edc-d9b1888c201f",
             "name": "Host School"
           },
           "status": 201,
@@ -3225,8 +3234,8 @@
           "method": "POST",
           "url": "/opening-customer-credits",
           "sent": {
-            "businessId": "fcdf5714-6ed0-4e10-a0f3-d5dd0c727e3d",
-            "customerId": "db36f031-35a0-4c28-9ae9-fe471f0f7bf6",
+            "businessId": "1a20ca49-9169-46fc-90a5-b6e5bf8a99fe",
+            "customerId": "63b625e8-fe18-4072-bb9c-7b55ac4065e4",
             "asAt": "2026-03-31",
             "amountPaise": 300000,
             "confirmBackdatedMonth": true
@@ -3239,8 +3248,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "fcdf5714-6ed0-4e10-a0f3-d5dd0c727e3d",
-            "customerId": "db36f031-35a0-4c28-9ae9-fe471f0f7bf6",
+            "businessId": "1a20ca49-9169-46fc-90a5-b6e5bf8a99fe",
+            "customerId": "63b625e8-fe18-4072-bb9c-7b55ac4065e4",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-04-15",
             "lines": [
@@ -3257,7 +3266,7 @@
         {
           "text": "Finalise the Rs 6,000 invoice dated 15 Apr 2026 (past-month confirm given)",
           "method": "POST",
-          "url": "/invoices/07b1220c-2ed4-4254-b522-04bfbe82a1f3/finalize",
+          "url": "/invoices/7e674a07-faef-45c1-b49b-ee6ca3a2d496/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -3267,21 +3276,21 @@
         {
           "text": "Open Customer Balance Detail",
           "method": "GET",
-          "url": "/reports/customer-balance-detail?businessId=fcdf5714-6ed0-4e10-a0f3-d5dd0c727e3d",
+          "url": "/reports/customer-balance-detail?businessId=1a20ca49-9169-46fc-90a5-b6e5bf8a99fe",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the receivables list",
           "method": "GET",
-          "url": "/reports/receivables?businessId=fcdf5714-6ed0-4e10-a0f3-d5dd0c727e3d",
+          "url": "/reports/receivables?businessId=1a20ca49-9169-46fc-90a5-b6e5bf8a99fe",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the customer statement ((for comparison))",
           "method": "GET",
-          "url": "/reports/customer-statement?customerId=db36f031-35a0-4c28-9ae9-fe471f0f7bf6",
+          "url": "/reports/customer-statement?customerId=63b625e8-fe18-4072-bb9c-7b55ac4065e4",
           "status": 200,
           "outcome": "done"
         }
@@ -3376,7 +3385,7 @@
       "journals": [
         {
           "label": "Opening credit",
-          "entryId": "je-opening-customer-credit-ab320914-760c-44c1-8b3f-48166105e673",
+          "entryId": "je-opening-customer-credit-3669623b-7fbd-439b-93f4-c45afa7f3281",
           "date": "2026-03-31",
           "lines": [
             {
@@ -3393,7 +3402,7 @@
         },
         {
           "label": "Finalise the Rs 6,000 invoice dated 15 Apr 2026 (past-month confirm given)",
-          "entryId": "je-07b1220c-2ed4-4254-b522-04bfbe82a1f3",
+          "entryId": "je-7e674a07-faef-45c1-b49b-ee6ca3a2d496",
           "date": "2026-04-15",
           "lines": [
             {
@@ -3411,7 +3420,7 @@
       ],
       "notes": [],
       "files": [],
-      "ranAt": "2026-12-04T05:07:46.444Z"
+      "ranAt": "2026-12-04T06:21:49.651Z"
     },
     {
       "id": "TST-OC6",
@@ -3435,7 +3444,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "12e3e458-9041-4d55-857d-a9f63f6b7b84",
+            "companyId": "c8cc5b28-55a6-4401-86fe-d5d3e01ba8df",
             "name": "Books"
           },
           "status": 201,
@@ -3446,7 +3455,7 @@
           "method": "POST",
           "url": "/suppliers",
           "sent": {
-            "companyId": "12e3e458-9041-4d55-857d-a9f63f6b7b84",
+            "companyId": "c8cc5b28-55a6-4401-86fe-d5d3e01ba8df",
             "name": "Paper Co"
           },
           "status": 201,
@@ -3457,7 +3466,7 @@
           "method": "POST",
           "url": "/bank-accounts",
           "sent": {
-            "companyId": "12e3e458-9041-4d55-857d-a9f63f6b7b84",
+            "companyId": "c8cc5b28-55a6-4401-86fe-d5d3e01ba8df",
             "name": "SBI",
             "kind": "CURRENT"
           },
@@ -3469,8 +3478,8 @@
           "method": "POST",
           "url": "/opening-supplier-credits",
           "sent": {
-            "businessId": "be5e2e36-f88a-432b-9437-bab33e20ec86",
-            "supplierId": "86f2d3ab-a07d-4754-afa4-73200142a04e",
+            "businessId": "4331c524-38e1-44d3-963f-843af3808c71",
+            "supplierId": "909d64d8-ea30-4523-bfd9-546f04adbd41",
             "asAt": "2026-03-31",
             "amountPaise": 500000,
             "confirmBackdatedMonth": true
@@ -3483,8 +3492,8 @@
           "method": "POST",
           "url": "/purchase-bills",
           "sent": {
-            "businessId": "be5e2e36-f88a-432b-9437-bab33e20ec86",
-            "supplierId": "86f2d3ab-a07d-4754-afa4-73200142a04e",
+            "businessId": "4331c524-38e1-44d3-963f-843af3808c71",
+            "supplierId": "909d64d8-ea30-4523-bfd9-546f04adbd41",
             "number": "PB-1",
             "billDate": "2026-04-15",
             "paymentAccount": "PAYABLES",
@@ -3502,7 +3511,7 @@
         {
           "text": "Finalise the Rs 8,000 bill dated 15 Apr 2026 (past-month confirm given)",
           "method": "POST",
-          "url": "/purchase-bills/f0b0e23c-c4d2-45f7-827a-7ebadeab9edd/finalize",
+          "url": "/purchase-bills/9abdbfe1-c8e2-448b-bbec-b8407333a6f6/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -3512,23 +3521,23 @@
         {
           "text": "Open the payables list",
           "method": "GET",
-          "url": "/reports/payables?businessId=be5e2e36-f88a-432b-9437-bab33e20ec86",
+          "url": "/reports/payables?businessId=4331c524-38e1-44d3-963f-843af3808c71",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the supplier statement (BEFORE the use)",
           "method": "GET",
-          "url": "/reports/supplier-statement?supplierId=86f2d3ab-a07d-4754-afa4-73200142a04e",
+          "url": "/reports/supplier-statement?supplierId=909d64d8-ea30-4523-bfd9-546f04adbd41",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Use Rs 3,000 of the supplier credit on the bill, dated 20 Apr 2026 (past-month confirm given)",
           "method": "POST",
-          "url": "/opening-supplier-credits/494094b2-d3ee-45a9-9515-2cffb8660dc6/applications",
+          "url": "/opening-supplier-credits/51f6e832-066c-42e9-9047-2d86fa23772f/applications",
           "sent": {
-            "billId": "f0b0e23c-c4d2-45f7-827a-7ebadeab9edd",
+            "billId": "9abdbfe1-c8e2-448b-bbec-b8407333a6f6",
             "amountPaise": 300000,
             "appliedOn": "2026-04-20",
             "confirmBackdatedMonth": true
@@ -3539,21 +3548,21 @@
         {
           "text": "Open the payables list",
           "method": "GET",
-          "url": "/reports/payables?businessId=be5e2e36-f88a-432b-9437-bab33e20ec86",
+          "url": "/reports/payables?businessId=4331c524-38e1-44d3-963f-843af3808c71",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the opening supplier credits list",
           "method": "GET",
-          "url": "/opening-supplier-credits?businessId=be5e2e36-f88a-432b-9437-bab33e20ec86",
+          "url": "/opening-supplier-credits?businessId=4331c524-38e1-44d3-963f-843af3808c71",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the supplier statement (AFTER the use)",
           "method": "GET",
-          "url": "/reports/supplier-statement?supplierId=86f2d3ab-a07d-4754-afa4-73200142a04e",
+          "url": "/reports/supplier-statement?supplierId=909d64d8-ea30-4523-bfd9-546f04adbd41",
           "status": 200,
           "outcome": "done"
         },
@@ -3562,7 +3571,7 @@
           "method": "POST",
           "url": "/supplier-payments",
           "sent": {
-            "billId": "f0b0e23c-c4d2-45f7-827a-7ebadeab9edd",
+            "billId": "9abdbfe1-c8e2-448b-bbec-b8407333a6f6",
             "amountPaise": 550000,
             "paidOn": "2026-04-25",
             "moneyAccount": "BANK_SBI",
@@ -3577,7 +3586,7 @@
           "method": "POST",
           "url": "/supplier-payments",
           "sent": {
-            "billId": "f0b0e23c-c4d2-45f7-827a-7ebadeab9edd",
+            "billId": "9abdbfe1-c8e2-448b-bbec-b8407333a6f6",
             "amountPaise": 500000,
             "paidOn": "2026-04-25",
             "moneyAccount": "BANK_SBI",
@@ -3589,14 +3598,14 @@
         {
           "text": "Open the payables list",
           "method": "GET",
-          "url": "/reports/payables?businessId=be5e2e36-f88a-432b-9437-bab33e20ec86",
+          "url": "/reports/payables?businessId=4331c524-38e1-44d3-963f-843af3808c71",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the supplier statement (after the payment)",
           "method": "GET",
-          "url": "/reports/supplier-statement?supplierId=86f2d3ab-a07d-4754-afa4-73200142a04e",
+          "url": "/reports/supplier-statement?supplierId=909d64d8-ea30-4523-bfd9-546f04adbd41",
           "status": 200,
           "outcome": "done"
         }
@@ -3773,7 +3782,7 @@
       "journals": [
         {
           "label": "Opening supplier credit",
-          "entryId": "je-opening-supplier-credit-494094b2-d3ee-45a9-9515-2cffb8660dc6",
+          "entryId": "je-opening-supplier-credit-51f6e832-066c-42e9-9047-2d86fa23772f",
           "date": "2026-03-31",
           "lines": [
             {
@@ -3790,7 +3799,7 @@
         },
         {
           "label": "Finalise the Rs 8,000 bill dated 15 Apr 2026 (past-month confirm given)",
-          "entryId": "je-bill-f0b0e23c-c4d2-45f7-827a-7ebadeab9edd",
+          "entryId": "je-bill-9abdbfe1-c8e2-448b-bbec-b8407333a6f6",
           "date": "2026-04-15",
           "lines": [
             {
@@ -3807,7 +3816,7 @@
         },
         {
           "label": "Use of supplier credit (20 Apr 2026)",
-          "entryId": "je-opening-supplier-credit-apply-19460915-fdc9-4ed3-b7ff-92b776571a68",
+          "entryId": "je-opening-supplier-credit-apply-3bf9ec45-d3f3-4fb0-918d-e81f9f61b17c",
           "date": "2026-04-20",
           "lines": [
             {
@@ -3824,7 +3833,7 @@
         },
         {
           "label": "Payment of Rs 5,000",
-          "entryId": "je-supplier-payment-7122a0ae-1eec-43fb-86e9-931cd3a33935",
+          "entryId": "je-supplier-payment-c2178940-07a5-4ef2-aec5-67fb05e82ac5",
           "date": "2026-04-25",
           "lines": [
             {
@@ -3842,7 +3851,7 @@
       ],
       "notes": [],
       "files": [],
-      "ranAt": "2026-12-04T05:07:46.630Z"
+      "ranAt": "2026-12-04T06:21:49.785Z"
     },
     {
       "id": "TST-OC7",
@@ -3866,7 +3875,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "98cf321f-7893-44d4-8dc4-063942873af6",
+            "companyId": "17427c8f-cbec-4708-a63d-41d0951ecb59",
             "name": "Books"
           },
           "status": 201,
@@ -3877,7 +3886,7 @@
           "method": "POST",
           "url": "/suppliers",
           "sent": {
-            "companyId": "98cf321f-7893-44d4-8dc4-063942873af6",
+            "companyId": "17427c8f-cbec-4708-a63d-41d0951ecb59",
             "name": "Paper Co"
           },
           "status": 201,
@@ -3888,7 +3897,7 @@
           "method": "POST",
           "url": "/bank-accounts",
           "sent": {
-            "companyId": "98cf321f-7893-44d4-8dc4-063942873af6",
+            "companyId": "17427c8f-cbec-4708-a63d-41d0951ecb59",
             "name": "SBI",
             "kind": "CURRENT"
           },
@@ -3900,8 +3909,8 @@
           "method": "POST",
           "url": "/opening-supplier-credits",
           "sent": {
-            "businessId": "af9c7fea-7d3a-4bac-b1eb-7fb375947c94",
-            "supplierId": "abb04aaa-2b7d-4710-8514-677e8a7b05f8",
+            "businessId": "ee6ce3b0-7f1e-45a8-bda4-92401d0f5102",
+            "supplierId": "3f68befd-865f-4ac8-bb99-6354dc997779",
             "asAt": "2026-03-31",
             "amountPaise": 500000,
             "confirmBackdatedMonth": true
@@ -3914,8 +3923,8 @@
           "method": "POST",
           "url": "/purchase-bills",
           "sent": {
-            "businessId": "af9c7fea-7d3a-4bac-b1eb-7fb375947c94",
-            "supplierId": "abb04aaa-2b7d-4710-8514-677e8a7b05f8",
+            "businessId": "ee6ce3b0-7f1e-45a8-bda4-92401d0f5102",
+            "supplierId": "3f68befd-865f-4ac8-bb99-6354dc997779",
             "number": "PB-2",
             "billDate": "2026-04-15",
             "paymentAccount": "PAYABLES",
@@ -3933,7 +3942,7 @@
         {
           "text": "Finalise the Rs 8,000 bill dated 15 Apr 2026 (past-month confirm given)",
           "method": "POST",
-          "url": "/purchase-bills/deca735b-3516-4c14-8b2e-fd2495c3b4a0/finalize",
+          "url": "/purchase-bills/45b3508c-7733-484b-b1d7-284098f2e3cb/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -3943,9 +3952,9 @@
         {
           "text": "Use Rs 3,000 of the supplier credit on the bill, dated 20 Apr 2026 (past-month confirm given)",
           "method": "POST",
-          "url": "/opening-supplier-credits/9efb60c9-eb40-47ab-8b69-fa3ed3ca9216/applications",
+          "url": "/opening-supplier-credits/24ffd900-5b5d-4727-9af4-bae19d077385/applications",
           "sent": {
-            "billId": "deca735b-3516-4c14-8b2e-fd2495c3b4a0",
+            "billId": "45b3508c-7733-484b-b1d7-284098f2e3cb",
             "amountPaise": 300000,
             "appliedOn": "2026-04-20",
             "confirmBackdatedMonth": true
@@ -3956,21 +3965,21 @@
         {
           "text": "Open the payables list",
           "method": "GET",
-          "url": "/reports/payables?businessId=af9c7fea-7d3a-4bac-b1eb-7fb375947c94",
+          "url": "/reports/payables?businessId=ee6ce3b0-7f1e-45a8-bda4-92401d0f5102",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the opening supplier credits list",
           "method": "GET",
-          "url": "/opening-supplier-credits?businessId=af9c7fea-7d3a-4bac-b1eb-7fb375947c94",
+          "url": "/opening-supplier-credits?businessId=ee6ce3b0-7f1e-45a8-bda4-92401d0f5102",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Undo the use on 25 Apr 2026 (past-month confirm given)",
           "method": "POST",
-          "url": "/opening-supplier-credit-applications/769076be-95bd-4e71-a412-44b9e96a7ce6/undo",
+          "url": "/opening-supplier-credit-applications/ba92f329-36f7-4e96-a79a-7706d1239e00/undo",
           "sent": {
             "reversedOn": "2026-04-25",
             "confirmBackdatedMonth": true
@@ -3981,28 +3990,28 @@
         {
           "text": "Open the payables list",
           "method": "GET",
-          "url": "/reports/payables?businessId=af9c7fea-7d3a-4bac-b1eb-7fb375947c94",
+          "url": "/reports/payables?businessId=ee6ce3b0-7f1e-45a8-bda4-92401d0f5102",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the opening supplier credits list",
           "method": "GET",
-          "url": "/opening-supplier-credits?businessId=af9c7fea-7d3a-4bac-b1eb-7fb375947c94",
+          "url": "/opening-supplier-credits?businessId=ee6ce3b0-7f1e-45a8-bda4-92401d0f5102",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the supplier statement (after the undo)",
           "method": "GET",
-          "url": "/reports/supplier-statement?supplierId=abb04aaa-2b7d-4710-8514-677e8a7b05f8",
+          "url": "/reports/supplier-statement?supplierId=3f68befd-865f-4ac8-bb99-6354dc997779",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the list of credit uses",
           "method": "GET",
-          "url": "/opening-supplier-credit-applications?businessId=af9c7fea-7d3a-4bac-b1eb-7fb375947c94",
+          "url": "/opening-supplier-credit-applications?businessId=ee6ce3b0-7f1e-45a8-bda4-92401d0f5102",
           "status": 200,
           "outcome": "done"
         },
@@ -4022,7 +4031,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "dffba7b1-6250-4745-89c3-2c33c37d8797",
+            "companyId": "c8568f94-fa13-4c59-8861-524ef15e0a1e",
             "name": "Books"
           },
           "status": 201,
@@ -4033,7 +4042,7 @@
           "method": "POST",
           "url": "/suppliers",
           "sent": {
-            "companyId": "dffba7b1-6250-4745-89c3-2c33c37d8797",
+            "companyId": "c8568f94-fa13-4c59-8861-524ef15e0a1e",
             "name": "Paper Co"
           },
           "status": 201,
@@ -4044,7 +4053,7 @@
           "method": "POST",
           "url": "/bank-accounts",
           "sent": {
-            "companyId": "dffba7b1-6250-4745-89c3-2c33c37d8797",
+            "companyId": "c8568f94-fa13-4c59-8861-524ef15e0a1e",
             "name": "SBI",
             "kind": "CURRENT"
           },
@@ -4056,8 +4065,8 @@
           "method": "POST",
           "url": "/opening-supplier-credits",
           "sent": {
-            "businessId": "e5486ad5-636f-4350-b90c-2acdbaea7e65",
-            "supplierId": "81d27403-0ab2-447a-b611-a1e3d563ff58",
+            "businessId": "6efdecb6-90c1-442e-9c02-e243c40c76b8",
+            "supplierId": "48455ef8-1d2c-48b6-8777-aa2d6462a1ea",
             "asAt": "2026-03-31",
             "amountPaise": 500000,
             "confirmBackdatedMonth": true
@@ -4070,8 +4079,8 @@
           "method": "POST",
           "url": "/purchase-bills",
           "sent": {
-            "businessId": "e5486ad5-636f-4350-b90c-2acdbaea7e65",
-            "supplierId": "81d27403-0ab2-447a-b611-a1e3d563ff58",
+            "businessId": "6efdecb6-90c1-442e-9c02-e243c40c76b8",
+            "supplierId": "48455ef8-1d2c-48b6-8777-aa2d6462a1ea",
             "number": "PB-3",
             "billDate": "2026-04-15",
             "paymentAccount": "PAYABLES",
@@ -4089,7 +4098,7 @@
         {
           "text": "Finalise the Rs 8,000 bill dated 15 Apr 2026 (past-month confirm given)",
           "method": "POST",
-          "url": "/purchase-bills/d0d8bf57-479e-4f76-b0aa-ef5526ba486d/finalize",
+          "url": "/purchase-bills/5e23db4a-3728-4135-87ec-f0d2c79bc444/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -4099,9 +4108,9 @@
         {
           "text": "Use Rs 3,000 of the supplier credit on the bill, dated 20 Apr 2026 (past-month confirm given)",
           "method": "POST",
-          "url": "/opening-supplier-credits/98f90196-f4df-49a2-b7ba-a9963fae4d1f/applications",
+          "url": "/opening-supplier-credits/fcf47663-3c15-489e-bf1d-470be1f66c1a/applications",
           "sent": {
-            "billId": "d0d8bf57-479e-4f76-b0aa-ef5526ba486d",
+            "billId": "5e23db4a-3728-4135-87ec-f0d2c79bc444",
             "amountPaise": 300000,
             "appliedOn": "2026-04-20",
             "confirmBackdatedMonth": true
@@ -4114,7 +4123,7 @@
           "method": "POST",
           "url": "/purchase-returns",
           "sent": {
-            "billId": "d0d8bf57-479e-4f76-b0aa-ef5526ba486d",
+            "billId": "5e23db4a-3728-4135-87ec-f0d2c79bc444",
             "reason": "Faulty paper",
             "returnDate": "2026-05-20",
             "lines": [
@@ -4131,7 +4140,7 @@
         {
           "text": "Run 2: finalise the purchase return",
           "method": "POST",
-          "url": "/purchase-returns/326281a2-52d1-4062-9f59-f75c9a64b11e/finalize",
+          "url": "/purchase-returns/3d109b37-9dc6-4217-8c8c-ca9a0ee6eee3/finalize",
           "sent": {},
           "status": 200,
           "outcome": "done"
@@ -4139,35 +4148,35 @@
         {
           "text": "Open the payables list",
           "method": "GET",
-          "url": "/reports/payables?businessId=e5486ad5-636f-4350-b90c-2acdbaea7e65",
+          "url": "/reports/payables?businessId=6efdecb6-90c1-442e-9c02-e243c40c76b8",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the trial balance",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=e5486ad5-636f-4350-b90c-2acdbaea7e65",
+          "url": "/reports/trial-balance?businessId=6efdecb6-90c1-442e-9c02-e243c40c76b8",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the trial balance",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=e5486ad5-636f-4350-b90c-2acdbaea7e65",
+          "url": "/reports/trial-balance?businessId=6efdecb6-90c1-442e-9c02-e243c40c76b8",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the opening supplier credits list",
           "method": "GET",
-          "url": "/opening-supplier-credits?businessId=e5486ad5-636f-4350-b90c-2acdbaea7e65",
+          "url": "/opening-supplier-credits?businessId=6efdecb6-90c1-442e-9c02-e243c40c76b8",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the supplier statement ((run 2) after the return)",
           "method": "GET",
-          "url": "/reports/supplier-statement?supplierId=81d27403-0ab2-447a-b611-a1e3d563ff58",
+          "url": "/reports/supplier-statement?supplierId=48455ef8-1d2c-48b6-8777-aa2d6462a1ea",
           "status": 200,
           "outcome": "done"
         }
@@ -4339,7 +4348,7 @@
       "journals": [
         {
           "label": "Opening supplier credit",
-          "entryId": "je-opening-supplier-credit-9efb60c9-eb40-47ab-8b69-fa3ed3ca9216",
+          "entryId": "je-opening-supplier-credit-24ffd900-5b5d-4727-9af4-bae19d077385",
           "date": "2026-03-31",
           "lines": [
             {
@@ -4356,7 +4365,7 @@
         },
         {
           "label": "Finalise the Rs 8,000 bill dated 15 Apr 2026 (past-month confirm given)",
-          "entryId": "je-bill-deca735b-3516-4c14-8b2e-fd2495c3b4a0",
+          "entryId": "je-bill-45b3508c-7733-484b-b1d7-284098f2e3cb",
           "date": "2026-04-15",
           "lines": [
             {
@@ -4373,7 +4382,7 @@
         },
         {
           "label": "Use of supplier credit (20 Apr 2026)",
-          "entryId": "je-opening-supplier-credit-apply-769076be-95bd-4e71-a412-44b9e96a7ce6",
+          "entryId": "je-opening-supplier-credit-apply-ba92f329-36f7-4e96-a79a-7706d1239e00",
           "date": "2026-04-20",
           "lines": [
             {
@@ -4390,7 +4399,7 @@
         },
         {
           "label": "Undo of the use (25 Apr)",
-          "entryId": "je-opening-supplier-credit-unapply-769076be-95bd-4e71-a412-44b9e96a7ce6",
+          "entryId": "je-opening-supplier-credit-unapply-ba92f329-36f7-4e96-a79a-7706d1239e00",
           "date": "2026-04-25",
           "lines": [
             {
@@ -4407,7 +4416,7 @@
         },
         {
           "label": "Opening supplier credit",
-          "entryId": "je-opening-supplier-credit-98f90196-f4df-49a2-b7ba-a9963fae4d1f",
+          "entryId": "je-opening-supplier-credit-fcf47663-3c15-489e-bf1d-470be1f66c1a",
           "date": "2026-03-31",
           "lines": [
             {
@@ -4424,7 +4433,7 @@
         },
         {
           "label": "Finalise the Rs 8,000 bill dated 15 Apr 2026 (past-month confirm given)",
-          "entryId": "je-bill-d0d8bf57-479e-4f76-b0aa-ef5526ba486d",
+          "entryId": "je-bill-5e23db4a-3728-4135-87ec-f0d2c79bc444",
           "date": "2026-04-15",
           "lines": [
             {
@@ -4441,7 +4450,7 @@
         },
         {
           "label": "Use of supplier credit (20 Apr 2026)",
-          "entryId": "je-opening-supplier-credit-apply-52d85087-0a6f-4728-bd3c-e3b5930e6372",
+          "entryId": "je-opening-supplier-credit-apply-dec0b918-a5af-4b39-8f4c-ad4742d0dd4a",
           "date": "2026-04-20",
           "lines": [
             {
@@ -4458,7 +4467,7 @@
         },
         {
           "label": "Run 2: purchase return of Rs 8,000",
-          "entryId": "je-purchase-return-326281a2-52d1-4062-9f59-f75c9a64b11e",
+          "entryId": "je-purchase-return-3d109b37-9dc6-4217-8c8c-ca9a0ee6eee3",
           "date": "2026-05-20",
           "lines": [
             {
@@ -4481,7 +4490,7 @@
       ],
       "notes": [],
       "files": [],
-      "ranAt": "2026-12-04T05:07:46.802Z"
+      "ranAt": "2026-12-04T06:21:49.930Z"
     },
     {
       "id": "TST-S21-6",
@@ -4505,7 +4514,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "f60e34c4-57a1-4880-a7dd-4dc164facaa0",
+            "companyId": "2ebdadb3-96aa-43fe-8d82-0a7789c40f79",
             "name": "Books"
           },
           "status": 201,
@@ -4516,7 +4525,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "f60e34c4-57a1-4880-a7dd-4dc164facaa0",
+            "companyId": "2ebdadb3-96aa-43fe-8d82-0a7789c40f79",
             "name": "Host School"
           },
           "status": 201,
@@ -4527,7 +4536,7 @@
           "method": "POST",
           "url": "/suppliers",
           "sent": {
-            "companyId": "f60e34c4-57a1-4880-a7dd-4dc164facaa0",
+            "companyId": "2ebdadb3-96aa-43fe-8d82-0a7789c40f79",
             "name": "Paper Co"
           },
           "status": 201,
@@ -4538,7 +4547,7 @@
           "method": "POST",
           "url": "/bank-accounts",
           "sent": {
-            "companyId": "f60e34c4-57a1-4880-a7dd-4dc164facaa0",
+            "companyId": "2ebdadb3-96aa-43fe-8d82-0a7789c40f79",
             "name": "SBI",
             "kind": "CURRENT"
           },
@@ -4550,8 +4559,8 @@
           "method": "POST",
           "url": "/opening-customer-balances",
           "sent": {
-            "businessId": "c5dc0a88-f6d8-495f-b83f-cc972e5ac152",
-            "customerId": "a9238506-7d43-40dc-97b6-e183aadcfe40",
+            "businessId": "577d1628-c7a1-4a01-a86e-5151c76070e1",
+            "customerId": "5c62a6d5-d9fe-4185-92ee-0ea570c0abb2",
             "asAt": "2026-03-31",
             "amountPaise": 1000000,
             "incomePaise": 0,
@@ -4565,8 +4574,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "c5dc0a88-f6d8-495f-b83f-cc972e5ac152",
-            "customerId": "a9238506-7d43-40dc-97b6-e183aadcfe40",
+            "businessId": "577d1628-c7a1-4a01-a86e-5151c76070e1",
+            "customerId": "5c62a6d5-d9fe-4185-92ee-0ea570c0abb2",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-03-15",
             "lines": [
@@ -4583,7 +4592,7 @@
         {
           "text": "Finalise the Rs 10,000 invoice dated 15 Mar 2026 with both confirms",
           "method": "POST",
-          "url": "/invoices/5f676045-ea73-4a7f-94dc-66008a2785ed/finalize",
+          "url": "/invoices/b145f351-4591-4217-adb8-ab4c9492c3bf/finalize",
           "sent": {
             "confirmBeforeOpening": true,
             "confirmBackdatedMonth": true
@@ -4596,7 +4605,7 @@
           "method": "POST",
           "url": "/credit-notes",
           "sent": {
-            "invoiceId": "5f676045-ea73-4a7f-94dc-66008a2785ed",
+            "invoiceId": "b145f351-4591-4217-adb8-ab4c9492c3bf",
             "reason": "Goods returned",
             "noteDate": "2026-03-20",
             "lines": [
@@ -4613,26 +4622,26 @@
         {
           "text": "Credit note of Rs 1,000 dated 20 Mar 2026: try with no confirm",
           "method": "POST",
-          "url": "/credit-notes/673794da-168f-4816-bd60-e37055deb7c0/finalize",
+          "url": "/credit-notes/bde095ed-2c95-48b7-b775-5127517eb70f/finalize",
           "status": 400,
           "outcome": "refused",
-          "message": "This is dated 2026-03-20, on or before your opening date (2026-03-31). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
+          "message": "This is dated 20 March 2026, on or before your opening date (31 March 2026). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
         },
         {
           "text": "Credit note of Rs 1,000 dated 20 Mar 2026: try with only the past-month confirm",
           "method": "POST",
-          "url": "/credit-notes/673794da-168f-4816-bd60-e37055deb7c0/finalize",
+          "url": "/credit-notes/bde095ed-2c95-48b7-b775-5127517eb70f/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
           "status": 400,
           "outcome": "refused",
-          "message": "This is dated 2026-03-20, on or before your opening date (2026-03-31). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
+          "message": "This is dated 20 March 2026, on or before your opening date (31 March 2026). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
         },
         {
           "text": "Credit note of Rs 1,000 dated 20 Mar 2026: try with only the before-opening confirm",
           "method": "POST",
-          "url": "/credit-notes/673794da-168f-4816-bd60-e37055deb7c0/finalize",
+          "url": "/credit-notes/bde095ed-2c95-48b7-b775-5127517eb70f/finalize",
           "sent": {
             "confirmBeforeOpening": true
           },
@@ -4643,7 +4652,7 @@
         {
           "text": "Credit note of Rs 1,000 dated 20 Mar 2026: try with both confirms (before-opening and past-month)",
           "method": "POST",
-          "url": "/credit-notes/673794da-168f-4816-bd60-e37055deb7c0/finalize",
+          "url": "/credit-notes/bde095ed-2c95-48b7-b775-5127517eb70f/finalize",
           "sent": {
             "confirmBeforeOpening": true,
             "confirmBackdatedMonth": true
@@ -4656,7 +4665,7 @@
           "method": "POST",
           "url": "/credit-notes",
           "sent": {
-            "invoiceId": "5f676045-ea73-4a7f-94dc-66008a2785ed",
+            "invoiceId": "b145f351-4591-4217-adb8-ab4c9492c3bf",
             "reason": "Goods returned",
             "noteDate": "2026-04-05",
             "lines": [
@@ -4673,7 +4682,7 @@
         {
           "text": "Finalise the credit note dated 5 Apr with only the past-month confirm",
           "method": "POST",
-          "url": "/credit-notes/aed85a9d-f91e-45d1-b267-cc5071c0b0a0/finalize",
+          "url": "/credit-notes/df24a563-8b63-4b15-bb74-0dffcbf1c675/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -4683,7 +4692,7 @@
         {
           "text": "Customer payment of Rs 1,000 dated 25 Mar 2026 on the 15 Mar invoice: try with no confirm",
           "method": "POST",
-          "url": "/invoices/5f676045-ea73-4a7f-94dc-66008a2785ed/payments",
+          "url": "/invoices/b145f351-4591-4217-adb8-ab4c9492c3bf/payments",
           "sent": {
             "amountPaise": 100000,
             "paidOn": "2026-03-25",
@@ -4691,12 +4700,12 @@
           },
           "status": 400,
           "outcome": "refused",
-          "message": "This is dated 2026-03-25, on or before your opening date (2026-03-31). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
+          "message": "This is dated 25 March 2026, on or before your opening date (31 March 2026). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
         },
         {
           "text": "Customer payment of Rs 1,000 dated 25 Mar 2026 on the 15 Mar invoice: try with both confirms (before-opening and past-month)",
           "method": "POST",
-          "url": "/invoices/5f676045-ea73-4a7f-94dc-66008a2785ed/payments",
+          "url": "/invoices/b145f351-4591-4217-adb8-ab4c9492c3bf/payments",
           "sent": {
             "amountPaise": 100000,
             "paidOn": "2026-03-25",
@@ -4710,14 +4719,14 @@
         {
           "text": "Open the receivables list",
           "method": "GET",
-          "url": "/reports/receivables?businessId=c5dc0a88-f6d8-495f-b83f-cc972e5ac152",
+          "url": "/reports/receivables?businessId=577d1628-c7a1-4a01-a86e-5151c76070e1",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the customer statement (at the end)",
           "method": "GET",
-          "url": "/reports/customer-statement?customerId=a9238506-7d43-40dc-97b6-e183aadcfe40",
+          "url": "/reports/customer-statement?customerId=5c62a6d5-d9fe-4185-92ee-0ea570c0abb2",
           "status": 200,
           "outcome": "done"
         },
@@ -4726,8 +4735,8 @@
           "method": "POST",
           "url": "/purchase-bills",
           "sent": {
-            "businessId": "c5dc0a88-f6d8-495f-b83f-cc972e5ac152",
-            "supplierId": "0f58dbe2-0dd5-4689-9a89-8fdf0b00d154",
+            "businessId": "577d1628-c7a1-4a01-a86e-5151c76070e1",
+            "supplierId": "4103f0b1-c7cf-4957-b7d4-8a511a41c412",
             "number": "PB-5",
             "billDate": "2026-03-15",
             "paymentAccount": "PAYABLES",
@@ -4745,7 +4754,7 @@
         {
           "text": "Finalise the Rs 5,000 bill dated 15 Mar 2026 with both confirms",
           "method": "POST",
-          "url": "/purchase-bills/86e1655f-5c00-43b0-9f5c-ebe4987d6c8d/finalize",
+          "url": "/purchase-bills/9ffda012-c3c3-44f5-b2f2-37cea83fd6bb/finalize",
           "sent": {
             "confirmBeforeOpening": true,
             "confirmBackdatedMonth": true
@@ -4758,7 +4767,7 @@
           "method": "POST",
           "url": "/purchase-returns",
           "sent": {
-            "billId": "86e1655f-5c00-43b0-9f5c-ebe4987d6c8d",
+            "billId": "9ffda012-c3c3-44f5-b2f2-37cea83fd6bb",
             "reason": "Faulty paper",
             "returnDate": "2026-03-20",
             "lines": [
@@ -4775,26 +4784,26 @@
         {
           "text": "Purchase return of Rs 1,000 dated 20 Mar 2026: try with no confirm",
           "method": "POST",
-          "url": "/purchase-returns/69c526ce-7a49-48b1-adc5-67dfcacf0409/finalize",
+          "url": "/purchase-returns/2b91093c-a079-4a07-9f70-52273c0e79b1/finalize",
           "status": 400,
           "outcome": "refused",
-          "message": "This is dated 2026-03-20, on or before your opening date (2026-03-31). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
+          "message": "This is dated 20 March 2026, on or before your opening date (31 March 2026). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
         },
         {
           "text": "Purchase return of Rs 1,000 dated 20 Mar 2026: try with only the past-month confirm",
           "method": "POST",
-          "url": "/purchase-returns/69c526ce-7a49-48b1-adc5-67dfcacf0409/finalize",
+          "url": "/purchase-returns/2b91093c-a079-4a07-9f70-52273c0e79b1/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
           "status": 400,
           "outcome": "refused",
-          "message": "This is dated 2026-03-20, on or before your opening date (2026-03-31). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
+          "message": "This is dated 20 March 2026, on or before your opening date (31 March 2026). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
         },
         {
           "text": "Purchase return of Rs 1,000 dated 20 Mar 2026: try with only the before-opening confirm",
           "method": "POST",
-          "url": "/purchase-returns/69c526ce-7a49-48b1-adc5-67dfcacf0409/finalize",
+          "url": "/purchase-returns/2b91093c-a079-4a07-9f70-52273c0e79b1/finalize",
           "sent": {
             "confirmBeforeOpening": true
           },
@@ -4805,7 +4814,7 @@
         {
           "text": "Purchase return of Rs 1,000 dated 20 Mar 2026: try with both confirms (before-opening and past-month)",
           "method": "POST",
-          "url": "/purchase-returns/69c526ce-7a49-48b1-adc5-67dfcacf0409/finalize",
+          "url": "/purchase-returns/2b91093c-a079-4a07-9f70-52273c0e79b1/finalize",
           "sent": {
             "confirmBeforeOpening": true,
             "confirmBackdatedMonth": true
@@ -4818,7 +4827,7 @@
           "method": "POST",
           "url": "/purchase-returns",
           "sent": {
-            "billId": "86e1655f-5c00-43b0-9f5c-ebe4987d6c8d",
+            "billId": "9ffda012-c3c3-44f5-b2f2-37cea83fd6bb",
             "reason": "Faulty paper",
             "returnDate": "2026-04-05",
             "lines": [
@@ -4835,7 +4844,7 @@
         {
           "text": "Finalise the purchase return dated 5 Apr with only the past-month confirm",
           "method": "POST",
-          "url": "/purchase-returns/c71b6e96-f33a-437e-8bab-fcfe7d6519d8/finalize",
+          "url": "/purchase-returns/6bd6c40d-3fab-4a8f-9880-0006528c929d/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -4845,14 +4854,14 @@
         {
           "text": "Open the payables list",
           "method": "GET",
-          "url": "/reports/payables?businessId=c5dc0a88-f6d8-495f-b83f-cc972e5ac152",
+          "url": "/reports/payables?businessId=577d1628-c7a1-4a01-a86e-5151c76070e1",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the supplier statement (at the end)",
           "method": "GET",
-          "url": "/reports/supplier-statement?supplierId=0f58dbe2-0dd5-4689-9a89-8fdf0b00d154",
+          "url": "/reports/supplier-statement?supplierId=4103f0b1-c7cf-4957-b7d4-8a511a41c412",
           "status": 200,
           "outcome": "done"
         }
@@ -4868,7 +4877,7 @@
         },
         {
           "label": "Credit note of Rs 1,000 dated 20 Mar 2026: with NO confirm",
-          "value": "Refused (400): This is dated 2026-03-20, on or before your opening date (2026-03-31). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
+          "value": "Refused (400): This is dated 20 March 2026, on or before your opening date (31 March 2026). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
         },
         {
           "label": "Credit note of Rs 1,000 dated 20 Mar 2026: with NO confirm - journal entries posted",
@@ -4876,7 +4885,7 @@
         },
         {
           "label": "Credit note of Rs 1,000 dated 20 Mar 2026: with ONLY the past-month confirm",
-          "value": "Refused (400): This is dated 2026-03-20, on or before your opening date (2026-03-31). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
+          "value": "Refused (400): This is dated 20 March 2026, on or before your opening date (31 March 2026). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
         },
         {
           "label": "Credit note of Rs 1,000 dated 20 Mar 2026: with ONLY the past-month confirm - journal entries posted",
@@ -4916,7 +4925,7 @@
         },
         {
           "label": "Customer payment of Rs 1,000 dated 25 Mar 2026 on the 15 Mar invoice: with NO confirm",
-          "value": "Refused (400): This is dated 2026-03-25, on or before your opening date (2026-03-31). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
+          "value": "Refused (400): This is dated 25 March 2026, on or before your opening date (31 March 2026). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
         },
         {
           "label": "Customer payment of Rs 1,000 dated 25 Mar 2026 on the 15 Mar invoice: with NO confirm - journal entries posted",
@@ -4948,7 +4957,7 @@
         },
         {
           "label": "Purchase return of Rs 1,000 dated 20 Mar 2026: with NO confirm",
-          "value": "Refused (400): This is dated 2026-03-20, on or before your opening date (2026-03-31). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
+          "value": "Refused (400): This is dated 20 March 2026, on or before your opening date (31 March 2026). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
         },
         {
           "label": "Purchase return of Rs 1,000 dated 20 Mar 2026: with NO confirm - journal entries posted",
@@ -4956,7 +4965,7 @@
         },
         {
           "label": "Purchase return of Rs 1,000 dated 20 Mar 2026: with ONLY the past-month confirm",
-          "value": "Refused (400): This is dated 2026-03-20, on or before your opening date (2026-03-31). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
+          "value": "Refused (400): This is dated 20 March 2026, on or before your opening date (31 March 2026). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
         },
         {
           "label": "Purchase return of Rs 1,000 dated 20 Mar 2026: with ONLY the past-month confirm - journal entries posted",
@@ -5088,7 +5097,7 @@
       "journals": [
         {
           "label": "Invoice dated 15 Mar",
-          "entryId": "je-5f676045-ea73-4a7f-94dc-66008a2785ed",
+          "entryId": "je-b145f351-4591-4217-adb8-ab4c9492c3bf",
           "date": "2026-03-15",
           "lines": [
             {
@@ -5105,7 +5114,7 @@
         },
         {
           "label": "Credit note of Rs 1,000 dated 20 Mar 2026",
-          "entryId": "je-credit-note-673794da-168f-4816-bd60-e37055deb7c0",
+          "entryId": "je-credit-note-bde095ed-2c95-48b7-b775-5127517eb70f",
           "date": "2026-03-20",
           "lines": [
             {
@@ -5122,7 +5131,7 @@
         },
         {
           "label": "Credit note dated 5 Apr",
-          "entryId": "je-credit-note-aed85a9d-f91e-45d1-b267-cc5071c0b0a0",
+          "entryId": "je-credit-note-df24a563-8b63-4b15-bb74-0dffcbf1c675",
           "date": "2026-04-05",
           "lines": [
             {
@@ -5139,7 +5148,7 @@
         },
         {
           "label": "Customer payment of Rs 1,000 dated 25 Mar 2026 on the 15 Mar invoice",
-          "entryId": "je-payment-42c3e253-0d2a-4053-90e8-6045ccb06e48",
+          "entryId": "je-payment-cecd6560-35ba-4366-a8f2-b770eecabfaa",
           "date": "2026-03-25",
           "lines": [
             {
@@ -5156,7 +5165,7 @@
         },
         {
           "label": "Bill dated 15 Mar",
-          "entryId": "je-bill-86e1655f-5c00-43b0-9f5c-ebe4987d6c8d",
+          "entryId": "je-bill-9ffda012-c3c3-44f5-b2f2-37cea83fd6bb",
           "date": "2026-03-15",
           "lines": [
             {
@@ -5173,7 +5182,7 @@
         },
         {
           "label": "Purchase return of Rs 1,000 dated 20 Mar 2026",
-          "entryId": "je-purchase-return-69c526ce-7a49-48b1-adc5-67dfcacf0409",
+          "entryId": "je-purchase-return-2b91093c-a079-4a07-9f70-52273c0e79b1",
           "date": "2026-03-20",
           "lines": [
             {
@@ -5190,7 +5199,7 @@
         },
         {
           "label": "Purchase return dated 5 Apr",
-          "entryId": "je-purchase-return-c71b6e96-f33a-437e-8bab-fcfe7d6519d8",
+          "entryId": "je-purchase-return-6bd6c40d-3fab-4a8f-9880-0006528c929d",
           "date": "2026-04-05",
           "lines": [
             {
@@ -5211,7 +5220,7 @@
         "The card says a note dated on or before the opening date is refused until re-dated, while the older test says a payment dated before opening is only asked to be confirmed. Both are recorded exactly as the app answered; nothing was changed to match either."
       ],
       "files": [],
-      "ranAt": "2026-12-04T05:07:47.990Z"
+      "ranAt": "2026-12-04T06:21:50.974Z"
     },
     {
       "id": "TST-S21-9b",
@@ -5235,7 +5244,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "c0af2e1e-aed2-4c5a-8ac4-3a2017bf6e2a",
+            "companyId": "26642010-2f06-459b-923d-c603ea74e4ac",
             "name": "Books"
           },
           "status": 201,
@@ -5246,7 +5255,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "c0af2e1e-aed2-4c5a-8ac4-3a2017bf6e2a",
+            "companyId": "26642010-2f06-459b-923d-c603ea74e4ac",
             "name": "Host School"
           },
           "status": 201,
@@ -5255,7 +5264,7 @@
         {
           "text": "List customers",
           "method": "GET",
-          "url": "/customers?companyId=c0af2e1e-aed2-4c5a-8ac4-3a2017bf6e2a",
+          "url": "/customers?companyId=26642010-2f06-459b-923d-c603ea74e4ac",
           "status": 200,
           "outcome": "done"
         },
@@ -5264,8 +5273,8 @@
           "method": "POST",
           "url": "/opening-customer-balances",
           "sent": {
-            "businessId": "2a8ae9e2-17b5-4ee9-ad02-2a08a927759a",
-            "customerId": "4c57153a-ce7f-4942-b509-4132a9ac5247",
+            "businessId": "57e0b329-3296-4b44-8164-5173d6895d07",
+            "customerId": "42905adf-58a0-4bc6-a8de-2800f591909f",
             "asAt": "2026-03-31",
             "amountPaise": 1000000,
             "incomePaise": 0,
@@ -5290,8 +5299,8 @@
               "quantity": "Quantity",
               "unitPrice": "Unit price"
             },
-            "companyId": "c0af2e1e-aed2-4c5a-8ac4-3a2017bf6e2a",
-            "businessId": "2a8ae9e2-17b5-4ee9-ad02-2a08a927759a",
+            "companyId": "26642010-2f06-459b-923d-c603ea74e4ac",
+            "businessId": "57e0b329-3296-4b44-8164-5173d6895d07",
             "dateFormat": "YYYY-MM-DD"
           },
           "status": 200,
@@ -5313,8 +5322,8 @@
               "quantity": "Quantity",
               "unitPrice": "Unit price"
             },
-            "companyId": "c0af2e1e-aed2-4c5a-8ac4-3a2017bf6e2a",
-            "businessId": "2a8ae9e2-17b5-4ee9-ad02-2a08a927759a",
+            "companyId": "26642010-2f06-459b-923d-c603ea74e4ac",
+            "businessId": "57e0b329-3296-4b44-8164-5173d6895d07",
             "dateFormat": "YYYY-MM-DD"
           },
           "status": 400,
@@ -5338,8 +5347,8 @@
               "unitPrice": "Unit price"
             },
             "confirmBackdatedMonth": true,
-            "companyId": "c0af2e1e-aed2-4c5a-8ac4-3a2017bf6e2a",
-            "businessId": "2a8ae9e2-17b5-4ee9-ad02-2a08a927759a",
+            "companyId": "26642010-2f06-459b-923d-c603ea74e4ac",
+            "businessId": "57e0b329-3296-4b44-8164-5173d6895d07",
             "dateFormat": "YYYY-MM-DD"
           },
           "status": 200,
@@ -5348,7 +5357,7 @@
         {
           "text": "List invoices",
           "method": "GET",
-          "url": "/invoices?businessId=2a8ae9e2-17b5-4ee9-ad02-2a08a927759a",
+          "url": "/invoices?businessId=57e0b329-3296-4b44-8164-5173d6895d07",
           "status": 200,
           "outcome": "done"
         },
@@ -5366,8 +5375,8 @@
               "paidOn": "Paid on"
             },
             "confirmBackdatedMonth": true,
-            "companyId": "c0af2e1e-aed2-4c5a-8ac4-3a2017bf6e2a",
-            "businessId": "2a8ae9e2-17b5-4ee9-ad02-2a08a927759a",
+            "companyId": "26642010-2f06-459b-923d-c603ea74e4ac",
+            "businessId": "57e0b329-3296-4b44-8164-5173d6895d07",
             "dateFormat": "YYYY-MM-DD"
           },
           "status": 200,
@@ -5376,35 +5385,35 @@
         {
           "text": "Export invoices as JSON",
           "method": "GET",
-          "url": "/exports/invoices?format=json&companyId=c0af2e1e-aed2-4c5a-8ac4-3a2017bf6e2a&businessId=2a8ae9e2-17b5-4ee9-ad02-2a08a927759a",
+          "url": "/exports/invoices?format=json&companyId=26642010-2f06-459b-923d-c603ea74e4ac&businessId=57e0b329-3296-4b44-8164-5173d6895d07",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Export payments as JSON",
           "method": "GET",
-          "url": "/exports/payments?format=json&companyId=c0af2e1e-aed2-4c5a-8ac4-3a2017bf6e2a&businessId=2a8ae9e2-17b5-4ee9-ad02-2a08a927759a",
+          "url": "/exports/payments?format=json&companyId=26642010-2f06-459b-923d-c603ea74e4ac&businessId=57e0b329-3296-4b44-8164-5173d6895d07",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Export purchase-bills as JSON",
           "method": "GET",
-          "url": "/exports/purchase-bills?format=json&companyId=c0af2e1e-aed2-4c5a-8ac4-3a2017bf6e2a&businessId=2a8ae9e2-17b5-4ee9-ad02-2a08a927759a",
+          "url": "/exports/purchase-bills?format=json&companyId=26642010-2f06-459b-923d-c603ea74e4ac&businessId=57e0b329-3296-4b44-8164-5173d6895d07",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Export supplier-payments as JSON",
           "method": "GET",
-          "url": "/exports/supplier-payments?format=json&companyId=c0af2e1e-aed2-4c5a-8ac4-3a2017bf6e2a&businessId=2a8ae9e2-17b5-4ee9-ad02-2a08a927759a",
+          "url": "/exports/supplier-payments?format=json&companyId=26642010-2f06-459b-923d-c603ea74e4ac&businessId=57e0b329-3296-4b44-8164-5173d6895d07",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Export credit-notes as JSON",
           "method": "GET",
-          "url": "/exports/credit-notes?format=json&companyId=c0af2e1e-aed2-4c5a-8ac4-3a2017bf6e2a&businessId=2a8ae9e2-17b5-4ee9-ad02-2a08a927759a",
+          "url": "/exports/credit-notes?format=json&companyId=26642010-2f06-459b-923d-c603ea74e4ac&businessId=57e0b329-3296-4b44-8164-5173d6895d07",
           "status": 200,
           "outcome": "done"
         }
@@ -5591,7 +5600,7 @@
       "journals": [
         {
           "label": "Imported invoices (1 of 2)",
-          "entryId": "je-35b7e7d6-b98e-4399-ab87-c735f0c5a2c9",
+          "entryId": "je-f9c552d8-3ce8-4ef6-8996-4d418efbd686",
           "date": "2026-04-05",
           "lines": [
             {
@@ -5608,7 +5617,7 @@
         },
         {
           "label": "Imported invoices (2 of 2)",
-          "entryId": "je-512e3486-8944-4443-9ff0-356ccdcf9f26",
+          "entryId": "je-4dd8fd68-c165-47a6-b6e1-1fd53d9dd418",
           "date": "2026-04-06",
           "lines": [
             {
@@ -5625,7 +5634,7 @@
         },
         {
           "label": "Imported payments",
-          "entryId": "je-payment-14599dae-ed96-4b06-8233-5b5d1cb82fcc",
+          "entryId": "je-payment-bb32068d-eec5-427d-80cc-8d46c8a60a31",
           "date": "2026-04-10",
           "lines": [
             {
@@ -5643,7 +5652,7 @@
       ],
       "notes": [],
       "files": [],
-      "ranAt": "2026-12-04T05:07:47.797Z"
+      "ranAt": "2026-12-04T06:21:50.803Z"
     },
     {
       "id": "TST-S21-4579",
@@ -5667,7 +5676,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "ab9e35c9-7d2a-43a2-8068-30cfce43c055",
+            "companyId": "de1aea59-cf69-4610-8525-7ff05d757e61",
             "name": "Books"
           },
           "status": 201,
@@ -5678,7 +5687,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "ab9e35c9-7d2a-43a2-8068-30cfce43c055",
+            "companyId": "de1aea59-cf69-4610-8525-7ff05d757e61",
             "name": "Ramesh"
           },
           "status": 201,
@@ -5689,7 +5698,7 @@
           "method": "POST",
           "url": "/suppliers",
           "sent": {
-            "companyId": "ab9e35c9-7d2a-43a2-8068-30cfce43c055",
+            "companyId": "de1aea59-cf69-4610-8525-7ff05d757e61",
             "name": "Paper Co"
           },
           "status": 201,
@@ -5700,7 +5709,7 @@
           "method": "POST",
           "url": "/bank-accounts",
           "sent": {
-            "companyId": "ab9e35c9-7d2a-43a2-8068-30cfce43c055",
+            "companyId": "de1aea59-cf69-4610-8525-7ff05d757e61",
             "name": "SBI",
             "kind": "CURRENT"
           },
@@ -5712,8 +5721,8 @@
           "method": "POST",
           "url": "/opening-customer-balances",
           "sent": {
-            "businessId": "a0a7f8db-8192-4875-b399-8ea1f6800a22",
-            "customerId": "70a576e3-2927-4534-bc61-c7f743c5b032",
+            "businessId": "8f840996-569c-4b0d-832f-cb6e4420cbc5",
+            "customerId": "3a65656a-aca0-4ceb-9294-557027159ece",
             "asAt": "2026-03-31",
             "amountPaise": 1000000,
             "incomePaise": 0,
@@ -5725,7 +5734,7 @@
         {
           "text": "Open the customer statement (with only the opening balance)",
           "method": "GET",
-          "url": "/reports/customer-statement?customerId=70a576e3-2927-4534-bc61-c7f743c5b032",
+          "url": "/reports/customer-statement?customerId=3a65656a-aca0-4ceb-9294-557027159ece",
           "status": 200,
           "outcome": "done"
         },
@@ -5734,8 +5743,8 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "a0a7f8db-8192-4875-b399-8ea1f6800a22",
-            "customerId": "70a576e3-2927-4534-bc61-c7f743c5b032",
+            "businessId": "8f840996-569c-4b0d-832f-cb6e4420cbc5",
+            "customerId": "3a65656a-aca0-4ceb-9294-557027159ece",
             "paymentAccount": "RECEIVABLES",
             "invoiceDate": "2026-03-15",
             "lines": [
@@ -5752,26 +5761,26 @@
         {
           "text": "Invoice of Rs 10,000 dated 15 Mar 2026: try with no confirm",
           "method": "POST",
-          "url": "/invoices/1953e731-7d09-47ca-98fd-9365b62d92db/finalize",
+          "url": "/invoices/812b7d94-dddb-4325-a2cf-2281d5c00120/finalize",
           "status": 400,
           "outcome": "refused",
-          "message": "This is dated 2026-03-15, on or before your opening date (2026-03-31). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
+          "message": "This is dated 15 March 2026, on or before your opening date (31 March 2026). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
         },
         {
           "text": "Invoice of Rs 10,000 dated 15 Mar 2026: try with only the past-month confirm",
           "method": "POST",
-          "url": "/invoices/1953e731-7d09-47ca-98fd-9365b62d92db/finalize",
+          "url": "/invoices/812b7d94-dddb-4325-a2cf-2281d5c00120/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
           "status": 400,
           "outcome": "refused",
-          "message": "This is dated 2026-03-15, on or before your opening date (2026-03-31). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
+          "message": "This is dated 15 March 2026, on or before your opening date (31 March 2026). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
         },
         {
           "text": "Invoice of Rs 10,000 dated 15 Mar 2026: try with only the before-opening confirm",
           "method": "POST",
-          "url": "/invoices/1953e731-7d09-47ca-98fd-9365b62d92db/finalize",
+          "url": "/invoices/812b7d94-dddb-4325-a2cf-2281d5c00120/finalize",
           "sent": {
             "confirmBeforeOpening": true
           },
@@ -5782,7 +5791,7 @@
         {
           "text": "Invoice of Rs 10,000 dated 15 Mar 2026: try with both confirms (before-opening and past-month)",
           "method": "POST",
-          "url": "/invoices/1953e731-7d09-47ca-98fd-9365b62d92db/finalize",
+          "url": "/invoices/812b7d94-dddb-4325-a2cf-2281d5c00120/finalize",
           "sent": {
             "confirmBeforeOpening": true,
             "confirmBackdatedMonth": true
@@ -5793,28 +5802,28 @@
         {
           "text": "Open the customer statement (after the 15 Mar invoice)",
           "method": "GET",
-          "url": "/reports/customer-statement?customerId=70a576e3-2927-4534-bc61-c7f743c5b032",
+          "url": "/reports/customer-statement?customerId=3a65656a-aca0-4ceb-9294-557027159ece",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the receivables list",
           "method": "GET",
-          "url": "/reports/receivables?businessId=a0a7f8db-8192-4875-b399-8ea1f6800a22",
+          "url": "/reports/receivables?businessId=8f840996-569c-4b0d-832f-cb6e4420cbc5",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the trial balance",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=a0a7f8db-8192-4875-b399-8ea1f6800a22",
+          "url": "/reports/trial-balance?businessId=8f840996-569c-4b0d-832f-cb6e4420cbc5",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Customer payment of Rs 4,000 dated 20 Mar 2026: try with no confirm",
           "method": "POST",
-          "url": "/invoices/1953e731-7d09-47ca-98fd-9365b62d92db/payments",
+          "url": "/invoices/812b7d94-dddb-4325-a2cf-2281d5c00120/payments",
           "sent": {
             "amountPaise": 400000,
             "paidOn": "2026-03-20",
@@ -5822,12 +5831,12 @@
           },
           "status": 400,
           "outcome": "refused",
-          "message": "This is dated 2026-03-20, on or before your opening date (2026-03-31). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
+          "message": "This is dated 20 March 2026, on or before your opening date (31 March 2026). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
         },
         {
           "text": "Customer payment of Rs 4,000 dated 20 Mar 2026: try with both confirms (before-opening and past-month)",
           "method": "POST",
-          "url": "/invoices/1953e731-7d09-47ca-98fd-9365b62d92db/payments",
+          "url": "/invoices/812b7d94-dddb-4325-a2cf-2281d5c00120/payments",
           "sent": {
             "amountPaise": 400000,
             "paidOn": "2026-03-20",
@@ -5843,7 +5852,7 @@
           "method": "POST",
           "url": "/credit-notes",
           "sent": {
-            "invoiceId": "1953e731-7d09-47ca-98fd-9365b62d92db",
+            "invoiceId": "812b7d94-dddb-4325-a2cf-2281d5c00120",
             "reason": "Goods returned",
             "noteDate": "2026-03-25",
             "lines": [
@@ -5860,15 +5869,15 @@
         {
           "text": "Credit note of Rs 10,000 dated 25 Mar 2026: try with no confirm",
           "method": "POST",
-          "url": "/credit-notes/686abb87-b720-4a29-946d-2ce416a1bd77/finalize",
+          "url": "/credit-notes/99a2a53e-35f9-49c5-ba78-64dee660914e/finalize",
           "status": 400,
           "outcome": "refused",
-          "message": "This is dated 2026-03-25, on or before your opening date (2026-03-31). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
+          "message": "This is dated 25 March 2026, on or before your opening date (31 March 2026). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
         },
         {
           "text": "Credit note of Rs 10,000 dated 25 Mar 2026: try with both confirms (before-opening and past-month)",
           "method": "POST",
-          "url": "/credit-notes/686abb87-b720-4a29-946d-2ce416a1bd77/finalize",
+          "url": "/credit-notes/99a2a53e-35f9-49c5-ba78-64dee660914e/finalize",
           "sent": {
             "confirmBeforeOpening": true,
             "confirmBackdatedMonth": true
@@ -5879,7 +5888,7 @@
         {
           "text": "Refund of Rs 4,000 on the credit note dated 26 Mar 2026: try with no confirm",
           "method": "POST",
-          "url": "/credit-notes/686abb87-b720-4a29-946d-2ce416a1bd77/refunds",
+          "url": "/credit-notes/99a2a53e-35f9-49c5-ba78-64dee660914e/refunds",
           "sent": {
             "amountPaise": 400000,
             "refundedOn": "2026-03-26",
@@ -5887,12 +5896,12 @@
           },
           "status": 400,
           "outcome": "refused",
-          "message": "This is dated 2026-03-26, on or before your opening date (2026-03-31). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
+          "message": "This is dated 26 March 2026, on or before your opening date (31 March 2026). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
         },
         {
           "text": "Refund of Rs 4,000 on the credit note dated 26 Mar 2026: try with both confirms (before-opening and past-month)",
           "method": "POST",
-          "url": "/credit-notes/686abb87-b720-4a29-946d-2ce416a1bd77/refunds",
+          "url": "/credit-notes/99a2a53e-35f9-49c5-ba78-64dee660914e/refunds",
           "sent": {
             "amountPaise": 400000,
             "refundedOn": "2026-03-26",
@@ -5908,8 +5917,8 @@
           "method": "POST",
           "url": "/purchase-bills",
           "sent": {
-            "businessId": "a0a7f8db-8192-4875-b399-8ea1f6800a22",
-            "supplierId": "a11fecf9-155a-4343-ad9e-a6f216dd03aa",
+            "businessId": "8f840996-569c-4b0d-832f-cb6e4420cbc5",
+            "supplierId": "ff2a0338-cdf2-4744-8846-c9039c23fe9e",
             "number": "PB-4",
             "billDate": "2026-03-15",
             "paymentAccount": "PAYABLES",
@@ -5927,15 +5936,15 @@
         {
           "text": "Bill of Rs 5,000 dated 15 Mar 2026: try with no confirm",
           "method": "POST",
-          "url": "/purchase-bills/fa0eca68-2873-44d5-a91f-6eeb6fec10ff/finalize",
+          "url": "/purchase-bills/179d18c1-4b89-43bb-9d6f-5000630c7d6c/finalize",
           "status": 400,
           "outcome": "refused",
-          "message": "This is dated 2026-03-15, on or before your opening date (2026-03-31). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
+          "message": "This is dated 15 March 2026, on or before your opening date (31 March 2026). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
         },
         {
           "text": "Bill of Rs 5,000 dated 15 Mar 2026: try with both confirms (before-opening and past-month)",
           "method": "POST",
-          "url": "/purchase-bills/fa0eca68-2873-44d5-a91f-6eeb6fec10ff/finalize",
+          "url": "/purchase-bills/179d18c1-4b89-43bb-9d6f-5000630c7d6c/finalize",
           "sent": {
             "confirmBeforeOpening": true,
             "confirmBackdatedMonth": true
@@ -5948,21 +5957,21 @@
           "method": "POST",
           "url": "/supplier-payments",
           "sent": {
-            "billId": "fa0eca68-2873-44d5-a91f-6eeb6fec10ff",
+            "billId": "179d18c1-4b89-43bb-9d6f-5000630c7d6c",
             "amountPaise": 200000,
             "paidOn": "2026-03-25",
             "moneyAccount": "BANK_SBI"
           },
           "status": 400,
           "outcome": "refused",
-          "message": "This is dated 2026-03-25, on or before your opening date (2026-03-31). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
+          "message": "This is dated 25 March 2026, on or before your opening date (31 March 2026). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
         },
         {
           "text": "Supplier payment of Rs 2,000 dated 25 Mar 2026: try with both confirms (before-opening and past-month)",
           "method": "POST",
           "url": "/supplier-payments",
           "sent": {
-            "billId": "fa0eca68-2873-44d5-a91f-6eeb6fec10ff",
+            "billId": "179d18c1-4b89-43bb-9d6f-5000630c7d6c",
             "amountPaise": 200000,
             "paidOn": "2026-03-25",
             "moneyAccount": "BANK_SBI",
@@ -5977,8 +5986,8 @@
           "method": "POST",
           "url": "/expenses",
           "sent": {
-            "businessId": "a0a7f8db-8192-4875-b399-8ea1f6800a22",
-            "supplierId": "a11fecf9-155a-4343-ad9e-a6f216dd03aa",
+            "businessId": "8f840996-569c-4b0d-832f-cb6e4420cbc5",
+            "supplierId": "ff2a0338-cdf2-4744-8846-c9039c23fe9e",
             "number": "EXP-1",
             "expenseDate": "2026-03-05",
             "description": "Tape",
@@ -5991,15 +6000,15 @@
         {
           "text": "Expense of Rs 1,000 dated 5 Mar 2026: try with no confirm",
           "method": "POST",
-          "url": "/expenses/3d8b8400-d80c-46e6-867a-45916e6ed250/finalize",
+          "url": "/expenses/8b23ad11-6e1b-4250-95e6-e7db2086f64a/finalize",
           "status": 400,
           "outcome": "refused",
-          "message": "This is dated 2026-03-05, on or before your opening date (2026-03-31). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
+          "message": "This is dated 5 March 2026, on or before your opening date (31 March 2026). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
         },
         {
           "text": "Expense of Rs 1,000 dated 5 Mar 2026: try with both confirms (before-opening and past-month)",
           "method": "POST",
-          "url": "/expenses/3d8b8400-d80c-46e6-867a-45916e6ed250/finalize",
+          "url": "/expenses/8b23ad11-6e1b-4250-95e6-e7db2086f64a/finalize",
           "sent": {
             "confirmBeforeOpening": true,
             "confirmBackdatedMonth": true
@@ -6010,21 +6019,21 @@
         {
           "text": "Open the customer statement (at the end)",
           "method": "GET",
-          "url": "/reports/customer-statement?customerId=70a576e3-2927-4534-bc61-c7f743c5b032",
+          "url": "/reports/customer-statement?customerId=3a65656a-aca0-4ceb-9294-557027159ece",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the supplier statement (at the end)",
           "method": "GET",
-          "url": "/reports/supplier-statement?supplierId=a11fecf9-155a-4343-ad9e-a6f216dd03aa",
+          "url": "/reports/supplier-statement?supplierId=ff2a0338-cdf2-4744-8846-c9039c23fe9e",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the trial balance",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=a0a7f8db-8192-4875-b399-8ea1f6800a22",
+          "url": "/reports/trial-balance?businessId=8f840996-569c-4b0d-832f-cb6e4420cbc5",
           "status": 200,
           "outcome": "done"
         }
@@ -6036,7 +6045,7 @@
         },
         {
           "label": "Invoice of Rs 10,000 dated 15 Mar 2026: with NO confirm",
-          "value": "Refused (400): This is dated 2026-03-15, on or before your opening date (2026-03-31). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
+          "value": "Refused (400): This is dated 15 March 2026, on or before your opening date (31 March 2026). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
         },
         {
           "label": "Invoice of Rs 10,000 dated 15 Mar 2026: with NO confirm - journal entries posted",
@@ -6044,7 +6053,7 @@
         },
         {
           "label": "Invoice of Rs 10,000 dated 15 Mar 2026: with ONLY the past-month confirm",
-          "value": "Refused (400): This is dated 2026-03-15, on or before your opening date (2026-03-31). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
+          "value": "Refused (400): This is dated 15 March 2026, on or before your opening date (31 March 2026). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
         },
         {
           "label": "Invoice of Rs 10,000 dated 15 Mar 2026: with ONLY the past-month confirm - journal entries posted",
@@ -6080,7 +6089,7 @@
         },
         {
           "label": "Customer payment of Rs 4,000 dated 20 Mar 2026: with NO confirm",
-          "value": "Refused (400): This is dated 2026-03-20, on or before your opening date (2026-03-31). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
+          "value": "Refused (400): This is dated 20 March 2026, on or before your opening date (31 March 2026). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
         },
         {
           "label": "Customer payment of Rs 4,000 dated 20 Mar 2026: with NO confirm - journal entries posted",
@@ -6096,7 +6105,7 @@
         },
         {
           "label": "Credit note of Rs 10,000 dated 25 Mar 2026: with NO confirm",
-          "value": "Refused (400): This is dated 2026-03-25, on or before your opening date (2026-03-31). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
+          "value": "Refused (400): This is dated 25 March 2026, on or before your opening date (31 March 2026). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
         },
         {
           "label": "Credit note of Rs 10,000 dated 25 Mar 2026: with NO confirm - journal entries posted",
@@ -6112,7 +6121,7 @@
         },
         {
           "label": "Refund of Rs 4,000 on the credit note dated 26 Mar 2026: with NO confirm",
-          "value": "Refused (400): This is dated 2026-03-26, on or before your opening date (2026-03-31). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
+          "value": "Refused (400): This is dated 26 March 2026, on or before your opening date (31 March 2026). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
         },
         {
           "label": "Refund of Rs 4,000 on the credit note dated 26 Mar 2026: with NO confirm - journal entries posted",
@@ -6128,7 +6137,7 @@
         },
         {
           "label": "Bill of Rs 5,000 dated 15 Mar 2026: with NO confirm",
-          "value": "Refused (400): This is dated 2026-03-15, on or before your opening date (2026-03-31). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
+          "value": "Refused (400): This is dated 15 March 2026, on or before your opening date (31 March 2026). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
         },
         {
           "label": "Bill of Rs 5,000 dated 15 Mar 2026: with NO confirm - journal entries posted",
@@ -6144,7 +6153,7 @@
         },
         {
           "label": "Supplier payment of Rs 2,000 dated 25 Mar 2026: with NO confirm",
-          "value": "Refused (400): This is dated 2026-03-25, on or before your opening date (2026-03-31). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
+          "value": "Refused (400): This is dated 25 March 2026, on or before your opening date (31 March 2026). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
         },
         {
           "label": "Supplier payment of Rs 2,000 dated 25 Mar 2026: with NO confirm - journal entries posted",
@@ -6160,7 +6169,7 @@
         },
         {
           "label": "Expense of Rs 1,000 dated 5 Mar 2026: with NO confirm",
-          "value": "Refused (400): This is dated 2026-03-05, on or before your opening date (2026-03-31). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
+          "value": "Refused (400): This is dated 5 March 2026, on or before your opening date (31 March 2026). Your opening balances already include everything up to that date, so posting this will count it twice — unless you move your opening date back and re-enter your opening balances. Confirm to post it anyway."
         },
         {
           "label": "Expense of Rs 1,000 dated 5 Mar 2026: with NO confirm - journal entries posted",
@@ -6317,7 +6326,7 @@
       "journals": [
         {
           "label": "Ramesh's opening balance",
-          "entryId": "je-opening-customer-db97da68-64ce-484b-af57-d30ca93a566b",
+          "entryId": "je-opening-customer-1e630214-21cb-44b4-9a35-c0a4a1af98ca",
           "date": "2026-03-31",
           "lines": [
             {
@@ -6334,7 +6343,7 @@
         },
         {
           "label": "Invoice of Rs 10,000 dated 15 Mar 2026",
-          "entryId": "je-1953e731-7d09-47ca-98fd-9365b62d92db",
+          "entryId": "je-812b7d94-dddb-4325-a2cf-2281d5c00120",
           "date": "2026-03-15",
           "lines": [
             {
@@ -6351,7 +6360,7 @@
         },
         {
           "label": "Customer payment of Rs 4,000 dated 20 Mar 2026",
-          "entryId": "je-payment-0967dd75-37dd-4352-a280-d07f978f142f",
+          "entryId": "je-payment-2a1bb5ef-9baf-4435-ada9-d2ad2871e206",
           "date": "2026-03-20",
           "lines": [
             {
@@ -6368,7 +6377,7 @@
         },
         {
           "label": "Credit note of Rs 10,000 dated 25 Mar 2026",
-          "entryId": "je-credit-note-686abb87-b720-4a29-946d-2ce416a1bd77",
+          "entryId": "je-credit-note-99a2a53e-35f9-49c5-ba78-64dee660914e",
           "date": "2026-03-25",
           "lines": [
             {
@@ -6390,7 +6399,7 @@
         },
         {
           "label": "Refund of Rs 4,000 on the credit note dated 26 Mar 2026",
-          "entryId": "je-refund-d3237da9-8787-4087-9091-5754e5ba314f",
+          "entryId": "je-refund-edfe2c75-5da9-497b-85c7-42cc9729876c",
           "date": "2026-03-26",
           "lines": [
             {
@@ -6407,7 +6416,7 @@
         },
         {
           "label": "Bill of Rs 5,000 dated 15 Mar 2026",
-          "entryId": "je-bill-fa0eca68-2873-44d5-a91f-6eeb6fec10ff",
+          "entryId": "je-bill-179d18c1-4b89-43bb-9d6f-5000630c7d6c",
           "date": "2026-03-15",
           "lines": [
             {
@@ -6424,7 +6433,7 @@
         },
         {
           "label": "Supplier payment of Rs 2,000 dated 25 Mar 2026",
-          "entryId": "je-supplier-payment-f3696a1e-61fb-4767-9a82-4d8657caae9b",
+          "entryId": "je-supplier-payment-e75a66cd-cd1d-4223-a60b-111304a41e3d",
           "date": "2026-03-25",
           "lines": [
             {
@@ -6441,7 +6450,7 @@
         },
         {
           "label": "Expense of Rs 1,000 dated 5 Mar 2026",
-          "entryId": "je-expense-3d8b8400-d80c-46e6-867a-45916e6ed250",
+          "entryId": "je-expense-8b23ad11-6e1b-4250-95e6-e7db2086f64a",
           "date": "2026-03-05",
           "lines": [
             {
@@ -6461,7 +6470,7 @@
         "Today is pinned to 20 May 2026, so every date on or before 31 Mar is also in a month already passed; the 'only' variants show which of the two questions the app asks first."
       ],
       "files": [],
-      "ranAt": "2026-12-04T05:07:47.135Z"
+      "ranAt": "2026-12-04T06:21:50.215Z"
     }
   ]
 }

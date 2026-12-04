@@ -1,6 +1,6 @@
 {
   "area": "out",
-  "ranAt": "2026-12-04T05:08:10.088Z",
+  "ranAt": "2026-12-04T06:22:09.962Z",
   "cards": [
     {
       "id": "TST-C6-1",
@@ -24,7 +24,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "07adb312-4fa0-4be6-949d-262187b5b735",
+            "companyId": "a0828664-4465-48e6-b296-1e83de1850e6",
             "name": "Books"
           },
           "status": 201,
@@ -35,7 +35,7 @@
           "method": "POST",
           "url": "/items",
           "sent": {
-            "companyId": "07adb312-4fa0-4be6-949d-262187b5b735",
+            "companyId": "a0828664-4465-48e6-b296-1e83de1850e6",
             "name": "Atlas",
             "unit": "each",
             "trackStock": true
@@ -48,11 +48,11 @@
           "method": "POST",
           "url": "/inventory/movements",
           "sent": {
-            "itemId": "4f475a01-c655-45b4-94af-5ea0903432c4",
+            "itemId": "d9f8a7ad-74ad-45b8-b401-4768dde82b25",
             "movementType": "OPENING",
             "quantity": 10,
             "unitCostPaise": 10000,
-            "businessId": "05b60d71-6bb1-4dfb-80ff-24ab3777f397"
+            "businessId": "99909c27-8980-46cc-ac01-9c52f2d73fe8"
           },
           "status": 201,
           "outcome": "done"
@@ -62,11 +62,11 @@
           "method": "POST",
           "url": "/inventory/movements",
           "sent": {
-            "itemId": "4f475a01-c655-45b4-94af-5ea0903432c4",
+            "itemId": "d9f8a7ad-74ad-45b8-b401-4768dde82b25",
             "movementType": "ADJUSTMENT",
             "quantity": 5,
             "unitCostPaise": 12000,
-            "businessId": "05b60d71-6bb1-4dfb-80ff-24ab3777f397"
+            "businessId": "99909c27-8980-46cc-ac01-9c52f2d73fe8"
           },
           "status": 201,
           "outcome": "done"
@@ -74,7 +74,7 @@
         {
           "text": "List the stock movements (Before the write-down)",
           "method": "GET",
-          "url": "/inventory/movements?itemId=4f475a01-c655-45b4-94af-5ea0903432c4",
+          "url": "/inventory/movements?itemId=d9f8a7ad-74ad-45b8-b401-4768dde82b25",
           "status": 200,
           "outcome": "done"
         },
@@ -95,14 +95,14 @@
         {
           "text": "Open the trial balance",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=05b60d71-6bb1-4dfb-80ff-24ab3777f397",
+          "url": "/reports/trial-balance?businessId=99909c27-8980-46cc-ac01-9c52f2d73fe8",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the trial balance (Before the write-down)",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=05b60d71-6bb1-4dfb-80ff-24ab3777f397",
+          "url": "/reports/trial-balance?businessId=99909c27-8980-46cc-ac01-9c52f2d73fe8",
           "status": 200,
           "outcome": "done"
         },
@@ -111,10 +111,10 @@
           "method": "POST",
           "url": "/inventory/write-downs",
           "sent": {
-            "itemId": "4f475a01-c655-45b4-94af-5ea0903432c4",
+            "itemId": "d9f8a7ad-74ad-45b8-b401-4768dde82b25",
             "quantity": 12,
             "reason": "water damage",
-            "businessId": "05b60d71-6bb1-4dfb-80ff-24ab3777f397"
+            "businessId": "99909c27-8980-46cc-ac01-9c52f2d73fe8"
           },
           "status": 201,
           "outcome": "done"
@@ -122,7 +122,7 @@
         {
           "text": "List the stock movements (After the write-down)",
           "method": "GET",
-          "url": "/inventory/movements?itemId=4f475a01-c655-45b4-94af-5ea0903432c4",
+          "url": "/inventory/movements?itemId=d9f8a7ad-74ad-45b8-b401-4768dde82b25",
           "status": 200,
           "outcome": "done"
         },
@@ -143,14 +143,14 @@
         {
           "text": "Open the trial balance",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=05b60d71-6bb1-4dfb-80ff-24ab3777f397",
+          "url": "/reports/trial-balance?businessId=99909c27-8980-46cc-ac01-9c52f2d73fe8",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the trial balance (After the write-down)",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=05b60d71-6bb1-4dfb-80ff-24ab3777f397",
+          "url": "/reports/trial-balance?businessId=99909c27-8980-46cc-ac01-9c52f2d73fe8",
           "status": 200,
           "outcome": "done"
         }
@@ -251,15 +251,15 @@
           "rows": [
             [
               "1 Apr 2025",
-              "10",
-              "Rs 100",
-              "Rs 1,000"
-            ],
-            [
-              "1 Apr 2025",
               "5",
               "Rs 120",
               "Rs 600"
+            ],
+            [
+              "1 Apr 2025",
+              "10",
+              "Rs 100",
+              "Rs 1,000"
             ]
           ]
         },
@@ -292,14 +292,14 @@
               "-10",
               "Rs 100",
               "-Rs 1,000",
-              "658614e3-1112-467e-99a7-db2f81364fcd"
+              "d939dcf5-5ebe-4907-9863-320c6014be3a"
             ],
             [
               "ADJUSTMENT_OUT",
               "-2",
               "Rs 120",
               "-Rs 240",
-              "658614e3-1112-467e-99a7-db2f81364fcd"
+              "d939dcf5-5ebe-4907-9863-320c6014be3a"
             ]
           ]
         },
@@ -324,7 +324,7 @@
       "journals": [
         {
           "label": "Opening stock 10 at Rs 100",
-          "entryId": "je-stock-movement-3a269ac9-9c46-4b9e-b888-6fe6d4bb69db",
+          "entryId": "je-stock-movement-94ff145b-f62b-4396-92bb-a1358a4ef682",
           "date": "2025-04-01",
           "lines": [
             {
@@ -341,7 +341,7 @@
         },
         {
           "label": "Stock-in adjustment 5 at Rs 120",
-          "entryId": "je-stock-movement-42b030a3-f01c-4d3e-b75f-a5f049809287",
+          "entryId": "je-stock-movement-2e69078e-99ab-4cfe-8673-0597b8f57ea9",
           "date": "2025-04-01",
           "lines": [
             {
@@ -358,7 +358,7 @@
         },
         {
           "label": "Write down 12 (water damage)",
-          "entryId": "je-stock-writedown-658614e3-1112-467e-99a7-db2f81364fcd",
+          "entryId": "je-stock-writedown-d939dcf5-5ebe-4907-9863-320c6014be3a",
           "date": "2025-04-01",
           "lines": [
             {
@@ -376,7 +376,7 @@
       ],
       "notes": [],
       "files": [],
-      "ranAt": "2026-12-04T05:08:09.714Z"
+      "ranAt": "2026-12-04T06:22:09.656Z"
     },
     {
       "id": "TST-C6-2",
@@ -400,7 +400,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "3762b0c2-2cb0-4719-ba79-9e4d393c54e8",
+            "companyId": "99175463-c64a-47c1-8f74-90710d6639d6",
             "name": "Books"
           },
           "status": 201,
@@ -411,7 +411,7 @@
           "method": "POST",
           "url": "/customers",
           "sent": {
-            "companyId": "3762b0c2-2cb0-4719-ba79-9e4d393c54e8",
+            "companyId": "99175463-c64a-47c1-8f74-90710d6639d6",
             "name": "Host School"
           },
           "status": 201,
@@ -422,7 +422,7 @@
           "method": "POST",
           "url": "/items",
           "sent": {
-            "companyId": "3762b0c2-2cb0-4719-ba79-9e4d393c54e8",
+            "companyId": "99175463-c64a-47c1-8f74-90710d6639d6",
             "name": "Atlas",
             "unit": "each",
             "trackStock": true
@@ -435,11 +435,11 @@
           "method": "POST",
           "url": "/inventory/movements",
           "sent": {
-            "itemId": "08c1039e-91ed-4490-a9e3-ba89913cd525",
+            "itemId": "c27fe129-7357-4e7c-ac89-9ba50c7e7184",
             "movementType": "ADJUSTMENT",
             "quantity": 3,
             "unitCostPaise": 5000,
-            "businessId": "1e334a2c-6302-42e7-9f2a-6d0a907116ec"
+            "businessId": "367db2ce-817f-4676-8691-cf055f1a6358"
           },
           "status": 201,
           "outcome": "done"
@@ -447,7 +447,7 @@
         {
           "text": "Reverse the untouched adjustment lot",
           "method": "POST",
-          "url": "/inventory/movements/87d612ce-f1cb-426e-a1d1-bdc19a330d48/reverse",
+          "url": "/inventory/movements/0fbcad0b-2f4c-4e91-a097-147adf020797/reverse",
           "sent": {
             "reason": "typed by mistake"
           },
@@ -457,7 +457,7 @@
         {
           "text": "List the stock movements (After reversing the untouched lot)",
           "method": "GET",
-          "url": "/inventory/movements?itemId=08c1039e-91ed-4490-a9e3-ba89913cd525",
+          "url": "/inventory/movements?itemId=c27fe129-7357-4e7c-ac89-9ba50c7e7184",
           "status": 200,
           "outcome": "done"
         },
@@ -478,7 +478,7 @@
         {
           "text": "Open the trial balance",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=1e334a2c-6302-42e7-9f2a-6d0a907116ec",
+          "url": "/reports/trial-balance?businessId=367db2ce-817f-4676-8691-cf055f1a6358",
           "status": 200,
           "outcome": "done"
         },
@@ -487,11 +487,11 @@
           "method": "POST",
           "url": "/inventory/movements",
           "sent": {
-            "itemId": "08c1039e-91ed-4490-a9e3-ba89913cd525",
+            "itemId": "c27fe129-7357-4e7c-ac89-9ba50c7e7184",
             "movementType": "OPENING",
             "quantity": 10,
             "unitCostPaise": 10000,
-            "businessId": "1e334a2c-6302-42e7-9f2a-6d0a907116ec"
+            "businessId": "367db2ce-817f-4676-8691-cf055f1a6358"
           },
           "status": 201,
           "outcome": "done"
@@ -501,13 +501,13 @@
           "method": "POST",
           "url": "/invoices",
           "sent": {
-            "businessId": "1e334a2c-6302-42e7-9f2a-6d0a907116ec",
-            "customerId": "6b7c1630-59da-4c03-88ac-7b8a8eed6017",
+            "businessId": "367db2ce-817f-4676-8691-cf055f1a6358",
+            "customerId": "2ba9e17c-84d2-4ef3-ae11-1afa0e1ebc5b",
             "paymentAccount": "CASH",
             "invoiceDate": "2025-04-01",
             "lines": [
               {
-                "itemId": "08c1039e-91ed-4490-a9e3-ba89913cd525",
+                "itemId": "c27fe129-7357-4e7c-ac89-9ba50c7e7184",
                 "description": "Atlas",
                 "quantity": 4,
                 "unitPricePaise": 90000
@@ -520,7 +520,7 @@
         {
           "text": "Finalise the invoice",
           "method": "POST",
-          "url": "/invoices/af1e2cb3-83b9-4ead-b574-c8547aeefa38/finalize",
+          "url": "/invoices/9ca070a5-aeab-4d65-9a8a-f680a2c94c90/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -530,7 +530,7 @@
         {
           "text": "Try to reverse the opening lot that has been partly sold",
           "method": "POST",
-          "url": "/inventory/movements/e38f93e0-353c-4201-b4fa-2021eb11e681/reverse",
+          "url": "/inventory/movements/c38fbfc7-84e9-4a29-99e3-ad41aea39f4f/reverse",
           "sent": {
             "reason": "try"
           },
@@ -543,10 +543,10 @@
           "method": "POST",
           "url": "/inventory/write-downs",
           "sent": {
-            "itemId": "08c1039e-91ed-4490-a9e3-ba89913cd525",
+            "itemId": "c27fe129-7357-4e7c-ac89-9ba50c7e7184",
             "quantity": 6,
             "reason": "damage",
-            "businessId": "1e334a2c-6302-42e7-9f2a-6d0a907116ec"
+            "businessId": "367db2ce-817f-4676-8691-cf055f1a6358"
           },
           "status": 201,
           "outcome": "done"
@@ -554,7 +554,7 @@
         {
           "text": "Try to reverse the opening lot that has been written down",
           "method": "POST",
-          "url": "/inventory/movements/e38f93e0-353c-4201-b4fa-2021eb11e681/reverse",
+          "url": "/inventory/movements/c38fbfc7-84e9-4a29-99e3-ad41aea39f4f/reverse",
           "sent": {
             "reason": "try"
           },
@@ -567,11 +567,11 @@
           "method": "POST",
           "url": "/inventory/movements",
           "sent": {
-            "itemId": "08c1039e-91ed-4490-a9e3-ba89913cd525",
+            "itemId": "c27fe129-7357-4e7c-ac89-9ba50c7e7184",
             "movementType": "OPENING",
             "quantity": 4,
             "unitCostPaise": 0,
-            "businessId": "1e334a2c-6302-42e7-9f2a-6d0a907116ec"
+            "businessId": "367db2ce-817f-4676-8691-cf055f1a6358"
           },
           "status": 201,
           "outcome": "done"
@@ -581,7 +581,7 @@
           "method": "POST",
           "url": "/financial-years",
           "sent": {
-            "businessId": "1e334a2c-6302-42e7-9f2a-6d0a907116ec",
+            "businessId": "367db2ce-817f-4676-8691-cf055f1a6358",
             "startsOn": "2024-01-01",
             "endsOn": "2026-12-31"
           },
@@ -591,7 +591,7 @@
         {
           "text": "Lock that year",
           "method": "POST",
-          "url": "/financial-years/662c0d3e-35c7-482f-b5da-222f71927561/lock",
+          "url": "/financial-years/3459eade-209a-4220-9a16-fee2360b0144/lock",
           "sent": {
             "locked": true,
             "reason": "filed"
@@ -604,19 +604,19 @@
           "method": "POST",
           "url": "/inventory/write-downs",
           "sent": {
-            "itemId": "08c1039e-91ed-4490-a9e3-ba89913cd525",
+            "itemId": "c27fe129-7357-4e7c-ac89-9ba50c7e7184",
             "quantity": 1,
             "reason": "sample",
-            "businessId": "1e334a2c-6302-42e7-9f2a-6d0a907116ec"
+            "businessId": "367db2ce-817f-4676-8691-cf055f1a6358"
           },
           "status": 400,
           "outcome": "refused",
-          "message": "The financial year 2024-01-01 to 2026-12-31 is locked, so nothing can be posted dated 2025-04-01. Reopen the year, or date the entry in an open period."
+          "message": "The financial year 1 January 2024 to 31 December 2026 is locked, so nothing can be posted dated 1 April 2025. Reopen the year, or date the entry in an open period."
         },
         {
           "text": "List the stock movements (End of card)",
           "method": "GET",
-          "url": "/inventory/movements?itemId=08c1039e-91ed-4490-a9e3-ba89913cd525",
+          "url": "/inventory/movements?itemId=c27fe129-7357-4e7c-ac89-9ba50c7e7184",
           "status": 200,
           "outcome": "done"
         },
@@ -637,7 +637,7 @@
         {
           "text": "Open the trial balance",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=1e334a2c-6302-42e7-9f2a-6d0a907116ec",
+          "url": "/reports/trial-balance?businessId=367db2ce-817f-4676-8691-cf055f1a6358",
           "status": 200,
           "outcome": "done"
         }
@@ -669,11 +669,11 @@
         },
         {
           "label": "Free-sample lot id",
-          "value": "69ecd111-59d2-4153-a806-a882aaa7ed92"
+          "value": "5eba4871-3e33-4c05-9aa7-e3fee7ad961c"
         },
         {
           "label": "3. Zero-cost write-down of 1 in the locked year",
-          "value": "Refused (400): The financial year 2024-01-01 to 2026-12-31 is locked, so nothing can be posted dated 2025-04-01. Reopen the year, or date the entry in an open period."
+          "value": "Refused (400): The financial year 1 January 2024 to 31 December 2026 is locked, so nothing can be posted dated 1 April 2025. Reopen the year, or date the entry in an open period."
         },
         {
           "label": "3. Journal entries posted by that attempt",
@@ -715,7 +715,7 @@
               "-3",
               "Rs 50",
               "-Rs 150",
-              "87d612ce-f1cb-426e-a1d1-bdc19a330d48"
+              "0fbcad0b-2f4c-4e91-a097-147adf020797"
             ]
           ]
         },
@@ -751,7 +751,7 @@
               "-3",
               "Rs 50",
               "-Rs 150",
-              "87d612ce-f1cb-426e-a1d1-bdc19a330d48"
+              "0fbcad0b-2f4c-4e91-a097-147adf020797"
             ],
             [
               "OPENING",
@@ -765,14 +765,14 @@
               "-4",
               "Rs 100",
               "-Rs 400",
-              "af1e2cb3-83b9-4ead-b574-c8547aeefa38"
+              "9ca070a5-aeab-4d65-9a8a-f680a2c94c90"
             ],
             [
               "ADJUSTMENT_OUT",
               "-6",
               "Rs 100",
               "-Rs 600",
-              "35df0ff5-e7c0-4d27-834f-1358f857f32f"
+              "e25d8b72-6e39-4743-ae70-e199c8093149"
             ],
             [
               "OPENING",
@@ -804,7 +804,7 @@
       "journals": [
         {
           "label": "1. Reverse the untouched adjustment lot",
-          "entryId": "je-stock-movement-87d612ce-f1cb-426e-a1d1-bdc19a330d48-reversal",
+          "entryId": "je-stock-movement-0fbcad0b-2f4c-4e91-a097-147adf020797-reversal",
           "date": "2025-04-01",
           "lines": [
             {
@@ -827,7 +827,7 @@
         },
         {
           "label": "Write down the remaining 6",
-          "entryId": "je-stock-writedown-35df0ff5-e7c0-4d27-834f-1358f857f32f",
+          "entryId": "je-stock-writedown-e25d8b72-6e39-4743-ae70-e199c8093149",
           "date": "2025-04-01",
           "lines": [
             {
@@ -857,7 +857,7 @@
       ],
       "notes": [],
       "files": [],
-      "ranAt": "2026-12-04T05:08:09.887Z"
+      "ranAt": "2026-12-04T06:22:09.790Z"
     },
     {
       "id": "TST-H-1",
@@ -881,7 +881,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "20db1771-7131-4bac-8f13-8191d4861df0",
+            "companyId": "bfc7dc77-1795-487f-b1d4-2d4c389983f7",
             "name": "Books"
           },
           "status": 201,
@@ -892,7 +892,7 @@
           "method": "POST",
           "url": "/suppliers",
           "sent": {
-            "companyId": "20db1771-7131-4bac-8f13-8191d4861df0",
+            "companyId": "bfc7dc77-1795-487f-b1d4-2d4c389983f7",
             "name": "Paper Co"
           },
           "status": 201,
@@ -903,7 +903,7 @@
           "method": "POST",
           "url": "/items",
           "sent": {
-            "companyId": "20db1771-7131-4bac-8f13-8191d4861df0",
+            "companyId": "bfc7dc77-1795-487f-b1d4-2d4c389983f7",
             "name": "Novel",
             "unit": "each",
             "trackStock": true
@@ -916,15 +916,15 @@
           "method": "POST",
           "url": "/purchase-bills",
           "sent": {
-            "businessId": "52e13d59-7739-4867-b3aa-6b5f4c2e9397",
-            "supplierId": "6783446d-ad2b-4213-8333-f06894c028fa",
+            "businessId": "a2c23824-6c7a-4fb2-a02a-7c460d24275c",
+            "supplierId": "45078c72-3afd-40b0-9b34-adf30cdc0a20",
             "number": "PB-3",
             "billDate": "2026-05-10",
             "paymentAccount": "PAYABLES",
             "discountPaise": 15000,
             "lines": [
               {
-                "itemId": "3c4d2205-5c93-4e40-906c-a49629a8ce2c",
+                "itemId": "8b2889ea-9f78-4624-bbc3-652b733d3277",
                 "description": "Novel",
                 "quantity": 7,
                 "unitPricePaise": 10000
@@ -937,7 +937,7 @@
         {
           "text": "Finalise purchase bill H1 (7 x Rs 100, discount Rs 150)",
           "method": "POST",
-          "url": "/purchase-bills/cef967b3-ed5f-4b08-9c7d-84bded50c9de/finalize",
+          "url": "/purchase-bills/ec718bcb-0c92-4a0a-85c9-c1f4d5c58a33/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -947,14 +947,14 @@
         {
           "text": "Open purchase bill H1 (7 x Rs 100, discount Rs 150)",
           "method": "GET",
-          "url": "/purchase-bills/cef967b3-ed5f-4b08-9c7d-84bded50c9de",
+          "url": "/purchase-bills/ec718bcb-0c92-4a0a-85c9-c1f4d5c58a33",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "List the stock movements (H1 after the bill)",
           "method": "GET",
-          "url": "/inventory/movements?itemId=3c4d2205-5c93-4e40-906c-a49629a8ce2c",
+          "url": "/inventory/movements?itemId=8b2889ea-9f78-4624-bbc3-652b733d3277",
           "status": 200,
           "outcome": "done"
         },
@@ -975,14 +975,14 @@
         {
           "text": "Open the trial balance",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=52e13d59-7739-4867-b3aa-6b5f4c2e9397",
+          "url": "/reports/trial-balance?businessId=a2c23824-6c7a-4fb2-a02a-7c460d24275c",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the trial balance (H1 after the bill)",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=52e13d59-7739-4867-b3aa-6b5f4c2e9397",
+          "url": "/reports/trial-balance?businessId=a2c23824-6c7a-4fb2-a02a-7c460d24275c",
           "status": 200,
           "outcome": "done"
         },
@@ -991,12 +991,12 @@
           "method": "POST",
           "url": "/purchase-returns",
           "sent": {
-            "billId": "cef967b3-ed5f-4b08-9c7d-84bded50c9de",
+            "billId": "ec718bcb-0c92-4a0a-85c9-c1f4d5c58a33",
             "reason": "Damaged",
             "returnDate": "2026-05-12",
             "lines": [
               {
-                "itemId": "3c4d2205-5c93-4e40-906c-a49629a8ce2c",
+                "itemId": "8b2889ea-9f78-4624-bbc3-652b733d3277",
                 "description": "Novel",
                 "quantity": 2,
                 "unitPricePaise": 10000
@@ -1009,7 +1009,7 @@
         {
           "text": "Finalise the purchase return",
           "method": "POST",
-          "url": "/purchase-returns/98b58c77-24c2-4d64-adf4-8498125e9d10/finalize",
+          "url": "/purchase-returns/f14fd00b-39fd-4d0a-bbe1-72474657e8e9/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -1019,14 +1019,14 @@
         {
           "text": "Open the purchase return",
           "method": "GET",
-          "url": "/purchase-returns/98b58c77-24c2-4d64-adf4-8498125e9d10",
+          "url": "/purchase-returns/f14fd00b-39fd-4d0a-bbe1-72474657e8e9",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "List the stock movements (H1 after the return)",
           "method": "GET",
-          "url": "/inventory/movements?itemId=3c4d2205-5c93-4e40-906c-a49629a8ce2c",
+          "url": "/inventory/movements?itemId=8b2889ea-9f78-4624-bbc3-652b733d3277",
           "status": 200,
           "outcome": "done"
         },
@@ -1047,14 +1047,14 @@
         {
           "text": "Open the trial balance",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=52e13d59-7739-4867-b3aa-6b5f4c2e9397",
+          "url": "/reports/trial-balance?businessId=a2c23824-6c7a-4fb2-a02a-7c460d24275c",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the trial balance (H1 after the return)",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=52e13d59-7739-4867-b3aa-6b5f4c2e9397",
+          "url": "/reports/trial-balance?businessId=a2c23824-6c7a-4fb2-a02a-7c460d24275c",
           "status": 200,
           "outcome": "done"
         },
@@ -1074,7 +1074,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "f8cba094-1a7a-4566-bd0d-a665cf071eba",
+            "companyId": "e74d49bd-b748-4965-a46b-02ddebcaba86",
             "name": "Books"
           },
           "status": 201,
@@ -1085,7 +1085,7 @@
           "method": "POST",
           "url": "/suppliers",
           "sent": {
-            "companyId": "f8cba094-1a7a-4566-bd0d-a665cf071eba",
+            "companyId": "e74d49bd-b748-4965-a46b-02ddebcaba86",
             "name": "Paper Co"
           },
           "status": 201,
@@ -1096,7 +1096,7 @@
           "method": "POST",
           "url": "/items",
           "sent": {
-            "companyId": "f8cba094-1a7a-4566-bd0d-a665cf071eba",
+            "companyId": "e74d49bd-b748-4965-a46b-02ddebcaba86",
             "name": "Novel",
             "unit": "each",
             "trackStock": true
@@ -1109,15 +1109,15 @@
           "method": "POST",
           "url": "/purchase-bills",
           "sent": {
-            "businessId": "f85e8939-3ebf-478a-ae4c-ab34f1e5dc43",
-            "supplierId": "ea8f6b72-8cdc-4ed5-9e5e-fd0108a458bb",
+            "businessId": "3f965e24-501d-436c-b066-840fd87ebe7e",
+            "supplierId": "656e7c09-ed79-4dbf-ad24-d9df0866a0b4",
             "number": "PB-4",
             "billDate": "2026-05-10",
             "paymentAccount": "PAYABLES",
             "discountPaise": 15000,
             "lines": [
               {
-                "itemId": "4bf662b2-9ab3-41a8-928d-9a4c353409c8",
+                "itemId": "f4bc9715-6ec4-4a2b-9ad7-5552753cae56",
                 "description": "Novel",
                 "quantity": 10,
                 "unitPricePaise": 10000
@@ -1130,7 +1130,7 @@
         {
           "text": "Finalise purchase bill H2 (10 x Rs 100 = Rs 1,000, discount Rs 150)",
           "method": "POST",
-          "url": "/purchase-bills/241059b0-b61b-49a4-b558-ea30873fc5ec/finalize",
+          "url": "/purchase-bills/f2aa28f3-c51e-4fbd-94b2-30a83ef7cca7/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -1140,14 +1140,14 @@
         {
           "text": "Open purchase bill H2 (10 x Rs 100 = Rs 1,000, discount Rs 150)",
           "method": "GET",
-          "url": "/purchase-bills/241059b0-b61b-49a4-b558-ea30873fc5ec",
+          "url": "/purchase-bills/f2aa28f3-c51e-4fbd-94b2-30a83ef7cca7",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "List the stock movements (H2)",
           "method": "GET",
-          "url": "/inventory/movements?itemId=4bf662b2-9ab3-41a8-928d-9a4c353409c8",
+          "url": "/inventory/movements?itemId=f4bc9715-6ec4-4a2b-9ad7-5552753cae56",
           "status": 200,
           "outcome": "done"
         },
@@ -1168,14 +1168,14 @@
         {
           "text": "Open the trial balance",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=f85e8939-3ebf-478a-ae4c-ab34f1e5dc43",
+          "url": "/reports/trial-balance?businessId=3f965e24-501d-436c-b066-840fd87ebe7e",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the trial balance (H2)",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=f85e8939-3ebf-478a-ae4c-ab34f1e5dc43",
+          "url": "/reports/trial-balance?businessId=3f965e24-501d-436c-b066-840fd87ebe7e",
           "status": 200,
           "outcome": "done"
         },
@@ -1195,7 +1195,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "9779a0ad-0c3b-4dad-bba0-c986ba3b5937",
+            "companyId": "c0016256-fc60-4ebd-8e8a-fd95016007b2",
             "name": "Books"
           },
           "status": 201,
@@ -1206,7 +1206,7 @@
           "method": "POST",
           "url": "/suppliers",
           "sent": {
-            "companyId": "9779a0ad-0c3b-4dad-bba0-c986ba3b5937",
+            "companyId": "c0016256-fc60-4ebd-8e8a-fd95016007b2",
             "name": "Paper Co"
           },
           "status": 201,
@@ -1217,7 +1217,7 @@
           "method": "POST",
           "url": "/items",
           "sent": {
-            "companyId": "9779a0ad-0c3b-4dad-bba0-c986ba3b5937",
+            "companyId": "c0016256-fc60-4ebd-8e8a-fd95016007b2",
             "name": "Novel",
             "unit": "each",
             "trackStock": true
@@ -1230,15 +1230,15 @@
           "method": "POST",
           "url": "/purchase-bills",
           "sent": {
-            "businessId": "cd8c0e69-bb09-4d75-9455-6c23e2e612b2",
-            "supplierId": "4ce1719c-a523-4c1e-98e4-287e4eef7010",
+            "businessId": "36eab6d5-edb4-48a9-b9e7-cbd7fff7508b",
+            "supplierId": "473405ba-6494-428c-836d-193299fb79a1",
             "number": "PB-5",
             "billDate": "2026-05-10",
             "paymentAccount": "PAYABLES",
             "discountPaise": 10003,
             "lines": [
               {
-                "itemId": "0bf7e6dd-11ca-4bf2-a540-122f1c5e9957",
+                "itemId": "67e6adbb-aa77-4f96-a4c7-61459b4b0f96",
                 "description": "Novel",
                 "quantity": 7,
                 "unitPricePaise": 10000
@@ -1251,7 +1251,7 @@
         {
           "text": "Finalise purchase bill H3 (7 x Rs 100 = Rs 700, discount Rs 100.03)",
           "method": "POST",
-          "url": "/purchase-bills/c815be2c-0f6f-4159-a30e-6ba5010fb52e/finalize",
+          "url": "/purchase-bills/b8392f16-3935-4524-970d-0122ac740d89/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -1261,14 +1261,14 @@
         {
           "text": "Open purchase bill H3 (7 x Rs 100 = Rs 700, discount Rs 100.03)",
           "method": "GET",
-          "url": "/purchase-bills/c815be2c-0f6f-4159-a30e-6ba5010fb52e",
+          "url": "/purchase-bills/b8392f16-3935-4524-970d-0122ac740d89",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "List the stock movements (H3)",
           "method": "GET",
-          "url": "/inventory/movements?itemId=0bf7e6dd-11ca-4bf2-a540-122f1c5e9957",
+          "url": "/inventory/movements?itemId=67e6adbb-aa77-4f96-a4c7-61459b4b0f96",
           "status": 200,
           "outcome": "done"
         },
@@ -1289,14 +1289,14 @@
         {
           "text": "Open the trial balance",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=cd8c0e69-bb09-4d75-9455-6c23e2e612b2",
+          "url": "/reports/trial-balance?businessId=36eab6d5-edb4-48a9-b9e7-cbd7fff7508b",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the trial balance (H3)",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=cd8c0e69-bb09-4d75-9455-6c23e2e612b2",
+          "url": "/reports/trial-balance?businessId=36eab6d5-edb4-48a9-b9e7-cbd7fff7508b",
           "status": 200,
           "outcome": "done"
         },
@@ -1316,7 +1316,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "f3770bf4-7240-4953-ad25-494800bb4b03",
+            "companyId": "3fd8b357-69e7-4663-a266-63f9e9e770ef",
             "name": "Books"
           },
           "status": 201,
@@ -1327,7 +1327,7 @@
           "method": "POST",
           "url": "/suppliers",
           "sent": {
-            "companyId": "f3770bf4-7240-4953-ad25-494800bb4b03",
+            "companyId": "3fd8b357-69e7-4663-a266-63f9e9e770ef",
             "name": "Paper Co"
           },
           "status": 201,
@@ -1338,7 +1338,7 @@
           "method": "POST",
           "url": "/bank-accounts",
           "sent": {
-            "companyId": "f3770bf4-7240-4953-ad25-494800bb4b03",
+            "companyId": "3fd8b357-69e7-4663-a266-63f9e9e770ef",
             "name": "SBI",
             "kind": "CURRENT"
           },
@@ -1350,8 +1350,8 @@
           "method": "POST",
           "url": "/purchase-bills",
           "sent": {
-            "businessId": "f9a0501b-ff37-4d63-a56d-0be7564b7d4b",
-            "supplierId": "c947c2a1-9e32-477e-b003-2a9be2ca0bfe",
+            "businessId": "1ac7eb5e-c322-4703-923b-0df1269c642a",
+            "supplierId": "7c680dae-847a-4835-adc9-f74e614178d9",
             "number": "PB-6",
             "billDate": "2026-05-10",
             "paymentAccount": "PAYABLES",
@@ -1369,7 +1369,7 @@
         {
           "text": "Finalise purchase bill H4 (Rs 1,000 service)",
           "method": "POST",
-          "url": "/purchase-bills/9a8132a4-073e-4b71-91e7-1426b5c53358/finalize",
+          "url": "/purchase-bills/ec9db681-7f83-4807-b3dd-c77e934133d0/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -1379,7 +1379,7 @@
         {
           "text": "Open purchase bill H4 (Rs 1,000 service)",
           "method": "GET",
-          "url": "/purchase-bills/9a8132a4-073e-4b71-91e7-1426b5c53358",
+          "url": "/purchase-bills/ec9db681-7f83-4807-b3dd-c77e934133d0",
           "status": 200,
           "outcome": "done"
         },
@@ -1388,7 +1388,7 @@
           "method": "POST",
           "url": "/supplier-payments",
           "sent": {
-            "billId": "9a8132a4-073e-4b71-91e7-1426b5c53358",
+            "billId": "ec9db681-7f83-4807-b3dd-c77e934133d0",
             "amountPaise": 98000,
             "settlementDiscountPaise": 2000,
             "moneyAccount": "BANK_SBI",
@@ -1400,14 +1400,14 @@
         {
           "text": "Open the payables list",
           "method": "GET",
-          "url": "/reports/payables?businessId=f9a0501b-ff37-4d63-a56d-0be7564b7d4b",
+          "url": "/reports/payables?businessId=1ac7eb5e-c322-4703-923b-0df1269c642a",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the trial balance (H4)",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=f9a0501b-ff37-4d63-a56d-0be7564b7d4b",
+          "url": "/reports/trial-balance?businessId=1ac7eb5e-c322-4703-923b-0df1269c642a",
           "status": 200,
           "outcome": "done"
         }
@@ -1443,7 +1443,7 @@
         },
         {
           "label": "Return as saved",
-          "value": "valuePaise Rs 200"
+          "value": "valuePaise Rs 200; postedValuePaise Rs 157.14"
         },
         {
           "label": "H1 after the return: stock on hand",
@@ -1559,14 +1559,14 @@
               "6",
               "Rs 78.57",
               "Rs 471.42",
-              "cef967b3-ed5f-4b08-9c7d-84bded50c9de"
+              "ec718bcb-0c92-4a0a-85c9-c1f4d5c58a33"
             ],
             [
               "PURCHASE",
               "1",
               "Rs 78.58",
               "Rs 78.58",
-              "cef967b3-ed5f-4b08-9c7d-84bded50c9de"
+              "ec718bcb-0c92-4a0a-85c9-c1f4d5c58a33"
             ]
           ]
         },
@@ -1581,15 +1581,15 @@
           "rows": [
             [
               "10 May 2026",
-              "1",
-              "Rs 78.58",
-              "Rs 78.58"
-            ],
-            [
-              "10 May 2026",
               "6",
               "Rs 78.57",
               "Rs 471.42"
+            ],
+            [
+              "10 May 2026",
+              "1",
+              "Rs 78.58",
+              "Rs 78.58"
             ]
           ]
         },
@@ -1608,21 +1608,21 @@
               "6",
               "Rs 78.57",
               "Rs 471.42",
-              "cef967b3-ed5f-4b08-9c7d-84bded50c9de"
+              "ec718bcb-0c92-4a0a-85c9-c1f4d5c58a33"
             ],
             [
               "PURCHASE",
               "1",
               "Rs 78.58",
               "Rs 78.58",
-              "cef967b3-ed5f-4b08-9c7d-84bded50c9de"
+              "ec718bcb-0c92-4a0a-85c9-c1f4d5c58a33"
             ],
             [
               "PURCHASE_REVERSAL",
               "-2",
               "Rs 78.57",
               "-Rs 157.14",
-              "cef967b3-ed5f-4b08-9c7d-84bded50c9de"
+              "ec718bcb-0c92-4a0a-85c9-c1f4d5c58a33"
             ]
           ]
         },
@@ -1637,15 +1637,15 @@
           "rows": [
             [
               "10 May 2026",
-              "1",
-              "Rs 78.58",
-              "Rs 78.58"
-            ],
-            [
-              "10 May 2026",
               "4",
               "Rs 78.57",
               "Rs 314.28"
+            ],
+            [
+              "10 May 2026",
+              "1",
+              "Rs 78.58",
+              "Rs 78.58"
             ]
           ]
         },
@@ -1681,7 +1681,7 @@
               "10",
               "Rs 85",
               "Rs 850",
-              "241059b0-b61b-49a4-b558-ea30873fc5ec"
+              "f2aa28f3-c51e-4fbd-94b2-30a83ef7cca7"
             ]
           ]
         },
@@ -1734,7 +1734,7 @@
               "7",
               "Rs 85.71",
               "Rs 599.97",
-              "c815be2c-0f6f-4159-a30e-6ba5010fb52e"
+              "b8392f16-3935-4524-970d-0122ac740d89"
             ]
           ]
         },
@@ -1776,7 +1776,7 @@
       "journals": [
         {
           "label": "Purchase bill H1 (7 x Rs 100, discount Rs 150)",
-          "entryId": "je-bill-cef967b3-ed5f-4b08-9c7d-84bded50c9de",
+          "entryId": "je-bill-ec718bcb-0c92-4a0a-85c9-c1f4d5c58a33",
           "date": "2026-05-10",
           "lines": [
             {
@@ -1793,7 +1793,7 @@
         },
         {
           "label": "Purchase return of 2 of 7",
-          "entryId": "je-purchase-return-98b58c77-24c2-4d64-adf4-8498125e9d10",
+          "entryId": "je-purchase-return-f14fd00b-39fd-4d0a-bbe1-72474657e8e9",
           "date": "2026-05-12",
           "lines": [
             {
@@ -1810,7 +1810,7 @@
         },
         {
           "label": "Purchase bill H2 (10 x Rs 100 = Rs 1,000, discount Rs 150)",
-          "entryId": "je-bill-241059b0-b61b-49a4-b558-ea30873fc5ec",
+          "entryId": "je-bill-f2aa28f3-c51e-4fbd-94b2-30a83ef7cca7",
           "date": "2026-05-10",
           "lines": [
             {
@@ -1827,7 +1827,7 @@
         },
         {
           "label": "Purchase bill H3 (7 x Rs 100 = Rs 700, discount Rs 100.03)",
-          "entryId": "je-bill-c815be2c-0f6f-4159-a30e-6ba5010fb52e",
+          "entryId": "je-bill-b8392f16-3935-4524-970d-0122ac740d89",
           "date": "2026-05-10",
           "lines": [
             {
@@ -1844,7 +1844,7 @@
         },
         {
           "label": "Purchase bill H4 (Rs 1,000 service)",
-          "entryId": "je-bill-9a8132a4-073e-4b71-91e7-1426b5c53358",
+          "entryId": "je-bill-ec9db681-7f83-4807-b3dd-c77e934133d0",
           "date": "2026-05-10",
           "lines": [
             {
@@ -1861,7 +1861,7 @@
         },
         {
           "label": "Pay Rs 980 with a Rs 20 settlement discount",
-          "entryId": "je-supplier-payment-359b0bd7-9cd3-4665-b84d-7a673aa0dc1e",
+          "entryId": "je-supplier-payment-b0c45bb7-96cd-4238-b3ed-109cd9710fd1",
           "date": "2026-05-20",
           "lines": [
             {
@@ -1884,7 +1884,7 @@
       ],
       "notes": [],
       "files": [],
-      "ranAt": "2026-12-04T05:08:09.047Z"
+      "ranAt": "2026-12-04T06:22:09.102Z"
     },
     {
       "id": "TST-SD",
@@ -1908,7 +1908,7 @@
           "method": "POST",
           "url": "/businesses",
           "sent": {
-            "companyId": "3eeaa119-976f-446f-a73b-61f6f13c46ab",
+            "companyId": "11f960e0-8f4e-4c67-ba32-40b81cc00f9b",
             "name": "Books"
           },
           "status": 201,
@@ -1919,7 +1919,7 @@
           "method": "POST",
           "url": "/suppliers",
           "sent": {
-            "companyId": "3eeaa119-976f-446f-a73b-61f6f13c46ab",
+            "companyId": "11f960e0-8f4e-4c67-ba32-40b81cc00f9b",
             "name": "Paper Co"
           },
           "status": 201,
@@ -1930,7 +1930,7 @@
           "method": "POST",
           "url": "/bank-accounts",
           "sent": {
-            "companyId": "3eeaa119-976f-446f-a73b-61f6f13c46ab",
+            "companyId": "11f960e0-8f4e-4c67-ba32-40b81cc00f9b",
             "name": "SBI",
             "kind": "CURRENT"
           },
@@ -1942,8 +1942,8 @@
           "method": "POST",
           "url": "/purchase-bills",
           "sent": {
-            "businessId": "b43fc53e-cd8d-4fcf-8b97-c8ee4b5c3e84",
-            "supplierId": "dcd241a7-6c89-4095-a8df-8ee2f8fe3879",
+            "businessId": "f4e58b33-122c-4fcd-9f90-835dd324aa4b",
+            "supplierId": "7037211a-010c-4bec-ac2d-a0353356420f",
             "number": "PB-1",
             "billDate": "2026-05-10",
             "paymentAccount": "PAYABLES",
@@ -1961,7 +1961,7 @@
         {
           "text": "Finalise purchase bill PB-A (answer: discount)",
           "method": "POST",
-          "url": "/purchase-bills/dc55d22b-283f-427a-a6c1-7406a93aeca4/finalize",
+          "url": "/purchase-bills/c93387c4-89be-4715-a883-9656d7f566eb/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -1971,7 +1971,7 @@
         {
           "text": "Open purchase bill PB-A (answer: discount)",
           "method": "GET",
-          "url": "/purchase-bills/dc55d22b-283f-427a-a6c1-7406a93aeca4",
+          "url": "/purchase-bills/c93387c4-89be-4715-a883-9656d7f566eb",
           "status": 200,
           "outcome": "done"
         },
@@ -1980,7 +1980,7 @@
           "method": "POST",
           "url": "/supplier-payments",
           "sent": {
-            "billId": "dc55d22b-283f-427a-a6c1-7406a93aeca4",
+            "billId": "c93387c4-89be-4715-a883-9656d7f566eb",
             "amountPaise": 98000,
             "moneyAccount": "BANK_SBI",
             "paidOn": "2026-05-20",
@@ -1992,21 +1992,21 @@
         {
           "text": "Open bill A",
           "method": "GET",
-          "url": "/purchase-bills/dc55d22b-283f-427a-a6c1-7406a93aeca4",
+          "url": "/purchase-bills/c93387c4-89be-4715-a883-9656d7f566eb",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the payables list",
           "method": "GET",
-          "url": "/reports/payables?businessId=b43fc53e-cd8d-4fcf-8b97-c8ee4b5c3e84",
+          "url": "/reports/payables?businessId=f4e58b33-122c-4fcd-9f90-835dd324aa4b",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the trial balance (After bill A paid with discount)",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=b43fc53e-cd8d-4fcf-8b97-c8ee4b5c3e84",
+          "url": "/reports/trial-balance?businessId=f4e58b33-122c-4fcd-9f90-835dd324aa4b",
           "status": 200,
           "outcome": "done"
         },
@@ -2015,8 +2015,8 @@
           "method": "POST",
           "url": "/purchase-bills",
           "sent": {
-            "businessId": "b43fc53e-cd8d-4fcf-8b97-c8ee4b5c3e84",
-            "supplierId": "dcd241a7-6c89-4095-a8df-8ee2f8fe3879",
+            "businessId": "f4e58b33-122c-4fcd-9f90-835dd324aa4b",
+            "supplierId": "7037211a-010c-4bec-ac2d-a0353356420f",
             "number": "PB-2",
             "billDate": "2026-05-10",
             "paymentAccount": "PAYABLES",
@@ -2034,7 +2034,7 @@
         {
           "text": "Finalise purchase bill PB-B (answer: still owed)",
           "method": "POST",
-          "url": "/purchase-bills/89c0544a-4631-4f5a-b2b1-62e48effc389/finalize",
+          "url": "/purchase-bills/36ef4b05-b8ad-46de-a93a-1c6bd5bc2b50/finalize",
           "sent": {
             "confirmBackdatedMonth": true
           },
@@ -2044,7 +2044,7 @@
         {
           "text": "Open purchase bill PB-B (answer: still owed)",
           "method": "GET",
-          "url": "/purchase-bills/89c0544a-4631-4f5a-b2b1-62e48effc389",
+          "url": "/purchase-bills/36ef4b05-b8ad-46de-a93a-1c6bd5bc2b50",
           "status": 200,
           "outcome": "done"
         },
@@ -2053,7 +2053,7 @@
           "method": "POST",
           "url": "/supplier-payments",
           "sent": {
-            "billId": "89c0544a-4631-4f5a-b2b1-62e48effc389",
+            "billId": "36ef4b05-b8ad-46de-a93a-1c6bd5bc2b50",
             "amountPaise": 98000,
             "moneyAccount": "BANK_SBI",
             "paidOn": "2026-05-20",
@@ -2065,28 +2065,28 @@
         {
           "text": "Open bill B",
           "method": "GET",
-          "url": "/purchase-bills/89c0544a-4631-4f5a-b2b1-62e48effc389",
+          "url": "/purchase-bills/36ef4b05-b8ad-46de-a93a-1c6bd5bc2b50",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the payables list",
           "method": "GET",
-          "url": "/reports/payables?businessId=b43fc53e-cd8d-4fcf-8b97-c8ee4b5c3e84",
+          "url": "/reports/payables?businessId=f4e58b33-122c-4fcd-9f90-835dd324aa4b",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the trial balance (After both bills)",
           "method": "GET",
-          "url": "/reports/trial-balance?businessId=b43fc53e-cd8d-4fcf-8b97-c8ee4b5c3e84",
+          "url": "/reports/trial-balance?businessId=f4e58b33-122c-4fcd-9f90-835dd324aa4b",
           "status": 200,
           "outcome": "done"
         },
         {
           "text": "Open the supplier statement",
           "method": "GET",
-          "url": "/reports/supplier-statement?supplierId=dcd241a7-6c89-4095-a8df-8ee2f8fe3879",
+          "url": "/reports/supplier-statement?supplierId=7037211a-010c-4bec-ac2d-a0353356420f",
           "status": 200,
           "outcome": "done"
         }
@@ -2208,7 +2208,7 @@
       "journals": [
         {
           "label": "Purchase bill PB-A (answer: discount)",
-          "entryId": "je-bill-dc55d22b-283f-427a-a6c1-7406a93aeca4",
+          "entryId": "je-bill-c93387c4-89be-4715-a883-9656d7f566eb",
           "date": "2026-05-10",
           "lines": [
             {
@@ -2225,7 +2225,7 @@
         },
         {
           "label": "Pay Rs 980 of the Rs 1,000 bill, remainder answered DISCOUNT",
-          "entryId": "je-supplier-payment-546e931e-b0b7-467c-bb64-530191a614a0",
+          "entryId": "je-supplier-payment-93cc25c0-a692-4561-8273-3e923300bc5b",
           "date": "2026-05-20",
           "lines": [
             {
@@ -2247,7 +2247,7 @@
         },
         {
           "label": "Purchase bill PB-B (answer: still owed)",
-          "entryId": "je-bill-89c0544a-4631-4f5a-b2b1-62e48effc389",
+          "entryId": "je-bill-36ef4b05-b8ad-46de-a93a-1c6bd5bc2b50",
           "date": "2026-05-10",
           "lines": [
             {
@@ -2264,7 +2264,7 @@
         },
         {
           "label": "Pay Rs 980 of the Rs 1,000 bill, remainder answered STILL_OWED",
-          "entryId": "je-supplier-payment-5adc128f-730d-4af4-9b9b-3043769267fa",
+          "entryId": "je-supplier-payment-40f09e16-0916-4a95-b299-91b90dbab288",
           "date": "2026-05-20",
           "lines": [
             {
@@ -2282,7 +2282,7 @@
       ],
       "notes": [],
       "files": [],
-      "ranAt": "2026-12-04T05:08:08.649Z"
+      "ranAt": "2026-12-04T06:22:08.751Z"
     }
   ]
 }
