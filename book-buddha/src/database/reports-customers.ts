@@ -127,21 +127,24 @@ export function buildCustomerStatement(db: Database.Database, filter: CustomerSt
       WHERE a.invoice_id = ? AND a.reversed_on IS NULL ORDER BY a.rowid`,
   );
   // One row per posted entry that moves THIS invoice's receivable or the customer's credit. The amount is
-  // the credit to the receivable plus the credit to CUSTOMER_CREDITS: the full note, never the note total
-  // (until slice 2 a note on a CASH invoice credits Cash/Bank). The account filter is what keeps `je-credit-note-inventory-%` out (it touches INVENTORY and COGS, never the
+  // the credit to the receivable plus the credit to CUSTOMER_CREDITS: the full note. The account filter is what keeps `je-credit-note-inventory-%` out (it touches INVENTORY and COGS, never the
   // receivable); the note's reversal shares the prefix and is deliberately kept.
-  const creditNotes = db.prepare(
+  // `accountsSql` is the account list the note's credit is read from: the invoice's own receivable account for a
+  // credit invoice; for a paid-at-once (CASH) invoice only CUSTOMER_CREDITS, because a note on one never touches Cash/Bank (A2 slice 2).
+  const creditNotesFor = (accountsSql: string) => db.prepare(
     `SELECT je.id AS entry_id, je.entry_date, je.is_reversal, cn.number,
             SUM(jl.credit_paise) - SUM(jl.debit_paise) AS credited
        FROM journal_entries je
        JOIN invoices i ON i.id = je.source_id
-       JOIN journal_lines jl ON jl.journal_entry_id = je.id AND jl.account IN (i.payment_account, 'CUSTOMER_CREDITS')
+       JOIN journal_lines jl ON jl.journal_entry_id = je.id AND jl.account IN (${accountsSql})
        LEFT JOIN credit_notes cn
          ON je.id = 'je-credit-note-' || cn.id OR je.id = 'je-credit-note-cancel-' || cn.id
       WHERE je.source_id = ? AND je.id LIKE 'je-credit-note-%'
       GROUP BY je.id
       ORDER BY MIN(jl.id)`,
   );
+  const creditNotes = creditNotesFor("i.payment_account, 'CUSTOMER_CREDITS'");
+  const cashCreditNotes = creditNotesFor("'CUSTOMER_CREDITS'");
   // Option (a): live refunds and live uses of a note on this invoice (cancelled / undone ones have no row, S13-1).
   const noteRefunds = db.prepare(
     `SELECT r.id, r.amount_paise, r.refunded_on, cn.number
@@ -164,6 +167,34 @@ export function buildCustomerStatement(db: Database.Database, filter: CustomerSt
   );
 
   const pending: PendingRow[] = [];
+  /** The note, refund and credit-use rows hanging off one invoice; `documentId` is that invoice (credit or paid-at-once). */
+  const addNoteRows = (id: string, noteStmt: ReturnType<typeof creditNotesFor>): void => {
+    for (
+      const n of noteStmt.all(id) as Array<{
+        entry_id: string; entry_date: string; is_reversal: number; number: string | null; credited: number;
+      }>
+    ) {
+      pending.push({
+        date: n.entry_date, type: "CREDIT_NOTE", documentId: id, reference: n.number ?? n.entry_id,
+        amountPaise: -n.credited, isReversal: n.is_reversal === 1, order: 1,
+      });
+    }
+    for (const r of noteRefunds.all(id) as Array<{ id: string; amount_paise: number; refunded_on: string; number: string }>) {
+      pending.push({ date: r.refunded_on, type: "CREDIT_NOTE_REFUND", documentId: id, reference: r.number, amountPaise: r.amount_paise, isReversal: false, order: 1 });
+    }
+    for (const u of noteUses.all(id) as Array<{ id: string; amount_paise: number; applied_on: string; number: string }>) {
+      pending.push({ date: u.applied_on, type: "CREDIT_USED", documentId: id, reference: u.number, amountPaise: u.amount_paise, isReversal: false, order: 1 });
+    }
+  };
+  // A3 slice 2: a paid-at-once (CASH) invoice has no row of its own, but a note on it sits in Customer Credits
+  // until refunded or used, so its note, refund and use rows belong on the statement (closing = Receivables - Customer Credits).
+  // Read first, so on a tied date a note sorts before its use.
+  const cashWhere = ["i.status = 'FINALIZED'", "i.payment_account <> 'RECEIVABLES'", "i.before_opening = 0", "i.customer_id = ?"];
+  const cashParams: string[] = [filter.customerId];
+  if (filter.businessId !== undefined) { cashWhere.push("i.business_id = ?"); cashParams.push(filter.businessId); }
+  if (filter.fairId !== undefined) { cashWhere.push("i.fair_id = ?"); cashParams.push(filter.fairId); }
+  const cashInvoices = db.prepare(`SELECT i.id FROM invoices i WHERE ${cashWhere.join(" AND ")} ORDER BY i.created_at`).all(...cashParams) as Array<{ id: string }>;
+  for (const c of cashInvoices) addNoteRows(c.id, cashCreditNotes);
   for (const doc of documents) {
     const id = doc.documentId;
     pending.push({
@@ -180,22 +211,7 @@ export function buildCustomerStatement(db: Database.Database, filter: CustomerSt
       for (const u of openingCreditUses.all(id) as Array<{ id: string; amount_paise: number; applied_on: string }>) {
         pending.push({ date: u.applied_on, type: "OPENING_CREDIT_APPLIED", documentId: id, reference: "Opening credit", amountPaise: -u.amount_paise, isReversal: false, order: 1 });
       }
-      for (
-        const n of creditNotes.all(id) as Array<{
-          entry_id: string; entry_date: string; is_reversal: number; number: string | null; credited: number;
-        }>
-      ) {
-        pending.push({
-          date: n.entry_date, type: "CREDIT_NOTE", documentId: id, reference: n.number ?? n.entry_id,
-          amountPaise: -n.credited, isReversal: n.is_reversal === 1, order: 1,
-        });
-      }
-      for (const r of noteRefunds.all(id) as Array<{ id: string; amount_paise: number; refunded_on: string; number: string }>) {
-        pending.push({ date: r.refunded_on, type: "CREDIT_NOTE_REFUND", documentId: id, reference: r.number, amountPaise: r.amount_paise, isReversal: false, order: 1 });
-      }
-      for (const u of noteUses.all(id) as Array<{ id: string; amount_paise: number; applied_on: string; number: string }>) {
-        pending.push({ date: u.applied_on, type: "CREDIT_USED", documentId: id, reference: u.number, amountPaise: u.amount_paise, isReversal: false, order: 1 });
-      }
+      addNoteRows(id, creditNotes);
     } else {
       for (const r of receipts.all(id) as Array<{ id: string; amount_paise: number; received_on: string }>) {
         pending.push({ date: r.received_on, type: "OPENING_RECEIPT", documentId: id, reference: doc.number, amountPaise: -r.amount_paise, isReversal: false, order: 1 });

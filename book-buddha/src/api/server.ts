@@ -424,6 +424,29 @@ const creditNoteRefundInput = z.object({
   ...moneyFields,
 });
 
+/** A2 slice 2: "Return and refund now": a credit note on a paid-at-once sale plus its refund, dated noteDate. */
+const returnAndRefundInput = z.object({
+  invoiceId: id,
+  reason: name,
+  noteDate: z.string().date("Use a real date written as YYYY-MM-DD."),
+  lines: z.array(creditNoteLine).min(1),
+  paymentAccount: z.enum(["CASH", "BANK"]).optional(),
+  confirmBackdatedMonth: z.boolean().optional(),
+  confirmBeforeOpening: z.boolean().optional(),
+  ...moneyFields,
+});
+/** The supplier mirror: a purchase return on a paid-at-once bill plus the supplier's refund, dated returnDate. */
+const purchaseReturnAndRefundInput = z.object({
+  billId: id,
+  reason: z.string().trim().min(1),
+  returnDate: z.string().date("Use a real date written as YYYY-MM-DD."),
+  lines: z.array(invoiceLine).min(1),
+  paymentAccount: z.enum(["CASH", "BANK"]).optional(),
+  confirmBackdatedMonth: z.boolean().optional(),
+  confirmBeforeOpening: z.boolean().optional(),
+  ...moneyFields,
+});
+
 const creditNoteApplicationInput = z.object({
   invoiceId: id,
   amountPaise: z.number().int().positive(),
@@ -1426,6 +1449,35 @@ export function buildApi(
     return reply.code(201).send({ ...note, number });
   });
 
+  /** A2 slice 2: one action for a paid-at-once sale: the credit note and its refund, together (all or nothing). */
+  app.post("/credit-notes/return-and-refund", async (request, reply) => {
+    refuseNumber(request.body);
+    const input = parseBody(returnAndRefundInput, request.body);
+    const creditNoteId = randomUUID();
+    const refundId = randomUUID();
+    const result = repository.returnAndRefundNow({
+      id: creditNoteId,
+      refundId,
+      invoiceId: input.invoiceId,
+      reason: input.reason,
+      noteDate: input.noteDate,
+      lines: input.lines.map((line) => ({
+        ...(line.itemId === undefined ? {} : { itemId: line.itemId }),
+        description: line.description,
+        quantity: line.quantity,
+        unitPricePaise: line.unitPricePaise,
+        ...lineRateOf(line),
+        ...(line.invoiceLineId === undefined ? {} : { invoiceLineId: line.invoiceLineId }),
+      })),
+      ...definedOnly({
+        paymentAccount: input.paymentAccount, moneyAccount: input.moneyAccount, paymentMode: input.paymentMode,
+        paymentReference: input.paymentReference, confirmBackdatedMonth: input.confirmBackdatedMonth,
+        confirmBeforeOpening: input.confirmBeforeOpening,
+      }),
+    });
+    return reply.code(201).send({ ...result, balance: repository.getCreditNoteBalance(creditNoteId) });
+  });
+
   app.get<{ Querystring: { invoiceId?: string; status?: string } }>("/credit-notes", async (request) => {
     const { invoiceId, status } = request.query;
     if (status !== undefined && status !== "DRAFT" && status !== "FINALIZED" && status !== "CANCELLED") {
@@ -1792,6 +1844,34 @@ export function buildApi(
         ...lineRateOf(line),
       })),
     }));
+  });
+
+  /** A2 slice 2: a return on a paid-at-once bill and the supplier's refund, together (all or nothing). */
+  app.post("/purchase-returns/return-and-refund", async (request, reply) => {
+    refuseNumber(request.body);
+    const input = parseBody(purchaseReturnAndRefundInput, request.body);
+    const purchaseReturnId = randomUUID();
+    const refundId = randomUUID();
+    const result = repository.returnAndRefundNowOnBill({
+      id: purchaseReturnId,
+      refundId,
+      billId: input.billId,
+      reason: input.reason,
+      returnDate: input.returnDate,
+      lines: input.lines.map((line) => ({
+        ...(line.itemId === undefined ? {} : { itemId: line.itemId }),
+        description: line.description,
+        quantity: line.quantity,
+        unitPricePaise: line.unitPricePaise,
+        ...lineRateOf(line),
+      })),
+      ...definedOnly({
+        paymentAccount: input.paymentAccount, moneyAccount: input.moneyAccount, paymentMode: input.paymentMode,
+        paymentReference: input.paymentReference, confirmBackdatedMonth: input.confirmBackdatedMonth,
+        confirmBeforeOpening: input.confirmBeforeOpening,
+      }),
+    });
+    return reply.code(201).send({ ...result, balance: repository.getPurchaseReturnBalance(purchaseReturnId) });
   });
 
   app.get<{ Querystring: { billId?: string } }>("/purchase-returns", async (request) =>

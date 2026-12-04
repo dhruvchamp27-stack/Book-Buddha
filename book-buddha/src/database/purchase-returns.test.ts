@@ -259,7 +259,7 @@ describe("R8: returning a bill that has already been PAID", () => {
     }
   });
 
-  it("a CASH bill hands the money straight back, with no credit left standing", () => {
+  it("a CASH bill's return goes all to Supplier Credits; the money comes back by a separate refund (S25-2 (2))", () => {
     const w = setup();
     try {
       const bill = billFor(w, { paymentAccount: "CASH" });
@@ -269,7 +269,11 @@ describe("R8: returning a bill that has already been PAID", () => {
         lines: [{ itemId: w.bookId, description: "Novel", quantity: 2, unitPricePaise: 10000 }],
       });
       w.repository.finalizePurchaseReturn(ret.id);
-      // Across the counter: no open balance to reduce, so the return IS the refund.
+      // Slice 2: no open balance to reduce, and a return never means money moved. Was CASH -80,000 /
+      // SUPPLIER_CREDITS 0; now the credit stands until the supplier refunds it.
+      expect(balancePaise(w.repository, "CASH")).toBe(-100000);
+      expect(balancePaise(w.repository, "SUPPLIER_CREDITS")).toBe(20000);
+      w.repository.recordSupplierRefund({ id: "sr-1", purchaseReturnId: ret.id, amountPaise: 20000, refundedOn: "2027-01-01", paymentAccount: "CASH" });
       expect(balancePaise(w.repository, "CASH")).toBe(-80000);
       expect(balancePaise(w.repository, "SUPPLIER_CREDITS")).toBe(0);
       expect(ledgerBalances(w.repository)).toBe(true);

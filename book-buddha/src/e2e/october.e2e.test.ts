@@ -325,13 +325,15 @@ describe("ACCEPTANCE: October 2025 end to end (E2E-WORKINGS.md, ruling S16-5)", 
     await call("POST", `/expenses/${exp.id}/finalize`, {});
 
     // Events 17 + 17a (22 Oct): CN-001 on INV-002, 5 Novel A at Rs 200, cash given back at once.
-    const cn = await call<{ id: string }>("POST", "/credit-notes", {
-      invoiceId: "inv-002", reason: "Customer returned 5 books", noteDate: "2025-10-22",
+    // A2 slice 2 (S25-2 (2)): a note never moves cash by itself, so the counter action makes the note and its
+    // cash refund together, both dated 22 Oct. Same end figures; the note's Rs 1,000 is the refund's now.
+    const cnResult = await call<{ creditNoteId: string }>("POST", "/credit-notes/return-and-refund", {
+      invoiceId: "inv-002", reason: "Customer returned 5 books", noteDate: "2025-10-22", paymentAccount: "CASH", moneyAccount: "CASH",
       lines: [{ itemId: w.novel, description: "Novel A", quantity: 5, unitPricePaise: RS(200) }],
     }, 201);
-    await call("POST", `/credit-notes/${cn.id}/finalize`, {});
-    // INV-002 was a cash sale, so finalizing the note itself gives the cash back at once: nothing is left to refund.
-    expect(await call<{ refundablePaise: number; outstandingPaise: number }>("GET", `/credit-notes/${cn.id}/balance`)).toMatchObject({ refundablePaise: 0, outstandingPaise: 0 });
+    const cn = { id: cnResult.creditNoteId };
+    // The note's whole value was refundable and the refund has taken it all: nothing is left to refund.
+    expect(await call<{ refundablePaise: number; outstandingPaise: number }>("GET", `/credit-notes/${cn.id}/balance`)).toMatchObject({ refundablePaise: RS(1_000), outstandingPaise: 0 });
 
     // The FIFO queue before INV-004 (so an ordering mistake cannot hide behind the 2,900 cost):
     // the last 2 opening books at Rs 100, PB-001's lot (110 left) at Rs 150, CN-001's 5 returned books at Rs 100.
@@ -548,7 +550,13 @@ describe("ACCEPTANCE: October 2025 end to end (E2E-WORKINGS.md, ruling S16-5)", 
     ]);
     expect(raman.closingBalancePaise).toBe(0);
     const sunrise = await call<CustomerStatement>("GET", `/reports/customer-statement?customerId=${w.sunrise}&businessId=${w.businessId}`);
-    expect(sunrise.rows.map((r) => [r.reference, r.type, r.amountPaise])).toEqual([["INV-004/25-26", "INVOICE", RS(5_000)]]);
+    // A2 slice 2 (design call 7): the counter return CN-001 on cash sale INV-002 shows as note - and refund +,
+    // netting to nil; the cash sale itself has no row. The closing is unchanged.
+    expect(sunrise.rows.map((r) => [r.reference, r.type, r.amountPaise])).toEqual([
+      ["INV-004/25-26", "INVOICE", RS(5_000)],
+      ["CN-001/25-26", "CREDIT_NOTE", -RS(1_000)],
+      ["CN-001/25-26", "CREDIT_NOTE_REFUND", RS(1_000)],
+    ]);
     expect(sunrise.closingBalancePaise).toBe(RS(5_000));
   });
 

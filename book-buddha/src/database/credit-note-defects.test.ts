@@ -439,6 +439,9 @@ describe("the cash-invoice asymmetry (owner to rule)", () => {
       w.repository.finalizeInvoice(invoice.id);
       w.repository.saveCreditNote(creditNote(w, invoice, "cn-cash", 400000));
       w.repository.finalizeCreditNote("cn-cash");
+      // Slice 2 (S25-2 (2)): the note goes to Customer Credits and no longer moves CASH itself;
+      // the money goes back by its own refund, which is what this test now records.
+      w.repository.recordCreditNoteRefund({ id: "rf-cash", creditNoteId: "cn-cash", amountPaise: 400000, refundedOn: "2026-01-01", paymentAccount: "CASH" });
 
       const cash = w.repository.db
         .prepare(

@@ -423,6 +423,10 @@ describe("R12b money through any cash/bank account", () => {
       r.finalizeInvoice("c1");
       r.saveCreditNote({ id: "cn1", invoiceId: "c1", number: "CN-1", reason: "Return", status: "DRAFT", lines: [{ description: "Back", quantity: 1, unitPricePaise: 100_000 }] });
       r.finalizeCreditNote("cn1");
+      // Slice 2, S25-2 (2): the note goes to Customer Credits and HDFC does not move (was 400,000)...
+      expect(balance(r, "HDFC")).toBe(500_000);
+      // ...until the refund, from the account the user picks (S21-2).
+      r.recordCreditNoteRefund({ id: "rf-c1", creditNoteId: "cn1", amountPaise: 100_000, refundedOn: "2027-01-01", moneyAccount: "HDFC" });
       expect(balance(r, "HDFC")).toBe(400_000);
       expect(balance(r, "CASH")).toBe(0);
 
@@ -430,6 +434,9 @@ describe("R12b money through any cash/bank account", () => {
       r.finalizePurchaseBill(bill.id);
       const ret = r.createPurchaseReturn({ billId: bill.id, number: "PR-1", reason: "Damaged", returnDate: "2025-10-10", lines: [{ description: "Paper", quantity: 2, unitPricePaise: 10_000 }] });
       r.finalizePurchaseReturn(ret.id);
+      // The return goes to Supplier Credits; the supplier's refund brings the money into HDFC.
+      expect(balance(r, "HDFC")).toBe(400_000 - 100_000);
+      r.recordSupplierRefund({ id: "sr-b1", purchaseReturnId: ret.id, amountPaise: 20_000, refundedOn: "2027-01-01", moneyAccount: "HDFC" });
       expect(balance(r, "HDFC")).toBe(400_000 - 100_000 + 20_000);
       expect(balance(r, "CASH")).toBe(0);
       expect(ledgerBalances(r)).toBe(true);
@@ -442,7 +449,7 @@ describe("R12b money through any cash/bank account", () => {
       const r = w.repository;
       // Hand figure: Rs 10,000 credit invoice, paid Rs 6,000 into CASH then Rs 4,000 into HDFC
       // (the latest live payment), Rs 5,000 credit note -> Rs 5,000 owed back to the customer.
-      // (A document paid at once has nothing left to refund: its note goes straight out of the bank.)
+      // (Slice 2: a document paid at once is refunded the same way - its note goes to Customer Credits.)
       creditInvoice(w, "i1", 1_000_000);
       r.recordPayment("i1", 600_000, "2025-10-20");
       r.recordPayment("i1", 400_000, "2025-10-21", { moneyAccount: "HDFC" });

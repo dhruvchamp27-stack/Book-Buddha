@@ -272,16 +272,16 @@ describe("refunding a credit note", () => {
     }
   });
 
-  it("does not split a CASH invoice's note: there the note IS the refund", () => {
+  it("a CASH invoice's note goes all to Customer Credits; the refund is its own document (S25-2 (2))", () => {
     const w = world();
     try {
       invoice(w, "inv1", 50000, "CASH");
       note(w, "cn1", "inv1", 50000);
-      // Nothing is owed back as a liability, because the money already went back across the
-      // counter. The cash view recognises a paid-at-once document on its entries' own dates.
-      expect(w.repository.getCreditNoteBalance("cn1")).toMatchObject({ refundablePaise: 0, outstandingPaise: 0 });
+      // Slice 2: a note never means money moved. Was refundable 0 / outstanding 0 / credits 0
+      // ("the note IS the refund"); now the whole note is owed back until it is refunded.
+      expect(w.repository.getCreditNoteBalance("cn1")).toMatchObject({ refundablePaise: 50000, outstandingPaise: 50000 });
       const credits = w.repository.getTrialBalance().find((r) => r.account === "CUSTOMER_CREDITS");
-      expect((credits?.creditPaise ?? 0) - (credits?.debitPaise ?? 0)).toBe(0);
+      expect((credits?.creditPaise ?? 0) - (credits?.debitPaise ?? 0)).toBe(50000);
       assertCreditsAgree(w);
     } finally {
       w.repository.close();

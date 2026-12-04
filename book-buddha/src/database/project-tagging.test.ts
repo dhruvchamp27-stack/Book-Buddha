@@ -203,7 +203,7 @@ describe("project (fair) tagging, slice 8b", () => {
         ["SALE_REVERSAL", "I2", w.fairB],
       ]);
       // And the illegal combination is refused rather than silently corrupting the ledger.
-      expect(() => w.repository.cancelInvoice("I1")).toThrow(/credit notes against it/);
+      expect(() => w.repository.cancelInvoice("I1")).toThrow(/credit notes? against it/); // slice 2: a cash sale's note now meets the live-notes guard (singular wording)
     });
 
     it("lets OPENING and ADJUSTMENT take an explicit fair or none, and validates it", () => {

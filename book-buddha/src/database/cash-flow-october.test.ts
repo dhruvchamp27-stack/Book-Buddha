@@ -141,11 +141,11 @@ describe("Cash Flow Statement on the October 2025 world", () => {
       paymentAccount: "CASH", moneyAccount: "CASH", taxType: "CGST_SGST", taxRateBasisPoints: 1800, fairId,
     }, 201)).id;
     await call("POST", `/expenses/${exp}/finalize`, {});
-    const cn = (await call<{ id: string }>("POST", "/credit-notes", {
-      invoiceId: "inv-002",reason: "Customer returned 5 books", noteDate: "2025-10-22",
+    // A2 slice 2 (S25-2 (2)): the note and its same-day cash refund are made together by the counter action.
+    await call("POST", "/credit-notes/return-and-refund", {
+      invoiceId: "inv-002",reason: "Customer returned 5 books", noteDate: "2025-10-22", paymentAccount: "CASH", moneyAccount: "CASH",
       lines: [{ itemId: novel, description: "Novel A", quantity: 5, unitPricePaise: RS(200) }],
-    }, 201)).id;
-    await call("POST", `/credit-notes/${cn}/finalize`, {});
+    }, 201);
     await call("POST", "/invoices", {
       id: "inv-004",businessId, customerId: sunrise, paymentAccount: "RECEIVABLES", fairId,
       invoiceDate: "2025-10-22", taxType: "NONE", taxRateBasisPoints: 0,
