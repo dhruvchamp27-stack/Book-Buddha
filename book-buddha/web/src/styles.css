@@ -20,6 +20,8 @@ button {
 button:disabled { cursor: not-allowed; opacity: .55; }
 .primary { color: white; background: #176b4d; }
 .danger { color: #8d2929; background: #f8dddd; }
+.brand-lockup { display: flex; align-items: center; gap: 14px; }
+.brand-emblem { display: block; width: 58px; height: 58px; flex: 0 0 auto; object-fit: contain; }
 .shell { max-width: 1080px; margin: 0 auto; padding: 34px 24px 70px; }
 .header, .hero, .row { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .header { padding-bottom: 42px; }
