@@ -131,7 +131,10 @@ const accountInput = z.object({
 });
 const accountRenameInput = z.object({ name: name });
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "must be a date written as YYYY-MM-DD");
-const financialYearInput = z.object({ businessId: id, startsOn: isoDate, endsOn: isoDate });
+const invoiceListSummaryQuery = z.object({
+  businessId: id.optional(), customerId: id.optional(), fairId: id.optional(), fromDate: isoDate.optional(), toDate: isoDate.optional(),
+}).strict();
+const financialYearInput =z.object({ businessId: id, startsOn: isoDate, endsOn: isoDate });
 const lockInput = z
   .object({ locked: z.boolean(), reason: z.string().trim().min(1).optional() })
   .superRefine((value, ctx) => {
@@ -1589,6 +1592,12 @@ export function buildApi(
     "/invoices",
     async (request) => repository.listInvoices(request.query.businessId),
   );
+
+  // B2: the four Invoice-list tiles. Registered before /invoices/:invoiceId so "summary" is never read as an id.
+  app.get("/invoices/summary", async (request) => {
+    const filter = parseBody(invoiceListSummaryQuery, request.query);
+    return repository.invoiceListSummary(definedOnly(filter));
+  });
 
   app.put<{ Params: { invoiceId: string } }>(
     "/invoices/:invoiceId",

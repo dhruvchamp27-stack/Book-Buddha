@@ -980,6 +980,38 @@ export interface InvoiceSummary {
   readonly taxRateBasisPoints: number;
   /** I-Q5: the stored rupee round-off (0 until finalized). */
   readonly roundOffPaise: number;
+  readonly invoiceDate: string;
+  readonly dueDate?: string;
+  /** B1: the bill's worth (invoiceTotal). Whole paise. */
+  readonly totalPaise: number;
+  /** B1: finalized credit notes set against it. */
+  readonly creditedPaise: number;
+  /** B1: money/credit already settling it (a paid-at-once sale: total less credited). */
+  readonly paidPaise: number;
+  /** B1: what is still owed; never negative, 0 once cancelled. */
+  readonly balanceDuePaise: number;
+  readonly listStatus: InvoiceListStatus;
+  /** B1: whole days past the due date while still owing; otherwise null. */
+  readonly daysOverdue: number | null;
+}
+
+export type InvoiceListStatus = "DRAFT" | "ISSUED" | "PARTLY_PAID" | "PAID" | "CANCELLED" | "QUOTATION";
+
+/** B2: the four Invoice-list tiles. */
+export interface InvoiceListSummary {
+  readonly today: string;
+  readonly overdue: { readonly amountPaise: number; readonly count: number; readonly oldestDaysLate: number | null };
+  readonly notDueYet: { readonly amountPaise: number; readonly count: number };
+  readonly drafts: { readonly amountPaise: number; readonly count: number };
+  readonly paidLast30Days: { readonly amountPaise: number; readonly count: number };
+}
+
+export interface InvoiceListSummaryFilter {
+  readonly businessId?: string;
+  readonly customerId?: string;
+  readonly fairId?: string;
+  readonly fromDate?: string;
+  readonly toDate?: string;
 }
 
 const CUSTOMER_SELECT =
@@ -1085,6 +1117,41 @@ export interface OpeningBalanceSet {
   /** The OPENING_BALANCE_EQUITY line the system added to balance, or null when none was needed. */
   readonly balancingLine: OpeningBalanceLineInput | null;
 }
+
+/** One stored invoice line as the books read it (shared by getInvoice and the batch list loader). */
+function readInvoiceLine(line: InvoiceLineRow): InvoiceLine {
+  return {
+    ...(line.id === undefined ? {} : { id: line.id }),
+    ...(line.item_id === null ? {} : { itemId: line.item_id }),
+    description: line.description,
+    quantity: line.quantity,
+    unitPricePaise: line.unit_price_paise,
+    ...(line.tax_rate_basis_points === null || line.tax_rate_basis_points === undefined ? {} : { taxRateBasisPoints: line.tax_rate_basis_points }),
+  };
+}
+
+/**
+ * I-Q5 / call (g): a finalized (or cancelled) invoice carries the round-off STORED when it was
+ * finalized and never recomputed (I-Q10); a draft or quotation shows what finalizing would store.
+ */
+function invoiceRoundOffOf(row: InvoiceRow, readLines: readonly InvoiceLine[]): number {
+  if (row.status !== "DRAFT" && row.status !== "QUOTATION") return row.round_off_paise;
+  try {
+    return invoiceTotalsFor({
+      id: row.id, number: row.number, businessId: row.business_id, customerId: row.customer_id,
+      discountPaise: row.discount_paise, extraChargePaise: row.extra_charge_paise,
+      taxType: row.tax_type ?? "NONE", taxRateBasisPoints: row.tax_rate_basis_points,
+      lines: readLines, paymentAccount: row.payment_account, status: row.status,
+    }).roundOffPaise;
+  } catch {
+    return 0; // an invalid draft cannot be totalled; finalizing it says why
+  }
+}
+
+/** Rows per `IN (...)` list; well under SQLite's bound-variable limit. */
+const BATCH_IN_CHUNK = 500;
+
+type InvoiceListAmounts = Pick<InvoiceSummary, "totalPaise" | "creditedPaise" | "paidPaise" | "balanceDuePaise" | "listStatus" | "daysOverdue">;
 
 export class AccountingRepository {
   public readonly db: Database.Database;
@@ -2534,7 +2601,10 @@ export class AccountingRepository {
     const rows = (businessId === undefined
       ? statement.all()
       : statement.all(businessId)) as InvoiceRow[];
+    const today = this.today();
+    const amounts = this.invoiceListAmountsBatch(rows, today);
     return rows.map((row) => ({
+      ...amounts.get(row.id)!,
       id: row.id,
       number: row.number,
       businessId: row.business_id,
@@ -2557,6 +2627,198 @@ export class AccountingRepository {
       beforeOpening: row.before_opening === 1,
       ...(row.fair_id === null ? {} : { fairId: row.fair_id }),
     }));
+  }
+
+  /** B1: the money figures and list status of one invoice row, from the books helpers (never re-derived). */
+  private invoiceListAmounts(
+    row: InvoiceRow, today: string,
+  ): InvoiceListAmounts {
+    const invoice = this.getInvoice(row.id);
+    return this.listAmountsOf(row, invoice, today, () => this.invoiceCreditedPaise(invoice), () => this.invoiceSettledPaise(row.id));
+  }
+
+  /**
+   * B1 for many rows at once: the same figures as invoiceListAmounts, but the lines, credit-note
+   * postings and settlements of ALL the rows come from a few grouped queries (chunked IN lists)
+   * instead of several queries per invoice. The arithmetic is the one shared listAmountsOf; the
+   * grouped queries mirror invoiceCreditedPaise and invoiceSettledPaise term for term.
+   */
+  private invoiceListAmountsBatch(rows: readonly InvoiceRow[], today: string): Map<string, InvoiceListAmounts> {
+    const linesById = new Map<string, InvoiceLine[]>();
+    const creditedByKey = new Map<string, number>(); // `${invoiceId}|${settlementAccount}`
+    const settledById = new Map<string, number>();
+    const addTo = (map: Map<string, number>, key: string, value: number): void => { map.set(key, (map.get(key) ?? 0) + value); };
+
+    const ids = rows.map((row) => row.id);
+    const moneyIds = rows.filter((row) => row.status !== "DRAFT" && row.status !== "QUOTATION").map((row) => row.id);
+    const inList = (chunk: readonly string[]): string => chunk.map(() => "?").join(",");
+    const forChunks = (all: readonly string[], run: (chunk: readonly string[], marks: string) => void): void => {
+      for (let start = 0; start < all.length; start += BATCH_IN_CHUNK) {
+        const chunk = all.slice(start, start + BATCH_IN_CHUNK);
+        run(chunk, inList(chunk));
+      }
+    };
+
+    forChunks(ids, (chunk, marks) => {
+      const lines = this.db
+        .prepare(
+          `SELECT invoice_id, id, item_id, description, quantity, unit_price_paise, tax_rate_basis_points
+             FROM invoice_lines WHERE invoice_id IN (${marks}) ORDER BY invoice_id, id`,
+        )
+        .all(...chunk) as Array<InvoiceLineRow & { invoice_id: string }>;
+      for (const line of lines) {
+        const list = linesById.get(line.invoice_id);
+        if (list === undefined) linesById.set(line.invoice_id, [readInvoiceLine(line)]);
+        else list.push(readInvoiceLine(line));
+      }
+    });
+
+    forChunks(moneyIds, (chunk, marks) => {
+      // Credit notes: as invoiceCreditedPaise, grouped by invoice and account.
+      const credited = this.db
+        .prepare(
+          `SELECT je.source_id AS invoiceId, jl.account AS account,
+                  COALESCE(SUM(jl.credit_paise) - SUM(jl.debit_paise), 0) AS credited
+             FROM journal_lines jl JOIN journal_entries je ON je.id = jl.journal_entry_id
+            WHERE je.source_id IN (${marks}) AND je.id LIKE 'je-credit-note-%'
+            GROUP BY je.source_id, jl.account`,
+        )
+        .all(...chunk) as Array<{ invoiceId: string; account: string; credited: number }>;
+      for (const r of credited) addTo(creditedByKey, `${r.invoiceId}|${r.account}`, r.credited);
+
+      // Settlements: as invoiceSettledPaise, its four terms summed per invoice.
+      const sums: string[] = [
+        `SELECT invoice_id AS invoiceId, SUM(amount_paise) AS total FROM payments
+          WHERE invoice_id IN (${marks}) AND cancelled_at IS NULL AND before_opening = 0 GROUP BY invoice_id`,
+        `SELECT p.invoice_id AS invoiceId, SUM(jl.debit_paise) AS total
+           FROM payments p JOIN journal_lines jl ON jl.journal_entry_id = 'je-payment-' || p.id AND jl.account = 'DISCOUNT_ALLOWED'
+          WHERE p.invoice_id IN (${marks}) AND p.cancelled_at IS NULL AND p.before_opening = 0 GROUP BY p.invoice_id`,
+        `SELECT invoice_id AS invoiceId, SUM(amount_paise) AS total FROM credit_note_applications
+          WHERE invoice_id IN (${marks}) AND reversed_on IS NULL GROUP BY invoice_id`,
+        `SELECT invoice_id AS invoiceId, SUM(amount_paise) AS total FROM opening_customer_credit_applications
+          WHERE invoice_id IN (${marks}) AND reversed_on IS NULL GROUP BY invoice_id`,
+      ];
+      for (const sql of sums) {
+        for (const r of this.db.prepare(sql).all(...chunk) as Array<{ invoiceId: string; total: number }>) {
+          addTo(settledById, r.invoiceId, r.total);
+        }
+      }
+    });
+
+    const result = new Map<string, InvoiceListAmounts>();
+    for (const row of rows) {
+      const lines = linesById.get(row.id) ?? [];
+      const invoice = this.invoiceFromRowAndLines(row, lines);
+      const account = row.payment_account !== "CASH" ? row.payment_account : (row.money_account ?? DEFAULT_MONEY_ACCOUNT);
+      result.set(row.id, this.listAmountsOf(
+        row, invoice, today,
+        () => creditedByKey.get(`${row.id}|${account}`) ?? 0,
+        () => settledById.get(row.id) ?? 0,
+      ));
+    }
+    return result;
+  }
+
+  /** The part of an Invoice the totals helpers read, built from a stored row and its already-read lines. */
+  private invoiceFromRowAndLines(row: InvoiceRow, lines: readonly InvoiceLine[]): Invoice {
+    return {
+      id: row.id, number: row.number, businessId: row.business_id, customerId: row.customer_id,
+      discountPaise: row.discount_paise, extraChargePaise: row.extra_charge_paise,
+      taxType: row.tax_type ?? "NONE", taxRateBasisPoints: row.tax_rate_basis_points,
+      roundOffPaise: invoiceRoundOffOf(row, lines),
+      paymentAccount: row.payment_account, status: row.status, lines,
+    } as Invoice;
+  }
+
+  /** The one place B1's rules are applied; the credited / settled figures are supplied lazily (drafts never ask). */
+  private listAmountsOf(
+    row: InvoiceRow, invoice: Invoice, today: string, credited: () => number, settled: () => number,
+  ): InvoiceListAmounts {
+    let totalPaise = 0;
+    try {
+      totalPaise = this.invoiceTotal(invoice);
+    } catch {
+      totalPaise = 0; // an invalid draft cannot be totalled; finalizing it says why
+    }
+    if (row.status === "DRAFT" || row.status === "QUOTATION") {
+      return { totalPaise, creditedPaise: 0, paidPaise: 0, balanceDuePaise: totalPaise, listStatus: row.status, daysOverdue: null };
+    }
+    const creditedPaise = credited();
+    const cash = row.payment_account === "CASH";
+    if (row.status === "CANCELLED") {
+      return {
+        totalPaise, creditedPaise, paidPaise: cash ? 0 : settled(),
+        balanceDuePaise: 0, listStatus: "CANCELLED", daysOverdue: null,
+      };
+    }
+    const owedAfterCredit = Math.max(0, totalPaise - creditedPaise);
+    const paidPaise = cash ? owedAfterCredit : settled();
+    const balanceDuePaise = cash ? 0 : Math.max(0, totalPaise - creditedPaise - paidPaise);
+    const listStatus: InvoiceListStatus = balanceDuePaise === 0
+      ? "PAID"
+      : balanceDuePaise < owedAfterCredit ? "PARTLY_PAID" : "ISSUED";
+    let daysOverdue: number | null = null;
+    if ((listStatus === "ISSUED" || listStatus === "PARTLY_PAID") && row.due_date !== null) {
+      const days = Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${row.due_date.slice(0, 10)}T00:00:00Z`)) / 86_400_000);
+      if (days > 0) daysOverdue = days;
+    }
+    return { totalPaise, creditedPaise, paidPaise, balanceDuePaise, listStatus, daysOverdue };
+  }
+
+  /** B2: the four Invoice-list tiles. Read-only; built on the B1 row figures. */
+  public invoiceListSummary(filter: InvoiceListSummaryFilter = {}): InvoiceListSummary {
+    const today = this.today();
+    const matches = (row: InvoiceSummary): boolean =>
+      (filter.customerId === undefined || row.customerId === filter.customerId)
+      && (filter.fairId === undefined || row.fairId === filter.fairId);
+    const rows = this.listInvoices(filter.businessId).filter(matches);
+    const inRange = rows.filter((row) => {
+      const date = row.invoiceDate.slice(0, 10);
+      return (filter.fromDate === undefined || date >= filter.fromDate) && (filter.toDate === undefined || date <= filter.toDate);
+    });
+    const overdue = { amountPaise: 0, count: 0, oldestDaysLate: null as number | null };
+    const notDueYet = { amountPaise: 0, count: 0 };
+    const drafts = { amountPaise: 0, count: 0 };
+    for (const row of inRange) {
+      if (row.listStatus === "DRAFT") {
+        drafts.amountPaise += row.totalPaise;
+        drafts.count += 1;
+      } else if (row.listStatus === "ISSUED" || row.listStatus === "PARTLY_PAID") {
+        if (row.daysOverdue !== null) {
+          overdue.amountPaise += row.balanceDuePaise;
+          overdue.count += 1;
+          overdue.oldestDaysLate = Math.max(overdue.oldestDaysLate ?? 0, row.daysOverdue);
+        } else {
+          notDueYet.amountPaise += row.balanceDuePaise;
+          notDueYet.count += 1;
+        }
+      }
+    }
+
+    // Money received in the 30 days ending today (today-29 .. today). Cash only: a settlement discount is not received.
+    const windowStart = new Date(Date.parse(`${today}T00:00:00Z`) - 29 * 86_400_000).toISOString().slice(0, 10);
+    const ids = new Set(rows.map((row) => row.id));
+    const receipts = this.db
+      .prepare(
+        `SELECT p.invoice_id AS invoiceId, p.amount_paise AS amount
+           FROM payments p
+          WHERE p.cancelled_at IS NULL AND p.before_opening = 0 AND substr(p.paid_at, 1, 10) BETWEEN ? AND ?`,
+      )
+      .all(windowStart, today) as Array<{ invoiceId: string; amount: number }>;
+    const paidLast30Days = { amountPaise: 0, count: 0 };
+    for (const receipt of receipts) {
+      if (!ids.has(receipt.invoiceId)) continue;
+      paidLast30Days.amountPaise += receipt.amount;
+      paidLast30Days.count += 1;
+    }
+    for (const row of rows) {
+      const date = row.invoiceDate.slice(0, 10);
+      if (row.paymentAccount === "CASH" && row.listStatus === "PAID" && date >= windowStart && date <= today) {
+        paidLast30Days.amountPaise += row.totalPaise;
+        paidLast30Days.count += 1;
+      }
+    }
+    return { today, overdue, notDueYet, drafts, paidLast30Days };
   }
 
   /**
@@ -3694,29 +3956,10 @@ export class AccountingRepository {
         "SELECT id, item_id, description, quantity, unit_price_paise, tax_rate_basis_points FROM invoice_lines WHERE invoice_id = ? ORDER BY id",
       )
       .all(invoiceId) as InvoiceLineRow[];
-    const readLines = lines.map((line): InvoiceLine => ({
-      ...(line.id === undefined ? {} : { id: line.id }),
-      ...(line.item_id === null ? {} : { itemId: line.item_id }),
-      description: line.description,
-      quantity: line.quantity,
-      unitPricePaise: line.unit_price_paise,
-      ...(line.tax_rate_basis_points === null || line.tax_rate_basis_points === undefined ? {} : { taxRateBasisPoints: line.tax_rate_basis_points }),
-    }));
+    const readLines = lines.map(readInvoiceLine);
     // I-Q5 / call (g): a finalized (or cancelled) invoice carries the round-off STORED when it was
     // finalized and never recomputed (I-Q10); a draft or quotation shows what finalizing would store.
-    let roundOffPaise = row.round_off_paise;
-    if (row.status === "DRAFT" || row.status === "QUOTATION") {
-      try {
-        roundOffPaise = invoiceTotalsFor({
-          id: row.id, number: row.number, businessId: row.business_id, customerId: row.customer_id,
-          discountPaise: row.discount_paise, extraChargePaise: row.extra_charge_paise,
-          taxType: row.tax_type ?? "NONE", taxRateBasisPoints: row.tax_rate_basis_points,
-          lines: readLines, paymentAccount: row.payment_account, status: row.status,
-        }).roundOffPaise;
-      } catch {
-        roundOffPaise = 0; // an invalid draft cannot be totalled; finalizing it says why
-      }
-    }
+    const roundOffPaise = invoiceRoundOffOf(row, readLines);
     return {
       id: row.id,
       number: row.number,
