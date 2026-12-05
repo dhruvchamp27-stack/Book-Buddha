@@ -33,7 +33,7 @@ export function ComesNextDialog({
           </div>
           <div className="mt-ds-6 flex justify-end">
             <Dialog.Close
-              className={`inline-flex h-9 items-center rounded-md border border-border-strong bg-surface px-ds-4 text-body-strong shadow-sm hover:bg-surface-sunken ${FOCUS_RING}`}
+              className={`inline-flex h-9 items-center rounded-md border border-border-strong bg-surface px-ds-4 text-body-medium shadow-sm hover:bg-surface-sunken ${FOCUS_RING}`}
             >
               Got it
             </Dialog.Close>

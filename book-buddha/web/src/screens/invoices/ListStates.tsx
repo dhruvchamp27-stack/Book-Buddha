@@ -66,7 +66,7 @@ export function FirstTimeEmpty({ onNew }: { onNew: () => void }): ReactElement {
         <button
           type="button"
           onClick={onNew}
-          className={`inline-flex h-9 items-center gap-2 rounded-md bg-primary px-ds-4 text-body-strong text-primary-contrast shadow-sm hover:bg-primary-hover ${FOCUS_RING}`}
+          className={`inline-flex h-9 items-center gap-2 rounded-md bg-primary px-ds-4 text-body-medium text-primary-contrast shadow-sm hover:bg-primary-hover ${FOCUS_RING}`}
         >
           <PlusIcon size={16} />
           New invoice
@@ -98,7 +98,7 @@ export function LoadError({ onRetry, retriedBefore }: { onRetry: () => void; ret
       <button
         type="button"
         onClick={onRetry}
-        className={`inline-flex h-9 items-center gap-2 rounded-md border border-border-strong bg-surface px-ds-4 text-body-strong shadow-sm hover:bg-surface-sunken ${FOCUS_RING}`}
+        className={`inline-flex h-9 items-center gap-2 rounded-md border border-border-strong bg-surface px-ds-4 text-body-medium shadow-sm hover:bg-surface-sunken ${FOCUS_RING}`}
       >
         <RetryIcon size={16} />
         Try again
@@ -115,7 +115,7 @@ export function NoMatch({ onClear }: { onClear: () => void }): ReactElement {
       <button
         type="button"
         onClick={onClear}
-        className={`inline-flex h-7 items-center rounded-md px-ds-3 text-small font-bold text-primary hover:bg-primary-tint ${FOCUS_RING}`}
+        className={`inline-flex h-7 items-center rounded-md px-ds-3 text-body-medium text-primary hover:bg-primary-tint ${FOCUS_RING}`}
       >
         Clear filters
       </button>

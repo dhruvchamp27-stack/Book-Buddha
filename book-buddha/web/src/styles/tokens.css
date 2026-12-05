@@ -42,9 +42,10 @@
   --font-display: "Schibsted Grotesk", "Segoe UI", system-ui, sans-serif;
   --text-display: 700 32px/40px var(--font-display); /* Page title on setup and empty screens only. */
   --text-h1: 700 24px/32px var(--font-display); /* Screen title. */
-  --text-h2: 700 20px/28px var(--font-display); /* Section title. A document total shown as an amount uses body-strong (Nunito Sans), not h2. */
-  --text-h3: 700 16px/24px var(--font-display); /* Card and panel title. */
+  --text-h2: 600 20px/28px var(--font-display); /* Section title. A document total shown as an amount uses body-strong (Nunito Sans), not h2. */
+  --text-h3: 600 16px/24px var(--font-display); /* Card and panel title. */
   --text-body: 400 14px/20px var(--font-sans); /* Default interface text and table cells. */
+  --text-body-medium: 600 14px/20px var(--font-sans); /* Emphasis: active nav and tab, links, buttons. */
   --text-body-strong: 700 14px/20px var(--font-sans); /* Amount totals, emphasised cells. */
   --text-small: 400 13px/20px var(--font-sans); /* Helper text, table headers. */
   --text-caption: 600 12px/16px var(--font-sans); /* Chips, field labels, column headers. */
@@ -67,14 +68,14 @@
   font-family: var(--font-display);
   font-size: 20px;
   line-height: 28px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0;
 }
 .h3 {
   font-family: var(--font-display);
   font-size: 16px;
   line-height: 24px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0;
 }
 .body {

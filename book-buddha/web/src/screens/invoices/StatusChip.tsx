@@ -6,7 +6,7 @@ const CHIPS: Record<ListStatus, { word: string; tone: string; hollow?: boolean }
   ISSUED: { word: "Issued", tone: "bg-info-tint text-info" },
   PARTLY_PAID: { word: "Partly paid", tone: "bg-warning-tint text-warning" },
   PAID: { word: "Paid", tone: "bg-success-tint text-success" },
-  CANCELLED: { word: "Cancelled", tone: "bg-neutral-tint text-neutral line-through" },
+  CANCELLED: { word: "Cancelled", tone: "bg-neutral-tint text-neutral" }, // never struck through (Dhruv, 5 Dec)
   QUOTATION: { word: "Quotation", tone: "bg-neutral-tint text-neutral", hollow: true },
 };
 

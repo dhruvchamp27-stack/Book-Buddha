@@ -194,8 +194,8 @@ export function BusinessSwitcher({ collapsed }: { collapsed: boolean }): ReactEl
         {!collapsed && (
           <>
             <span className="flex min-w-0 flex-1 flex-col">
-              {company && !companyQuery.isError && <span className="truncate text-caption text-text-muted">{company.name}</span>}
-              <span className="truncate text-body-strong">{currentName}</span>
+              {company && !companyQuery.isError && <span className="truncate text-caption text-text-muted" title={company.name}>{company.name}</span>}
+              <span className="truncate text-body-medium" title={currentName}>{currentName}</span>
             </span>
             <ChevronDownIcon size={16} />
           </>

@@ -50,8 +50,8 @@ export function StatusTabs({
             aria-controls={TABPANEL_ID}
             tabIndex={on ? 0 : -1}
             onClick={() => onChange(key)}
-            className={`inline-flex h-8 items-center gap-2 rounded-pill px-3 text-body-strong ${FOCUS_RING} ${
-              on ? "bg-text text-primary-contrast" : "text-text-muted hover:bg-surface-sunken hover:text-text"
+            className={`inline-flex h-8 items-center gap-2 rounded-pill px-3 ${FOCUS_RING} ${
+              on ? "bg-text text-body-medium text-primary-contrast" : "text-body text-text-muted hover:bg-surface-sunken hover:text-text"
             }`}
           >
             {label}

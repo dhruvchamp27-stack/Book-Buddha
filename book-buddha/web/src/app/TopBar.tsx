@@ -48,7 +48,7 @@ export function TopBar(): ReactElement {
   };
 
   return (
-    <header className="flex flex-wrap items-center gap-4 border-b border-border bg-bg px-ds-8 py-3">
+    <header className="flex flex-wrap items-center gap-4 border-b border-border bg-bg px-ds-4 py-3 md:px-ds-6 xl:px-ds-8">
       <div className="relative flex max-w-[560px] flex-[1_1_320px]">
         <label className="flex h-9 w-full items-center gap-2 rounded-md border border-border-strong bg-surface px-3 text-text-muted shadow-sm focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary">
           <SearchIcon size={16} />
@@ -57,6 +57,7 @@ export function TopBar(): ReactElement {
             ref={searchRef}
             type="search"
             placeholder="Search customers, items, invoices, reports…"
+            title="Search customers, items, invoices, reports…"
             aria-describedby={tip ? "search-tip" : undefined}
             onFocus={() => setTip(true)}
             onBlur={() => setTip(false)}
@@ -112,7 +113,7 @@ export function TopBar(): ReactElement {
         <span
           role="img"
           aria-label="Signed in as owner"
-          className="inline-flex size-8 items-center justify-center rounded-pill bg-primary text-[13px] font-bold text-primary-contrast"
+          className="inline-flex size-8 items-center justify-center rounded-pill bg-primary text-[13px] font-semibold text-primary-contrast"
         >
           OW
         </span>

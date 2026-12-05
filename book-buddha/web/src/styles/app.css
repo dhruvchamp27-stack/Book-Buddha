@@ -55,6 +55,7 @@
 @utility text-h2 { font: var(--text-h2); }
 @utility text-h3 { font: var(--text-h3); }
 @utility text-body { font: var(--text-body); }
+@utility text-body-medium { font: var(--text-body-medium); }
 @utility text-body-strong { font: var(--text-body-strong); }
 @utility text-small { font: var(--text-small); }
 @utility text-caption { font: var(--text-caption); }

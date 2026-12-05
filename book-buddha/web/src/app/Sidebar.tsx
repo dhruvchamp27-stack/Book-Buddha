@@ -2,7 +2,6 @@ import { Fragment, type ReactElement } from "react";
 import { NavLink } from "react-router";
 import { ComingSoon } from "../ui/ComingSoon.js";
 import {
-  AdminIcon,
   BillsIcon,
   ChallansIcon,
   CreditNotesIcon,
@@ -67,10 +66,9 @@ const GROUPS: Group[] = [
 
 const FOOTER: Item[] = [
   { label: "Settings", to: soon("settings"), icon: <SettingsIcon /> },
-  { label: "Admin & safety", to: soon("admin"), icon: <AdminIcon /> },
 ];
 
-const itemBase = `flex h-9 items-center gap-3 rounded-md px-3 text-body-strong ${FOCUS_RING}`;
+const itemBase = `flex h-9 items-center gap-3 rounded-md px-3 ${FOCUS_RING}`;
 
 function NavItem({ item, collapsed }: { item: Item; collapsed: boolean }): ReactElement {
   if (!item.to) return <ComingSoon label={item.label} icon={item.icon} compact={collapsed} />;
@@ -81,7 +79,7 @@ function NavItem({ item, collapsed }: { item: Item; collapsed: boolean }): React
       aria-label={collapsed ? item.label : undefined}
       className={({ isActive }) =>
         `${itemBase} ${collapsed ? "justify-center px-0" : ""} ${
-          isActive ? "bg-primary-tint text-primary" : "text-text hover:bg-surface-sunken"
+          isActive ? "bg-primary-tint text-body-medium text-primary" : "text-body text-text hover:bg-surface-sunken"
         }`
       }
     >
@@ -91,7 +89,16 @@ function NavItem({ item, collapsed }: { item: Item; collapsed: boolean }): React
   );
 }
 
-export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }): ReactElement {
+export function Sidebar({
+  collapsed,
+  onToggle,
+  canToggle = true,
+}: {
+  collapsed: boolean;
+  onToggle: () => void;
+  /** False when the window is too narrow for the full menu: the icon rail is then fixed. */
+  canToggle?: boolean;
+}): ReactElement {
   const toggleLabel = collapsed ? "Expand menu" : "Collapse menu";
   return (
     <aside
@@ -102,7 +109,7 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
     >
       <div className={`flex items-center gap-3 px-2 pb-3 pt-1 ${collapsed ? "justify-center" : ""}`}>
         <img src="/brand/bookbuddha-lotus.svg" alt={collapsed ? "Book Buddha" : ""} className="size-8 shrink-0" />
-        {!collapsed && <span className="text-[18px] font-bold leading-6 text-text">Book Buddha</span>}
+        {!collapsed && <span className="min-w-0 truncate text-[18px] font-bold leading-6 text-text" title="Book Buddha">Book Buddha</span>}
       </div>
       <BusinessSwitcher collapsed={collapsed} />
       <nav aria-label="Sections" className="mt-2 flex flex-1 flex-col gap-0.5">
@@ -117,7 +124,7 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
         ))}
       </nav>
       <div className="flex flex-col gap-0.5 border-t border-border pt-2">
-        <nav aria-label="Settings and safety" className="flex flex-col gap-0.5">
+        <nav aria-label="Settings" className="flex flex-col gap-0.5">
           {FOOTER.map((item) => (
             <NavItem key={item.label} item={item} collapsed={collapsed} />
           ))}
@@ -127,10 +134,10 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
           onClick={onToggle}
           aria-label={toggleLabel}
           title={toggleLabel}
-          className={`${itemBase} w-full text-text-muted hover:bg-surface-sunken ${collapsed ? "justify-center px-0" : ""}`}
+          className={`${itemBase} text-body w-full text-text-muted hover:bg-surface-sunken ${collapsed ? "justify-center px-0" : ""} ${canToggle ? "" : "hidden!"}`}
         >
           <SidebarIcon />
-          {!collapsed && <span>Collapse menu</span>}
+          {!collapsed && <span className="truncate">Collapse menu</span>}
         </button>
       </div>
     </aside>

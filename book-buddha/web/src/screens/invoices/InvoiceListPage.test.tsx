@@ -196,8 +196,8 @@ describe("Invoice list page", () => {
     renderPage();
     await loaded();
     const cells = within(rowOf("INV-002/25-26")).getAllByRole("cell");
+    expect(cells[5]?.textContent).toBe("—");
     expect(cells[6]?.textContent).toBe("—");
-    expect(cells[7]?.textContent).toBe("—");
     expect(within(rowOf("INV-002/25-26")).getByText("Issued")).toBeTruthy();
     expect(tab(/^Drafts\s*1$/)).toBeTruthy();
     expect(tab(/^Cancelled\s*1$/)).toBeTruthy();

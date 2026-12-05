@@ -34,32 +34,44 @@ function show(rows: InvoiceRow[], extra: Partial<Parameters<typeof InvoiceTable>
 }
 
 const rowOf = (n: string): HTMLElement => screen.getByText(n).closest("tr") as HTMLElement;
+const statusCell = (n: string): HTMLElement => {
+  const cells = within(rowOf(n)).getAllByRole("cell");
+  return cells[cells.length - 2] as HTMLElement; // Status is the last column but one (Action is last)
+};
 
 describe("InvoiceTable", () => {
   it("has real column headers", () => {
     show(shown);
-    for (const name of ["Date", "Number", "Customer", "Fair", "Due", "Amount (₹)", "Balance due (₹)", "Status", "Action"]) {
+    for (const name of ["Date", "Number", "Customer", "Fair", "Amount (₹)", "Balance due (₹)", "Status", "Action"]) {
       expect(screen.getByRole("columnheader", { name })).toBeTruthy();
     }
   });
 
   it("shows the due note: overdue in words, due in N days from the app's today, or no due date", () => {
     show(shown);
-    expect(within(rowOf("INV-003/25-26")).getByText("Overdue · 11 days")).toBeTruthy();
-    expect(within(rowOf("INV-002/25-26")).getByText("Due in 15 days")).toBeTruthy();
-    expect(within(rowOf("INV-001/25-26")).getByText("No due date")).toBeTruthy();
+    expect(within(statusCell("INV-003/25-26")).getByText("Overdue · 11 days")).toBeTruthy();
+    expect(within(statusCell("INV-002/25-26")).getByText("Due in 15 days")).toBeTruthy();
+    expect(within(statusCell("INV-001/25-26")).getByText("No due date")).toBeTruthy();
+  });
+
+  it("has no Due column; the overdue row's Status cell holds both the chip word and the note", () => {
+    show(shown);
+    expect(screen.queryByRole("columnheader", { name: "Due" })).toBeNull();
+    const cell = statusCell("INV-003/25-26");
+    expect(within(cell).getByText("Issued")).toBeTruthy();
+    expect(within(cell).getByText("Overdue · 11 days")).toBeTruthy();
   });
 
   it("shows only the due date when the app's date is unknown and the row has no day count", () => {
     show(INVOICES_WITHOUT_AMOUNTS.filter((r) => r.id === "i2"), { today: undefined });
     const row = rowOf("INV-002/25-26");
-    expect(within(row).getByText("15/04/2026")).toBeTruthy();
+    expect(within(statusCell("INV-002/25-26")).getByText("Due 15/04/2026")).toBeTruthy();
     expect(within(row).queryByText(/Due in/)).toBeNull();
   });
 
   it("derives overdue days from the app's today when the row has no day count", () => {
     show(INVOICES_WITHOUT_AMOUNTS.filter((r) => r.id === "i3"));
-    expect(within(rowOf("INV-003/25-26")).getByText("Overdue · 11 days")).toBeTruthy();
+    expect(within(statusCell("INV-003/25-26")).getByText("Overdue · 11 days")).toBeTruthy();
   });
 
   it("shows the status as a word, not only a colour", () => {
@@ -71,11 +83,40 @@ describe("InvoiceTable", () => {
     expect(within(rowOf("INV-005/25-26")).getByText("Cancelled")).toBeTruthy();
   });
 
-  it("strikes the number of a cancelled row and shows — as its balance", () => {
+  it("never strikes through a cancelled row (Dhruv, 5 Dec) and shows — as its balance", () => {
     show(shown);
     const row = rowOf("INV-005/25-26");
-    expect(screen.getByText("INV-005/25-26").className).toContain("line-through");
+    expect(row.innerHTML).not.toContain("line-through");
     expect(within(row).getAllByText("—").length).toBeGreaterThan(0);
+  });
+
+  it("shows a cancelled row in muted text only, its number link included, still a working link", async () => {
+    const { onAction } = show(shown);
+    const row = rowOf("INV-005/25-26");
+    expect(row.className).toContain("text-text-muted");
+    const link = within(row).getByRole("button", { name: "INV-005/25-26" });
+    expect(link.className).toContain("text-text-muted");
+    expect(link.className).not.toContain("text-primary");
+    expect(row.innerHTML).not.toMatch(/line-through|opacity/);
+    await userEvent.click(link);
+    expect(onAction).toHaveBeenCalledWith("View", expect.objectContaining({ id: "i5" }));
+    expect(rowOf("INV-003/25-26").className).not.toContain("text-text-muted");
+  });
+
+  it("gives every cell that can be cut short a tooltip with its full text", () => {
+    show(shown);
+    const row = rowOf("INV-002/25-26");
+    expect(within(row).getByTitle("Sunrise Montessori").className).toContain("truncate");
+    expect(within(row).getByTitle("INV-002/25-26").className).toContain("truncate");
+    expect(within(row).getAllByTitle("GVPS Book Fair, Nov 26").length).toBeGreaterThan(0);
+    expect(screen.getByRole("columnheader", { name: "Balance due (₹)" }).getAttribute("title")).toBe("Balance due (₹)");
+  });
+
+  it("sets the totals figures in the strong weight and the label in the medium weight", () => {
+    show(shown);
+    const foot = screen.getAllByRole("row").at(-1) as HTMLElement;
+    expect(within(foot).getByText(/^Total · /).className).toContain("text-body-medium");
+    expect(foot.querySelectorAll("td.text-body-strong").length).toBe(2);
   });
 
   it("names row actions by status", () => {
@@ -111,8 +152,8 @@ describe("InvoiceTable", () => {
     show(INVOICES_WITHOUT_AMOUNTS.filter((r) => r.id !== "q1"));
     const row = rowOf("INV-002/25-26");
     const cells = within(row).getAllByRole("cell");
+    expect(cells[5]?.textContent).toBe("—");
     expect(cells[6]?.textContent).toBe("—");
-    expect(cells[7]?.textContent).toBe("—");
     const foot = screen.getByText(/invoices shown/).closest("tr") as HTMLElement;
     expect(within(foot).getAllByText("—")).toHaveLength(2);
   });

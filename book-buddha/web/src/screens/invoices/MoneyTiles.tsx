@@ -63,7 +63,7 @@ export function MoneyTiles({
   onPick: (tab: TabKey) => void;
 }): ReactElement {
   return (
-    <div className="grid grid-cols-4 gap-ds-4">
+    <div className="grid grid-cols-1 gap-ds-4 sm:grid-cols-2 xl:grid-cols-4">
       {tilesOf(summary).map((t) => {
         const pressed = tab === t.tab;
         return (
@@ -77,7 +77,11 @@ export function MoneyTiles({
             }`}
           >
             <span className={`text-caption ${t.tone}`}>{t.label}</span>
-            <span className="bb-tile-amount text-h2 text-text [font-variant-numeric:tabular-nums_lining-nums]">
+            {/* Key figure: 700 and the sans face (amounts are never the display face). Inline, because text-h2 is a font shorthand. */}
+            <span
+              style={{ fontFamily: "var(--font-sans)", fontWeight: 700 }}
+              className="bb-tile-amount text-h2 whitespace-nowrap text-text [font-variant-numeric:tabular-nums_lining-nums]"
+            >
               {t.amount === undefined ? "—" : `₹${formatRupees(t.amount)}`}
             </span>
             <span className="text-small text-text-muted">{t.note}</span>

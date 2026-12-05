@@ -133,11 +133,11 @@ function InvoiceList(): ReactElement {
         </div>
         {selected.size > 0 && (
           <div className="flex items-center gap-ds-3 border-b border-border bg-primary-tint px-ds-4 py-ds-3">
-            <span className="text-body-strong">{`${selected.size} selected`}</span>
+            <span className="text-body-medium">{`${selected.size} selected`}</span>
             <button
               type="button"
               onClick={() => setSelected(new Set())}
-              className={`ml-auto inline-flex h-7 items-center rounded-md px-ds-3 text-small font-bold text-primary hover:bg-surface ${FOCUS_RING}`}
+              className={`ml-auto inline-flex h-7 items-center rounded-md px-ds-3 text-body-medium text-primary hover:bg-surface ${FOCUS_RING}`}
             >
               Clear selection
             </button>
@@ -175,16 +175,16 @@ function InvoiceList(): ReactElement {
   return (
     <div className="flex min-w-0 flex-col gap-ds-6">
       <div className="flex flex-wrap items-end gap-ds-4">
-        <div className="flex min-w-[280px] flex-1 flex-col gap-1">
+        <div className="flex min-w-0 flex-[1_1_240px] flex-col gap-1">
           <h1 className="text-h1">Invoices</h1>
-          <p className="text-body text-text-muted">{businessName}</p>
+          <p className="truncate text-body text-text-muted" title={businessName}>{businessName}</p>
         </div>
         {/* One primary button per screen: the first-time empty state carries its own. */}
         {!firstTime && (
           <button
             type="button"
             onClick={() => setComesNext("New invoice")}
-            className={`inline-flex h-9 items-center gap-2 rounded-md bg-primary px-ds-4 text-body-strong text-primary-contrast shadow-sm hover:bg-primary-hover ${FOCUS_RING}`}
+            className={`inline-flex h-9 items-center gap-2 rounded-md bg-primary px-ds-4 text-body-medium text-primary-contrast shadow-sm hover:bg-primary-hover ${FOCUS_RING}`}
           >
             <PlusIcon size={16} />
             New invoice

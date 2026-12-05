@@ -83,6 +83,22 @@ describe("AppShell", () => {
     expect(screen.getByRole("heading", { name: "Invoices page" })).toBeTruthy();
   });
 
+  it("sets the current menu item in the medium weight and the others in regular", () => {
+    renderShell();
+    const nav = screen.getByRole("navigation", { name: "Sections" });
+    expect(within(nav).getByRole("link", { name: "Invoices" }).className).toContain("text-body-medium");
+    const other = within(nav).getByRole("link", { name: "Customers" });
+    expect(other.className).toContain("text-body");
+    expect(other.className).not.toContain("text-body-medium");
+    expect(other.className).not.toContain("text-body-strong");
+  });
+
+  it("gives a menu label that may be cut short a tooltip, and keeps Coming soon tags short", () => {
+    renderShell();
+    expect(screen.getByRole("link", { name: "Customers" }).getAttribute("title")).toBe("Customers");
+    expect(screen.getByText("Challans").closest("[aria-disabled]")?.getAttribute("title")).toBe("Challans (Coming soon)");
+  });
+
   it("greys out Challans with a Coming soon tag", () => {
     renderShell();
     const item = screen.getByText("Challans").closest("[aria-disabled]");

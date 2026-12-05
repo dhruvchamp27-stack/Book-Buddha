@@ -33,7 +33,7 @@ const ROW_ACTION: Record<string, string> = { DRAFT: "Continue", ISSUED: "Receive
 
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
-const buttonGhost = `inline-flex h-7 items-center rounded-md px-ds-3 text-small font-bold text-primary hover:bg-primary-tint ${FOCUS_RING}`;
+const buttonGhost = `inline-flex h-7 items-center whitespace-nowrap rounded-md px-2 text-body-medium text-primary hover:bg-primary-tint ${FOCUS_RING}`;
 /**
  * Call a column's header/cell renderer directly. TanStack's flexRender would mount each renderer as a component,
  * and these renderers are rebuilt whenever the selection changes, which would remount the DOM and drop keyboard focus.
@@ -42,11 +42,49 @@ function renderDef<C>(def: unknown, context: C): ReactNode {
   return typeof def === "function" ? (def as (c: C) => ReactNode)(context) : (def as ReactNode);
 }
 
+/**
+ * Column widths (px, fixed layout; Customer takes what is left) and when each column shows. The table answers to its own
+ * card's width (container query), not the window's, so it fits whether the menu is open or a rail.
+ * Arithmetic (Dhruv, 5 Dec: Customer never under 160, Due folded into Status). Card widths are measured with the
+ * page's vertical scrollbar showing (15px), e.g. window 1280 + menu open = card 959; window 1440 = card 1119.
+ *   always shown: select 36 + date 96 + number 120 + amount 108 + balance 124 + status 144 + action 162 = 790
+ *   with Fair (160):                                                                                      = 950
+ *   TABLE_MIN_WIDTH = shown columns + 160 for Customer: 950 without Fair, 1110 with Fair.
+ *   Card 959 (window 1280, menu open): 790 fixed, Customer = 169. Fair is hidden (959 < 1110).
+ *   Card 1119 (window 1440, menu open): Fair shown (>= 1110), 950 fixed, Customer = 169.
+ *   Under 950 of card the table scrolls inside its card; the page never does.
+ *   Measured (Segoe UI fallback): number text <= 96, Action buttons 154 + 8 cell padding = 162, status content 128.
+ * Change a width here and the two min-w values and the Fair breakpoint below must be redone from this sum.
+ */
+const COLUMN_WIDTHS: ReadonlyArray<readonly [id: string, width: number | undefined, show: string]> = [
+  ["select", 36, ""],
+  ["date", 96, ""],
+  ["number", 120, ""],
+  ["customer", undefined, ""],
+  ["fair", 160, "hidden @min-[1110px]:table-column"],
+  ["amount", 108, ""],
+  ["balance", 124, ""],
+  ["status", 144, ""],
+  ["action", 162, ""],
+];
+const HIDE: Record<string, string> = { fair: "hidden @min-[1110px]:table-cell" };
+
 const num = "text-right [font-variant-numeric:tabular-nums_lining-nums] whitespace-nowrap";
 
-function DueCell({ row, today }: { row: InvoiceRow; today: string | undefined }): ReactElement {
-  if (!row.dueDate) return <span className="text-text-muted">No due date</span>;
+/** The status chip, with the due note under it (QuickBooks-style): overdue days, due in N days, or the due date itself. */
+function StatusCell({ row, today }: { row: InvoiceRow; today: string | undefined }): ReactElement {
   const status = effectiveStatus(row);
+  const chip = <StatusChip status={status} />;
+  // Paid and cancelled invoices are settled: the chip says it all, no due note under it.
+  if (status === "PAID" || status === "CANCELLED") return chip;
+  if (!row.dueDate) {
+    return (
+      <span className="flex flex-col items-start gap-0.5 leading-4">
+        {chip}
+        <span className="text-caption text-text-muted">No due date</span>
+      </span>
+    );
+  }
   const open = status === "ISSUED" || status === "PARTLY_PAID";
   const late = open ? overdueDays(row, today) : null;
   let note: ReactElement | null = null;
@@ -59,9 +97,9 @@ function DueCell({ row, today }: { row: InvoiceRow; today: string | undefined })
     }
   }
   return (
-    <span className="flex flex-col leading-4">
-      <span>{formatDate(row.dueDate)}</span>
-      {note}
+    <span className="flex flex-col items-start gap-0.5 leading-4">
+      {chip}
+      {note ?? <span className="text-caption text-text-muted">{`Due ${formatDate(row.dueDate)}`}</span>}
     </span>
   );
 }
@@ -114,13 +152,16 @@ export function InvoiceTable({
       col.display({
         id: "number",
         header: "Number",
+        // No strikethrough anywhere in the app (Dhruv, 5 Dec): a cancelled row says so in its status chip.
         cell: ({ row }) => {
-          const cancelled = effectiveStatus(row.original) === "CANCELLED";
           return (
             <button
               type="button"
+              title={row.original.number}
               onClick={() => onAction("View", row.original)}
-              className={`rounded-sm font-bold text-primary hover:underline ${FOCUS_RING} ${cancelled ? "line-through" : ""}`}
+              className={`block max-w-full truncate rounded-sm text-body-medium hover:underline ${FOCUS_RING} ${
+                effectiveStatus(row.original) === "CANCELLED" ? "text-text-muted" : "text-primary"
+              }`}
             >
               {row.original.number}
             </button>
@@ -130,14 +171,19 @@ export function InvoiceTable({
       col.display({
         id: "customer",
         header: "Customer",
-        cell: ({ row }) => customers.get(row.original.customerId) ?? "—",
+        cell: ({ row }) => {
+          const name = customers.get(row.original.customerId) ?? "—";
+          return <span className="block truncate" title={name}>{name}</span>;
+        },
       }),
       col.display({
         id: "fair",
         header: "Fair",
-        cell: ({ row }) => (row.original.fairId ? (fairs.get(row.original.fairId) ?? "—") : "—"),
+        cell: ({ row }) => {
+          const name = row.original.fairId ? (fairs.get(row.original.fairId) ?? "—") : "—";
+          return <span className="block truncate" title={name}>{name}</span>;
+        },
       }),
-      col.display({ id: "due", header: "Due", cell: ({ row }) => <DueCell row={row.original} today={today} /> }),
       col.display({ id: "amount", header: "Amount (₹)", cell: ({ row }) => formatRupees(row.original.totalPaise) }),
       col.display({
         id: "balance",
@@ -145,10 +191,10 @@ export function InvoiceTable({
         cell: ({ row }) => {
           const r = row.original;
           if (effectiveStatus(r) === "CANCELLED") return "—";
-          return <span className={(r.balanceDuePaise ?? 0) > 0 ? "font-bold" : ""}>{formatRupees(r.balanceDuePaise)}</span>;
+          return <span className={(r.balanceDuePaise ?? 0) > 0 ? "text-text" : "text-text-muted"}>{formatRupees(r.balanceDuePaise)}</span>;
         },
       }),
-      col.display({ id: "status", header: "Status", cell: ({ row }) => <StatusChip status={effectiveStatus(row.original)} /> }),
+      col.display({ id: "status", header: "Status", cell: ({ row }) => <StatusCell row={row.original} today={today} /> }),
       col.display({
         id: "action",
         header: "Action",
@@ -156,7 +202,7 @@ export function InvoiceTable({
           const r = row.original;
           const label = ROW_ACTION[effectiveStatus(r)] ?? "View";
           return (
-            <span className="inline-flex items-center justify-end gap-1">
+            <span className="inline-flex items-center justify-end gap-0.5">
               <button type="button" onClick={() => onAction(label, r)} className={buttonGhost}>
                 {label}
               </button>
@@ -173,11 +219,18 @@ export function InvoiceTable({
 
   const totalAmount = sumGiven(allRows, (r) => r.totalPaise);
   const totalBalance = sumGiven(allRows, (r) => r.balanceDuePaise);
+  const totalLabel = `Total · ${plural(allRows.length, "invoice", "invoices")} shown`;
   const rightAligned = new Set(["amount", "balance"]);
 
   return (
+    <div className="@container">
     <div className="max-h-[560px] overflow-auto" style={{ ["--row-h" as string]: density === "compact" ? "32px" : "40px" }}>
-      <table className="w-full min-w-[1040px] border-collapse">
+      <table className="w-full min-w-[950px] @min-[1110px]:min-w-[1110px] table-fixed border-collapse">
+        <colgroup>
+          {COLUMN_WIDTHS.map(([id, width, show]) => (
+            <col key={id} style={width ? { width } : undefined} className={show} />
+          ))}
+        </colgroup>
         <thead>
           {table.getHeaderGroups().map((group) => (
             <tr key={group.id}>
@@ -185,9 +238,10 @@ export function InvoiceTable({
                 <th
                   key={header.id}
                   scope="col"
-                  className={`sticky top-0 z-10 whitespace-nowrap border-b border-border bg-surface-sunken px-ds-3 py-ds-2 text-caption text-text-muted ${
+                  title={typeof header.column.columnDef.header === "string" ? header.column.columnDef.header : undefined}
+                  className={`sticky top-0 z-10 truncate whitespace-nowrap border-b border-border bg-surface-sunken px-ds-2 py-ds-2 text-caption text-text-muted ${
                     rightAligned.has(header.column.id) ? "text-right" : header.column.id === "action" ? "text-right" : "text-left"
-                  } ${header.column.id === "select" ? "w-10" : ""}`}
+                  } ${header.column.id === "action" ? "!px-1" : ""} ${HIDE[header.column.id] ?? ""}`}
                 >
                   {header.isPlaceholder ? null : renderDef(header.column.columnDef.header, header.getContext())}
                 </th>
@@ -203,14 +257,15 @@ export function InvoiceTable({
               <tr
                 key={row.id}
                 className={`hover:bg-primary-tint ${selected.has(r.id) ? "bg-primary-tint" : ""} ${cancelled ? "text-text-muted" : ""}`}
+                data-cancelled={cancelled ? "true" : undefined}
               >
                 {row.getAllCells().map((cell) => (
                   <td
                     key={cell.id}
                     style={{ height: "var(--row-h)" }}
-                    className={`max-w-[240px] truncate whitespace-nowrap border-b border-border px-ds-3 text-body ${
+                    className={`overflow-hidden whitespace-nowrap border-b border-border px-ds-2 text-body ${
                       rightAligned.has(cell.column.id) ? num : cell.column.id === "action" ? "text-right" : ""
-                    } ${cell.column.id === "fair" ? "text-text-muted" : ""}`}
+                    } ${cell.column.id === "fair" ? "text-text-muted" : ""} ${cell.column.id === "action" ? "!px-1" : ""} ${HIDE[cell.column.id] ?? ""}`}
                   >
                     {renderDef(cell.column.columnDef.cell, cell.getContext())}
                   </td>
@@ -220,15 +275,23 @@ export function InvoiceTable({
           })}
         </tbody>
         <tfoot>
-          <tr className="bg-surface-sunken font-bold">
-            <td className="px-ds-3 py-ds-2" />
-            <td colSpan={5} className="px-ds-3 py-ds-2">{`Total · ${plural(allRows.length, "invoice", "invoices")} shown`}</td>
-            <td className={`px-ds-3 py-ds-2 ${num}`}>{formatRupees(totalAmount)}</td>
-            <td className={`px-ds-3 py-ds-2 ${num}`}>{formatRupees(totalBalance)}</td>
+          <tr className="bg-surface-sunken">
+            <td className="px-ds-2 py-ds-2" />
+            <td
+              colSpan={3}
+              title={totalLabel}
+              className="overflow-hidden truncate whitespace-nowrap px-ds-2 py-ds-2 text-body-medium"
+            >
+              {totalLabel}
+            </td>
+            <td className={`px-ds-2 py-ds-2 ${HIDE.fair}`} />
+            <td className={`px-ds-2 py-ds-2 text-body-strong ${num}`}>{formatRupees(totalAmount)}</td>
+            <td className={`px-ds-2 py-ds-2 text-body-strong ${num}`}>{formatRupees(totalBalance)}</td>
             <td colSpan={2} />
           </tr>
         </tfoot>
       </table>
+    </div>
     </div>
   );
 }
@@ -258,7 +321,7 @@ export function Pager({
         <button type="button" aria-label="Previous page" disabled={page <= 1} onClick={() => onPage(page - 1)} className={pageButton}>
           <ChevronLeftIcon size={16} />
         </button>
-        <span aria-current="page" className="inline-flex h-7 min-w-7 items-center justify-center rounded-md bg-primary-tint px-1 font-bold text-primary">
+        <span aria-current="page" className="inline-flex h-7 min-w-7 items-center justify-center rounded-md bg-primary-tint px-1 font-semibold text-primary">
           {page}
         </span>
         <button type="button" aria-label="Next page" disabled={page >= pages} onClick={() => onPage(page + 1)} className={pageButton}>
