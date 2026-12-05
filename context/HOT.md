@@ -9,11 +9,11 @@ fluid at ANY size, text fits its box, NO strikethrough anywhere, cube-motion for
 
 ## Last session — S34 (5 Dec): merge done; roadmap (GPT-6 checked) + S34-1..10; backend B1/B2 + 33x speed-up; pilot Tasks 1–3 + dev seed built; first preview shown — he asked for lighter type, fluid layout, no strikethrough.
 
-## State now — NOTHING from S34 committed except the Prototype merge (55ca6d9) and logo (5d4c2f7); nothing pushed
-- Backend folder (uncommitted): src/database/repository.ts, src/api/server.ts, 3 new tests (invoice-list-amounts,
-  invoice-list-summary, invoice-list-performance), plan/ROADMAP + plan/Backend B1-B2, context edits.
-  Gates: tsc 0 · 158 files / **1,853** passed. 5,000 invoices: list 15,987→256 ms, summary 15,291→235 ms.
-- Prototype folder (uncommitted): package.json/lock (installs), web/** (lib, app shell, screens/invoices, ui, styles,
+## State now (checked S35, 5 Dec) — backend S34 work COMMITTED + PUSHED; Prototype pilot not checked from here
+- Backend folder: B1/B2 in da0a0a8 (repository.ts, server.ts, 3 tests, B1-B2 plan); roadmap + context in 3ca28f2;
+  branch = origin. Gates: tsc 0 · 158 files / **1,853** passed. 5,000 invoices: list 15,987→256 ms, summary 15,291→235 ms.
+  Design fix round (typography etc.) is FRONTEND → run it in a session opened on the Prototype folder.
+- Prototype folder (uncommitted as of S34 end): package.json/lock (installs), web/** (lib, app shell, screens/invoices, ui, styles,
   e2e/seed-dev.ts), vite.config.ts, web/tsconfig.json, plan/Frontend Pilot design + build plan.
   Gates: tsc web 0 · tsc root 0 · web 60/60 · vite build OK · Agentation not in the bundle.
 - Never stage: `.claude/settings.local.json` · skill folders · `.playwright-mcp/` · `plan/backups/`.
