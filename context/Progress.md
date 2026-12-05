@@ -1,10 +1,10 @@
-﻿# Progress — Book Buddha
+# Progress — Book Buddha
 *Whole file ≤ 60 lines (S17-11). Test details → Testing.md; definitions → architecture.md; rules → decisions.md.*
 
 ## Start here next session
-- **S34 first:** finish the open merge in Book-Buddha-Prototype (3 conflicts; Dhruv runs the resolve commands by hand,
-  HOT "NEXT STEP") → commit → fold in KEEP rows (S33-3/4) → level the context files (S33-9) → push (ask). Backend stage 1
-  of 5 DONE; stage 2 = DEF-6 summary + asAtDate route, DEF-3+P4, DEF-4, BF-10, BF-9. Gates 4 Dec: 1,831/155 · 89/89 · v42.
+- **S35 first:** follow `plan/ROADMAP - Frontend to MVP` (S34-7) and HOT "NEXT STEP": read the 3 GPT-6 reviews, then ONE
+  design fix round on the pilot Invoice list (light type, fluid at any size, no strikethrough, cube-motion — S34-9/10),
+  new QBO sample company, re-show Dhruv, then T4–T6 → `mvp`. Nothing from S34 committed. Gates: HOT. Backend stage 2 (DEF-6/3/4, BF-10/9) waits.
 
 ## Development — by slice
 | Slice | What it does | Built | Tests | Accepted by Dhruv |
@@ -55,5 +55,7 @@
 
 <!-- END OF SUMMARY: session-start reads only above this line -->
 ## Working area (live briefs, one or two lines each)
-- None live (S33-W1 closed). Subagents cannot fetch in the Prototype folder (permission check). Acceptance re-run brief: read harness.ts + open.run.ts +
+- S34-W1 backend B1/B2 + batching: built, gates OK, GPT-6 re-review pending · S34-W2 frontend pilot T1 done, T2 fixes
+  done (re-review pending), T3 built (review pending), dev seed `web/e2e/seed-dev.ts` done.
+- Subagents cannot fetch in the Prototype folder. Acceptance re-run brief: read harness.ts + open.run.ts +
   `acceptance/cards.json` (`--dump-cards`); write ONLY `<area>.run.ts`; record only. Slice 3 plan OK'd (Q1/Q2 recs, S32-2).

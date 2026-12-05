@@ -156,6 +156,67 @@ auto-reply in thread 56c913b2 claims "version 3" fixed it; NOT verified; he said
 
 ## Session decisions (harness convention, newest first)
 
+- **S34-10 (2026-12-05) — CUBE-MOTION FOR RESIZING AND SPACING; FRESH QBO SAMPLE COMPANY** (his words: "Use cube motion
+  for resizing and spacing if not yet. Even for similar things"; "you'll need to open a new sample company on QBO").
+  Layout changes on resize (columns, panels, collapse, spacing shifts) animate with cube-motion, consistently for like
+  things, reduced-motion respected. Next QBO reference walk starts a NEW test-drive sample company (old one timed out).
+- **S34-9 (2026-12-05) — LOOK AND FEEL RULES FROM THE FIRST PREVIEW** (his words: "fonts are too over bold";
+  "It's need to be resizable when stretched from any angle and every word or description should respect the area it is
+  lying in"; "No strike through for canceled data anywhere"). Binding on every screen: (1) lighter type — bold only for
+  page titles and key figures, regular/medium elsewhere; typography, presentation and buttons get a proper pass;
+  (2) fluid layout at ANY window size (not only 1280/1024): nothing cut off, no sideways scroll on the page, text wraps or
+  truncates with a tooltip inside its own box, never overlaps; (3) NO strikethrough for cancelled records anywhere —
+  cancelled shows by its status chip and muted text only.
+- **S34-8 (2026-12-05) — HOW EACH SCREEN IS DESIGNED** (his words: "check out, how backend is working, then scrape QBO
+  for inspiration, then see how it should be for any generic accounting software and then plan out on that"). Order per
+  screen: backend first → QBO test drive → generic accounting-software norms → plan → build. When unsure how a feature
+  should behave, do actual accounting in the QBO test drive and trace where the effect lands across the app; ours should
+  work the same way, not a 100% copy. Two businesses only: Books and Magazines, each with its own features (as spec
+  APP_FLOW §2). Book fairs live under Projects, modelled on QBO Projects (spec DD §3.3) — fair accounting happens there.
+- **S34-7 (2026-12-05) — ONE ROADMAP, FOLLOWED EVERY SESSION; GPT-6 AS ADVISOR** (his words: "mark that as very
+  important to follow it in every session so that we do not ... lose our track"; "Take GPT 6 advice ... set it as an
+  advisor for now"). `plan/ROADMAP - Frontend to MVP (5 Dec 2026).md` is the build order for all 118 screens
+  (stages 0, P, 1–13), the 6-step loop every screen goes through, and the tracks that run through every stage. Read it
+  at each session start; change the order only with his yes. GPT-6 via Codex CLI (`codex exec`, read-only) reviews
+  each task and each stage until he says otherwise; it checked the roadmap (8 points, all taken: look chosen in Stage
+  0, pilot finished in Stage 4, blocking vs later backend gaps, per-screen browser/keyboard/axe checks, Stage 13 safeguards).
+- **S34-6 (2026-12-05) — HE REVIEWS THE BUILT UI, NOT PLANS** (his words: "I won't be reviewing or reading any plan,
+  I'll be just walking directly with you or after looking at the UI build and suggesting you any changes to be made.").
+  Design docs and build plans are still written (spec → plan → build stands) but go ahead without his read; he judges
+  the running screen and asks for changes. Pilot S14.1 design doc taken as approved on this basis.
+- **S34-5 (2026-12-05) — FRONTEND NEEDS DRIVE PARALLEL BACKEND WORK** (his words: "Back end needs to add them. There
+  will be many things that I will be suggesting you through the front end and they may not be existing on our back end
+  part. So we may need our back end to update parallel ... and then we will merge them into a 3rd branch."). Standing
+  rule: a frontend need the backend lacks becomes a backend item on `autonomous`, built in parallel; both meet on `mvp`.
+  First case: `GET /invoices` gains Total, Paid, Balance due per invoice + a tile summary. "Paid, last 30 days" tile =
+  money received against invoices in 30 days (receipts + cash sales paid at once) (his pick "Money received").
+- **S34-4 (2026-12-05) — PILOT S14.1 INVOICE LIST: HIS FOUR PICKS** (design = his Claude Design canvas "Book Buddha —
+  Invoice List pilot", claude.ai/artifact/SGT1rjdNT8uNzE7SDgCy57; catalogue = Doc GFtck1MqCLGc395RC7JaBC). (1) Bulk Mark
+  paid IN, dialog gains "Paid into" account + optional reference; full balance only (part payments via the row's Receive
+  payment) — settles O14.3. (2) No-backend items (Challans, Purchase orders, Send / Send by email) SHOWN greyed as
+  "Coming soon" (overrides G3's hide for these). (3) Row buttons New invoice / Continue / Receive payment / View stay;
+  click opens a "this screen comes next" note until built. (4) Fonts + icon set: "We'll work on fonts and icons soon" —
+  no font/icon package now; pilot uses the token fallback font (Segoe UI) and the design's own inline SVG icons.
+  Claude's calls (he may overrule): issued-row "Edit" removed (posted = cancel only); "Delete draft" removed (S17-8);
+  Overdue = Issued/Partial past due date; cancel of a paid invoice follows the backend's rule; Sonner for toasts.
+- **S34-3 (2026-12-05) — THE LOOK: HE SHARES CLAUDE DESIGN NOW; INSTALL LIST YES** (his picks "I'll share Claude Design
+  now", "Yes, list it"). S33-5 stands: screens wait for his share. Installs still each named + sized, then his yes.
+  Social-media reels as design inspiration: he asked if github.com/Panniantong/agent-reach lets Claude watch them.
+- **S34-2 (2026-12-05) — STANDING INSTRUCTION: HOW EVERY SCREEN IS MADE, AND THE MVP BRANCH** (his words: "We'll one by
+  one start designing every screen, braintstorm on each, get QBO's trial company again for inspiration to open and get
+  the reference. Get all the skills and cube motion to use. ... whichever screen is ready or whatever part is ready,
+  we'll merge its frontend and backend part both if possible on new branch MVP. and there will run the actual real tests
+  of backend in technical and you will only do some real accounting work there and test it as a user too. You can mark
+  this as an instruction."). (1) Screens one by one; brainstorm each with him; open the QBO test-drive company for
+  reference each time (screenshots stay out of git, S29-1). (2) All design skills + cube-motion in use. (3) When a screen
+  (or part) is ready, its frontend + backend are combined on a NEW branch `mvp` (his go for S32-8's mvp, per screen);
+  there: the backend's technical tests run, and Claude does real accounting work in it as a user. S33-9 stands:
+  autonomous and Prototype never merge into each other, only into `mvp`.
+- **S34-1 (2026-12-05) — PILOT SCREENS NOW, FAST; LOGO + ITS MOTION LAST** (his words: "Keep the logo and its motion and
+  animation related work at the end of frontend development! Let's begin with Pilot screens and complete them As quickly
+  as possible."). Placeholder logo committed on Prototype (5d4c2f7, not yet built); final logo and its animation move to
+  the end of frontend work (cube-motion on screens is NOT deferred, S34-2). The rest of the S33-3/4 fold-in waits.
+
 *S33 answers the Prototype folder review sheet (`plan/Review - Prototype folder design work (4 Dec 2026).md`). Words:
 "Backend folder" = `Book Buddha` (branch autonomous); "Prototype folder" = `Book-Buddha-Prototype` (branch Prototype).*
 - **S33-1 (2026-12-04) — UI BUILD GUIDE DROPPED** (his words: "diascard the UI build guide"). A6 `UI-BUILD-GUIDE.md`
