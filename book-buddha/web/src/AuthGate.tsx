@@ -165,8 +165,60 @@ export function AuthGate({ children }: { children: ReactNode }): ReactElement {
 
   if (phase === "ready") return <>{children}</>;
 
+  // The sign-in, setup and recovery-code screens still use the old prototype styles, so they sit in
+  // .bb-legacy (styles.css is scoped to it). Never wrap {children}: that would leak it into the app.
+
   if (phase === "code" && recoveryCode !== null) {
     return (
+      <div className="bb-legacy min-h-screen">
+        <main className="shell">
+          <header className="header">
+            <div>
+              <h1>Book Buddha</h1>
+            </div>
+          </header>
+          <section className="card">
+            <p className="eyebrow">Write this down</p>
+            <h3>Your recovery code</h3>
+            <p className="muted">
+              This is the only thing that can reset your password if you forget it. It is shown once
+              and cannot be retrieved later, because Book Buddha keeps only a scrambled copy. Write it
+              on paper and keep it away from this PC.
+            </p>
+            <p className="journal">
+              <strong style={{ fontFamily: "monospace", fontSize: "1.15rem", letterSpacing: "0.05em" }}>
+                {recoveryCode}
+              </strong>
+            </p>
+            <p className="danger">
+              If you lose both the password and this code, the books in this workspace cannot be opened
+              again.
+            </p>
+            {afterCode === "login" && (
+              <p className="danger">
+                Your workspace was created, but signing in afterwards did not work
+                {error === null ? "" : `: ${error}`}. Write the code down first — you will be asked to
+                sign in next.
+              </p>
+            )}
+            <button
+              className="primary"
+              onClick={() => {
+                setRecoveryCode(null);
+                setPhase(afterCode);
+              }}
+            >
+              I have written it down
+            </button>
+          </section>
+        </main>
+      </div>
+    );
+  }
+
+  const isSetup = phase === "setup";
+  return (
+    <div className="bb-legacy min-h-screen">
       <main className="shell">
         <header className="header">
           <div>
@@ -174,109 +226,64 @@ export function AuthGate({ children }: { children: ReactNode }): ReactElement {
           </div>
         </header>
         <section className="card">
-          <p className="eyebrow">Write this down</p>
-          <h3>Your recovery code</h3>
-          <p className="muted">
-            This is the only thing that can reset your password if you forget it. It is shown once
-            and cannot be retrieved later, because Book Buddha keeps only a scrambled copy. Write it
-            on paper and keep it away from this PC.
-          </p>
-          <p className="journal">
-            <strong style={{ fontFamily: "monospace", fontSize: "1.15rem", letterSpacing: "0.05em" }}>
-              {recoveryCode}
-            </strong>
-          </p>
-          <p className="danger">
-            If you lose both the password and this code, the books in this workspace cannot be opened
-            again.
-          </p>
-          {afterCode === "login" && (
-            <p className="danger">
-              Your workspace was created, but signing in afterwards did not work
-              {error === null ? "" : `: ${error}`}. Write the code down first — you will be asked to
-              sign in next.
-            </p>
-          )}
-          <button
-            className="primary"
-            onClick={() => {
-              setRecoveryCode(null);
-              setPhase(afterCode);
-            }}
-          >
-            I have written it down
-          </button>
-        </section>
-      </main>
-    );
-  }
-
-  const isSetup = phase === "setup";
-  return (
-    <main className="shell">
-      <header className="header">
-        <div>
-          <h1>Book Buddha</h1>
-        </div>
-      </header>
-      <section className="card">
-        {phase === "checking" && error === null ? (
-          <p className="muted">Checking this workspace…</p>
-        ) : (
-          <>
-            <p className="eyebrow">{isSetup ? "First run" : "Sign in"}</p>
-            <h3>{isSetup ? "Choose a password for this workspace" : "Enter your password"}</h3>
-            {isSetup ? (
-              <p className="muted">
-                No one has set this database up yet. The password you choose here becomes the
-                administrator password. {POLICY_HINT}
-              </p>
-            ) : (
-              <p className="muted">This workspace is protected. Your books stay on this PC.</p>
-            )}
-            {lockedUntil !== null && (
-              <p className="danger">
-                Too many wrong attempts. Locked until {new Date(lockedUntil).toLocaleTimeString()}.
-              </p>
-            )}
-            <form className="form" onSubmit={(event) => void submit(event)}>
-              <div className="form-row">
-                <label>
-                  Password
-                  <input
-                    type="password"
-                    value={password}
-                    autoComplete={isSetup ? "new-password" : "current-password"}
-                    onChange={(event) => setPassword(event.target.value)}
-                    disabled={busy || phase === "checking"}
-                  />
-                </label>
-                {isSetup && (
+          {phase === "checking" && error === null ? (
+            <p className="muted">Checking this workspace…</p>
+          ) : (
+            <>
+              <p className="eyebrow">{isSetup ? "First run" : "Sign in"}</p>
+              <h3>{isSetup ? "Choose a password for this workspace" : "Enter your password"}</h3>
+              {isSetup ? (
+                <p className="muted">
+                  No one has set this database up yet. The password you choose here becomes the
+                  administrator password. {POLICY_HINT}
+                </p>
+              ) : (
+                <p className="muted">This workspace is protected. Your books stay on this PC.</p>
+              )}
+              {lockedUntil !== null && (
+                <p className="danger">
+                  Too many wrong attempts. Locked until {new Date(lockedUntil).toLocaleTimeString()}.
+                </p>
+              )}
+              <form className="form" onSubmit={(event) => void submit(event)}>
+                <div className="form-row">
                   <label>
-                    Confirm password
+                    Password
                     <input
                       type="password"
-                      value={confirmPassword}
-                      autoComplete="new-password"
-                      onChange={(event) => setConfirmPassword(event.target.value)}
-                      disabled={busy}
+                      value={password}
+                      autoComplete={isSetup ? "new-password" : "current-password"}
+                      onChange={(event) => setPassword(event.target.value)}
+                      disabled={busy || phase === "checking"}
                     />
                   </label>
-                )}
-              </div>
-              {error !== null && <p className="danger">{error}</p>}
-              <button className="primary" disabled={busy || password === ""}>
-                {busy ? "Working…" : isSetup ? "Create and sign in" : "Sign in"}
-              </button>
-            </form>
-            {phase === "checking" && (
-              <button onClick={() => void check()} disabled={busy}>
-                Try again
-              </button>
-            )}
-          </>
-        )}
-      </section>
-    </main>
+                  {isSetup && (
+                    <label>
+                      Confirm password
+                      <input
+                        type="password"
+                        value={confirmPassword}
+                        autoComplete="new-password"
+                        onChange={(event) => setConfirmPassword(event.target.value)}
+                        disabled={busy}
+                      />
+                    </label>
+                  )}
+                </div>
+                {error !== null && <p className="danger">{error}</p>}
+                <button className="primary" disabled={busy || password === ""}>
+                  {busy ? "Working…" : isSetup ? "Create and sign in" : "Sign in"}
+                </button>
+              </form>
+              {phase === "checking" && (
+                <button onClick={() => void check()} disabled={busy}>
+                  Try again
+                </button>
+              )}
+            </>
+          )}
+        </section>
+      </main>
+    </div>
   );
 }

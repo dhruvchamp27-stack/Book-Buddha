@@ -30,9 +30,12 @@ export const routes = [
       {
         path: "legacy",
         element: (
-          <Suspense fallback={null}>
-            <LegacyApp />
-          </Suspense>
+          // .bb-legacy scopes the old global stylesheet (styles.css) to this page only.
+          <div className="bb-legacy">
+            <Suspense fallback={null}>
+              <LegacyApp />
+            </Suspense>
+          </div>
         ),
       },
     ],
