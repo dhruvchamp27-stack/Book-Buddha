@@ -22,3 +22,19 @@ export function setAuthToken(token: string | null): void {
 export function authHeaders(): Record<string, string> {
   return bearer === null ? {} : { authorization: `Bearer ${bearer}` };
 }
+
+const signOutListeners = new Set<() => void>();
+
+/** Subscribe to "the session ended" (a 401). Returns the unsubscribe function. */
+export function onSessionEnded(listener: () => void): () => void {
+  signOutListeners.add(listener);
+  return () => {
+    signOutListeners.delete(listener);
+  };
+}
+
+/** Clears the token and tells the sign-in gate to show itself again. */
+export function endSession(): void {
+  bearer = null;
+  for (const listener of [...signOutListeners]) listener();
+}

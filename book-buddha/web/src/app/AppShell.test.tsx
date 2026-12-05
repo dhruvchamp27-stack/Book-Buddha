@@ -1,0 +1,211 @@
+// @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes } from "react-router";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { onSessionEnded } from "../session.js";
+import { AppShell } from "./AppShell.js";
+import { fyLabel } from "./TopBar.js";
+
+const calls: string[] = [];
+
+function json(body: unknown): Response {
+  return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
+}
+
+function stubApi(today = "2026-03-31", fail: string[] = []): void {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (url: string, init?: RequestInit) => {
+      calls.push(`${init?.method ?? "GET"} ${url}`);
+      if (fail.some((f) => url.startsWith(`/api${f}`))) return new Response("{}", { status: 500 });
+      if (url.startsWith("/api/companies")) {
+        return json([
+          { id: "c2", name: "Zed Traders", accountingBasis: "accrual" },
+          { id: "c1", name: "Lotus Books & Co.", accountingBasis: "accrual" },
+        ]);
+      }
+      if (url.startsWith("/api/businesses")) {
+        return json([
+          { id: "b1", companyId: "c1", name: "Main Store" },
+          { id: "b2", companyId: "c1", name: "Fair Stall" },
+        ]);
+      }
+      if (url.startsWith("/api/settings/today")) return json({ today, source: "system" });
+      if (url.startsWith("/api/auth/logout")) return json({ ok: true });
+      return new Response("{}", { status: 404 });
+    }),
+  );
+}
+
+function renderShell(): QueryClient {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={["/invoices"]}>
+        <Routes>
+          <Route element={<AppShell />}>
+            <Route path="invoices" element={<h1>Invoices page</h1>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  return client;
+}
+
+beforeEach(() => {
+  calls.length = 0;
+  localStorage.clear();
+  stubApi();
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("fyLabel", () => {
+  it("runs the India financial year April to March", () => {
+    expect(fyLabel("2025-04-01")).toBe("FY 2025-26");
+    expect(fyLabel("2026-03-31")).toBe("FY 2025-26");
+    expect(fyLabel("2026-04-01")).toBe("FY 2026-27");
+    expect(fyLabel("2099-12-31")).toBe("FY 2099-00");
+  });
+});
+
+describe("AppShell", () => {
+  it("marks Invoices as the current page and renders the routed screen", async () => {
+    renderShell();
+    const nav = screen.getByRole("navigation", { name: "Sections" });
+    const link = within(nav).getByRole("link", { name: "Invoices" });
+    expect(link.getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("heading", { name: "Invoices page" })).toBeTruthy();
+  });
+
+  it("greys out Challans with a Coming soon tag", () => {
+    renderShell();
+    const item = screen.getByText("Challans").closest("[aria-disabled]");
+    expect(item?.getAttribute("aria-disabled")).toBe("true");
+    expect(item?.textContent).toContain("Coming soon");
+    expect(screen.queryByRole("link", { name: /Challans/ })).toBeNull();
+  });
+
+  it("collapses to an icon rail and back", async () => {
+    const user = userEvent.setup();
+    renderShell();
+    await user.click(screen.getByRole("button", { name: "Collapse menu" }));
+    expect(screen.getByRole("button", { name: "Expand menu" })).toBeTruthy();
+    expect(localStorage.getItem("bb.navCollapsed")).toBe("true");
+    // icon links keep an accessible name
+    expect(screen.getByRole("link", { name: "Invoices" })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Expand menu" }));
+    expect(screen.getByRole("button", { name: "Collapse menu" })).toBeTruthy();
+  });
+
+  it("shows the first company by name and lists the businesses in the switcher", async () => {
+    const user = userEvent.setup();
+    renderShell();
+    const trigger = await screen.findByRole("button", { name: /Switch business: All businesses/ });
+    await waitFor(() => expect(trigger.textContent).toContain("Lotus Books & Co."));
+    await user.click(trigger);
+    const list = screen.getByRole("listbox", { name: "Businesses" });
+    const names = within(list).getAllByRole("option").map((o) => o.textContent);
+    expect(names).toEqual(["All businesses", "Main Store", "Fair Stall"]);
+    await user.click(within(list).getByRole("option", { name: "Fair Stall" }));
+    expect(localStorage.getItem("bb.businessId")).toBe("b2");
+    expect(screen.getByRole("button", { name: /Switch business: Fair Stall/ })).toBeTruthy();
+    expect(screen.queryByRole("listbox")).toBeNull();
+  });
+
+  it("shows the financial year chip from the today setting", async () => {
+    renderShell();
+    expect(await screen.findByText("FY 2025-26")).toBeTruthy();
+  });
+
+  it("says Coming soon when the search box is focused", async () => {
+    const user = userEvent.setup();
+    renderShell();
+    await user.click(screen.getByRole("searchbox"));
+    expect(screen.getByRole("tooltip").textContent).toContain("Coming soon");
+  });
+
+  it("locks the app: logs out, then ends the session", async () => {
+    const user = userEvent.setup();
+    const ended = vi.fn();
+    const off = onSessionEnded(ended);
+    renderShell();
+    await user.click(screen.getByRole("button", { name: "Lock the app" }));
+    await waitFor(() => expect(ended).toHaveBeenCalledTimes(1));
+    expect(calls).toContain("POST /api/auth/logout");
+    off();
+  });
+
+  it("keeps a stored business and says so when the business list fails, then recovers on Retry", async () => {
+    localStorage.setItem("bb.businessId", "b2");
+    stubApi("2026-03-31", ["/businesses"]);
+    const user = userEvent.setup();
+    renderShell();
+    expect(await screen.findByRole("button", { name: "Switch business: Business list unavailable" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Switch business: All businesses/ })).toBeNull();
+    expect(localStorage.getItem("bb.businessId")).toBe("b2");
+    stubApi();
+    await user.click(screen.getByRole("button", { name: "Retry loading businesses" }));
+    expect(await screen.findByRole("button", { name: "Switch business: Fair Stall" })).toBeTruthy();
+  });
+
+  it("clears a stored business that the loaded list does not contain", async () => {
+    localStorage.setItem("bb.businessId", "gone");
+    renderShell();
+    expect(await screen.findByRole("button", { name: /Switch business: All businesses/ })).toBeTruthy();
+    await waitFor(() => expect(localStorage.getItem("bb.businessId")).toBeNull());
+  });
+
+  it("shows FY — with a retry when today's setting fails, never the system clock", async () => {
+    stubApi("2026-03-31", ["/settings/today"]);
+    const user = userEvent.setup();
+    renderShell();
+    const chip = await screen.findByRole("button", { name: "Couldn't load today's date. Retry" });
+    expect(chip.textContent).toBe("FY —");
+    stubApi("2026-03-31");
+    await user.click(chip);
+    expect(await screen.findByText("FY 2025-26")).toBeTruthy();
+  });
+
+  it("shows the brand without a company line, plus Retry, when companies fail", async () => {
+    stubApi("2026-03-31", ["/companies"]);
+    renderShell();
+    expect(await screen.findByRole("button", { name: "Retry loading businesses" })).toBeTruthy();
+    expect(screen.queryByText("Lotus Books & Co.")).toBeNull();
+    expect(screen.getByText("Book Buddha")).toBeTruthy();
+  });
+
+  it("greyed items carry no opacity class (contrast comes from the muted token)", () => {
+    renderShell();
+    const item = screen.getByText("Challans").closest("[aria-disabled]");
+    expect(item?.className).not.toMatch(/opacity/);
+    expect(item?.className).toContain("text-text-muted");
+  });
+
+  it("shows exactly one FY chip when a refetch fails after a good load", async () => {
+    const client = renderShell();
+    expect(await screen.findByText("FY 2025-26")).toBeTruthy();
+    stubApi("2026-03-31", ["/settings/today"]);
+    await client.refetchQueries({ queryKey: ["settings", "today"] });
+    expect(await screen.findByRole("button", { name: "Couldn't load today's date. Retry" })).toBeTruthy();
+    expect(screen.queryByText("FY 2025-26")).toBeNull();
+    expect(screen.getAllByText(/^FY /)).toHaveLength(1);
+  });
+
+  it("shows one state when the business list refetch fails after a good load", async () => {
+    localStorage.setItem("bb.businessId", "b2");
+    const client = renderShell();
+    expect(await screen.findByRole("button", { name: "Switch business: Fair Stall" })).toBeTruthy();
+    stubApi("2026-03-31", ["/businesses", "/companies"]);
+    await client.refetchQueries({ queryKey: ["businesses"] });
+    await client.refetchQueries({ queryKey: ["companies"] });
+    expect(await screen.findByRole("button", { name: "Switch business: Business list unavailable" })).toBeTruthy();
+    expect(screen.queryByText("Lotus Books & Co.")).toBeNull();
+    expect(localStorage.getItem("bb.businessId")).toBe("b2");
+  });
+});

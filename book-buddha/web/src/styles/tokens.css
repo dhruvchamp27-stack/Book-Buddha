@@ -1,0 +1,107 @@
+/* Book Buddha Design System — generated from tokens.json */
+:root, [data-theme="light"] {
+  --bg: #f5f7f2; /* App background (cream). Sits behind every screen; never behind long text blocks without a paper surface. */
+  --surface: #ffffff; /* Paper: invoices, documents, reports, tables, forms and cards sit on this. Text uses text or text-muted. */
+  --surface-sunken: #eceee7; /* Table header rows, totals rows, inactive wells. Text uses text or text-muted. */
+  --border: #dce1d6; /* Hairline dividers and table row lines. Decorative only; not for control outlines. */
+  --border-strong: #7c8476; /* Outlines of inputs, selects and secondary buttons (3:1 on surface and bg). */
+  --text: #1f2a24; /* Primary text and amounts on bg, surface and surface-sunken. */
+  --text-muted: #56615a; /* Secondary text, labels, helper text on bg, surface and surface-sunken. */
+  --primary: #1f6b45; /* Brand green. Primary button fill, links, active nav, focus ring. One primary button per screen. */
+  --primary-hover: #185638; /* Hover and pressed fill of the primary button. */
+  --primary-contrast: #ffffff; /* Text and icons on primary and primary-hover. */
+  --primary-tint: #e3efe6; /* Selected row, active nav background. Text on it uses text or primary. */
+  --lotus: #d66f9a; /* Lotus pink from the logo. Small accents only: logo, a highlight, a credit-note marker. Never a button fill. */
+  --lotus-tint: #f9e4ec; /* Background of lotus accents (credit-note badge). Text on it uses lotus-strong. */
+  --lotus-strong: #b33368; /* Lotus pink for text and icons: 4.8:1 on lotus-tint, 5.9:1 on surface. */
+  --success: #1a6e42; /* Paid, money received, positive result. Text on success-tint or surface. */
+  --success-tint: #e1f0e6; /* Background of success chips and messages. */
+  --warning: #8a5200; /* Partial, due soon, needs attention. Text on warning-tint or surface. */
+  --warning-tint: #fbeccb; /* Background of warning chips and messages. */
+  --danger: #b3261e; /* Overdue, errors, negative amounts, destructive buttons. Text on danger-tint or surface. */
+  --danger-tint: #fbe4e1; /* Background of danger chips and messages. */
+  --info: #245a9e; /* Issued, sent, informational. Text on info-tint or surface. */
+  --info-tint: #e2ecf8; /* Background of info chips and messages. */
+  --neutral: #56615a; /* Draft, cancelled, locked. Text on neutral-tint. */
+  --neutral-tint: #e8ebe3; /* Background of neutral chips. */
+  --shadow-sm: 0 1px 2px rgba(31,42,36,0.10); /* Buttons, inputs, chips: a slight lift from the surface. */
+  --shadow-md: 0 2px 4px rgba(31,42,36,0.06), 0 6px 16px rgba(31,42,36,0.10); /* Paper, cards and tables resting on the cream background. */
+  --shadow-lg: 0 8px 16px rgba(31,42,36,0.10), 0 20px 40px rgba(31,42,36,0.16); /* Things that float: menus, dialogs, toasts. */
+}
+:root {
+  --space-1: 4px; /* Icon-to-label gap, chip padding. */
+  --space-2: 8px; /* Gap inside controls, table cell vertical padding. */
+  --space-3: 12px; /* Input padding, table cell horizontal padding. */
+  --space-4: 16px; /* Card padding, gap between form fields. */
+  --space-6: 24px; /* Gap between sections on a screen. */
+  --space-8: 32px; /* Page margins, gap between major regions. */
+  --radius-sm: 4px; /* Chips with square feel, table corners, checkboxes. */
+  --radius-md: 8px; /* Buttons, inputs, cards, paper surfaces. */
+  --radius-pill: 999px; /* Status chips and tags. */
+  --font-sans: "Nunito Sans", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Schibsted Grotesk", "Segoe UI", system-ui, sans-serif;
+  --text-display: 700 32px/40px var(--font-display); /* Page title on setup and empty screens only. */
+  --text-h1: 700 24px/32px var(--font-display); /* Screen title. */
+  --text-h2: 700 20px/28px var(--font-display); /* Section title. A document total shown as an amount uses body-strong (Nunito Sans), not h2. */
+  --text-h3: 700 16px/24px var(--font-display); /* Card and panel title. */
+  --text-body: 400 14px/20px var(--font-sans); /* Default interface text and table cells. */
+  --text-body-strong: 700 14px/20px var(--font-sans); /* Amount totals, emphasised cells. */
+  --text-small: 400 13px/20px var(--font-sans); /* Helper text, table headers. */
+  --text-caption: 600 12px/16px var(--font-sans); /* Chips, field labels, column headers. */
+}
+.display {
+  font-family: var(--font-display);
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.h1 {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.h2 {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.h3 {
+  font-family: var(--font-display);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.body {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.body-strong {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.small {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.caption {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0;
+}

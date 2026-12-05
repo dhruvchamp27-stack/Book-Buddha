@@ -1,0 +1,138 @@
+import { Fragment, type ReactElement } from "react";
+import { NavLink } from "react-router";
+import { ComingSoon } from "../ui/ComingSoon.js";
+import {
+  AdminIcon,
+  BillsIcon,
+  ChallansIcon,
+  CreditNotesIcon,
+  CustomersIcon,
+  FairsIcon,
+  HomeIcon,
+  InvoicesIcon,
+  PaymentsIcon,
+  PurchaseOrdersIcon,
+  QuotationsIcon,
+  RecurringIcon,
+  ReportsIcon,
+  SettingsIcon,
+  SidebarIcon,
+  StockIcon,
+} from "../ui/icons.js";
+import { BusinessSwitcher, FOCUS_RING } from "./BusinessSwitcher.js";
+
+interface Item {
+  label: string;
+  /** Route. "live" screens exist; "soon" ones lead to the "This screen comes next" page; none = greyed. */
+  to?: string;
+  icon: ReactElement;
+}
+interface Group {
+  title?: string;
+  items: Item[];
+}
+
+const soon = (slug: string): string => `/soon/${slug}`;
+
+const GROUPS: Group[] = [
+  { items: [{ label: "Home", to: soon("home"), icon: <HomeIcon /> }] },
+  {
+    title: "Sales",
+    items: [
+      { label: "Customers", to: soon("customers"), icon: <CustomersIcon /> },
+      { label: "Invoices", to: "/invoices", icon: <InvoicesIcon /> },
+      { label: "Quotations", to: soon("quotations"), icon: <QuotationsIcon /> },
+      { label: "Credit notes", to: soon("credit-notes"), icon: <CreditNotesIcon /> },
+      { label: "Challans", icon: <ChallansIcon /> },
+      { label: "Recurring", to: soon("recurring"), icon: <RecurringIcon /> },
+      { label: "Payments", to: soon("payments"), icon: <PaymentsIcon /> },
+    ],
+  },
+  {
+    title: "Stock & fairs",
+    items: [
+      { label: "Items & stock", to: soon("items"), icon: <StockIcon /> },
+      { label: "Fairs", to: soon("fairs"), icon: <FairsIcon /> },
+    ],
+  },
+  {
+    title: "Purchases",
+    items: [
+      { label: "Bills & expenses", to: soon("bills"), icon: <BillsIcon /> },
+      { label: "Purchase orders", icon: <PurchaseOrdersIcon /> },
+    ],
+  },
+  { title: "Insights", items: [{ label: "Reports", to: soon("reports"), icon: <ReportsIcon /> }] },
+];
+
+const FOOTER: Item[] = [
+  { label: "Settings", to: soon("settings"), icon: <SettingsIcon /> },
+  { label: "Admin & safety", to: soon("admin"), icon: <AdminIcon /> },
+];
+
+const itemBase = `flex h-9 items-center gap-3 rounded-md px-3 text-body-strong ${FOCUS_RING}`;
+
+function NavItem({ item, collapsed }: { item: Item; collapsed: boolean }): ReactElement {
+  if (!item.to) return <ComingSoon label={item.label} icon={item.icon} compact={collapsed} />;
+  return (
+    <NavLink
+      to={item.to}
+      title={item.label}
+      aria-label={collapsed ? item.label : undefined}
+      className={({ isActive }) =>
+        `${itemBase} ${collapsed ? "justify-center px-0" : ""} ${
+          isActive ? "bg-primary-tint text-primary" : "text-text hover:bg-surface-sunken"
+        }`
+      }
+    >
+      {item.icon}
+      {!collapsed && <span className="truncate">{item.label}</span>}
+    </NavLink>
+  );
+}
+
+export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }): ReactElement {
+  const toggleLabel = collapsed ? "Expand menu" : "Collapse menu";
+  return (
+    <aside
+      aria-label="Main menu"
+      className={`sticky top-0 flex h-screen shrink-0 flex-col gap-1 overflow-y-auto border-r border-border bg-surface px-2 py-4 transition-[width] duration-150 motion-reduce:transition-none ${
+        collapsed ? "w-[60px]" : "w-60"
+      }`}
+    >
+      <div className={`flex items-center gap-3 px-2 pb-3 pt-1 ${collapsed ? "justify-center" : ""}`}>
+        <img src="/brand/bookbuddha-lotus.svg" alt={collapsed ? "Book Buddha" : ""} className="size-8 shrink-0" />
+        {!collapsed && <span className="text-[18px] font-bold leading-6 text-text">Book Buddha</span>}
+      </div>
+      <BusinessSwitcher collapsed={collapsed} />
+      <nav aria-label="Sections" className="mt-2 flex flex-1 flex-col gap-0.5">
+        {GROUPS.map((g, gi) => (
+          <Fragment key={g.title ?? gi}>
+            {g.title && !collapsed && <div className="px-3 pb-1 pt-4 text-caption text-text-muted">{g.title}</div>}
+            {g.title && collapsed && gi > 0 && <div className="mx-2 my-2 border-t border-border" aria-hidden="true" />}
+            {g.items.map((item) => (
+              <NavItem key={item.label} item={item} collapsed={collapsed} />
+            ))}
+          </Fragment>
+        ))}
+      </nav>
+      <div className="flex flex-col gap-0.5 border-t border-border pt-2">
+        <nav aria-label="Settings and safety" className="flex flex-col gap-0.5">
+          {FOOTER.map((item) => (
+            <NavItem key={item.label} item={item} collapsed={collapsed} />
+          ))}
+        </nav>
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-label={toggleLabel}
+          title={toggleLabel}
+          className={`${itemBase} w-full text-text-muted hover:bg-surface-sunken ${collapsed ? "justify-center px-0" : ""}`}
+        >
+          <SidebarIcon />
+          {!collapsed && <span>Collapse menu</span>}
+        </button>
+      </div>
+    </aside>
+  );
+}

@@ -1,15 +1,13 @@
 import React from "react";
 import { createRoot } from "react-dom/client";
 import "./styles.css";
-import { App } from "./App.js";
-import { AuthGate } from "./AuthGate.js";
+import "./styles/app.css";
+import { AppRouter } from "./app/router.js";
 
-// The API refuses every financial route without a session, so the page is only
-// mounted once someone has signed in.
+// AuthGate sits inside the router root (see app/router.tsx): the API refuses
+// every financial route without a session, so no screen mounts before sign-in.
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <AuthGate>
-      <App />
-    </AuthGate>
+    <AppRouter />
   </React.StrictMode>,
 );

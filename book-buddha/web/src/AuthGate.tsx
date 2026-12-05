@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactElement, type ReactNode } from "react";
-import { setAuthToken } from "./session.js";
+import { onSessionEnded, setAuthToken } from "./session.js";
 
 /**
  * The sign-in gate for the proof-of-concept page.
@@ -73,6 +73,19 @@ export function AuthGate({ children }: { children: ReactNode }): ReactElement {
   useEffect(() => {
     void check();
   }, [check]);
+
+  // A 401 anywhere in the app ends the session: show the sign-in again.
+  useEffect(
+    () =>
+      onSessionEnded(() => {
+        setPassword("");
+        setConfirmPassword("");
+        setError(null);
+        setPhase("checking");
+        void check();
+      }),
+    [check],
+  );
 
   const submit = useCallback(
     async (event: FormEvent): Promise<void> => {
