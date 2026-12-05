@@ -1,0 +1,17 @@
+      SHREE GANESH BOOK DEPOT
+શ્રી ગણેશ બુક ડેપોપ રતનપોળ№ અમદાવાદ
+    पुस्तक विन्रता एवं प्रकाशक
+      GSTIN: 24ABCDE1234F1Z5
+            TAX INVOICE
+    Invoice No: SGB/2026/0417                     Date: 12/04/2026
+
+       Description                    Qty     Rate       Amount
+       Gujarati Vyakaran Part 1       40     100.00     4,000.00
+    2  Hindi Kahaniyan (Set of 5)     20     150.00     3,000.00
+       Drawing Book A4                50      20.00         1,000.00
+                                      Taxable Value     8,000.00
+                                            CGST @ 2.5%     200.00
+                                      SGST @ 2.5%           200.00
+                                      Grand Total (Rs)  8,400.00
+
+    धन्यवाद

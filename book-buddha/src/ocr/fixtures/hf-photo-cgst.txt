@@ -1,0 +1,34 @@
+GANESH AGENCIES                                                                             TAX INVOICE
+347, Station Road, Madurai - 626071
+GSTIN: 33AJLPG5189R1ZF
+State: Tamil Nadu, Code: 33
+Bill To:                                                                Invoice No.:
+Bharat Solutions                                                                                      INV/25-26/1279
+202, Industrial Area Phase 2, Chennai - 608084                          Invoice Date:       02/11/2025
+GSTIN: 33YMRPO8020P9ZJ                                                              Place of Supply: Tamil Nadu (33)
+State: Tamil Nadu, Code: 33                                             Reverse Charge: No
+  Description                  HSN/SAC  Qty Unit           Rate         Taxable GST%                CGST            SGST
+1 Wireless Mouse               8471     50 PCS                847.00       42,350.00        18      3,811.50        3.811.50
+2 Cotton Shirt                 6205     12 PCS                590.14            7,081.68       5    177.04            177.04
+3 Basmali Rice 25kg Bag        1006               4 BAG     1,514.94            6,059.76            151.49            151.49
+4 Laptop 14 Inch I5            8471               1 PCS    47,196.14           47,196.14      18        4,247.65    4,247.65
+5 Hand Sanitizer 500ml         3808              12 BTL       140.00     1,680.00             18          151.20      151.20
+
+                                                                         Taxable Value                       Rs. 1,04,367.58
+                                                                         CGST                             Rs. 8,538.88
+                                                                         SGST                             Rs. 8,538.88
+                                                                         Round Off                            Rs. -0.34
+                                                                         Grand Total                Rs. 1,21,445.00
+               Amount in words: Rupees One Lakh Twenty One Thousand Four Hundred Forty Five Only
+
+
+
+
+
+
+
+
+
+
+Declaration: We declare that this invoice shows the actual price of the For Ganesh Agencies
+goods/services described and that all particulars are true and correct. Authorised Signatory

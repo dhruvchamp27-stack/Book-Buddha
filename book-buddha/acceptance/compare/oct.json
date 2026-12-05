@@ -1,0 +1,95 @@
+{
+  "TST-OCT-1": {
+    "verdict": "same",
+    "checks": [
+      { "sheet": "Opening cash 70,000", "app": "Trial Balance at 1 Oct: HDFC Rs 50,000 + Cash Rs 20,000 = Rs 70,000. Opening entries: HDFC 50,000 and Cash 20,000 against Opening Balance Equity 70,000; Raman 5,900 receivable; Om 3,000 payable (OBE debit); opening stock 15,000. TB at 1 Oct foots at Rs 90,900 both sides", "result": "same" },
+      { "sheet": "FIFO before INV-004: Novel A has 2 at Rs 100", "app": "Novel A layer 1 Oct (opening): 2 at Rs 100 = Rs 200", "result": "same" },
+      { "sheet": "PB-001 lot 110 at Rs 150", "app": "Novel A layer 10 Oct (bill PB-001): 110 at Rs 150 = Rs 16,500", "result": "same" },
+      { "sheet": "CN-001 layer 5 at Rs 100", "app": "Novel A layer 22 Oct (credit note): 5 at Rs 100 = Rs 500", "result": "same" },
+      { "sheet": "INV-001 23,600 (2 Oct) and the 12,000 cash deposit (the sheet's own world)", "app": "INV-001: Dr Receivables 23,600 / Cr Sales 23,600, and Dr Cost of goods 11,800 / Cr Inventory 11,800 (118 books at Rs 100). Deposit: Dr HDFC 12,000 / Cr Cash 12,000, dated 3 Oct", "result": "same" }
+    ],
+    "comment": "The sheet's figures all agree. Extra finding (not on the sheet): the stock-layer report with asAtDate=1 Oct 2025, asked after the month was built, returned the CURRENT layers (Novel A 92 at Rs 150 and 5 at Rs 100, Notebook 50 at Rs 25), not the 1 Oct position (150 at Rs 100). The as-at date only changes the age column. The 22 Oct read above is right only because it was taken at that moment, before INV-004. Reports show account codes (BANK_HDFC_CURRENT, OPENING_BALANCE_EQUITY), not friendly names.",
+    "extra": "inventory-valuation-detail ignores asAtDate for which layers exist (shows today's layers for a past date)."
+  },
+  "TST-OCT-2": {
+    "verdict": "same",
+    "checks": [
+      { "sheet": "HDFC 71,966; Cash 8,550; Receivables 5,000; Inventory 15,550 (Dr)", "app": "HDFC Rs 71,966; Cash Rs 8,550; Receivables Rs 5,000; Inventory Rs 15,550", "result": "same" },
+      { "sheet": "Input CGST 522 and Input SGST 522 (Dr)", "app": "Input CGST Rs 522; Input SGST Rs 522", "result": "same" },
+      { "sheet": "Cost of goods 18,450; Rent 2,000; Printing 1,000; Bank charges 300 (Dr)", "app": "Cost of goods Rs 18,450; Rent Rs 2,000 (shown under the code EXPENSE); Printing Rs 1,000; Bank Charges Rs 300", "result": "same" },
+      { "sheet": "Opening Balance Equity 87,900; Sales 35,600; Output CGST 180 and Output SGST 180 (Cr)", "app": "Opening Balance Equity Rs 87,900; Sales Rs 35,600; Output CGST Rs 180; Output SGST Rs 180", "result": "same" },
+      { "sheet": "Total debit = total credit = 1,23,860; Payables, Supplier Credits, Customer Credits 0", "app": "Debit total Rs 1,23,860; credit total Rs 1,23,860; Payables Rs 0, Supplier Credits Rs 0, Customer Credits Rs 0", "result": "same" },
+      { "sheet": "GST: output 360, input 1,044, net 684 to claim back", "app": "Output Rs 360 (180+180); input Rs 1,044 (522+522); net Rs 684 in our favour. Sales-by-tax agrees: 18% CGST+SGST sales Rs 2,000 with tax Rs 360", "result": "same" }
+    ],
+    "comment": "Every row returned (17 accounts incl. the zero ones) is on the sheet. The rent row is labelled by the account code EXPENSE, not 'Rent'."
+  },
+  "TST-OCT-3": {
+    "verdict": "same",
+    "checks": [
+      { "sheet": "Sales 35,600; cost of goods 18,450; rent 2,000; printing 1,000; bank charges 300; net 13,850", "app": "Sales Rs 35,600 (debits 1,000 returns against credits 36,600); cost of goods Rs 18,450 (18,950 less 500 returned stock); rent Rs 2,000; printing Rs 1,000; bank charges Rs 300; total expenses Rs 21,750; net profit Rs 13,850. Gross sales with GST Rs 35,960, GST on sales Rs 360", "result": "same" },
+      { "sheet": "1 to 7 Oct accrual profit 11,800 (23,600 less 11,800 cost)", "app": "Income Rs 23,600; cost of goods Rs 11,800; net profit Rs 11,800", "result": "same" }
+    ],
+    "comment": "35,600 - 21,750 = 13,850 checks."
+  },
+  "TST-OCT-4": {
+    "verdict": "same",
+    "checks": [
+      { "sheet": "Cash basis: sales 30,600; cost of goods 15,550; rent 2,000; printing 1,000; bank charges 300; net 11,750", "app": "Sales Rs 30,600; cost of goods Rs 15,550; rent Rs 2,000; printing Rs 1,000; bank charges Rs 300; total expenses Rs 18,850; net profit Rs 11,750", "result": "same" },
+      { "sheet": "1 to 7 Oct cash profit 0", "app": "No lines; income Rs 0, expenses Rs 0, net profit Rs 0", "result": "same" },
+      { "sheet": "to 8 Oct cash profit 11,800", "app": "Sales Rs 23,600; cost of goods Rs 11,800; net profit Rs 11,800", "result": "same" },
+      { "sheet": "Extra: Pune Book Fair cash basis sales 7,000, cost of goods 3,750, rent 2,000, net 1,250", "app": "Sales Rs 7,000; cost of goods Rs 3,750; rent Rs 2,000; net profit Rs 1,250", "result": "same" }
+    ],
+    "comment": "Cash vs accrual gap explained: accrual 13,850 less cash 11,750 = 2,100 = INV-004 (Sunrise, unpaid 5,000: sales 5,000 less its FIFO cost 2,900 [2 at Rs 100 plus 18 at Rs 150]). Accrual sales 35,600 - cash 30,600 = 5,000; accrual cost 18,450 - cash 15,550 = 2,900. The receivables list shows exactly that one unpaid invoice, INV-004, Rs 5,000."
+  },
+  "TST-OCT-5": {
+    "verdict": "same",
+    "checks": [
+      { "sheet": "Assets 1,02,110", "app": "Total assets Rs 1,02,110 (HDFC 71,966; Cash 8,550; Receivables 5,000; Inventory 15,550; Input CGST 522; Input SGST 522; Supplier Credits 0)", "result": "same" },
+      { "sheet": "Liabilities 360", "app": "Total liabilities Rs 360 (Output CGST 180; Output SGST 180; Payables 0; Customer Credits 0)", "result": "same" },
+      { "sheet": "Equity 1,01,750 (Opening Balance Equity 87,900 + profit 13,850)", "app": "Total equity Rs 1,01,750: Opening Balance Equity Rs 87,900 plus Retained Earnings line Rs 13,850 (all current-year profit, brought-forward Rs 0)", "result": "same" },
+      { "sheet": "Assets = liabilities + equity", "app": "1,02,110 = 360 + 1,01,750; balances", "result": "same" }
+    ],
+    "comment": "Own checks: the Balance Sheet profit line (Rs 13,850) equals the accrual P&L net profit (Rs 13,850). Balance Sheet account balances equal the Trial Balance rows one for one. TB debit = credit = Rs 1,23,860."
+  },
+  "TST-OCT-6": {
+    "verdict": "same",
+    "checks": [
+      { "sheet": "Pune Book Fair: invoiced 13,000, credit notes 1,000, net 12,000 (3 invoices, 1 note)", "app": "Pune Book Fair: invoiced Rs 13,000, credit notes Rs 1,000, net Rs 12,000, 3 invoices, 1 credit note. Fair-sales report agrees (net Rs 12,000, 3 invoices)", "result": "same" },
+      { "sheet": "Outside the fair (INV-001) 23,600; together 35,600 = Sales", "app": "(No fair) Rs 23,600, 1 invoice; totals invoiced Rs 36,600, notes Rs 1,000, net Rs 35,600 = Sales in the Trial Balance Rs 35,600", "result": "same" },
+      { "sheet": "Novel A: 168 sold for 34,600, 5 returned for 1,000, net 163 and 33,600", "app": "Novel A: 168 sold Rs 34,600; 5 returned Rs 1,000; net 163, Rs 33,600", "result": "same" },
+      { "sheet": "Notebook: 50 for 2,000; items together 35,600", "app": "Notebook 50, Rs 2,000 net; items together Rs 35,600", "result": "same" },
+      { "sheet": "Receivables, Payables, Inventory valuation agree with their accounts", "app": "Receivables report Rs 5,000 (only INV-004) = Receivables account Rs 5,000; Payables report empty = Payables Rs 0; Inventory valuation Novel A 97 / Rs 14,300 + Notebook 50 / Rs 1,250 = Rs 15,550 = Inventory account Rs 15,550", "result": "same" }
+    ],
+    "comment": "All three subledgers foot to their control accounts."
+  },
+  "TST-OCT-7": {
+    "verdict": "same",
+    "checks": [
+      { "sheet": "Raman: OPENING 5,900 (1 Oct), INVOICE 23,600 (2 Oct), PAYMENT -23,600 (8 Oct), OPENING_RECEIPT -5,900 (28 Oct); closing 0", "app": "OPENING Rs 5,900 (1 Oct, running 5,900); INVOICE Rs 23,600 (2 Oct, 29,500); PAYMENT -Rs 23,600 (8 Oct, 5,900); OPENING_RECEIPT -Rs 5,900 (28 Oct, 0); closing Rs 0", "result": "same" },
+      { "sheet": "Sunrise: INV-004/25-26 +5,000, CN-001/25-26 -1,000, CN-001/25-26 refund +1,000; closing 5,000", "app": "INVOICE INV-004/25-26 Rs 5,000; CREDIT_NOTE CN-001/25-26 -Rs 1,000; CREDIT_NOTE_REFUND CN-001/25-26 Rs 1,000; closing Rs 5,000", "result": "same" },
+      { "sheet": "Nothing for the cancelled 25 Oct payment", "app": "Exactly three Sunrise rows; no 25 Oct payment or reversal row", "result": "same" }
+    ],
+    "comment": "Own check: 0 + 5,000 = Rs 5,000 = Receivables control in the Trial Balance."
+  },
+  "TST-OCT-8": {
+    "verdict": "same",
+    "checks": [
+      { "sheet": "HDFC runs 50,000 > 62,000 > 85,600 > 67,600 > 66,420 > 72,320 > 71,966", "app": "50,000 > 62,000 > 85,600 > 67,600 > 66,420 > 72,320 > 71,966 (7 rows, closing Rs 71,966 = Trial Balance)", "result": "same" },
+      { "sheet": "Cash closes 8,550", "app": "Cash register closing Rs 8,550 (11 rows incl. the 25 Oct receipt and its 31 Oct reversal) = Trial Balance", "result": "same" },
+      { "sheet": "4 lines arrive ticked, opening ticked by hand, difference 0", "app": "4 lines arrived ticked (difference Rs 50,000 on opening); after ticking the 1 Oct line by hand difference Rs 0, cleared balance Rs 84,066; finish accepted, status FINISHED", "result": "same" },
+      { "sheet": "2 cheques uncleared; 84,066 - 18,000 + 5,900 = 71,966", "app": "Uncleared: 15 Oct cheque out Rs 18,000 and 28 Oct receipt in Rs 5,900; cleared 84,066 plus uncleared gives Rs 71,966 = register closing", "result": "same" }
+    ],
+    "comment": "The bank feed queue is empty after the build (0 lines waiting). Note: this run includes the e2e's step of matching the 3 Oct deposit line to the internal transfer (posts nothing); buildOctober copied from rep.run.ts leaves that step out, and without it the reconciliation shows only 3 lines ticked and a Rs 12,000 difference, so the card needs that step in its sheet text (the sheet's 'the 12,000 cash deposit' covers it only loosely)."
+  },
+  "TST-OCT-9": {
+    "verdict": "same",
+    "checks": [
+      { "sheet": "PB-001.pdf is listed", "app": "Attached (201); list shows one file, PB-001.pdf, application/pdf, 77 bytes", "result": "same" },
+      { "sheet": "CSV header Account,Debit,Credit with rows equal to TST-OCT-2", "app": "Header Account,Debit,Credit; 17 account rows (HDFC 71966.00, Cash 8550.00, Receivables 5000.00, Inventory 15550.00, Input CGST/SGST 522.00 each, COGS 18450.00, Expense 2000.00, Printing 1000.00, Bank Charges 300.00; Opening Balance Equity 87900.00, Sales 35600.00, Output CGST/SGST 180.00 each; zero rows) plus a Total row 123860.00 / 123860.00", "result": "same" },
+      { "sheet": "The restored database gives an identical Trial Balance", "app": "Backup accepted (status OK); restore checks all ok (integrity, foreign keys, journal balances); restored Trial Balance identical row by row, totals Rs 1,23,860", "result": "same" },
+      { "sheet": "The expense is refused", "app": "Lock accepted. Rs 500 draft was accepted (201); finalise refused (400): the financial year 2025-04-01 to 2026-03-31 is locked, so nothing can be posted dated 2025-10-31. 0 journal entries posted", "result": "same" },
+      { "sheet": "Trial Balance unchanged; the audit chain verifies", "app": "Trial Balance after the attempt identical to before, row by row; /audit/verify: ok true, 52 events checked", "result": "same" }
+    ],
+    "comment": "The draft expense is saved as a draft even though the year is locked; only finalising is refused (as in the approved script). The backup was written under the scratchpad and the attachment stored under the scratchpad, not in the repo; the CSV is saved at results/files/TST-OCT-9-trial-balance.csv."
+  }
+}

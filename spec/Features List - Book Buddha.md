@@ -116,7 +116,7 @@
 - Numbering patterns (+ richer tokens, optional shared counter); FY per business; amount grouping; lists; central custom fields; product defaults; date-format; optional document-lock; email account (optional); business identity (logo); low-stock fallback; bank-transaction rules (pairs with v2 bank import).
 
 ## 16. Explicitly deferred (v2)
-Invoicing-only users & tablet-at-fair; multi-company; online/SaaS; payment gateways, live bank feeds, portal, e-invoicing; archive as a third record state; full report builder; shared book catalogue; **bank transactions via PDF import + OCR**; OCR capture to avoid re-keying; challan spanning several invoices.
+Invoicing-only users & tablet-at-fair; multi-company; online/SaaS; payment gateways, live bank feeds, portal, e-invoicing; archive as a third record state; full report builder; shared book catalogue; **bank transactions via PDF import + OCR**; *(bill/expense OCR moved into v1 — R15, S11-15)*; challan spanning several invoices.
 
 ## 17. Not the app's to decide (CA / legal)
 Principal-vs-agent & GST classification/timing (CA); buyers' personal data under DPDP Rules 2025 & giving-away/selling the app (lawyer); GST-Exempt scope unconfirmed.

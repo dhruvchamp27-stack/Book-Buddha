@@ -1,0 +1,3 @@
+﻿Name,Unit,Track stock,Description,Selling price,Cost price,MRP,Reorder level,Active,Default tax rate,Barcode
+'+plus,each,No,,,,,,Yes,,
+'=SUM(A1),each,No,,,,,,Yes,,

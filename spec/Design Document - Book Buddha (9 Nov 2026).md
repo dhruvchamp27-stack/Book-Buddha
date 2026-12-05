@@ -34,7 +34,7 @@ A general-purpose, **double-entry** accounting app, run as a **local web app on 
 - The full pivot / group-by-3 / custom-field report builder (v2 — v1 ships the simple builder)
 - Shared/centralised book catalogue across businesses
 - **Bank transactions via PDF import + OCR** (offline, QBO-style, no live bank feed) — **v2**
-- **OCR capture** to avoid re-keying stock / bills / expenses — **v2**
+- ~~**OCR capture** to avoid re-keying stock / bills / expenses — v2~~ → **moved into v1** for supplier bills and expenses: read a PDF or scan into a pre-filled draft bill the user checks and saves (approved S11-15 with Feature Design §E; slice R15; engine picked by a trial on real bills, S22-C). Bank-statement OCR stays v2 (above).
   - *Caveat:* reliable OCR of varied PDFs usually needs a **cloud service (internet)**, which rubs against offline-first; offline OCR (e.g. Tesseract) works but is weaker on tables. For v1, **Excel/CSV import** (§14.1) is the bulk-entry path.
 
 ### 1.6 Open items
@@ -243,7 +243,7 @@ Small speed features borrowed from QBO, applied across entry screens (invoices, 
   - **Compact numbers in Indian order (DD/MM/YY):** `121126` → 12/11/2026 · `121125` → 12/11/2025 · a 4-digit `1211` → 12/11 of the **current year**. Expanded on Enter/Tab; an invalid date is rejected with a plain message.
   - **Letter keys:** `T` = today, `M` = first day of the current month (extendable).
 - **Keyboard shortcuts.** A small, documented set for the common actions — Save, **Save & New**, new invoice/bill, and a help key that shows the list — so routine entry needs no mouse. (Exact keys fixed during the build.)
-- **Attachments on transactions.** A bill or invoice can carry an attached file (the scanned supplier bill, a PO, a photo), stored with the record and included in backup (Section 14.3) — useful for audit even without OCR. *(Automatic OCR extraction is a v2 item — Section 1.5.)*
+- **Attachments on transactions.** A bill or invoice can carry an attached file (the scanned supplier bill, a PO, a photo), stored with the record and included in backup (Section 14.3) — useful for audit even without OCR. *(Automatic OCR of a bill into a draft bill for review is v1 slice R15 — Section 1.5.)*
 
 ---
 

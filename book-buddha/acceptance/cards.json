@@ -1,0 +1,2472 @@
+{
+ "SECTIONS": [
+  {
+   "k": "open",
+   "t": "Opening balances",
+   "i": "Opening dates, opening credits and the rule for entries dated on or before the opening date."
+  },
+  {
+   "k": "sales",
+   "t": "Sales and GST",
+   "i": "Invoices, GST per line, round-off, numbering and the end-to-end sales flows."
+  },
+  {
+   "k": "in",
+   "t": "Money in",
+   "i": "Receipts, refunds, money accounts and settlement discounts on the customer side."
+  },
+  {
+   "k": "out",
+   "t": "Purchases and money out",
+   "i": "Supplier payments, bill discount, stock adjustment and write-down."
+  },
+  {
+   "k": "bank",
+   "t": "Banking",
+   "i": "HDFC October: statement import, matching, register and reconciliation."
+  },
+  {
+   "k": "rep",
+   "t": "Reports and exports",
+   "i": "Cash flow, cash-basis figures, .xlsx and PDF, Trial Balance export."
+  },
+  {
+   "k": "mast",
+   "t": "Masters and barcode",
+   "i": "Active / Inactive masters, barcode on items, fairs, sign-in and usability."
+  },
+  {
+   "k": "dates",
+   "t": "Dates, locks and audit",
+   "i": "Past-month confirm, settable today, financial-year lock and the tamper-evident audit log."
+  },
+  {
+   "k": "batchA",
+   "t": "Batch A refunds and notes",
+   "i": "A2/A3 slices 1 and 2 (built, review pending), slices 3 and 4 (planned) and the accounting corners."
+  },
+  {
+   "k": "oct",
+   "t": "October end-to-end",
+   "i": "The October 2025 world. These figures never move."
+  },
+  {
+   "k": "after",
+   "t": "After the B–F fixes",
+   "i": "Status: Not built yet. Rulings of S28-1 (2 Dec). Run these only when the fixes are built."
+  }
+ ],
+ "CARDS": [
+  {
+   "id": "TST-OC1",
+   "s": "open",
+   "sl": "Opening credits (FIX-3c, v38)",
+   "t": "Customer in credit at opening, then refunded",
+   "p": "A customer who is in credit at the opening date can be refunded later, only from the account you pick.",
+   "st": [
+    "Set the opening date to 31 Mar 2026 and enter a customer in credit of Rs 5,000.",
+    "Open that customer's statement and the receivables list.",
+    "On 10 Apr 2026 refund Rs 3,000 and pick SBI as the money account.",
+    "Try a refund with no account picked."
+   ],
+   "ex": [
+    "Statement: -5,000, then +3,000, closing -2,000 (still in credit by Rs 2,000).",
+    "The customer is not on the receivables list (Customer Credits is a liability).",
+    "The refund with no account is refused and nothing posts. A full refund brings the statement back to nil."
+   ],
+   "j": [
+    "Opening: Dr Opening Balance Equity 5,000 / Cr Customer Credits 5,000",
+    "Refund: Dr Customer Credits 3,000 / Cr SBI 3,000"
+   ],
+   "r": "a",
+   "rn": "API (customer opening credit and refund routes; fix3c test posts over HTTP)",
+   "src": "Testing.md Part B, S21-1 point OC1; fix3c-opening-credits.test.ts (\"refund Rs 3,000 on 2026-04-10 from SBI\", \"a full refund brings the statement back to nil\"); review card B2."
+  },
+  {
+   "id": "TST-OC2",
+   "s": "open",
+   "sl": "Opening credits (FIX-3c, v38)",
+   "t": "Supplier owes us at opening, received into Cash",
+   "p": "The supplier side mirrors the customer side: an opening debit balance on a supplier can be received back.",
+   "st": [
+    "With opening date 31 Mar 2026 enter a supplier who owes you Rs 2,000.",
+    "On 5 Apr 2026 receive Rs 2,000 into Cash.",
+    "Check the supplier statement."
+   ],
+   "ex": [
+    "Supplier statement goes back to nil; outstanding 0.",
+    "Refused: no account, a date on or before the opening date, an amount over the outstanding."
+   ],
+   "j": [
+    "Opening: Dr Supplier Credits 2,000 / Cr Opening Balance Equity 2,000",
+    "Receipt: Dr Cash 2,000 / Cr Supplier Credits 2,000"
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "Testing.md Part B, S21-1 point OC2; fix3c-opening-credits.test.ts (\"supplier owes us Rs 2,000 ... received into CASH on 2026-04-05\"); review card B2."
+  },
+  {
+   "id": "TST-OC3",
+   "s": "open",
+   "sl": "Opening credits (S22-3, v39)",
+   "t": "Use a customer's opening credit on a later invoice, then undo",
+   "p": "An opening credit can be set against a later invoice like a payment, and undone by reversal.",
+   "st": [
+    "Customer has an opening credit of Rs 5,000. Raise an invoice of Rs 8,000.",
+    "On 20 Apr use the Rs 5,000 credit on the invoice.",
+    "Try to receive Rs 5,000 on the invoice, then Rs 3,000.",
+    "On 25 Apr undo the use."
+   ],
+   "ex": [
+    "After the use the invoice owes Rs 3,000 and a receipt is capped at Rs 3,000.",
+    "Statement rows: -5,000 opening credit, +8,000 invoice, -5,000 used, +5,000 credit used up; closes at Rs 3,000.",
+    "After the undo the invoice owes Rs 8,000 again.",
+    "A refund and a use share one credit: using 2,000 leaves only 3,000 to refund.",
+    "While a use stands the credit cannot be reversed and the invoice cannot be cancelled."
+   ],
+   "j": [
+    "Use (20 Apr): Dr Customer Credits 5,000 / Cr Receivables 5,000",
+    "Undo (25 Apr): Dr Receivables 5,000 / Cr Customer Credits 5,000"
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "s22-opening-credit-apply.test.ts; review card B3 (hand-check); Testing.md gates row S22-B (\"use Rs 5,000 on Rs 8,000 -> owes Rs 3,000; undo\")."
+  },
+  {
+   "id": "TST-OC4",
+   "s": "open",
+   "sl": "Opening credits (S22-3)",
+   "t": "Undo of a credit use after a later credit note",
+   "p": "Undoing a use after a full credit note on the same invoice is allowed; both sides show until one is applied against the other.",
+   "st": [
+    "Same world as TST-OC3: opening credit 5,000, invoice 8,000, credit used.",
+    "On 20 May raise a full credit note of Rs 8,000 on the invoice.",
+    "Undo the credit use."
+   ],
+   "ex": [
+    "The customer owes Rs 5,000 again and we owe back Rs 10,000 (5,000 opening credit + 5,000 of the note).",
+    "Both show until you apply one against the other."
+   ],
+   "r": "a",
+   "rn": "API (the screen offer \"Apply credit now\" is in the section After the B-F fixes)",
+   "src": "Review card B3-F2 (test figures, s22-opening-credit-apply.test.ts, \"after a credit note\"); decisions.md S28-1 (2)."
+  },
+  {
+   "id": "TST-OC5",
+   "s": "open",
+   "sl": "Opening credits (S22-3)",
+   "t": "Customer Balance Detail shows an unused credit as a minus line",
+   "p": "Customer Balance Detail total = receivables less unused customer credits.",
+   "st": [
+    "Customer with an invoice of Rs 6,000 and an unused opening credit of Rs 3,000.",
+    "Open Customer Balance Detail."
+   ],
+   "ex": [
+    "Invoice 6,000; a minus line of 3,000; subtotal 3,000."
+   ],
+   "r": "a",
+   "rn": "API (/reports customer balance detail)",
+   "src": "Review card B3-F1 (test: invoice 6,000, minus credit 3,000, subtotal 3,000); ruling kept in decisions.md S28-1 (2); Testing.md Frontend corner S26-3 (closing = Receivables - Customer Credits)."
+  },
+  {
+   "id": "TST-OC6",
+   "s": "open",
+   "sl": "Opening credits (S23-1, v40)",
+   "t": "Use a supplier's opening credit on a later bill",
+   "p": "A supplier credit can be set against a later bill of the same supplier; overpaying is refused.",
+   "st": [
+    "Supplier owes you Rs 5,000 at opening. Enter a bill of Rs 8,000.",
+    "Use Rs 3,000 of the credit on the bill.",
+    "Try to pay Rs 5,500. Then pay Rs 5,000.",
+    "Read the supplier statement before and after."
+   ],
+   "ex": [
+    "After the use you owe Rs 5,000 and credit left is Rs 2,000.",
+    "Paying 5,500 is refused; 5,000 settles the bill.",
+    "The statement closes at Rs 3,000 before and after the use (the use is two rows that net to nil)."
+   ],
+   "j": [
+    "Use: Dr Payables 3,000 / Cr Supplier Credits 3,000",
+    "Pay the rest: Dr Payables 5,000 / Cr Bank 5,000"
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "s23-supplier-credit-apply.test.ts; review card B4; Testing.md gates row 28 Nov S23-1."
+  },
+  {
+   "id": "TST-OC7",
+   "s": "open",
+   "sl": "Opening credits (S23-1, v40)",
+   "t": "Undo a supplier credit use; a return after the use",
+   "p": "A use of supplier credit can be undone by reversal; a purchase return after the use goes to Supplier Credits.",
+   "st": [
+    "Take the world of TST-OC6 (credit 5,000, bill 8,000, use 3,000).",
+    "Undo the use.",
+    "In a second run, make a purchase return on the bill after the use."
+   ],
+   "ex": [
+    "Undo posts a reversal and deletes nothing; the bill owes the full Rs 8,000 again and the credit is back at Rs 5,000 (the mirror of TST-OC3; derived, write your own figure).",
+    "The return after the use goes to Supplier Credits."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "s23-supplier-credit-apply.test.ts (undo; return after use -> Supplier Credits, named in Testing.md gates row S23-1); review card B4 watch."
+  },
+  {
+   "id": "TST-S21-4579",
+   "s": "open",
+   "sl": "F to S21-3 (everything posts)",
+   "t": "Entry dated on or before the opening date asks first, then posts",
+   "p": "Any invoice, bill, expense, payment, credit note or refund dated on or before the opening date warns that it may be counted twice, and posts only after you confirm.",
+   "st": [
+    "Set opening date 31 Mar 2026. Ramesh's opening balance of Rs 10,000 already includes his 15 Mar invoice.",
+    "Enter an invoice for Rs 10,000 dated 15 Mar 2026 and finalise it. Read the warnings.",
+    "Confirm. Look at Ramesh's statement.",
+    "Repeat with a bill, an expense, a payment, a credit note and a refund dated on or before 31 Mar."
+   ],
+   "ex": [
+    "Warning \"counted twice ... move your opening date back\"; it posts only after you confirm (two confirms here: on/before opening, and past month).",
+    "Ramesh then shows Rs 20,000 owed, which is double. The cure is to move the opening date back to 28 Feb and re-enter his opening balance without that invoice.",
+    "The app never corrects the opening balance for you."
+   ],
+   "j": [
+    "Opening: Dr Receivables 10,000 / Cr Opening Balance Equity 10,000",
+    "Invoice 15 Mar: Dr Receivables 10,000 / Cr Sales 10,000"
+   ],
+   "r": "a",
+   "rn": "API (confirmBeforeOpening on every dated route)",
+   "src": "Testing.md Part B, S21-1 points 4,5,7,9; review card B1 (illustration, my figures); before-opening.test.ts (\"refused without the confirm; with it, it POSTS and the figure is counted twice\")."
+  },
+  {
+   "id": "TST-F-2",
+   "s": "open",
+   "sl": "F to S21-3",
+   "t": "The opening date itself versus the day after",
+   "p": "A date ON the opening date still needs the confirm; the next day posts with no question.",
+   "st": [
+    "With opening date 31 Mar 2026, enter an invoice dated 31 Mar.",
+    "Enter another dated 1 Apr.",
+    "Try an opening receipt and an opening settlement dated 31 Mar, then 1 Apr."
+   ],
+   "ex": [
+    "31 Mar: needs the confirm. 1 Apr: posts with none.",
+    "An opening receipt or settlement dated on the opening date is refused; dated the day after, accepted.",
+    "With no opening set, nothing dated early is asked for anything."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "before-opening.test.ts (\"dated ON the opening date needs the confirm; the day after posts with none\", \"refuses a receipt dated on the opening date, accepts the day after\", \"refuses a settlement dated on ...\", \"no opening set: nothing dated early is asked\"). No rupee figures in the source; use your own."
+  },
+  {
+   "id": "TST-S21-9b",
+   "s": "open",
+   "sl": "F to S21-3",
+   "t": "Import row dated on or before the opening date fails",
+   "p": "An import never auto-confirms an entry dated on or before the opening date.",
+   "st": [
+    "Prepare an import file (invoice rows) with one row dated on or before the opening date and others later.",
+    "Preview, then commit."
+   ],
+   "ex": [
+    "That row fails with \"move your opening date back first\"; the later rows post.",
+    "Old 'Before opening' column in a file is ignored, and none of the five document exports has it."
+   ],
+   "r": "a",
+   "rn": "API (import routes)",
+   "src": "Testing.md Part B, S21-1 point 9b; before-opening.test.ts (\"invoice and payment rows dated on or before the opening date fail with the message; later rows post\")."
+  },
+  {
+   "id": "TST-S21-6",
+   "s": "open",
+   "sl": "F to S21-3",
+   "t": "Credit note or purchase return dated before the opening date",
+   "p": "A note dated on or before the opening date against an already posted document is refused until re-dated.",
+   "st": [
+    "Post an invoice dated before the opening date (with the confirm). Raise a credit note dated before opening.",
+    "Do the same with a purchase return on a posted bill.",
+    "Re-date each after the opening date."
+   ],
+   "ex": [
+    "Not refused (S31-3): like every other entry (S21-3) it asks for both confirms, before-opening and past month, then posts.",
+    "After re-dating, the customer owes the reduced amount (no figure on file; use your own)."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "Testing.md Part B, S21-1 point 6; review card B1 watch.",
+   "n": "Sources disagree on a related point: before-opening.test.ts line ~306 says a PAYMENT dated before the opening on an earlier posted invoice is not refused outright (confirm, then it posts), while the review card says payment or note is refused. Record what the app does."
+  },
+  {
+   "id": "TST-F-3",
+   "s": "open",
+   "sl": "F to S21-3",
+   "t": "Opening set saved after documents are already posted",
+   "p": "Saving an opening set dated after posted documents warns with a count and needs a confirm; all opening sets share one date.",
+   "st": [
+    "Post a few documents, then save an opening set dated after them.",
+    "Save a second opening set on a different date.",
+    "Reverse every opening set, then fix a new date."
+   ],
+   "ex": [
+    "A warning with the count of documents; a confirm is needed.",
+    "A set on a different date is refused (customer, supplier and general); the same date is fine.",
+    "After every live set is reversed, a new date can be fixed."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "decisions.md S28-1 via review card B1 ruled (S20-2 / S19-3 F2); before-opening.test.ts (\"a set on a different date is refused\", \"after every live set is reversed, a new date can be fixed\"). No rupee figures in the source."
+  },
+  {
+   "id": "TST-I-1",
+   "s": "sales",
+   "sl": "I (GST per line + round-off, v34)",
+   "t": "One invoice mixing 5% and 18% GST",
+   "p": "Each line carries its own GST rate; tax is worked per rate group and posted one line per rate.",
+   "st": [
+    "Intra-state invoice with Notebooks 4 x 75.00 at 5%, Sets 7 x 99.00 at 18%, Pen 1 x 86.29 at 18%.",
+    "Finalise and open the entry."
+   ],
+   "ex": [
+    "5% group 300.00 gives tax 15.00. 18% group 779.29 gives tax 140.27. Before rounding 1,234.56, so the invoice total is Rs 1,235.00.",
+    "The extra paisa of an odd GST goes to SGST (70.13 CGST + 70.14 SGST).",
+    "Debits equal credits at 1,235.00."
+   ],
+   "j": [
+    "Dr Receivables 1,235.00",
+    "Cr Sales 5% 300.00",
+    "Cr Sales 18% 779.29",
+    "Cr Output CGST 5% 7.50 / Output SGST 5% 7.50",
+    "Cr Output CGST 18% 70.13 / Output SGST 18% 70.14",
+    "Cr Round off 0.44"
+   ],
+   "r": "a",
+   "rn": "API (line-tax.test.ts world)",
+   "src": "Review card C3 (hand-check, line-tax.test.ts figures); decisions.md S28-1 (5): C3 accepted, no change."
+  },
+  {
+   "id": "TST-I-2",
+   "s": "sales",
+   "sl": "I",
+   "t": "Tax rounds per rate group, not per line",
+   "p": "Two small lines at the same rate must give the group's rounded tax.",
+   "st": [
+    "Invoice with two lines of 10.10 each at 5% GST.",
+    "Read the tax posted."
+   ],
+   "ex": [
+    "Tax is 1.01 (on 20.20), not 0.51 + 0.51 = 1.02.",
+    "0% lines post and report separately. Old single-rate invoices post exactly as before."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "Review card C3 watch (line-tax.test.ts)."
+  },
+  {
+   "id": "TST-I-3",
+   "s": "sales",
+   "sl": "I",
+   "t": "Credit notes and the invoice round-off",
+   "p": "Only the credit note that clears the invoice to zero carries the invoice's round-off.",
+   "st": [
+    "Take the invoice of TST-I-1 (owes 1,235.00).",
+    "Credit note 1: the Pen back (86.29 + GST 15.53).",
+    "Credit note 2: everything else.",
+    "Cancel credit note 2 and look again."
+   ],
+   "ex": [
+    "Note 1 = 101.82, no round-off. Invoice still owes 1,133.18.",
+    "Note 2 returns 1,133.18, carries the round-off (Dr Round off 0.44), and the invoice clears to exactly 0.",
+    "Cancelling note 2 puts the round-off back on the invoice."
+   ],
+   "j": [
+    "Note 2 includes: Dr Round off 0.44"
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "Review card C4 (hand-check) and flag C4-F1 (kept); line-tax.test.ts."
+  },
+  {
+   "id": "TST-I-4",
+   "s": "sales",
+   "sl": "I",
+   "t": "Supplier round-off on a bill and its return",
+   "p": "On a bill you type the supplier's round-off (under Rs 1); the return that completes the bill carries it.",
+   "st": [
+    "Enter a bill with a typed round-off of +0.30.",
+    "Return part of it, then the rest.",
+    "Try a final return worth less than the round-off."
+   ],
+   "ex": [
+    "The round-off of 0.30 raises the payable and is a Dr Round off.",
+    "The return that completes the bill carries the bill's round-off, so a fully returned bill owes exactly nil.",
+    "Positive round-off: the final return is accepted and nets to nil (Dr Payables 0.50 / Cr Expense 0.20 / Cr Round off 0.30). Negative round-off -0.30 (DEF-7): the final return posts Dr Round off 0.30 / Cr Expense 0.20 / Cr Supplier Credits 0.10 and the bill ends at nil."
+   ],
+   "j": [
+    "Bill round-off: Dr Round off 0.30 (payable raised by 0.30)"
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "Review card C4 hand-check row and flag C4-F2; line-tax.test.ts."
+  },
+  {
+   "id": "TST-I-5",
+   "s": "sales",
+   "sl": "I",
+   "t": "Round to the nearest rupee, and the exceptions",
+   "p": "Invoices round to the nearest rupee (50 paise up) with a Round off line; totals under 0.50 stay exact.",
+   "st": [
+    "Finalise an invoice whose exact total is 1,234.56.",
+    "Finalise one ending .40.",
+    "Finalise a document whose total is under 0.50.",
+    "Check P&L and a sales report."
+   ],
+   "ex": [
+    "1,234.56 becomes 1,235.00 with Cr Round off 0.44.",
+    "A total ending .40 gets -0.40 (Dr Round off 0.40).",
+    "A total below 0.50 is kept exact.",
+    "Round off is income on the P&L but is left out of sales reports; on cash basis it is counted with the document to the paisa."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "Review cards C3 (1,234.56 -> 1,235.00) and C4 watch (\".40 gets -0.40\"; \"under 0.50 kept exact\"); decisions.md S20-1 (9). Only 1,234.56 and the .40 rule are in the source."
+  },
+  {
+   "id": "TST-I-6",
+   "s": "sales",
+   "sl": "I",
+   "t": "Header discount and freight before GST",
+   "p": "Discounts reduce line values before GST; freight is an added charge inside the taxable value (CGST s.15).",
+   "st": [
+    "Invoice with a header discount and a freight charge on lines of different GST rates.",
+    "Read the tax per rate group."
+   ],
+   "ex": [
+    "Taxable value = subtotal - discount + freight; the discount is spread pro rata over the lines and GST is worked on the reduced values; leftover paise go to the line with the largest taxable value."
+   ],
+   "r": "a",
+   "rn": "API (computeTaxBreakdown in engine.ts)",
+   "src": "decisions.md S28-1 (5) (C3-F2 ruled; checked 2 Dec against computeTaxBreakdown). The sources hold no rupee figures for this card: work your own figure by hand."
+  },
+  {
+   "id": "TST-PB-2",
+   "s": "sales",
+   "sl": "Part B end to end, row 1",
+   "t": "First run to invoice to payment, and the sales flows",
+   "p": "The seven everyday sales flows work end to end for a non-accountant.",
+   "st": [
+    "First-run setup, then an invoice, then its payment.",
+    "Credit note and apply it.",
+    "Cancel an invoice and a payment (cancel-with-reversal).",
+    "Quotation to invoice (link both ways).",
+    "A recurring invoice.",
+    "Allocation of one payment across invoices and bulk mark paid.",
+    "Refund, return and write-off."
+   ],
+   "ex": [
+    "Every entry has Dr = Cr; cancelling reverses exactly and the number is not reused; the quotation and invoice link to each other.",
+    "No exact figure is on file for this row: work each scenario by hand first and write your figure in the note."
+   ],
+   "r": "s",
+   "rn": "Needs the new screens (frontend phases 1 to 5)",
+   "src": "Testing.md Part B row \"End to end\" (first row). Frontend master plan Appendix C (PB test points). No figures in the source."
+  },
+  {
+   "id": "TST-C12",
+   "s": "sales",
+   "sl": "Corner: numbering (S25-1)",
+   "t": "Numbering fixes from your review",
+   "p": "Editing issued or cancelled documents is refused plainly; a re-dated draft takes the next year's number; a quotation converts with today's date.",
+   "st": [
+    "Edit an issued invoice and a cancelled invoice.",
+    "Re-date a draft from 20 Mar 2026 to 5 Apr 2026.",
+    "Convert a quotation of 10 Mar (due 25 Mar) on 2 Apr."
+   ],
+   "ex": [
+    "Both edits: a plain 400 message.",
+    "The draft becomes INV-001/26-27, a gap is left in the old year, and the audit shows old to new number; a same-year re-date keeps its number.",
+    "The invoice is dated 2 Apr and due 17 Apr 2026 (INV-001/26-27); with no due date, none."
+   ],
+   "r": "s",
+   "rn": "Needs the new screens (frontend phase 4); the engine side can be checked by API today",
+   "src": "Testing.md corners row \"Numbering fixes\"; Testing.md gates row 30 Nov S25 (s25-numbering-fixes: draft 2026-03-20 -> 2026-04-05 becomes INV-001/26-27; quotation 10 Mar due 25 Mar converted 2 Apr dated 2 Apr due 17 Apr)."
+  },
+  {
+   "id": "TST-MA-1",
+   "s": "in",
+   "sl": "S16 slice (money account)",
+   "t": "Payment into HDFC by NEFT",
+   "p": "A payment records which money account it went into and posts to that account, not Cash.",
+   "st": [
+    "Customer payment of Rs 23,600 into HDFC, mode NEFT, reference UTR123.",
+    "Record another payment with no money account.",
+    "Cancel the HDFC payment."
+   ],
+   "ex": [
+    "The HDFC payment returns the money-account, mode and reference fields.",
+    "With no account, the payment posts to Cash exactly as before.",
+    "Cancelling reverses on HDFC, not on Cash."
+   ],
+   "j": [
+    "Dr HDFC 23,600 / Cr Receivables 23,600"
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "money-account.test.ts (\"customer payment of Rs 23,600 into HDFC by NEFT with reference UTR123\", \"DEFAULT\", \"CANCEL\"); october.e2e.test.ts event 8."
+  },
+  {
+   "id": "TST-MA-2",
+   "s": "in",
+   "sl": "S16 slice (money account)",
+   "t": "Editing a draft keeps its money account",
+   "p": "Editing a document never changes its bank unless you send a new one.",
+   "st": [
+    "Save a draft invoice paid at once into HDFC.",
+    "Edit another field and save.",
+    "Edit again choosing Cash."
+   ],
+   "ex": [
+    "After the plain edit the account is still HDFC (not turned back to Cash).",
+    "After choosing Cash it becomes Cash.",
+    "The same invoice paid into HDFC gives the same cash-basis income, cost of goods and GST as paid into Cash."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "money-account.test.ts (\"S17 EDIT KEEPS MONEY\", \"CASH VIEW\"); review card C7 (1). No rupee figures in the source."
+  },
+  {
+   "id": "TST-MA-3",
+   "s": "in",
+   "sl": "S16 slice (imports)",
+   "t": "Repeated payments in one import file",
+   "p": "Equal payments (same document, amount, date) in one file all come in; one already brought in by an earlier file is skipped.",
+   "st": [
+    "Import a file with two identical payments on one invoice.",
+    "Import the same file again."
+   ],
+   "ex": [
+    "Both payments come in the first time; the second import adds none (count-based)."
+   ],
+   "r": "a",
+   "rn": "API (import routes)",
+   "src": "Review card C7 (2); decisions.md S16-3. No rupee figures in the source."
+  },
+  {
+   "id": "TST-S21-2",
+   "s": "in",
+   "sl": "Refunds (S21-2, FIX-3a)",
+   "t": "Invoice paid into HDFC, refund leaves from SBI",
+   "p": "No refund account is suggested from payment history; you must pick the account the money really left.",
+   "st": [
+    "Invoice paid into HDFC.",
+    "Refund it; match the money leaving from the SBI bank feed.",
+    "Look at SBI and HDFC balances."
+   ],
+   "ex": [
+    "No account is pre-filled; you must pick SBI.",
+    "SBI balance falls by the refund; HDFC is untouched."
+   ],
+   "r": "a",
+   "rn": "API (refund routes need moneyAccount)",
+   "src": "Testing.md Part B, S21-1 point 2 (S21-2)."
+  },
+  {
+   "id": "TST-REF-1",
+   "s": "in",
+   "sl": "Refunds (FIX-3a)",
+   "t": "Customer refund through SBI",
+   "p": "A refund credits exactly the account named.",
+   "st": [
+    "Invoice of Rs 1,000 dated 1 Mar 2025, paid in cash on 2 Mar.",
+    "Credit note of Rs 400 on 10 Mar.",
+    "Refund Rs 400 on 12 Mar naming SBI."
+   ],
+   "ex": [
+    "SBI falls by exactly 400; Cash is unchanged."
+   ],
+   "j": [
+    "Dr Customer Credits 400 / Cr SBI 400"
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "fix3a-refund-account.test.ts (\"customer refund through SBI credits SBI by exactly the refund\")."
+  },
+  {
+   "id": "TST-REF-2",
+   "s": "in",
+   "sl": "Refunds (FIX-3a)",
+   "t": "Refund with no account; before the opening date",
+   "p": "A refund with no account is refused and posts nothing (customer and supplier); one dated before opening needs the confirm.",
+   "st": [
+    "Try a customer refund and a supplier refund with no account.",
+    "Refund dated on or before the opening date, with and without confirm.",
+    "Refund dated after the opening date."
+   ],
+   "ex": [
+    "400 with the plain message; no entry is written.",
+    "Without the confirm refused and nothing posted; with confirmBeforeOpening it posts.",
+    "After the opening date no confirm is needed."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "fix3a-refund-account.test.ts (\"customer refund with no account is refused and posts nothing\", \"refused with no confirm ... posts with confirmBeforeOpening\", \"dated AFTER the opening date needs no confirm\").",
+   "n": "Conflict to settle: Testing.md Hand-worked figures says \"refund with no account -> 4,000 to HDFC, not CASH\" (credit invoice 6,000 CASH + 4,000 HDFC). S21-2 later ruled that no account is suggested and the refund is refused. Decide which figure stands and write it in the note."
+  },
+  {
+   "id": "TST-REF-3",
+   "s": "in",
+   "sl": "Refunds (FIX-3a)",
+   "t": "Supplier refund received into SBI",
+   "p": "A supplier refund debits exactly the account named.",
+   "st": [
+    "Bill of Rs 400 (4 at 100) paid in cash.",
+    "Return 2 of 4 (Rs 200) on 10 Mar.",
+    "Record the supplier refund of Rs 200 into SBI on 12 Mar."
+   ],
+   "ex": [
+    "SBI rises by exactly 200; Cash is unchanged."
+   ],
+   "j": [
+    "Dr SBI 200 / Cr Supplier Credits 200"
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "fix3a-refund-account.test.ts (\"supplier refund into SBI debits SBI by exactly the refund\")."
+  },
+  {
+   "id": "TST-SD2",
+   "s": "in",
+   "sl": "Discounts (FIX-3b, v37)",
+   "t": "Customer pays 980 on 1,000 and you choose Discount",
+   "p": "A short receipt can be settled with a discount that is booked as Discount Allowed, with GST left on the full 1,000.",
+   "st": [
+    "Invoice of Rs 1,000 with GST.",
+    "Record a receipt of Rs 980 and choose \"discount\" for the remainder.",
+    "Check statement, cash flow and GST.",
+    "Cancel the receipt."
+   ],
+   "ex": [
+    "Invoice nil; statement nil; cash flow 980; GST stays on 1,000.",
+    "Cancelling the receipt makes Rs 1,000 owed again and Discount Allowed nets to nil."
+   ],
+   "j": [
+    "Dr Bank 980",
+    "Dr Discount Allowed 20",
+    "Cr Receivables 1,000"
+   ],
+   "r": "a",
+   "rn": "API. This option is replaced by the credit-note route in A2/A3 slice 3 (not built); run it before slice 3 removes it.",
+   "src": "Testing.md Part B, S21-1 point SD2 (FIX-3b); fix3b-settlement-discount.test.ts (\"Rs 1,000 invoice, receipt Rs 980, remainder DISCOUNT\", \"cancelling the discounted receipt\")."
+  },
+  {
+   "id": "TST-DISC-2",
+   "s": "in",
+   "sl": "Discounts (FIX-3b)",
+   "t": "Receipt of 980 left as still owed",
+   "p": "If you do not pick Discount, the 20 stays owed and nothing posts to Discount Allowed.",
+   "st": [
+    "Invoice Rs 1,000. Receipt Rs 980 with the remainder STILL_OWED (or left blank)."
+   ],
+   "ex": [
+    "Rs 20 still owed; no Discount Allowed line."
+   ],
+   "r": "a",
+   "rn": "API (until slice 3)",
+   "src": "fix3b-settlement-discount.test.ts (\"STILL_OWED (or omitted): the Rs 20 stays owed\")."
+  },
+  {
+   "id": "TST-DISC-3",
+   "s": "in",
+   "sl": "Discounts (FIX-3b)",
+   "t": "Discount cannot over-settle",
+   "p": "Amount plus discount over the outstanding is refused.",
+   "st": [
+    "Invoice outstanding Rs 1,000. Try amount + discount above 1,000.",
+    "Try remainder DISCOUNT with nothing left.",
+    "After a discounted receipt settles it, try another payment."
+   ],
+   "ex": [
+    "Each is refused with a plain message; a later payment cannot exceed what the discount left (nothing is owed)."
+   ],
+   "r": "a",
+   "rn": "API (until slice 3)",
+   "src": "fix3b-settlement-discount.test.ts (\"refuses amount + discount over the outstanding\", \"a later payment cannot exceed what the discount left\"). Only the outstanding 1,000 is in the source."
+  },
+  {
+   "id": "TST-PB-REF",
+   "s": "in",
+   "sl": "Part B end to end (refund / return / write-off)",
+   "t": "Refund, return and write-off by hand",
+   "p": "Money going back to a customer and write-offs behave the QuickBooks way.",
+   "st": [
+    "Return goods, refund the money naming the account.",
+    "Write off a small unpaid balance.",
+    "Check entries, statement and Trial Balance."
+   ],
+   "ex": [
+    "Dr = Cr; statement agrees with Receivables less Customer Credits.",
+    "No exact figure is on file: use the corners in the Batch A section as your figures."
+   ],
+   "r": "s",
+   "rn": "Needs the new screens (frontend phase 5)",
+   "src": "Testing.md Part B row \"End to end\" (refund/return/write-off); Frontend master plan Phase 5. No figures in the source."
+  },
+  {
+   "id": "TST-SD",
+   "s": "out",
+   "sl": "Discounts (FIX-3b)",
+   "t": "Pay a 1,000 bill with 980: discount or still owed",
+   "p": "The app asks whether the 20 is a settlement discount or still pending.",
+   "st": [
+    "Bill of Rs 1,000. Pay Rs 980.",
+    "Answer \"discount\". Repeat on a second bill and answer \"still owed\"."
+   ],
+   "ex": [
+    "Discount: bill shows paid; payables 0; Discount Received 20; the entry text names the discount.",
+    "Still owed: Rs 20 stays owed with no discount line."
+   ],
+   "j": [
+    "Dr Payables 1,000 / Cr Bank 980 / Cr Discount Received 20"
+   ],
+   "r": "a",
+   "rn": "API (until slice 3 replaces it with a debit note)",
+   "src": "Testing.md Part B, S21-1 point SD; fix3b-settlement-discount.test.ts (\"bill Rs 1,000, pay Rs 980, remainder DISCOUNT: Cr Discount Received 20\", \"STILL_OWED leaves Rs 20 owed\"); Testing.md Hand-worked figures (1,000 paid 980 + 20 settlement)."
+  },
+  {
+   "id": "TST-H-1",
+   "s": "out",
+   "sl": "R8 / bill discount (H)",
+   "t": "Bill discount spread into stock cost",
+   "p": "A bill discount lowers the stock cost; the return of part of it is valued at the lowered cost.",
+   "st": [
+    "Bill 7 x 100 with a discount of 150.",
+    "Return 2 of the 7.",
+    "Bill of 1,000 with a discount, and a bill of 700 with a discount, and read valuation.",
+    "Pay a bill of 1,000 with 980 + a 20 settlement."
+   ],
+   "ex": [
+    "Lots: 6 at 78.57 and 1 at 78.58; INVENTORY Dr 550.00.",
+    "Return of 2 of 7 is valued at 157.14.",
+    "1,000 becomes 850 and 700 becomes 599.97, with PURCHASE_DISCOUNT 0.",
+    "1,000 paid 980 + 20 settlement: payables 0, Discount Received 20."
+   ],
+   "r": "a",
+   "rn": "API (bill-discount.test.ts world)",
+   "src": "Testing.md Hand-worked figures, row \"Bill discount (H)\"; bill-discount.test.ts."
+  },
+  {
+   "id": "TST-C6-1",
+   "s": "out",
+   "sl": "S16 slice (stock) / S10-4",
+   "t": "Stock adjustment and write-down, oldest stock first",
+   "p": "A write-down is an expense, never cost of goods sold, and takes oldest stock first at each lot's own cost.",
+   "st": [
+    "Opening stock 10 at 100.00.",
+    "Stock-in adjustment 5 at 120.00.",
+    "Write down 12 (water damage)."
+   ],
+   "ex": [
+    "Left: 3 at 120 = Rs 360.00.",
+    "Stock Adjustment nets to Rs 640.00 Dr (1,240 - 600). Cost of goods sold stays 0."
+   ],
+   "j": [
+    "Opening stock: Dr Inventory 1,000.00 / Cr Opening Balance Equity 1,000.00",
+    "Stock-in adjustment: Dr Inventory 600.00 / Cr Stock Adjustment 600.00",
+    "Write-down 10 x 100 + 2 x 120: Dr Stock Adjustment 1,240.00 / Cr Inventory 1,240.00"
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "Review card C6 (hand-check, stock-correction.test.ts); decisions.md S28-1 (C6 OK as built)."
+  },
+  {
+   "id": "TST-C6-2",
+   "s": "out",
+   "sl": "S16 slice (stock) / S10-4",
+   "t": "Reversing a stock lot, and the zero-cost write-down lock",
+   "p": "Only an untouched lot can be reversed; a zero-cost write-down respects the financial-year lock.",
+   "st": [
+    "Reverse a stock adjustment lot that is unsold.",
+    "Try to reverse a lot that has been sold or written down.",
+    "Lock the year and try a zero-cost write-down inside it."
+   ],
+   "ex": [
+    "First works; second refused; third refused as a locked year."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "Review card C6 watch; decisions.md S16-4 Q14; stock-correction.test.ts. No rupee figures in the source."
+  },
+  {
+   "id": "TST-R12-1",
+   "s": "bank",
+   "sl": "R12 (HDFC October)",
+   "t": "HDFC reconciliation to 84,066",
+   "p": "Reconciliation finishes only when the difference is nil.",
+   "st": [
+    "HDFC opening 50,000. Book entries: +12,000, +23,600, -18,000, -1,180, +5,900.",
+    "Import the statement (closing 84,066). Tick the cleared lines.",
+    "Try to finish. Post the -354 charges. Finish."
+   ],
+   "ex": [
+    "Book 72,320; statement 84,066; cleared 84,420; difference -354; finish refused.",
+    "After posting -354 the difference is 0 and finish works.",
+    "Book 71,966 = 84,066 - 18,000 + 5,900 (two cheques uncleared); November beginning 84,066."
+   ],
+   "r": "a",
+   "rn": "API (r12-set-one and r12-set-two e2e)",
+   "src": "Testing.md Hand-worked figures, row \"R12 reconciliation (HDFC October)\"; r12-set-one.e2e.test.ts; october.e2e.test.ts \"Reconciliation to 31 Oct\"."
+  },
+  {
+   "id": "TST-R12-2",
+   "s": "bank",
+   "sl": "R12",
+   "t": "HDFC register running balance",
+   "p": "The register shows a running balance that ties to the books.",
+   "st": [
+    "Open the HDFC register for October.",
+    "Open it again starting from 10 Oct."
+   ],
+   "ex": [
+    "Running balance: 50,000 / 62,000 / 85,600 / 67,600 / 66,420 / 72,320 (and 71,966 after the charges); Cash register closes 8,550.",
+    "From 10 Oct the opening is 85,600."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "Testing.md Hand-worked figures, row \"Register running balance\"; october.e2e.test.ts (\"HDFC register runs ...\")."
+  },
+  {
+   "id": "TST-R12-3",
+   "s": "bank",
+   "sl": "R12 (12e statement import)",
+   "t": "Import the HDFC statement CSV",
+   "p": "Preview writes nothing; commit adds the lines; a re-import adds none.",
+   "st": [
+    "Import the 4-line HDFC CSV (3 Oct +12,000; 8 Oct +23,600 ref UTR123; 20 Oct -1,180; 31 Oct -354).",
+    "Preview, then commit. Import the same file again."
+   ],
+   "ex": [
+    "Money in 35,600; money out 1,534.",
+    "Commit adds 4; the re-import adds 0 with 4 duplicates; the books are unchanged by the statement."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "Testing.md Hand-worked figures, row \"Statement import (12e)\"; october.e2e.test.ts (\"bank statement, step 1 of section 5\")."
+  },
+  {
+   "id": "TST-R12-4",
+   "s": "bank",
+   "sl": "R12 (matching and adding)",
+   "t": "Match a receipt, a transfer and add the bank charges",
+   "p": "Matching a bank line to a document posts the right entry once; transfers post nothing new.",
+   "st": [
+    "Match the 8 Oct NEFT of 23,600 to Raman's INV-001.",
+    "Match the 12,000 cash deposit to the Cash to HDFC transfer of 3 Oct.",
+    "Add the 31 Oct charges line of 354 from the feed (charges 300 + GST 54)."
+   ],
+   "ex": [
+    "INV-001 receipt: Dr HDFC 23,600 / Cr Receivables 23,600; Raman's receivable falls.",
+    "The transfer match posts nothing new (12,000 moved Cash to HDFC appears in no profit or cash-flow line).",
+    "Charges: bank charges 300 and GST 54 against HDFC 354."
+   ],
+   "j": [
+    "Dr HDFC 23,600 / Cr Receivables 23,600",
+    "Dr Bank Charges 300 / Dr Input GST 54 / Cr HDFC 354"
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "october.e2e.test.ts (events 8, 22-23; facts invoiceMatchPosted, transferMatchPostedNothing); review card D1 (12,000 transfer; charges 300 + GST 54)."
+  },
+  {
+   "id": "TST-R12-5",
+   "s": "bank",
+   "sl": "R12 (cancel guard)",
+   "t": "Money on a bank line cannot be cancelled from its own screen",
+   "p": "A payment already matched to a bank line cannot be cancelled by the back door.",
+   "st": [
+    "Match a payment to a bank line.",
+    "Try to cancel the payment from its own document."
+   ],
+   "ex": [
+    "Refused with a plain message (cancel guard)."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "Testing.md Known defects, row \"Cancel guard\" (cancel-guard.test.ts, 6). No figures in the source."
+  },
+  {
+   "id": "TST-S21-1",
+   "s": "rep",
+   "sl": "R13 (cash flow) / S21-1",
+   "t": "Opening cash is not money received",
+   "p": "An opening balance shows only as opening cash in the Cash Flow report.",
+   "st": [
+    "Opening set with Cash 50,000 as at 31 Mar.",
+    "Run Cash Flow for April."
+   ],
+   "ex": [
+    "50,000 shows only as opening cash, not as money received."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "Testing.md Part B, S21-1 point 1."
+  },
+  {
+   "id": "TST-R13-1",
+   "s": "rep",
+   "sl": "R13 (cash flow, v30)",
+   "t": "Cash Flow Statement, October 2025",
+   "p": "The direct-method cash flow starts from 70,000, ends at 80,516 and ties to the ledger.",
+   "st": [
+    "Run Cash Flow for 1 to 31 Oct 2025 on the October world.",
+    "Compare each line."
+   ],
+   "ex": [
+    "Opening cash 70,000 (HDFC 50,000 + Cash 20,000).",
+    "Customers: in 42,860, out 6,000, net +36,860.",
+    "Suppliers: out 23,950, in 1,500, net -22,450.",
+    "Expenses -3,894 (rent 2,000 + GST 360, printing 1,000 + GST 180, bank charges 300 + GST 54).",
+    "Net change 10,516; closing 80,516 (HDFC 71,966 + Cash 8,550); \"ties to the ledger: yes\".",
+    "Investing and Financing: nothing."
+   ],
+   "r": "a",
+   "rn": "API (/reports cash flow)",
+   "src": "Testing.md Hand-worked figures, row \"October cash flow (R13)\"; review card D1 hand-check; cash-flow-october.test.ts."
+  },
+  {
+   "id": "TST-R13-2",
+   "s": "rep",
+   "sl": "R13",
+   "t": "Cash Flow with all three sections",
+   "p": "Operating, Investing and Financing each land in the right section.",
+   "st": [
+    "Build the smaller test world: furniture bought, capital put in, loans taken, overdraft drawn.",
+    "Run Cash Flow."
+   ],
+   "ex": [
+    "Operating +14,300; Investing -7,000 (furniture); Financing +75,000 (capital 25,000, loans 40,000, overdraft drawn 10,000).",
+    "Opening 71,000; net change 82,300; closing Rs 1,53,300; November then opens at 1,53,300."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "Review card D1 result paragraph (cash-flow.test.ts)."
+  },
+  {
+   "id": "TST-R13-3",
+   "s": "rep",
+   "sl": "R13",
+   "t": "Cancelled receipt, transfers and GST inside the document",
+   "p": "Special cases of the cash flow follow the rulings.",
+   "st": [
+    "October: the 5,000 payment recorded 25 Oct and cancelled 31 Oct.",
+    "The 12,000 moved Cash to HDFC on 3 Oct.",
+    "An expense of 1,000 with GST 180."
+   ],
+   "ex": [
+    "The cancelled receipt shows as 5,000 out of \"Cash received from customers\" in October (the earlier month is not rewritten).",
+    "The 12,000 transfer appears in no line.",
+    "The expense is one outflow of 1,180, GST not on its own line.",
+    "An overdraft is not cash unless marked; drawing on it shows in Financing."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "Review card D1 watch and hand-check; cash-flow.test.ts."
+  },
+  {
+   "id": "TST-F2-1",
+   "s": "rep",
+   "sl": "7d, 8c (cash-basis invoice, bill, P&L)",
+   "t": "Cash-basis P&L against accrual (your own figures)",
+   "p": "On cash basis an invoice counts as far as it is paid and a bill as far as you paid it; cost of goods follows the customer.",
+   "st": [
+    "Invoice 10 Jan: 10 x 1,000 = 10,000 + GST 18% (900 + 900) = 11,800; cost of the 10 books 6,000. Customer pays 5,900 on 20 Jan.",
+    "Bill 12 Jan: stock 5,000 + freight 1,000 + IGST 18% 1,080 = 7,080. You pay 3,540 on 21 Jan.",
+    "Run the P&L on both bases for January."
+   ],
+   "ex": [
+    "Gross sales 11,800 accrual / 5,900 cash; GST on sales 1,800 / 900 (CGST 450, SGST 450); income 10,000 / 5,000; cost of goods 6,000 / 3,000; profit 4,000 / 2,000.",
+    "Still owed by customer 5,900 (both); freight 1,000 / 500; stock bought 5,000 / 2,500 recognised (an asset, never on the P&L); GST claimable 1,080 / 540; still owed to supplier 3,540 (both).",
+    "Both together: income 10,000 / 5,000; expenses 7,000 / 3,500; net profit 3,000 accrual / 1,500 cash."
+   ],
+   "r": "a",
+   "rn": "API (cash-view.test.ts world)",
+   "src": "Review card F2 hand-check (cash-view.test.ts, your own 15 Nov figures); decisions.md S28-1 (F2 OK as built)."
+  },
+  {
+   "id": "TST-F2-2",
+   "s": "rep",
+   "sl": "7d, 8c",
+   "t": "Cash-basis edge cases",
+   "p": "Cases pinned by the tests behave as ruled.",
+   "st": [
+    "Pay the customer 11,800 and the supplier 7,080 in full.",
+    "Pay the supplier 7,080 in full but the customer nothing.",
+    "A paid-at-once invoice of 10,000 in January, cancelled 15 Feb."
+   ],
+   "ex": [
+    "After full payment both ways, cash P&L equals accrual (net profit 3,000).",
+    "Supplier paid, customer nothing: cost of goods 0, income 0, only the 1,000 freight as expense.",
+    "Cancelling the paid-at-once invoice on 15 Feb shows -10,000 in February and leaves January at 10,000."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "Review card F2 result paragraph (cash-view.test.ts)."
+  },
+  {
+   "id": "TST-F2-3",
+   "s": "rep",
+   "sl": "7d, 8c",
+   "t": "Payment date in Indian time; stock recount stays out",
+   "p": "A late payment counts in the right month; stock recounts move no cash.",
+   "st": [
+    "Enter a payment at 7 pm UTC on 31 Jan (00:30 on 1 Feb India).",
+    "Enter a payment with no date at 00:30 IST on 1 Feb; then with the date field set to 31 Jan.",
+    "Do a stock recount (found or lost) and run the cash P&L."
+   ],
+   "ex": [
+    "The first counts in February; the payment-date field overrides the moment of recording.",
+    "The recount stays out of the cash P&L (S10-3)."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "Review card F2 watch and flag F2-F2 (kept); decisions.md S28-1. Dates only; no rupee figures."
+  },
+  {
+   "id": "TST-Q16-1",
+   "s": "rep",
+   "sl": "Q16 (.xlsx, v22)",
+   "t": ".xlsx export and import",
+   "p": "Every list and report downloads as .xlsx with the same figures as CSV; import reads numbers exactly as stored.",
+   "st": [
+    "Export items to .xlsx and CSV; read back.",
+    "Import cells: 1234.56 formatted #,##0; 123456789012; 1234.5 formatted 0.00; 0.1 + 0.2; 15 Apr 2026; a blank row between data."
+   ],
+   "ex": [
+    "Same cells in both files; phone 0099 keeps its zeros; file name like items-2026-01-01.xlsx.",
+    "Values read: 1234.56 · 123456789012 · 1234.50 · 0.3 · 2026-04-15; blank row skipped so rows keep numbers 2 and 4.",
+    "An .xlsx import reports its format as XLSX; a file that is really .xlsx but named .dat still imports."
+   ],
+   "r": "a",
+   "rn": "API (export and import routes)",
+   "src": "Review card D2 hand-check (xlsx.test.ts, fix5-import-export.test.ts, export-routes.test.ts); flag D2-F1 kept."
+  },
+  {
+   "id": "TST-Q16-2",
+   "s": "rep",
+   "sl": "Q16",
+   "t": ".xlsx files that must be refused",
+   "p": "Unsafe files get a plain message, never a crash.",
+   "st": [
+    "Import a number of 1234567890123456.",
+    "Import a formula that was never calculated (=1+1).",
+    "Rename a CSV to .xlsx and import.",
+    "A name beginning with =."
+   ],
+   "ex": [
+    "\"A number in this file is too long to read exactly. Format that column as Text in Excel and save again.\"",
+    "\"Recalculate and save the file in Excel before importing.\"",
+    "A plain error, no crash.",
+    "Text beginning with = stays plain text (CSV puts an apostrophe; .xlsx an inert text cell)."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "Review card D2 hand-check rows (xlsx.test.ts)."
+  },
+  {
+   "id": "TST-Q16-3",
+   "s": "rep",
+   "sl": "Q16 (PDF for 9 reports, S22 fonts)",
+   "t": "PDF amounts, totals and layout",
+   "p": "Nine reports download as PDF with Rs and Indian grouping.",
+   "st": [
+    "Download each of the nine reports as PDF: Trial Balance, P&L, Balance Sheet, Customer Statement, Customer Balance Detail, Collections, Stock Ageing, Inventory Valuation Detail, Item Profitability.",
+    "Download a list (customers) as PDF.",
+    "A 140-row account report."
+   ],
+   "ex": [
+    "1234567.50 prints as Rs 12,34,567.50; -12.00 as -Rs 12.00; a typed rupee sign prints as Rs.",
+    "Test world invoice of 2 x 1,234.50 shows Rs 2,469.00.",
+    "Long report: 2 or more pages, total Rs 9,870.00, heading row on every page; Trial Balance total printed once.",
+    "Lists answer \"PDF is available for reports only. Download this list as .xlsx or .csv.\"",
+    "Every PDF carries the company name, period or As-at date, and Page 1 of N."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "Review card D3 hand-check (pdf-report.test.ts, export-routes.test.ts)."
+  },
+  {
+   "id": "TST-Q16-4",
+   "s": "rep",
+   "sl": "Q16 (S22 fonts)",
+   "t": "Hindi and Gujarati names in PDFs",
+   "p": "Hindi and Gujarati names print with joined letters in the shipped Noto fonts.",
+   "st": [
+    "Create customers named: Asha pustak bhandar in Devanagari; a name with conjuncts; a mixed name Asha (Devanagari) (Gujarati) Books.",
+    "Download a statement PDF and inspect by eye.",
+    "Use a name in Japanese or an emoji."
+   ],
+   "ex": [
+    "The 16-character Devanagari name gives 15 glyphs, Devanagari font embedded, no Gujarati font; the conjunct kssa (3 characters) is 1 glyph, same in Gujarati.",
+    "The mixed name uses three fonts.",
+    "Any other script prints as \"?\" (today no warning; the warning is in After the B-F fixes).",
+    "Copying text out of the PDF may give wrong letters; the printed page is right."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "Review card D3 hand-check (pdf-fonts.test.ts) and watch; Testing.md gates row S22-B."
+  },
+  {
+   "id": "TST-S21-12",
+   "s": "rep",
+   "sl": "Q16 / S21-2 (12)",
+   "t": "Trial Balance exported as PDF, Excel and CSV",
+   "p": "All three exports carry the same figures and end with a Total row where Debit = Credit.",
+   "st": [
+    "Export the October Trial Balance as PDF, Excel and CSV.",
+    "Compare the rows with TST-OCT-2."
+   ],
+   "ex": [
+    "Same figures; each ends with a Total row (debit equals credit, Rs 1,23,860 on the October world); the PDF prints the Total once, not doubled."
+   ],
+   "r": "a",
+   "rn": "API (/exports/trial-balance)",
+   "src": "Testing.md Part B, S21-1 point 12; october.e2e.test.ts (Trial Balance CSV rows equal section 3; totals 123,860); review card D3."
+  },
+  {
+   "id": "TST-C3",
+   "s": "rep",
+   "sl": "Corner: Balance Sheet presentation (S26-3)",
+   "t": "Balance Sheet shows credits on the right side",
+   "p": "A customer in credit is a liability; a supplier owing us is an asset; unapplied credit shows gross beside Receivables.",
+   "st": [
+    "Create a customer credit and a supplier credit (e.g. the Batch A corners).",
+    "Open the Balance Sheet before and after applying the credit."
+   ],
+   "ex": [
+    "Customer Credits sits under liabilities; Supplier Credits under assets.",
+    "Unapplied credit shows gross beside Receivables; applying it nets.",
+    "The Balance Sheet still balances."
+   ],
+   "r": "s",
+   "rn": "Needs the new screens (frontend phase 9)",
+   "src": "Testing.md corners row \"Balance Sheet presentation\" (S26-3). No figures in the source; use the A2-1 / A2-5 figures."
+  },
+  {
+   "id": "TST-PB-4",
+   "s": "rep",
+   "sl": "Part B reports",
+   "t": "Trial Balance, P&L both ways, Balance Sheet, GL",
+   "p": "The reports tie to the journals and to each other.",
+   "st": [
+    "Run Trial Balance, P&L (accrual and cash), Balance Sheet and General Ledger on the October world.",
+    "Check the number of reports against the list of 17."
+   ],
+   "ex": [
+    "Use TST-OCT-2 to TST-OCT-6 for the figures.",
+    "Report count: the spec conflict of 8 versus 17 is to be confirmed as 17 (no figure beyond that)."
+   ],
+   "r": "s",
+   "rn": "Needs the new screens (frontend phase 9); figures can be read by API today",
+   "src": "Testing.md Part B row \"Reports\"."
+  },
+  {
+   "id": "TST-PB-5",
+   "s": "rep",
+   "sl": "Part B data in and out",
+   "t": "CSV import, exports, challan print, backup and restore",
+   "p": "A non-engineer can bring data in and out and restore a backup.",
+   "st": [
+    "Import with the preview and column map.",
+    "Export .xlsx and PDF (Q16).",
+    "Print a challan.",
+    "Take a backup and restore it."
+   ],
+   "ex": [
+    "After restore the Trial Balance is identical (October world: same rows as TST-OCT-2).",
+    "A PDF attached to PB-001 is listed after the restore."
+   ],
+   "r": "s",
+   "rn": "Needs the new screens (frontend phase 10)",
+   "src": "Testing.md Part B row \"Data in/out\"; october.e2e.test.ts (\"Step 8\")."
+  },
+  {
+   "id": "TST-R14-1",
+   "s": "mast",
+   "sl": "R14 (Active / Inactive)",
+   "t": "Deactivate a customer only when nothing is open",
+   "p": "A master can go Inactive only when nothing is open on it.",
+   "st": [
+    "Customer Acme Books with an open draft invoice: make it inactive.",
+    "Finalise the invoice (1,000 unpaid): try again.",
+    "Receive the 1,000: try again.",
+    "Check the audit log."
+   ],
+   "ex": [
+    "Draft: refused, \"cannot be made inactive yet\". Unpaid 1,000: refused again. After the receipt: done, \"customer.deactivated\" in the audit log."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "Review card E1 hand-check (master-status.test.ts)."
+  },
+  {
+   "id": "TST-R14-2",
+   "s": "mast",
+   "sl": "R14",
+   "t": "Inactive means frozen; reactivate is always allowed",
+   "p": "No new work of any kind on an inactive record.",
+   "st": [
+    "With Acme inactive, try a new invoice and a rename.",
+    "Reactivate Acme and invoice.",
+    "Item Atlas with 3 in stock: make inactive. A service item with nothing open: make inactive."
+   ],
+   "ex": [
+    "\"is inactive. Reactivate it first\". After reactivating, allowed.",
+    "Atlas refused; the service item goes inactive and the active list shows only Atlas."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "Review card E1 hand-check (master-status.test.ts)."
+  },
+  {
+   "id": "TST-R14-3",
+   "s": "mast",
+   "sl": "R14",
+   "t": "Fairs go inactive only after their end date",
+   "p": "A fair with no end date or a future end date cannot be made inactive.",
+   "st": [
+    "Make inactive: a fair with no end date; a fair ending 1 Jan 2027; a fair ended 1 Jan 2025 (today 1 Dec 2025)."
+   ],
+   "ex": [
+    "Refused (no end date); refused (not ended yet); done: it leaves the active list but stays in the full list."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "Review card E1 hand-check (master-status.test.ts)."
+  },
+  {
+   "id": "TST-R14-4",
+   "s": "mast",
+   "sl": "R14 (FIX-4a, S22)",
+   "t": "Imports always bring records in Active",
+   "p": "An import cannot reactivate or change an inactive record.",
+   "st": [
+    "Import items: row Atlas with Active = no (and another run with opening stock 40 at 300).",
+    "Import a row for an existing inactive Atlas (price 99, Active = yes).",
+    "Import a row for an active Atlas with Active = no.",
+    "Import an invoice naming an inactive customer.",
+    "Import a customer with Active value maybe."
+   ],
+   "ex": [
+    "Atlas created Active with the note \"Imported as Active. Make it inactive by hand if needed.\"; stock 40 kept.",
+    "Inactive Atlas row fails \"Reactivate it first\"; stays inactive.",
+    "Active Atlas: price updated; stays Active.",
+    "Invoice row rejected \"Reactivate it first\".",
+    "A bad value such as \"maybe\" fails the row; a new customer or supplier with \"no\" is created Active with the note."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "Review card E1 hand-check (fix4a-item-import.test.ts, import-masters.test.ts)."
+  },
+  {
+   "id": "TST-BC-1",
+   "s": "mast",
+   "sl": "Barcode (S23-2, v41)",
+   "t": "Barcode is tidied when saved",
+   "p": "Spaces and hyphens go; a valid ISBN-10 becomes its ISBN-13.",
+   "st": [
+    "Save items with: 0-306-40615-2 · 0 8044 2957 X · 978-0-306-40615-7 · 0306406153 · 96385074 · 036000291452 · SHELF-A12.",
+    "Try a 65-character code and 12*34."
+   ],
+   "ex": [
+    "9780306406157 · 9780804429573 · 9780306406157.",
+    "Wrong check digit kept as typed; EAN-8 and UPC-A kept; SHELF-A12 stored as SHELFA12.",
+    "65 characters or 12*34: validation error, nothing changes."
+   ],
+   "r": "a",
+   "rn": "API (items create / patch)",
+   "src": "Review card E2 hand-check (s23-item-barcode.test.ts)."
+  },
+  {
+   "id": "TST-BC-2",
+   "s": "mast",
+   "sl": "Barcode (S23-2)",
+   "t": "Scan lookup returns what a line needs",
+   "p": "A scan finds the item (even from ISBN-10) with prices and stock.",
+   "st": [
+    "Atlas: barcode 9780306406157, selling 450, cost 300, MRP 500, GST 5%, 12 in stock.",
+    "Scan 0 306 40615 2."
+   ],
+   "ex": [
+    "Atlas, each, selling 450.00, cost 300.00, MRP 500.00, GST 5%, stock 12, active.",
+    "A scan only finds items of the company asked about."
+   ],
+   "r": "a",
+   "rn": "API (/items/by-barcode)",
+   "src": "Review card E2 hand-check (s23-item-barcode.test.ts)."
+  },
+  {
+   "id": "TST-BC-3",
+   "s": "mast",
+   "sl": "Barcode (S23-2)",
+   "t": "Two items, one barcode: warn and allow",
+   "p": "Same code on two items warns and allows; the scan offers both.",
+   "st": [
+    "Save Zed Atlas (active) and Aaa Old Atlas (inactive) with the same code.",
+    "Scan the code. Check duplicates while editing one of them."
+   ],
+   "ex": [
+    "Scan returns both: Zed first, Aaa marked inactive.",
+    "The duplicate check leaves out the item you are editing."
+   ],
+   "r": "a",
+   "rn": "API (/items/duplicates)",
+   "src": "Review card E2 hand-check (s23-item-barcode.test.ts)."
+  },
+  {
+   "id": "TST-BC-4",
+   "s": "mast",
+   "sl": "Barcode (S23-2)",
+   "t": "Barcode column in import and export",
+   "p": "Barcode travels in item import and export.",
+   "st": [
+    "Import items with Barcode 0-306-40615-2, then a later row with a blank Barcode cell.",
+    "Export items."
+   ],
+   "ex": [
+    "Created with 9780306406157; the blank cell leaves it unchanged.",
+    "Export has a Barcode column with 9780306406157."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "Review card E2 hand-check (s23-item-barcode.test.ts, exports tests)."
+  },
+  {
+   "id": "TST-PB-3",
+   "s": "mast",
+   "sl": "Part B end to end, row 2",
+   "t": "Fair as Project, subscription, merge, sign-in, year lock",
+   "p": "The fair, subscription, customer merge, sign-in and year-lock flows work for a non-engineer.",
+   "st": [
+    "Fair as Project: Save & New, incentive, fair P&L.",
+    "Subscription settlement.",
+    "Customer merge.",
+    "Forgot password and idle timeout (1 hour).",
+    "FY lock (see TST-FY-1)."
+   ],
+   "ex": [
+    "The fair's invoices go to its host customer and the fair P&L ties to the books. Pune Book Fair in October: net sales 12,000 (13,000 invoiced, 1,000 credit note).",
+    "No exact figure is on file for subscription, merge or sign-in: use your own."
+   ],
+   "r": "s",
+   "rn": "Needs the new screens (frontend phases 1, 3, 8 and 10)",
+   "src": "Testing.md Part B row \"End to end\" (second row); october.e2e.test.ts (\"Sales by fair\")."
+  },
+  {
+   "id": "TST-PB-6",
+   "s": "mast",
+   "sl": "Part B usability",
+   "t": "Plain errors, form state, negative stock",
+   "p": "A non-engineer is never stuck on a technical message.",
+   "st": [
+    "Trigger common errors; read each message.",
+    "Lose the network mid-form and retry.",
+    "Sell more than the stock."
+   ],
+   "ex": [
+    "Errors in plain English; the form keeps what you typed after a network error.",
+    "Negative stock is blocked with an \"Add stock\" path."
+   ],
+   "r": "s",
+   "rn": "Needs the new screens (frontend phase 11)",
+   "src": "Testing.md Part B row \"Usability\". No figures in the source."
+  },
+  {
+   "id": "TST-G-1",
+   "s": "dates",
+   "sl": "G (back-dating confirm)",
+   "t": "Past-month confirm table",
+   "p": "An entry dated in an earlier calendar month needs a confirm; a locked year beats it.",
+   "st": [
+    "Set today to 15 Mar 2026.",
+    "Enter an entry dated Feb 2026, one dated Mar 2026, then a Feb entry with the year locked."
+   ],
+   "ex": [
+    "Feb: refused, nothing posted; with the confirm it posts.",
+    "Mar: posts, no question.",
+    "Feb with the year locked: refused \"year locked\", still refused with the confirm.",
+    "Cancelling never asks (the reversal is dated today)."
+   ],
+   "r": "a",
+   "rn": "API (confirmBackdatedMonth)",
+   "src": "Review card C1 hand-check; backdating.test.ts (122 tests)."
+  },
+  {
+   "id": "TST-G-2",
+   "s": "dates",
+   "sl": "G",
+   "t": "Past month means calendar month, not age",
+   "p": "The question is about the calendar month, not how old the entry is.",
+   "st": [
+    "With today 1 Dec, enter an entry dated 30 Nov.",
+    "With today 31 Dec, enter an entry dated 1 Dec."
+   ],
+   "ex": [
+    "1 Dec / 30 Nov: asks. 31 Dec / 1 Dec: does not ask."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "Review card C1 watch (backdating.test.ts)."
+  },
+  {
+   "id": "TST-G-3",
+   "s": "dates",
+   "sl": "G",
+   "t": "Transfers and vouchers ask too",
+   "p": "All dated entry points ask, including internal transfers, vouchers and bank-feed Add.",
+   "st": [
+    "Back-date in an earlier month: an internal transfer, a money voucher and a bank-feed Add."
+   ],
+   "ex": [
+    "Each asks for the confirm (30 entry points are covered by the tests: invoices, bills, expenses, payments, credit notes, refunds, transfers, vouchers, bank-feed Add and others)."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "Review card C1 watch and ruled list (S19-3 N1); backdating.test.ts. No rupee figures in the source."
+  },
+  {
+   "id": "TST-N2-1",
+   "s": "dates",
+   "sl": "N2-N5, F2 (stored today)",
+   "t": "Set \"today\", back and forward",
+   "p": "Moving today back needs a reason; forward does not; both are audited.",
+   "st": [
+    "With today 15 Mar 2026, set today to 1 Mar with no reason, then with a reason.",
+    "Set today to 20 Mar."
+   ],
+   "ex": [
+    "No reason: refused (\"Moving today back from 2026-03-15 to 2026-03-01 ... give a reason\").",
+    "With reason: saved and audited with before and after.",
+    "20 Mar: saved and audited, no reason needed."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "Review card C2 hand-check; backdating.test.ts."
+  },
+  {
+   "id": "TST-N2-2",
+   "s": "dates",
+   "sl": "N2-N5, G (RC-5, RC-8)",
+   "t": "Import commit confirm; restore clears today",
+   "p": "An import with past-month rows needs its own confirm at commit.",
+   "st": [
+    "Commit an import with a February row with no confirm, then with confirm.",
+    "Restore a backup after setting today."
+   ],
+   "ex": [
+    "Without confirm refused; with it posts and is counted in the result.",
+    "Restoring a backup clears a set today; the change survives a restart."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "Review card C2 hand-check and watch; decisions.md S21-4 (2),(3)."
+  },
+  {
+   "id": "TST-N4",
+   "s": "dates",
+   "sl": "N2-N5, F2",
+   "t": "Cancel reasons, fair get/edit, all-payments list, overlap confirm",
+   "p": "The smaller N4 and N5 additions work.",
+   "st": [
+    "Cancel a bill and an expense and give a reason.",
+    "Open a fair by id and edit it.",
+    "Open the all-payments list.",
+    "Save an opening set that overlaps posted documents."
+   ],
+   "ex": [
+    "The reason appears in the audit event.",
+    "The fair opens and edits; the list shows every payment.",
+    "The overlap asks for a confirm (see TST-F-3)."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "decisions.md line on N2-N5 (N4 optional cancel reason on bills and expenses; N5 fair get-by-id and all-payments list); Progress.md slice row N2-N5, F2. No figures in the source."
+  },
+  {
+   "id": "TST-FY-1",
+   "s": "dates",
+   "sl": "S16 slice (FY lock)",
+   "t": "Lock a financial year",
+   "p": "Nothing can post inside a locked year; cancelling still works; reopening is audited.",
+   "st": [
+    "Lock FY 2025-26.",
+    "Finalise an invoice dated Jan 2026. Record a payment dated Jan 2026.",
+    "Cancel a Jan 2026 invoice today.",
+    "Reopen FY 2025-26 and finalise."
+   ],
+   "ex": [
+    "Invoice and payment: refused \"year locked\".",
+    "Cancel: refused while today is still inside the locked year; once today is after the year end it is allowed and the reversal is dated today.",
+    "Reopening needs a reason (BF-6); after reopening it posts; lock and reopen (with the reason) are both in the audit log.",
+    "Locking one business leaves another business free; an import lists each refused row."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "Review card C5 hand-check (financial-year-lock.test.ts). Reason-required-to-reopen is in After the B-F fixes."
+  },
+  {
+   "id": "TST-FY-2",
+   "s": "dates",
+   "sl": "S16 slice / October Step 9",
+   "t": "Lock the year on the October world",
+   "p": "The October world ends with a lock, a refused entry and a verified chain.",
+   "st": [
+    "Lock FY 2025-26.",
+    "Try a cash expense of Rs 500 dated 31 Oct 2025.",
+    "Check the Trial Balance and run the audit verify."
+   ],
+   "ex": [
+    "Refused (mentions lock); the Trial Balance is unchanged; the audit chain verifies ok."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "october.e2e.test.ts (\"Step 9: lock FY 2025-26; a cash expense dated 31 Oct is refused\")."
+  },
+  {
+   "id": "TST-R6-1",
+   "s": "dates",
+   "sl": "R6 (audit log hash chain)",
+   "t": "Audit verify says ok, or names the first broken event",
+   "p": "The chain of fingerprints reports tampering.",
+   "st": [
+    "Call GET /audit/verify on a clean log.",
+    "(On a COPY of the database) change one audit reason to \"forged\" and verify again."
+   ],
+   "ex": [
+    "Clean: \"ok\" with the count checked.",
+    "After the change: not ok, naming that event. The five-event test log: edit event 3 gives \"broken at event 3, hash mismatch\"; delete event 3 gives broken at event 4; a row with no fingerprint gives \"unchained row\"."
+   ],
+   "r": "a",
+   "rn": "API (GET /audit/verify). Tampering must be done on a copy.",
+   "src": "Review card F1 hand-check (audit-chain.test.ts, 29; n2-n5.test.ts); Progress.md R6 row."
+  },
+  {
+   "id": "TST-R6-2",
+   "s": "dates",
+   "sl": "R6",
+   "t": "Posted entries and audit rows cannot be edited",
+   "p": "The app refuses to edit or delete audit rows or posted journals.",
+   "st": [
+    "Try to change the amount or account of a posted journal line, and to delete a posted entry.",
+    "Try to edit or delete an audit row."
+   ],
+   "ex": [
+    "Each is refused (\"immutable\" for the journal; \"append-only\" for the audit log)."
+   ],
+   "r": "a",
+   "rn": "API / database level",
+   "src": "Review card F1 plain text and hand-check (audit-chain.test.ts)."
+  },
+  {
+   "id": "TST-R6-3",
+   "s": "dates",
+   "sl": "R6 (audit events)",
+   "t": "Audit events carry the user and reason; attachment and restore are logged",
+   "p": "Uploading or deleting an attachment, and restoring a backup, write audit events with the signed-in user.",
+   "st": [
+    "Upload and delete an attachment; restore a backup.",
+    "Read the audit log."
+   ],
+   "ex": [
+    "Events attachment.uploaded, attachment.deleted and backup.restored, each with the actor (restore uses actor \"restore\") and a reason where given; no event has an empty actor."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "Review card C7 (3) and F1 watch; Testing.md Session 17 builder results (audit events); decisions.md S21-1 (17). No figures in the source."
+  },
+  {
+   "id": "TST-A2-1",
+   "s": "batchA",
+   "sl": "A2/A3 slice 1 (v42)",
+   "t": "Customer statement: invoice, receipt, note, refund",
+   "p": "The statement is one running balance that goes below zero when we owe the customer.",
+   "st": [
+    "Ramesh: INV 1,000 (1 Dec), receipt 1,000 (5 Dec), CN-001 of 300 (10 Dec), refund of 300 from the bank (12 Dec).",
+    "Open Ramesh's statement."
+   ],
+   "ex": [
+    "Statement running: 1,000 / 0 / 300 Cr (-300) / 0; closing equals Receivables less Customer Credits."
+   ],
+   "j": [
+    "CN-001: Dr Sales 300 / Cr Customer Credits 300",
+    "Refund: Dr Customer Credits 300 / Cr Bank 300"
+   ],
+   "r": "a",
+   "rn": "API (a2-statement-option-a.test.ts world)",
+   "src": "A2-A3 design §9, slice 1 rows 1; A2-A3 Slice 1 plan Task (statement figures: INVOICE +100,000 paise, PAYMENT -100,000, CREDIT_NOTE -30,000, CREDIT_NOTE_REFUND +30,000)."
+  },
+  {
+   "id": "TST-A2-2",
+   "s": "batchA",
+   "sl": "A2/A3 slice 1",
+   "t": "Cancel that refund",
+   "p": "A refund can be cancelled by reversal and the credit becomes open again.",
+   "st": [
+    "Cancel the refund of TST-A2-1.",
+    "Read statement and the credit note."
+   ],
+   "ex": [
+    "Reversal Dr Bank 300 / Cr Customer Credits 300; statement ends 300 Cr; CN-001 refundable 300 again; the refund row disappears from the statement.",
+    "A second cancel is refused; a refund can be recorded again; the credit note can then be cancelled."
+   ],
+   "j": [
+    "Dr Bank 300 / Cr Customer Credits 300"
+   ],
+   "r": "a",
+   "rn": "API (cancel refund route)",
+   "src": "A2-A3 design §9 slice 1 row 2; a2-refund-cancel.test.ts; a2-statement-option-a.test.ts (\"refund cancelled\": closing -30,000 paise)."
+  },
+  {
+   "id": "TST-A2-3",
+   "s": "batchA",
+   "sl": "A2/A3 slice 1",
+   "t": "Use the note's 300 on a later invoice, then undo",
+   "p": "A credit-note credit can be used on another invoice, and the use can be undone.",
+   "st": [
+    "Instead of the refund, use CN-001's 300 on INV-002 of 1,000 (15 Dec), use on 20 Dec.",
+    "Read the statement and balances.",
+    "Undo the use."
+   ],
+   "ex": [
+    "Rows +300 (CREDIT_USED) and -300 (CREDIT_APPLIED) net to nil; balance 1,000 - 300 = 700; Receivables 700.",
+    "After the undo both rows are gone; closing is still 700; Receivables 1,000 (INV-002 owed in full), Customer Credits 300."
+   ],
+   "j": [
+    "Use: Dr Customer Credits 300 / Cr Receivables 300"
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "A2-A3 design §9 slice 1 row 3; A2-A3 Slice 1 plan (credit used instead / use undone: closing 70,000 paise); a2-credit-unapply.test.ts."
+  },
+  {
+   "id": "TST-A2-4",
+   "s": "batchA",
+   "sl": "A2/A3 slice 1",
+   "t": "Supplier side: bill paid, return, refund received, cancel",
+   "p": "The supplier statement goes negative (supplier owes us) and returns to nil.",
+   "st": [
+    "Bill 2,000 paid. Return of 500. Refund of 500 received.",
+    "Cancel the refund.",
+    "Also: a return of 500 on an unpaid bill of 2,000."
+   ],
+   "ex": [
+    "Supplier statement 2,000 / 0 / 500 Dr (owes us, -500) / 0.",
+    "After cancelling the refund the closing is -500.",
+    "Unpaid bill 2,000, return 500: RETURN -500 and closing 1,500 (unchanged from before)."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "A2-A3 design §9 slice 1 row 4; a2-statement-option-a.test.ts (\"bill paid, return, refund\", \"supplier refund cancelled: closing -50,000\", \"return on an unpaid bill: closing 150,000\" in paise)."
+  },
+  {
+   "id": "TST-A2-5",
+   "s": "batchA",
+   "sl": "A2/A3 slice 1",
+   "t": "Cancel a refund on an opening credit, and a receipt",
+   "p": "Opening-credit refunds and supplier receipts can also be cancelled.",
+   "st": [
+    "Take TST-OC1: cancel the 3,000 refund.",
+    "Take TST-OC2: cancel the 2,000 receipt.",
+    "Then reverse each opening credit."
+   ],
+   "ex": [
+    "A second cancel is refused; an unknown id is refused; the credit can then be reversed; a refund can be recorded again; the list shows the cancel state.",
+    "No separate rupee figure is on file: your figure is the opening -5,000 / +2,000 returning."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "a2-opening-refund-cancel.test.ts; A2-A3 Slice 1 plan. No separate figure in the source."
+  },
+  {
+   "id": "TST-A2-6",
+   "s": "batchA",
+   "sl": "A2/A3 slice 1",
+   "t": "Cash basis after cancelling a refund or undoing a use",
+   "p": "A cancel is counted in the month of the cancel; the earlier month stays.",
+   "st": [
+    "Refund a note in one month, cancel the refund the next month; run the cash P&L for both."
+   ],
+   "ex": [
+    "The refund month stands; the cancel month takes it back; a same-day refund and cancel nets to nil; an undone use and a supplier refund cancel behave the same."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "a2-cash-basis-cancel.test.ts test names. The figures use the same Rs 300 as TST-A2-1 but are not stated in the test titles: write your own."
+  },
+  {
+   "id": "TST-A2-7",
+   "s": "batchA",
+   "sl": "A2/A3 slice 2",
+   "t": "Cash sale: Return and refund now",
+   "p": "One counter action posts the note and the refund, and Cash and Sales both fall.",
+   "st": [
+    "Cash sale INV of Rs 1,000.",
+    "Use \"Return and refund now\" for 300 cash.",
+    "Open the entries, Cash and Sales."
+   ],
+   "ex": [
+    "Cash 700, Sales 700, Customer Credits 0."
+   ],
+   "j": [
+    "Note: Dr Sales 300 / Cr Customer Credits 300",
+    "Refund: Dr Customer Credits 300 / Cr Cash 300"
+   ],
+   "r": "a",
+   "rn": "API (POST /credit-notes/return-and-refund)",
+   "src": "A2-A3 design §9 slice 2 row 1; a2-return-and-refund.test.ts; a2-return-and-refund-routes.test.ts."
+  },
+  {
+   "id": "TST-A2-8",
+   "s": "batchA",
+   "sl": "A2/A3 slice 2",
+   "t": "Note on a cash sale, refunded later; HDFC sale",
+   "p": "A note on a paid-at-once sale never touches Cash or Bank; the refund is its own row from the account you pick.",
+   "st": [
+    "Make a note of 300 on the cash sale without refunding.",
+    "Refund it next month.",
+    "For a sale paid into HDFC, check the bank before and after the refund."
+   ],
+   "ex": [
+    "The note goes to Customer Credits (cash sale: all of it); the refund is Dr Customer Credits / Cr Cash.",
+    "HDFC does not move until the refund, and the refund goes from the account the user picks.",
+    "The note cannot be cancelled while its refund is live; the cash-sale invoice cannot be cancelled while a note is live; refund first, then the note."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "a2-paid-at-once-notes.test.ts titles; a2-return-and-refund.test.ts (\"each half cancels on its own\"); Testing.md corners row \"Paid-at-once sale / bill + note\" (S25-2 (2))."
+  },
+  {
+   "id": "TST-A2-9",
+   "s": "batchA",
+   "sl": "A2/A3 slice 2",
+   "t": "Cash basis on a cash-sale note",
+   "p": "A cash-sale note counts when the money goes back or the credit is used, not on the note date.",
+   "st": [
+    "Cash sale of 1,000 in December; note of 300.",
+    "Run the cash and accrual P&L for Dec and Jan in each case below."
+   ],
+   "ex": [
+    "Same-day counter return: Dec Sales 700, as before.",
+    "Refund next month: cash Dec 1,000 and Jan -300; accrual Dec 700.",
+    "Note not yet refunded: nothing counted on cash basis.",
+    "Refund cancelled: Dec 700, Jan +300.",
+    "Credit used on a credit invoice: source side counts -300 on 20 Dec.",
+    "Never refunded, note cancelled: cash Dec 1,000 and Jan 0; accrual Dec 700, Jan +300.",
+    "Refund and note both cancelled later: cash Dec 1,000, Jan -300, Feb +300.",
+    "Stock item: cost of goods moves back on the refund date, not the note date."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "a2-cash-basis-paid-at-once.test.ts (titles; figures in paise there, 100,000 = Rs 1,000); Testing.md A2/A3 slice 2 row; S26-7 (1)."
+  },
+  {
+   "id": "TST-A2-10",
+   "s": "batchA",
+   "sl": "A2/A3 slice 2",
+   "t": "Paid-at-once bill: return and refund (supplier side)",
+   "p": "The purchase mirror: return goes to Supplier Credits and the refund is its own row.",
+   "st": [
+    "A bill of 2,000 paid at once; return of 500.",
+    "Record the refund of 500 (supplier statement).",
+    "Cash basis: refund next month; return cancelled; refund and return both cancelled later."
+   ],
+   "ex": [
+    "Return goes to Supplier Credits; statement -500 and +500, closing 0, no row for the bill; if not refunded, closing -500 = Payables 0 less Supplier Credits 500.",
+    "Cash basis: expense Dec 2,000 and Jan -500 when refunded next month; return cancelled never refunded: Dec 2,000 and Jan 0; both cancelled later: Dec 2,000, Jan -500, Feb +500.",
+    "A credit bill is refused for Return and refund now; no account picked means nothing is saved."
+   ],
+   "r": "a",
+   "rn": "API (POST /purchase-returns/return-and-refund)",
+   "src": "a2-paid-at-once-notes.test.ts; a2-statement-paid-at-once.test.ts; a2-cash-basis-paid-at-once.test.ts (expense Dec 200,000, Jan -50,000 paise); a2-return-and-refund.test.ts."
+  },
+  {
+   "id": "TST-A2-11",
+   "s": "batchA",
+   "sl": "A2/A3 slice 2 (October)",
+   "t": "October event 17 after the slice 2 change",
+   "p": "The October end figures did not move; only Sunrise's statement rows changed.",
+   "st": [
+    "Run the October world; read Sunrise's customer statement."
+   ],
+   "ex": [
+    "INV-004/25-26 INVOICE +5,000; CN-001/25-26 CREDIT_NOTE -1,000; CN-001/25-26 CREDIT_NOTE_REFUND +1,000; closing 5,000.",
+    "Cash, P&L and cash flow figures are the same as the approved ones (\"customers out 6,000\")."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "october.e2e.test.ts (\"Customer statements\"); decisions.md S26-11 (he is to review this step change); A2-A3 design §9 slice 2 row 2."
+  },
+  {
+   "id": "TST-A3-1",
+   "s": "batchA",
+   "sl": "A2/A3 slice 3 (planned)",
+   "t": "Discount the QuickBooks way: receipt 980 plus note 20",
+   "p": "A short receipt is a part payment and the discount is a credit note; owed becomes nil.",
+   "st": [
+    "INV 1,000. Receipt 980.",
+    "Credit note \"Discount\" 20 linked to the invoice, GST no change."
+   ],
+   "ex": [
+    "Receipt Dr Bank 980 / Cr Receivables 980; CN Dr Discount Allowed 20 / Cr Receivables 20; owed nil; statement rows 1,000 / 20 / 0."
+   ],
+   "j": [
+    "Receipt: Dr Bank 980 / Cr Receivables 980",
+    "CN: Dr Discount Allowed 20 / Cr Receivables 20"
+   ],
+   "r": "f",
+   "rn": "Needs a fix that is not built yet (slice 3 plan awaiting your OK)",
+   "src": "A2-A3 design §9 slice 3 row 1; Testing.md corners \"Discount the QBO way\" (S26-2)."
+  },
+  {
+   "id": "TST-A3-2",
+   "s": "batchA",
+   "sl": "A2/A3 slice 3 (planned)",
+   "t": "Unlinked discount note, then used; rated discount note",
+   "p": "A note not tied to an invoice becomes a credit, used later; a rated discount reduces GST.",
+   "st": [
+    "Same CN with no link, then use it on the invoice.",
+    "CN \"Discount\" 100 at 18% CGST+SGST, linked."
+   ],
+   "ex": [
+    "CN Dr Discount Allowed 20 / Cr Customer Credits 20; use Dr Customer Credits 20 / Cr Receivables 20.",
+    "Dr Discount Allowed 100, Dr Output CGST 9, Dr Output SGST 9 / Cr Receivables 118."
+   ],
+   "r": "f",
+   "rn": "Needs a fix that is not built yet (slice 3)",
+   "src": "A2-A3 design §9 slice 3 rows 2 and 3."
+  },
+  {
+   "id": "TST-A3-3",
+   "s": "batchA",
+   "sl": "A2/A3 slice 3 (planned)",
+   "t": "Supplier discount by debit note DN-001",
+   "p": "Payment 980 plus a debit note \"Discount\" 20 replaces the old 980 + 20 row.",
+   "st": [
+    "Bill 1,000. Pay 980.",
+    "Debit note DN-001/25-26 \"Discount\" 20 linked."
+   ],
+   "ex": [
+    "Dr Payables 20 / Cr Discount Received 20; Payables 0, Discount Received 20 (same end figures as TST-SD)."
+   ],
+   "j": [
+    "Dr Payables 20 / Cr Discount Received 20"
+   ],
+   "r": "f",
+   "rn": "Needs a fix that is not built yet (slice 3)",
+   "src": "A2-A3 design §9 slice 3 row 4; Testing.md corners \"Supplier discount\" (S26-3)."
+  },
+  {
+   "id": "TST-A4-1",
+   "s": "batchA",
+   "sl": "A2/A3 slice 4 (planned)",
+   "t": "Bank line marked Customer refund",
+   "p": "A bank line becomes a refund of an existing note, never posted twice; undo cancels the refund.",
+   "st": [
+    "Bank OUT 300: mark \"Customer refund\", Ramesh, link CN-001.",
+    "Undo the match."
+   ],
+   "ex": [
+    "Dr Customer Credits 300 / Cr HDFC 300; link CUSTOMER_REFUND; undo: refund cancelled, CN-001's 300 open again."
+   ],
+   "j": [
+    "Dr Customer Credits 300 / Cr HDFC 300"
+   ],
+   "r": "f",
+   "rn": "Needs a fix that is not built yet (slice 4)",
+   "src": "A2-A3 design §9 slice 4 row; Testing.md corners rows \"Bank line -> refund\", \"Cancel refund / undo bank match\"."
+  },
+  {
+   "id": "TST-C1",
+   "s": "batchA",
+   "sl": "Corner 1 (S26-1)",
+   "t": "Customer in credit, on the screens",
+   "p": "Statement 300 Cr below zero; refund returns it to 0.",
+   "st": [
+    "INV 1,000 paid; CN 300; refund 300.",
+    "Check entry, statement, Trial Balance and Balance Sheet by hand."
+   ],
+   "ex": [
+    "Statement 300 Cr after the note; refund 300 brings it to 0."
+   ],
+   "r": "s",
+   "rn": "Needs the new screens (frontend phases 4, 5, 9). The same figures run by API as TST-A2-1.",
+   "src": "Testing.md corners row \"Customer in credit\" (S26-1)."
+  },
+  {
+   "id": "TST-C2",
+   "s": "batchA",
+   "sl": "Corner 2 (S26-1)",
+   "t": "Supplier owes us, on the screens",
+   "p": "Supplier statement 500 Dr; supplier refund returns it to 0.",
+   "st": [
+    "Bill 2,000 paid; return 500; supplier refund.",
+    "Check entry, statement, Trial Balance and Balance Sheet by hand."
+   ],
+   "ex": [
+    "Supplier statement 500 Dr (owes us) after the return; refund brings it to 0."
+   ],
+   "r": "s",
+   "rn": "Needs the new screens (frontend phases 6, 9). Same figures by API as TST-A2-4.",
+   "src": "Testing.md corners row \"Supplier owes us\" (S26-1)."
+  },
+  {
+   "id": "TST-C4",
+   "s": "batchA",
+   "sl": "Corner 4 (S25-2 (2))",
+   "t": "Paid-at-once sale or bill plus note, on the screens",
+   "p": "The note never touches Cash or Bank; the refund is its own row.",
+   "st": [
+    "Make a note on a paid-at-once sale and on a paid-at-once bill; then refund separately."
+   ],
+   "ex": [
+    "No Cash/Bank line on the note; the refund appears as its own row (figures as TST-A2-7 and TST-A2-10)."
+   ],
+   "r": "s",
+   "rn": "Needs the new screens (frontend phases 4 to 6)",
+   "src": "Testing.md corners row \"Paid-at-once sale / bill + note\"."
+  },
+  {
+   "id": "TST-C5",
+   "s": "batchA",
+   "sl": "Corner 5 (S25-2 (1))",
+   "t": "Bank line to refund, never posted twice",
+   "p": "Marking a bank line as a refund links an existing note or creates note plus refund; no double posting.",
+   "st": [
+    "Bank line: mark \"Customer refund\" and link an existing note.",
+    "Bank line: mark \"Supplier refund\" and create the note and refund."
+   ],
+   "ex": [
+    "One entry per refund; the bank line is matched once."
+   ],
+   "r": "f",
+   "rn": "Needs a fix that is not built yet (slice 4) and the new screens (phase 7)",
+   "src": "Testing.md corners row \"Bank line -> refund\". No figures in the source except TST-A4-1."
+  },
+  {
+   "id": "TST-C6",
+   "s": "batchA",
+   "sl": "Corner 6 (D4)",
+   "t": "Cancel refund / undo bank match",
+   "p": "The refund is reversed and the note credit is open again.",
+   "st": [
+    "Cancel a refund from its screen.",
+    "Undo a bank match that created a refund."
+   ],
+   "ex": [
+    "Refund reversed; note credit open again (300 as TST-A2-2)."
+   ],
+   "r": "s",
+   "rn": "Needs the new screens (phases 5 to 7); undoing a bank match needs slice 4 (not built)",
+   "src": "Testing.md corners row \"Cancel refund / undo bank match\" (D4)."
+  },
+  {
+   "id": "TST-C7",
+   "s": "batchA",
+   "sl": "Corner 7 (S26-2)",
+   "t": "Discount the QuickBooks way, on the screens",
+   "p": "Receipt 980 plus credit note Discount 20 leaves nothing owed, in two statement rows.",
+   "st": [
+    "Invoice 1,000; receipt 980; credit note \"Discount\" 20."
+   ],
+   "ex": [
+    "Owed nil; two statement rows (receipt and note)."
+   ],
+   "r": "f",
+   "rn": "Needs a fix that is not built yet (slice 3) and the new screens (phase 5)",
+   "src": "Testing.md corners row \"Discount the QBO way\"; A2-A3 design §9 slice 3."
+  },
+  {
+   "id": "TST-C8",
+   "s": "batchA",
+   "sl": "Corner 8 (S26-3)",
+   "t": "Supplier discount, on the screens",
+   "p": "Payment 980 plus debit note Discount 20 books Discount Received 20.",
+   "st": [
+    "Bill 1,000; payment 980; debit note \"Discount\" 20."
+   ],
+   "ex": [
+    "Discount Received 20; payables nil."
+   ],
+   "r": "f",
+   "rn": "Needs a fix that is not built yet (slice 3) and the new screens (phase 5/6)",
+   "src": "Testing.md corners row \"Supplier discount\"."
+  },
+  {
+   "id": "TST-C9",
+   "s": "batchA",
+   "sl": "Corner 9 (S26-3, D5)",
+   "t": "GST on a note line",
+   "p": "A discount note defaults to no GST change; picking a rate reduces output GST.",
+   "st": [
+    "Credit note line with the default.",
+    "Credit note line with a GST rate picked."
+   ],
+   "ex": [
+    "Default: GST unchanged. Rate picked: output GST reduced (as TST-A3-2: 100 at 18% reduces CGST 9 and SGST 9)."
+   ],
+   "r": "f",
+   "rn": "Needs a fix that is not built yet (slice 3) and the new screens (phase 4)",
+   "src": "Testing.md corners row \"GST on a note line\"; A2-A3 design §9 slice 3 row 3."
+  },
+  {
+   "id": "TST-C10",
+   "s": "batchA",
+   "sl": "Corner 10 (S26-2 (2))",
+   "t": "Party-level note with no invoice or bill",
+   "p": "A note can be raised against a customer or supplier with no document, linked optionally, and applied later.",
+   "st": [
+    "Raise a note against a customer with no invoice; apply it later to an invoice."
+   ],
+   "ex": [
+    "It sits as a credit; applying it later nets the invoice (as TST-A3-2: Dr Discount Allowed 20 / Cr Customer Credits 20, then use)."
+   ],
+   "r": "f",
+   "rn": "Needs a fix that is not built yet (slice 3) and the new screens (phase 5)",
+   "src": "Testing.md corners row \"Party-level note\"."
+  },
+  {
+   "id": "TST-C11",
+   "s": "batchA",
+   "sl": "Corner 11 (S26-2 (5))",
+   "t": "Cancel the receipt and the note separately",
+   "p": "Cancelling one leaves the other standing.",
+   "st": [
+    "With TST-A3-1 done: cancel the receipt; restore; cancel the note."
+   ],
+   "ex": [
+    "Cancel receipt: the note stays. Cancel note: the receipt stays."
+   ],
+   "r": "f",
+   "rn": "Needs a fix that is not built yet (slice 3) and the new screens (phases 4, 5)",
+   "src": "Testing.md corners row \"Cancel each separately\"."
+  },
+  {
+   "id": "TST-OCT-1",
+   "s": "oct",
+   "sl": "S16 e2e (October 2025)",
+   "t": "The world and the opening position",
+   "p": "The October world opens as approved.",
+   "st": [
+    "Enter the October world: HDFC 50,000, Cash 20,000, Raman's opening 5,900, Om's opening supplier balance 3,000; INV-001 for Raman 23,600 (2 Oct); the 12,000 cash deposit; FIFO stock."
+   ],
+   "ex": [
+    "Opening cash 70,000. FIFO before INV-004: Novel A has 2 at Rs 100; PB-001 lot 110 at Rs 150; CN-001 layer 5 at Rs 100."
+   ],
+   "r": "a",
+   "rn": "API (october.e2e.test.ts is the script)",
+   "src": "October e2e test names (\"world and openings\", \"FIFO queue before INV-004\"); review card D1 opening line."
+  },
+  {
+   "id": "TST-OCT-2",
+   "s": "oct",
+   "sl": "S16 e2e (October 2025)",
+   "t": "Trial Balance at 31 Oct",
+   "p": "Every row and nothing else; debit equals credit.",
+   "st": [
+    "Run the Trial Balance as at 31 Oct 2025."
+   ],
+   "ex": [
+    "HDFC 71,966 · Cash 8,550 · Receivables 5,000 · Inventory 15,550 · Input CGST 522 and Input SGST 522 · Cost of goods 18,450 · Rent 2,000 · Printing 1,000 · Bank charges 300 (all Dr).",
+    "Opening Balance Equity 87,900 · Sales 35,600 · Output CGST 180 and Output SGST 180 (all Cr).",
+    "Total debit = total credit = Rs 1,23,860; Payables, Supplier Credits and Customer Credits are 0.",
+    "GST: output 360, input 1,044, net 684 to claim back."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "october.e2e.test.ts (\"Trial Balance 31 Oct (section 3)\" and expectedTrialBalance)."
+  },
+  {
+   "id": "TST-OCT-3",
+   "s": "oct",
+   "sl": "S16 e2e",
+   "t": "Profit and Loss, accrual",
+   "p": "Accrual P&L for 1 to 31 Oct.",
+   "st": [
+    "Run P&L 1 to 31 Oct 2025, accrual."
+   ],
+   "ex": [
+    "Sales 35,600; cost of goods 18,450; rent 2,000; printing 1,000; bank charges 300; net 13,850.",
+    "1 to 7 Oct accrual profit 11,800 (23,600 less 11,800 cost)."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "october.e2e.test.ts (\"Profit & Loss 1-31 Oct, ACCRUAL\", \"Payment dates (R2)\"); Testing.md \"October cash-basis P&L\"."
+  },
+  {
+   "id": "TST-OCT-4",
+   "s": "oct",
+   "sl": "S16 e2e / 7d, 8c",
+   "t": "Profit and Loss, cash basis",
+   "p": "Cash-basis P&L is lower because INV-004's payment was cancelled.",
+   "st": [
+    "Run P&L 1 to 31 Oct, cash basis.",
+    "Run 1 to 7 Oct and 1 to 8 Oct cash."
+   ],
+   "ex": [
+    "Sales 30,600; cost of goods 15,550; rent 2,000; printing 1,000; bank charges 300; net 11,750 (Testing.md: 30,600 / 15,550 / 11,750 and 0 / 11,800).",
+    "1 to 7 Oct cash profit 0 (Raman paid 8 Oct); to 8 Oct cash profit 11,800.",
+    "Extra, NOT in the approved workings: Pune Book Fair cash basis sales 7,000, cost of goods 3,750, rent 2,000, net 1,250."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "october.e2e.test.ts (\"Profit & Loss ... CASH\", \"Payment dates (R2)\", \"EXTRA, NOT IN THE APPROVED WORKINGS\"); Testing.md Hand-worked figures \"October cash-basis P&L\"."
+  },
+  {
+   "id": "TST-OCT-5",
+   "s": "oct",
+   "sl": "S16 e2e",
+   "t": "Balance Sheet at 31 Oct",
+   "p": "Assets equal liabilities plus equity.",
+   "st": [
+    "Run the Balance Sheet as at 31 Oct 2025."
+   ],
+   "ex": [
+    "Assets Rs 1,02,110 = liabilities 360 + equity 1,01,750 (Opening Balance Equity 87,900 + profit 13,850)."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "october.e2e.test.ts (\"Balance Sheet 31 Oct\"); Frontend master plan Phase 9 (1,02,110 = 360 + 1,01,750)."
+  },
+  {
+   "id": "TST-OCT-6",
+   "s": "oct",
+   "sl": "S16 e2e",
+   "t": "Subledgers agree and sales by fair and item",
+   "p": "Receivables, Payables and Inventory valuation agree with their accounts; sales split by fair and by item adds up.",
+   "st": [
+    "Run receivables, payables, inventory valuation, sales by fair and sales by item."
+   ],
+   "ex": [
+    "Pune Book Fair: invoiced 13,000, credit notes 1,000, net 12,000 (3 invoices, 1 note); outside the fair (INV-001) 23,600; together 35,600 = Sales.",
+    "Novel A: 168 sold for 34,600, 5 returned for 1,000, net 163 and 33,600. Notebook: 50 for 2,000. Items together 35,600."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "october.e2e.test.ts (\"Receivables, Payables, Inventory valuation agree\", \"Sales by fair and by item\")."
+  },
+  {
+   "id": "TST-OCT-7",
+   "s": "oct",
+   "sl": "S16 e2e",
+   "t": "Customer statements",
+   "p": "Raman closes at 0 and Sunrise at 5,000 with no row for the cancelled payment.",
+   "st": [
+    "Open Raman's and Sunrise's statements."
+   ],
+   "ex": [
+    "Raman: OPENING 5,900 (1 Oct), INVOICE 23,600 (2 Oct), PAYMENT -23,600 (8 Oct), OPENING_RECEIPT -5,900 (28 Oct); closing 0.",
+    "Sunrise: INV-004/25-26 +5,000, CN-001/25-26 -1,000, CN-001/25-26 refund +1,000; closing 5,000; nothing for the cancelled 25 Oct payment (S13-1)."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "october.e2e.test.ts (\"Customer statements\")."
+  },
+  {
+   "id": "TST-OCT-8",
+   "s": "oct",
+   "sl": "S16 e2e / R12",
+   "t": "Registers, bank queue and reconciliation",
+   "p": "HDFC and Cash registers and the bank reconciliation end as approved.",
+   "st": [
+    "Open the HDFC and Cash registers.",
+    "Reconcile HDFC to 31 Oct."
+   ],
+   "ex": [
+    "HDFC runs 50,000 > 62,000 > 85,600 > 67,600 > 66,420 > 72,320 > 71,966; Cash closes 8,550.",
+    "Reconciliation: 4 lines arrive ticked, opening ticked by hand, difference 0, 2 cheques uncleared; 84,066 - 18,000 + 5,900 = 71,966."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "october.e2e.test.ts (\"HDFC register runs\", \"Reconciliation to 31 Oct\"); Testing.md Hand-worked figures (R12)."
+  },
+  {
+   "id": "TST-OCT-9",
+   "s": "oct",
+   "sl": "S16 e2e",
+   "t": "Steps 8 and 9: attachment, CSV, backup, lock, audit chain",
+   "p": "The month closes safely.",
+   "st": [
+    "Attach a PDF to PB-001 and list it.",
+    "Export the Trial Balance CSV.",
+    "Back up and restore into a fresh file.",
+    "Lock FY 2025-26 and try a Rs 500 cash expense dated 31 Oct.",
+    "Verify the audit chain."
+   ],
+   "ex": [
+    "PB-001.pdf is listed; CSV header Account,Debit,Credit with rows equal to TST-OCT-2.",
+    "The restored database gives an identical Trial Balance.",
+    "The expense is refused; Trial Balance unchanged; the audit chain verifies."
+   ],
+   "r": "a",
+   "rn": "API",
+   "src": "october.e2e.test.ts (\"Step 8\", \"Step 9\")."
+  },
+  {
+   "id": "TST-OCT-10",
+   "s": "oct",
+   "sl": "S16 e2e (screens)",
+   "t": "October entered only through the screens",
+   "p": "The whole October run through the browser reproduces every figure above.",
+   "st": [
+    "From first run, enter October only through the new screens, then compare TST-OCT-2 to TST-OCT-9 and the cash flow of TST-R13-1."
+   ],
+   "ex": [
+    "Accrual net 13,850; cash net 11,750; Balance Sheet 1,02,110 = 360 + 1,01,750; cash flow 70,000 to 80,516."
+   ],
+   "r": "s",
+   "rn": "Needs the new screens (frontend phase 12)",
+   "src": "Frontend master plan Phase 9 and Phase 12 proof rows; Testing.md Hand-worked figures."
+  },
+  {
+   "id": "TST-PB-1",
+   "s": "oct",
+   "sl": "Part B per slice",
+   "t": "Acceptance sheets, 3 to 5 scenarios per area",
+   "p": "For each area you work 3 to 5 scenarios by hand first, then compare.",
+   "st": [
+    "For Foundation, customers/items, invoices/payments, credit notes, challans/subscriptions, fairs and reports: write your own hand-worked scenarios using the acceptance-sheet template.",
+    "Enter them and record the app's figures."
+   ],
+   "ex": [
+    "Template: Scenario, Inputs, Expected journals (Dr / Cr), Expected stock effect, App actual, Result PASS / FAIL with your initials.",
+    "This workbook is that sheet for the slices already built. Closed slices need none."
+   ],
+   "r": "s",
+   "rn": "Needs the new screens (frontend phase 12)",
+   "src": "Testing.md Part B row \"Per slice\" and the Acceptance-sheet template. No figures in the source."
+  },
+  {
+   "id": "TST-AF-1",
+   "sl": "B1-F1 (S28-1 (1))",
+   "t": "One confirmation with two tick boxes",
+   "p": "An old entry before the opening date AND in a past month asks once, with two separate ticks.",
+   "st": [
+    "With opening 31 Mar 2026 and today in a later month, enter an invoice dated 15 Mar 2026."
+   ],
+   "ex": [
+    "One dialog, two separate checkboxes (before opening / past month); the engine still keeps both confirms; posting needs both ticked."
+   ],
+   "r": "s",
+   "rn": "Needs the new screens (frontend phase 1: the global confirm dialogs)",
+   "src": "decisions.md S28-1 (1); review card B1-F1. No figures in the source.",
+   "s": "after",
+   "n": "Status: Not built yet (S28-1, 2 Dec)."
+  },
+  {
+   "id": "TST-AF-2",
+   "sl": "B3-F2 (S28-1 (2))",
+   "t": "\"Apply credit now\" after an undo",
+   "p": "After undoing a credit use that leaves both a debt and a credit, the screen offers to apply one against the other.",
+   "st": [
+    "Repeat TST-OC4 on the screens: opening credit 5,000, invoice 8,000, full credit note 8,000, then undo the use."
+   ],
+   "ex": [
+    "Customer owes 5,000 again and we owe 10,000; the screen offers \"Apply credit now\"."
+   ],
+   "r": "s",
+   "rn": "Needs the new screens (frontend phase 5)",
+   "src": "decisions.md S28-1 (2); review card B3-F2 (figures).",
+   "s": "after",
+   "n": "Status: Not built yet (S28-1, 2 Dec)."
+  },
+  {
+   "id": "TST-AF-3",
+   "sl": "B4-F1 (S28-1 (3))",
+   "t": "Opening supplier credit on an expense bought on credit",
+   "p": "An opening supplier credit can be used on an expense on credit too, like on a bill.",
+   "st": [
+    "Supplier with an opening credit; an expense on credit for that supplier; use the credit."
+   ],
+   "ex": [
+    "The use works as on a bill (payable falls, credit left shown). No exact figure on file."
+   ],
+   "r": "f",
+   "rn": "Needs a fix that is not built yet (small add-on after slice 3)",
+   "src": "decisions.md S28-1 (3); review card B4-F1.",
+   "s": "after",
+   "n": "Status: Not built yet (S28-1, 2 Dec)."
+  },
+  {
+   "id": "TST-AF-4",
+   "sl": "B4-F2 (S28-1 (3))",
+   "t": "Supplier Balance Detail report",
+   "p": "A supplier report with a minus line for unused credit, as on the customer side.",
+   "st": [
+    "Open Supplier Balance Detail for a supplier with an unused credit."
+   ],
+   "ex": [
+    "A minus line for the unused credit and a total of payables less unused credit (mirror of TST-OC5). No exact figure on file."
+   ],
+   "r": "f",
+   "rn": "Needs a fix that is not built yet (with the frontend reports, phase 9)",
+   "src": "decisions.md S28-1 (3); review card B4-F2.",
+   "s": "after",
+   "n": "Status: Not built yet (S28-1, 2 Dec)."
+  },
+  {
+   "id": "TST-AF-5",
+   "sl": "Overpayments, supplier (S28-1 (4))",
+   "t": "Pay 5,500 on a 5,000 balance",
+   "p": "An overpayment is allowed, the excess is shown and you are asked before it is saved as credit.",
+   "st": [
+    "Supplier balance 5,000. Bank payment of Rs 5,500 categorised at the bank feed (or later)."
+   ],
+   "ex": [
+    "The app shows the excess of 500 and asks before saving it; 5,000 settles the balance and 500 becomes Supplier Credits (an asset, never income).",
+    "Cash basis counts the excess when applied."
+   ],
+   "j": [
+    "Dr Payables 5,000 / Dr Supplier Credits 500 / Cr Bank 5,500"
+   ],
+   "r": "f",
+   "rn": "Needs a fix that is not built yet (slice 3/4 plan, for your OK)",
+   "src": "decisions.md S28-1 (4) (his wording: Rs 5,500 on Rs 5,000). Journal is my reading of that wording.",
+   "s": "after",
+   "n": "Status: Not built yet (S28-1, 2 Dec)."
+  },
+  {
+   "id": "TST-AF-6",
+   "sl": "Overpayments, customer (S28-1 (4))",
+   "t": "Customer pays more than owed",
+   "p": "The extra becomes a customer credit for later use or refund, after an ask.",
+   "st": [
+    "Customer owes a balance; receipt for more than owed."
+   ],
+   "ex": [
+    "The app shows the excess and asks; the excess is Customer Credits (a liability, never income). The source gives no separate customer figure; if you mirror 5,500 on 5,000, the credit is 500."
+   ],
+   "r": "f",
+   "rn": "Needs a fix that is not built yet (slice 3/4 plan)",
+   "src": "decisions.md S28-1 (4) (\"customer side the same\"). No separate figure on file.",
+   "s": "after",
+   "n": "Status: Not built yet (S28-1, 2 Dec)."
+  },
+  {
+   "id": "TST-AF-7",
+   "sl": "Overpayments, GST (S28-1 (4))",
+   "t": "Advance for goods versus advance for taxable services",
+   "p": "The app tells a service advance apart from an ordinary unapplied credit.",
+   "st": [
+    "Receive an advance for goods; receive an advance for a taxable service."
+   ],
+   "ex": [
+    "Goods: GST deferred. Taxable service: GST due on receipt (GST Council FAQ; CGST s.13). No figure on file."
+   ],
+   "r": "f",
+   "rn": "Needs a fix that is not built yet (design for your OK)",
+   "src": "decisions.md S28-1 (4).",
+   "s": "after",
+   "n": "Status: Not built yet (S28-1, 2 Dec)."
+  },
+  {
+   "id": "TST-AF-8",
+   "sl": "C5-F1 (S28-1 (6))",
+   "t": "Reason required to reopen a locked year",
+   "p": "Reopening a locked financial year needs a reason; any user may do it in v1.",
+   "st": [
+    "Lock a year. Try to reopen with no reason, then with a reason."
+   ],
+   "ex": [
+    "No reason: refused. With a reason: reopened and audited with the reason."
+   ],
+   "r": "f",
+   "rn": "Needs a fix that is not built yet (small fix)",
+   "src": "decisions.md S28-1 (6); review card C5-F1.",
+   "s": "after",
+   "n": "Status: Not built yet (S28-1, 2 Dec)."
+  },
+  {
+   "id": "TST-AF-9",
+   "sl": "D3-F1 (S28-1 (7))",
+   "t": "Warning before a PDF would print \"?\"",
+   "p": "Before a PDF download the app warns if any text would print as \"?\".",
+   "st": [
+    "Customer named in Tamil, Urdu or with an emoji; download a statement PDF."
+   ],
+   "ex": [
+    "A warning; you can continue or cancel. Latin, Devanagari and Gujarati need no warning."
+   ],
+   "r": "f",
+   "rn": "Needs a fix that is not built yet",
+   "src": "decisions.md S28-1 (7); review card D3-F1.",
+   "s": "after",
+   "n": "Status: Not built yet (S28-1, 2 Dec)."
+  },
+  {
+   "id": "TST-AF-10",
+   "sl": "E2-F1 (S28-1 (8))",
+   "t": "Warn on a bad ISBN-10 check digit",
+   "p": "A mistyped ISBN-10 warns but can still be saved.",
+   "st": [
+    "Save an item with barcode 0306406153."
+   ],
+   "ex": [
+    "Warning \"This looks like an ISBN-10 but the check digit is wrong\"; you may save anyway (saved as typed)."
+   ],
+   "r": "f",
+   "rn": "Needs a fix that is not built yet (with the frontend items screen, phase 3)",
+   "src": "decisions.md S28-1 (8); review card E2 hand-check (0306406153).",
+   "s": "after",
+   "n": "Status: Not built yet (S28-1, 2 Dec)."
+  },
+  {
+   "id": "TST-AF-11",
+   "sl": "E2-F2 (S28-1 (8))",
+   "t": "In-house barcodes upper-cased; collisions listed first",
+   "p": "In-house codes are upper-cased at save and scan; existing codes are converted only after you resolve collisions.",
+   "st": [
+    "Save ABC123 and scan abc123. Save SHELF-A12.",
+    "Run the one-time conversion on existing codes."
+   ],
+   "ex": [
+    "abc123 finds the item saved as ABC123; hyphens stay stripped (SHELF-A12 stored as SHELFA12).",
+    "Before converting, a list of codes that would collide after upper-casing or hyphen removal is shown; you resolve them, then the update runs."
+   ],
+   "r": "f",
+   "rn": "Needs a fix that is not built yet",
+   "src": "decisions.md S28-1 (8); review card E2-F2.",
+   "s": "after",
+   "n": "Status: Not built yet (S28-1, 2 Dec)."
+  },
+  {
+   "id": "TST-AF-12",
+   "sl": "F1-F1 (S28-1 (9))",
+   "t": "Automatic audit verify at start-up and after a restore",
+   "p": "A failed chain check shows a clear warning naming the first broken event.",
+   "st": [
+    "Start the app on a database copy whose audit log has been altered; restore a backup with a broken chain."
+   ],
+   "ex": [
+    "A plain banner naming the first broken event; a clean log shows nothing."
+   ],
+   "r": "f",
+   "rn": "Needs a fix that is not built yet (start-up check, banner in phase 10)",
+   "src": "decisions.md S28-1 (9); review card F1-F1.",
+   "s": "after",
+   "n": "Status: Not built yet (S28-1, 2 Dec)."
+  },
+  {
+   "id": "TST-AF-13",
+   "sl": "F1-F2 (S28-1 (9))",
+   "t": "Latest fingerprint printed on backups and month-end",
+   "p": "A printed fingerprint lets a rebuilt chain be spotted.",
+   "st": [
+    "Take a backup and a month-end report; compare the printed fingerprint with the log's latest."
+   ],
+   "ex": [
+    "The latest fingerprint is printed on both; a rebuilt log would not match your copy. The unkeyed hash stays for v1."
+   ],
+   "r": "f",
+   "rn": "Needs a fix that is not built yet",
+   "src": "decisions.md S28-1 (9); review card F1-F2.",
+   "s": "after",
+   "n": "Status: Not built yet (S28-1, 2 Dec)."
+  }
+ ]
+}

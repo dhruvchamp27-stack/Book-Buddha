@@ -26,6 +26,7 @@ build/
 # --- Claude harness: local-only / logs ---
 .claude/logs/
 .claude/settings.local.json
+.codebase-memory/
 
 # --- This setup bundle (extracted archive + zip) ---
 _extracted_claude_setup/
@@ -34,3 +35,13 @@ claude-setup-*.zip
 # --- OS / editor cruft ---
 Thumbs.db
 .DS_Store
+
+# --- OCR model (R15): 48 MB binary, shipped beside dist, never committed ---
+book-buddha/assets/ocr-models/
+
+# --- OCR trial scratch (S23-S24) ---
+ocr-trial/
+
+# --- Reference-app screenshots (S29): local only, never committed ---
+context/design/frontend-report/reference-screens/**/*.jpg
+context/design/frontend-report/reference-screens/**/*.png

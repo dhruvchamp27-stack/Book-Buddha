@@ -1,0 +1,55 @@
+{
+  "TST-R12-1": {
+    "verdict": "same",
+    "checks": [
+      { "sheet": "Book 72,320", "app": "HDFC register closes at Rs 72,320 before the charges (50,000 + 12,000 + 23,600 - 18,000 - 1,180 + 5,900)", "result": "same" },
+      { "sheet": "Statement 84,066; cleared 84,420; difference -354", "app": "Statement Rs 84,066; cleared balance Rs 84,420 (money in Rs 85,600, out Rs 1,180); difference -Rs 354, shown after the opening Rs 50,000 is ticked by hand. When first opened it showed cleared Rs 34,420 and difference Rs 49,646, with 3 statement lines already ticked and the opening line and the two uncleared items (18,000 cheque, 5,900 receipt) not ticked", "result": "same" },
+      { "sheet": "Finish refused while the difference is not nil", "app": "Refused (400): the difference is -Rs 354, not zero; statement Rs 84,066 against cleared Rs 84,420; tick the missing lines or post the missing entry. Nothing was posted by the attempt", "result": "same" },
+      { "sheet": "After posting -354 the difference is 0 and finish works", "app": "Charges posted as Dr Bank Charges 300, Dr Input CGST 27, Dr Input SGST 27, Cr HDFC 354. The open reconciliation then listed the new line but unticked, so the difference stayed -Rs 354 until it was ticked by hand; after that cleared Rs 84,066, difference Rs 0, finish accepted (status FINISHED)", "result": "same" },
+      { "sheet": "Book 71,966 = 84,066 - 18,000 + 5,900 (two cheques uncleared); November beginning 84,066", "app": "Report: cleared in Rs 85,600, out Rs 1,534, ending Rs 84,066; 2 uncleared items (15 Oct supplier payment -Rs 18,000; 28 Oct receipt +Rs 5,900); cleared + uncleared = Rs 71,966, equal to the HDFC register closing Rs 71,966. A November reconciliation opened with beginning balance Rs 84,066 and offered only those two uncleared lines", "result": "same" }
+    ],
+    "comment": "All sheet figures agree. Register foots (50,000 +12,000 +23,600 -18,000 -1,180 +5,900 -354 = 71,966) and the reconciliation foots (84,066 - 18,000 + 5,900 = 71,966). The sheet's 'two cheques uncleared' is one cheque out and one cheque in. One behaviour the sheet does not mention: a line posted after the reconciliation was opened is not ticked automatically; the user must tick it.",
+    "extra": "Charges line posted after the reconciliation was opened arrives unticked (difference stays -354 until ticked by hand). The 3 Oct deposit bank line shows status TRANSFERRED, not MATCHED."
+  },
+  "TST-R12-2": {
+    "verdict": "same",
+    "checks": [
+      { "sheet": "Running balance 50,000 / 62,000 / 85,600 / 67,600 / 66,420 / 72,320", "app": "HDFC register October: Rs 50,000 (1 Oct opening), Rs 62,000 (3 Oct transfer), Rs 85,600 (8 Oct INV-001 receipt), Rs 67,600 (15 Oct supplier payment -18,000), Rs 66,420 (20 Oct voucher -1,180), Rs 72,320 (28 Oct receipt +5,900); 6 rows, closing Rs 72,320", "result": "same" },
+      { "sheet": "71,966 after the charges", "app": "After the 31 Oct charges (-Rs 354) a 7th row shows running balance Rs 71,966; closing Rs 71,966; Trial Balance HDFC debit Rs 71,966", "result": "same" },
+      { "sheet": "Cash register closes 8,550", "app": "Cash register closing Rs 8,550 (11 rows, ends 20,000 -12,000 -3,000 -2,950 +6,000 +2,360 -2,360 -1,000 +1,500 +5,000 -5,000); Trial Balance Cash Rs 8,550", "result": "same" },
+      { "sheet": "From 10 Oct the opening is 85,600", "app": "Register from 10 Oct: opening balance Rs 85,600, then 3 rows (67,600; 66,420; 72,320); after the charges a 4th row, closing Rs 71,966", "result": "same" }
+    ],
+    "comment": "Every running balance re-foots from the amounts (checked row by row for HDFC and Cash). Note the register's own 'opening balance' for the full month shows Rs 0, because the opening entry is the first row (Rs 50,000)."
+  },
+  "TST-R12-3": {
+    "verdict": "same",
+    "checks": [
+      { "sheet": "Money in 35,600; money out 1,534", "app": "Preview and commit both report 4 lines, money in Rs 35,600, money out Rs 1,534, no balance breaks, no failures", "result": "same" },
+      { "sheet": "Preview writes nothing", "app": "Statement lines stored after the preview: 0", "result": "same" },
+      { "sheet": "Commit adds 4", "app": "Commit added 4, duplicates 0; 4 statement lines stored (all FOR_REVIEW)", "result": "same" },
+      { "sheet": "Re-import adds 0 with 4 duplicates", "app": "Second import: added 0, duplicates 4 (each row 'Already imported'), money in/out Rs 0; still 4 lines stored; import history shows both imports (4 added / 0 added 4 skipped)", "result": "same" },
+      { "sheet": "Books unchanged by the statement", "app": "Journal lines 3 before and 3 after; Trial Balance identical before and after", "result": "same" }
+    ],
+    "comment": "All agree. Date format DD/MM/YYYY and the 'Closing Balance' column were read correctly (no balance breaks)."
+  },
+  "TST-R12-4": {
+    "verdict": "same",
+    "checks": [
+      { "sheet": "INV-001 receipt: Dr HDFC 23,600 / Cr Receivables 23,600", "app": "Matching the 8 Oct NEFT posted exactly one entry (8 Oct): Dr HDFC Current Rs 23,600 / Cr Receivables Rs 23,600; line status MATCHED", "result": "same" },
+      { "sheet": "Raman's receivable falls", "app": "Receivables report total Rs 23,600 before, nothing outstanding after (Rs 0). Raman's statement: invoice Rs 23,600 on 2 Oct, payment -Rs 23,600 on 8 Oct, closing Rs 0", "result": "same" },
+      { "sheet": "The transfer match posts nothing new", "app": "Matching the 12,000 deposit to the Cash to HDFC transfer: journal entries posted 0 ('posted nothing'); line status TRANSFERRED", "result": "same" },
+      { "sheet": "12,000 appears in no profit or cash-flow line", "app": "Cash-basis P&L for October is identical before and after the match (Sales Rs 23,600, cost of goods Rs 11,800, net Rs 11,800, no 12,000 line). Cash-flow identical: opening cash Rs 70,000, only 'Cash received from customers' Rs 23,600, closing Rs 93,600, ties to the ledger", "result": "same" },
+      { "sheet": "Charges: bank charges 300 and GST 54 against HDFC 354", "app": "Rule pre-filled Bank Charges. Posted: Dr Bank Charges Rs 300, Dr Input CGST Rs 27, Dr Input SGST Rs 27, Cr HDFC Current Rs 354 (31 Oct); line status ADDED; Trial Balance Bank Charges Rs 300, Input CGST 27, Input SGST 27", "result": "same" },
+      { "sheet": "Journal: Dr HDFC 23,600 / Cr Receivables 23,600", "app": "Dr HDFC Current Rs 23,600 / Cr Receivables Rs 23,600", "result": "same" },
+      { "sheet": "Journal: Dr Bank Charges 300 / Dr Input GST 54 / Cr HDFC 354", "app": "Dr Bank Charges Rs 300 / Dr Input CGST Rs 27 / Dr Input SGST Rs 27 (together GST Rs 54) / Cr HDFC Current Rs 354", "result": "same" }
+    ],
+    "comment": "All agree. The sheet shows GST 54 as one line; the app splits it into CGST 27 and SGST 27 (same total). Each bank line was matched or added once only: HDFC register after the three steps is 50,000 / 62,000 / 85,600 / 85,246, so nothing posted twice. The 20 Oct UPI line was left waiting in this card (not part of its steps)."
+  },
+  "TST-R12-5": {
+    "verdict": "same",
+    "checks": [
+      { "sheet": "Refused with a plain message (cancel guard)", "app": "Cancel refused (400): 'This payment is matched to the bank statement line of 2025-10-30 (\"CLG CHQ ASHA\"). Undo that line in the bank review queue first; then this can be cancelled.' No journal entry posted by the attempt; the bank line stays MATCHED; HDFC register unchanged (closing Rs 55,900)", "result": "same" }
+    ],
+    "comment": "The sheet has no figures. The matching itself posted nothing new (0 entries) because the payment already existed. The refusal message is plain and tells the user what to do."
+  }
+}

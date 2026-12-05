@@ -1,0 +1,249 @@
+{
+  "TST-MA-1": {
+    "verdict": "same",
+    "checks": [
+      {
+        "sheet": "The HDFC payment returns the money-account, mode and reference fields",
+        "app": "Payment of Rs 23,600 returned money account BANK_HDFC, mode NEFT, reference UTR123; the payment list shows the same three",
+        "result": "same"
+      },
+      {
+        "sheet": "With no account, the payment posts to Cash exactly as before",
+        "app": "Second Rs 23,600 payment with no account came back as money account CASH, no mode, no reference; Dr Cash Rs 23,600 / Cr Receivables Rs 23,600",
+        "result": "same"
+      },
+      {
+        "sheet": "Cancelling reverses on HDFC, not on Cash",
+        "app": "Reversal posted Dr Receivables Rs 23,600 / Cr HDFC Rs 23,600. After it HDFC is nil, Cash still Dr Rs 23,600, invoice owes Rs 23,600 again",
+        "result": "same"
+      },
+      {
+        "sheet": "Journal: Dr HDFC 23,600 / Cr Receivables 23,600",
+        "app": "Dr HDFC Rs 23,600 / Cr Receivables Rs 23,600 (20,000 sales + 1,800 CGST + 1,800 SGST were booked on the invoice, so the receipt clears the full Rs 23,600)",
+        "result": "same"
+      }
+    ],
+    "comment": "Books are right as QuickBooks would book them: receipt Dr Bank / Cr Receivables, every journal balances, the cancel is a true mirror on the same account."
+  },
+  "TST-MA-2": {
+    "verdict": "same",
+    "checks": [
+      {
+        "sheet": "After the plain edit the account is still HDFC (not turned back to Cash)",
+        "app": "Draft saved with HDFC / NEFT / UTR1. After editing the price to Rs 6,000 and sending no account: money account still BANK_HDFC, mode NEFT, reference UTR1",
+        "result": "same"
+      },
+      {
+        "sheet": "After choosing Cash it becomes Cash",
+        "app": "After the edit that sent Cash: money account CASH",
+        "result": "same"
+      },
+      {
+        "sheet": "The same invoice paid into HDFC gives the same cash-basis income, cost of goods and GST as paid into Cash",
+        "app": "Paid into Cash: income Rs 600, cost of goods Rs 200, GST on sales Rs 108, gross sales Rs 708, net profit Rs 400. Paid into HDFC: identical on every line (Rs 600 / Rs 200 / Rs 108 / Rs 708 / Rs 400)",
+        "result": "same"
+      }
+    ],
+    "comment": "The sheet has no rupee figures, so the check is Cash against HDFC and both agree. Journals balance (Dr bank 708 = Cr sales 600 + CGST 54 + SGST 54; Dr cost of goods 200 = Cr inventory 200).",
+    "extra": "Small finding, not on the sheet: after choosing Cash, the draft still carries payment mode NEFT and reference UTR1 from the HDFC choice (they only clear when the invoice is switched to on credit). A cash receipt carrying a NEFT reference is untidy; worth a look."
+  },
+  "TST-MA-3": {
+    "verdict": "same",
+    "checks": [
+      {
+        "sheet": "Both payments come in the first time",
+        "app": "File with two identical Rs 1,000 rows on one invoice (dated 10 Nov 2025): created 2, skipped 0, failed 0. Two live payments of Rs 1,000; two journals Dr Cash Rs 1,000 / Cr Receivables Rs 1,000",
+        "result": "same"
+      },
+      {
+        "sheet": "The second import adds none (count-based)",
+        "app": "Same file again: created 0, skipped 2 (each \"already exists\"); no journal posted; still two live payments, invoice still owes Rs 1,000 of the Rs 3,000",
+        "result": "same"
+      }
+    ],
+    "comment": "Run through the real import route (/imports/commit). The import books receipts to Cash (no bank column), as the sheet does not ask otherwise."
+  },
+  "TST-S21-2": {
+    "verdict": "partly",
+    "checks": [
+      {
+        "sheet": "No account is pre-filled; you must pick SBI",
+        "app": "Refund of Rs 400 with no account was refused (400): \"Pick the account the refund was paid from.\" 0 entries posted. Naming SBI was accepted",
+        "result": "same"
+      },
+      {
+        "sheet": "SBI balance falls by the refund; HDFC is untouched",
+        "app": "Before: HDFC Dr Rs 1,000, SBI nil. After the Rs 400 refund: HDFC Dr Rs 1,000 (unchanged), SBI Cr Rs 400, Customer Credits nil. Journal Dr Customer Credits Rs 400 / Cr SBI Rs 400",
+        "result": "same"
+      },
+      {
+        "sheet": "Match the money leaving from the SBI bank feed",
+        "app": "Not run: the bank-feed match step was not driven; the refund was entered through the refund route naming SBI",
+        "result": "no-figure"
+      }
+    ],
+    "comment": "Everything with a figure agrees. SBI shows a credit (negative) balance only because the test world never funded SBI; the fall of Rs 400 is what matters."
+  },
+  "TST-REF-1": {
+    "verdict": "same",
+    "checks": [
+      {
+        "sheet": "SBI falls by exactly 400",
+        "app": "SBI ledger nil before, Cr Rs 400 after the refund",
+        "result": "same"
+      },
+      {
+        "sheet": "Cash is unchanged",
+        "app": "Cash Dr Rs 1,000 before and after",
+        "result": "same"
+      },
+      {
+        "sheet": "Journal: Dr Customer Credits 400 / Cr SBI 400",
+        "app": "Dr Customer Credits Rs 400 / Cr SBI Rs 400, dated 12 Mar 2025",
+        "result": "same"
+      }
+    ],
+    "comment": "Footing is fine: invoice 1,000 (1 Mar), receipt -1,000 (2 Mar), credit note -400 (10 Mar, statement at -400), refund +400 (12 Mar) closes the customer statement at Rs 0, and Receivables and Customer Credits both end nil."
+  },
+  "TST-REF-2": {
+    "verdict": "same",
+    "checks": [
+      {
+        "sheet": "400 with the plain message; no entry is written (customer)",
+        "app": "Refused (400): \"Pick the account the refund was paid from.\" 0 entries posted",
+        "result": "same"
+      },
+      {
+        "sheet": "400 with the plain message; no entry is written (supplier)",
+        "app": "Refused (400): \"Pick the account the refund was received into.\" 0 entries posted",
+        "result": "same"
+      },
+      {
+        "sheet": "Dated on or before opening: without the confirm refused, nothing posted",
+        "app": "Opening set at 31 Mar 2025. Refunds dated 12 Mar (customer Rs 200, supplier Rs 100) without confirm: refused (400) \"This is dated 2025-03-12, on or before your opening date (2025-03-31)... Confirm to post it anyway.\" 0 entries",
+        "result": "same"
+      },
+      {
+        "sheet": "With confirmBeforeOpening it posts",
+        "app": "Same two refunds with confirmBeforeOpening accepted: customer Dr Customer Credits Rs 200 / Cr Cash Rs 200; supplier Dr Cash Rs 100 / Cr Supplier Credits Rs 100",
+        "result": "same"
+      },
+      {
+        "sheet": "After the opening date no confirm is needed",
+        "app": "Refunds dated 1 Apr 2025 (customer Rs 200 from SBI, supplier Rs 100 into SBI) with no confirm: both accepted, one entry each",
+        "result": "same"
+      }
+    ],
+    "comment": "Sheet looks stale/wrong in one place: the card's own conflict note (Testing.md hand-worked figure \"refund with no account -> 4,000 to HDFC, not CASH\"). The app follows the later S21-2 ruling and refuses a refund with no account, so that old hand figure should be dropped. All journals balance, refunds go out of / into the account picked.",
+    "extra": "Customer credit and supplier credit both end nil after the split refunds. Cash ends Dr Rs 1,500 because the opening set (Cash Rs 1,000) was deliberately laid over posted history, as the source test does."
+  },
+  "TST-REF-3": {
+    "verdict": "same",
+    "checks": [
+      {
+        "sheet": "SBI rises by exactly 200",
+        "app": "SBI ledger nil before, Dr Rs 200 after",
+        "result": "same"
+      },
+      {
+        "sheet": "Cash is unchanged",
+        "app": "Cash Cr Rs 400 (the original payment of the bill) before and after the refund",
+        "result": "same"
+      },
+      {
+        "sheet": "Journal: Dr SBI 200 / Cr Supplier Credits 200",
+        "app": "Dr SBI Rs 200 / Cr Supplier Credits Rs 200, dated 12 Mar 2025",
+        "result": "same"
+      }
+    ],
+    "comment": "Return of 2 of 4 booked Dr Supplier Credits Rs 200 / Cr Expense Rs 200; the refund clears Supplier Credits to nil. Balanced and correct."
+  },
+  "TST-SD2": {
+    "verdict": "same",
+    "checks": [
+      {
+        "sheet": "Invoice nil",
+        "app": "After the Rs 980 receipt with remainder DISCOUNT the invoice is not on the receivables list (owes nothing); Receivables ledger nil",
+        "result": "same"
+      },
+      {
+        "sheet": "Statement nil",
+        "app": "Closing balance Rs 0 (invoice Rs 1,000, then one payment row of Rs 1,000)",
+        "result": "same"
+      },
+      {
+        "sheet": "Cash flow 980",
+        "app": "Cash received from customers Rs 980 in, Rs 0 out; cash flow ties to the books",
+        "result": "same"
+      },
+      {
+        "sheet": "GST stays on 1,000",
+        "app": "Invoice was Rs 1,000 with 18% GST (sales Rs 847.46 + CGST Rs 76.27 + SGST Rs 76.27). Cash-basis and accrual-basis both show GST on sales Rs 152.54 and gross sales Rs 1,000 after the discount",
+        "result": "same"
+      },
+      {
+        "sheet": "Journal: Dr Bank 980 / Dr Discount Allowed 20 / Cr Receivables 1,000",
+        "app": "Dr Cash Rs 980 / Dr Discount Allowed Rs 20 / Cr Receivables Rs 1,000. Discount Allowed is an expense: cash-basis net profit Rs 827.46 = sales 847.46 less 20",
+        "result": "same"
+      },
+      {
+        "sheet": "Cancelling the receipt makes Rs 1,000 owed again",
+        "app": "After cancel the invoice owes Rs 1,000, Receivables Dr Rs 1,000, statement closes at Rs 1,000",
+        "result": "same"
+      },
+      {
+        "sheet": "Discount Allowed nets to nil",
+        "app": "Reversal Dr Receivables Rs 1,000 / Cr Cash Rs 980 / Cr Discount Allowed Rs 20; Discount Allowed ledger nil, Cash nil",
+        "result": "same"
+      }
+    ],
+    "comment": "Run as the option exists today (it is to be replaced by the credit-note route). Accounting is QuickBooks-standard: discount allowed as an expense, GST not reduced.",
+    "extra": "Observation: the customer statement shows the discounted receipt as one Payment row of Rs 1,000 (cash plus discount together), with no separate discount line. Correct for the balance but a reader cannot see Rs 980 cash versus Rs 20 discount on the statement."
+  },
+  "TST-DISC-2": {
+    "verdict": "same",
+    "checks": [
+      {
+        "sheet": "Rs 20 still owed (remainder STILL_OWED)",
+        "app": "Receipt of Rs 980 accepted, discount recorded Rs 0, invoice owes Rs 20",
+        "result": "same"
+      },
+      {
+        "sheet": "Rs 20 still owed (remainder left blank)",
+        "app": "Second invoice, receipt of Rs 980 with the field left out: discount Rs 0, invoice owes Rs 20",
+        "result": "same"
+      },
+      {
+        "sheet": "No Discount Allowed line",
+        "app": "Both receipts posted only Dr Cash Rs 980 / Cr Receivables Rs 980; Discount Allowed ledger nil",
+        "result": "same"
+      }
+    ]
+  },
+  "TST-DISC-3": {
+    "verdict": "same",
+    "checks": [
+      {
+        "sheet": "Amount plus discount above 1,000 refused",
+        "app": "Rs 990 + Rs 20 discount: refused (400) \"Payment plus settlement discount cannot exceed the invoice outstanding balance of 100000 paise.\" 0 entries",
+        "result": "same"
+      },
+      {
+        "sheet": "Remainder DISCOUNT with nothing left refused",
+        "app": "Rs 1,000 with remainder DISCOUNT: refused (400) \"Nothing is left after this payment, so there is no remainder to give as a settlement discount.\" 0 entries",
+        "result": "same"
+      },
+      {
+        "sheet": "Each is refused with a plain message",
+        "app": "Also refused: remainder DISCOUNT plus a different explicit discount (400, \"does not match what is left after the payment; give one or the other\"). Invoice still owed Rs 1,000 after all three",
+        "result": "same"
+      },
+      {
+        "sheet": "A later payment cannot exceed what the discount left (nothing is owed)",
+        "app": "After Rs 980 + remainder DISCOUNT settled it (Dr Cash 980 / Dr Discount Allowed 20 / Cr Receivables 1,000), a further Rs 1 was refused (400) \"Payment cannot exceed the invoice outstanding balance of 0 paise.\"",
+        "result": "same"
+      }
+    ],
+    "comment": "The refusal messages quote the balance in paise (100000 paise, 0 paise) rather than rupees. Accurate, but not plain English for a non-accountant; worth rewording to \"Rs 1,000\"."
+  }
+}

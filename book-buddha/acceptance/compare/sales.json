@@ -1,0 +1,195 @@
+{
+  "TST-I-1": {
+    "verdict": "same",
+    "checks": [
+      {
+        "sheet": "5% group 300.00 gives tax 15.00; 18% group 779.29 gives tax 140.27; before rounding 1,234.56, so total Rs 1,235",
+        "app": "Sales 5% Rs 300 with GST Rs 7.50 + Rs 7.50 = Rs 15; Sales 18% Rs 779.29 with GST Rs 70.13 + Rs 70.14 = Rs 140.27; Receivable posted Rs 1,235; round-off stored Rs 0.44",
+        "result": "same"
+      },
+      {
+        "sheet": "The extra paisa of an odd GST goes to SGST (70.13 CGST + 70.14 SGST)",
+        "app": "Output CGST 18% Rs 70.13, Output SGST 18% Rs 70.14",
+        "result": "same"
+      },
+      {
+        "sheet": "Debits equal credits at 1,235.00",
+        "app": "Dr Receivables Rs 1,235; credits 300 + 779.29 + 7.50 + 7.50 + 70.13 + 70.14 + 0.44 = Rs 1,235",
+        "result": "same"
+      },
+      {
+        "sheet": "Journal: Dr Receivables 1,235.00; Cr Sales 5% 300.00; Cr Sales 18% 779.29; Cr CGST/SGST 5% 7.50 each; Cr CGST 18% 70.13 / SGST 18% 70.14; Cr Round off 0.44",
+        "app": "Exactly those eight lines in that order, each Sales and GST line tagged with its rate (5% or 18%)",
+        "result": "same"
+      }
+    ],
+    "comment": "Hand check: Notebooks 4 x 75 = 300 at 5% = 15.00. Sets 7 x 99 = 693 plus Pen 86.29 = 779.29 at 18% = 140.2722, rounded to 140.27 (half 70.135 gives CGST 70.13, SGST 70.14). Total 300 + 779.29 + 155.27 = 1,234.56, rounded up to 1,235.00, round-off 0.44. The sheet is right."
+  },
+  "TST-I-2": {
+    "verdict": "same",
+    "checks": [
+      {
+        "sheet": "Tax is 1.01 (on 20.20), not 0.51 + 0.51 = 1.02",
+        "app": "Two lines of Rs 10.10 at 5%: Sales Rs 20.20; GST Rs 0.50 CGST + Rs 0.51 SGST = Rs 1.01 on one 5% group; invoice Rs 21.21 rounded to Rs 21 (Dr Round off Rs 0.21)",
+        "result": "same"
+      },
+      {
+        "sheet": "0% lines post and report separately",
+        "app": "Invoice with a Rs 100 line at 5% and a Rs 50 line at 0%: its own Sales 0% line Rs 50 and Sales 5% line Rs 100, GST Rs 2.50 + Rs 2.50 only on the 5% part; sales-by-tax shows a separate 0% row (Rs 50, tax Rs 0, 1 invoice)",
+        "result": "same"
+      },
+      {
+        "sheet": "Old single-rate invoices post exactly as before",
+        "app": "One 18% rate on the whole invoice, line carries no rate: Sales Rs 300 (tagged 18%), CGST Rs 27 + SGST Rs 27, Receivable Rs 354, no round-off; shows in sales-by-tax as the 18% row (Rs 300, tax Rs 54)",
+        "result": "same"
+      }
+    ],
+    "comment": "Hand check: 10.10 x 5% = 0.505, so per line it would be 0.51 + 0.51 = 1.02 (or 0.50 + 0.50 if rounded down); on the group 20.20 x 5% = 1.010 = 1.01. The app gives 1.01, split 0.50 CGST + 0.51 SGST. The sheet is right. Sales-by-tax added up across the three test invoices: 5% group Rs 120.20 (tax Rs 6.01 = 1.01 + 5.00), 18% Rs 300 (Rs 54), 0% Rs 50."
+  },
+  "TST-I-3": {
+    "verdict": "same",
+    "checks": [
+      {
+        "sheet": "Note 1 = 101.82, no round-off",
+        "app": "CN-001: Pen Rs 86.29 + GST Rs 15.53 (Rs 7.76 CGST + Rs 7.77 SGST) = Rs 101.82, round-off Rs 0; journal has no Round off line",
+        "result": "same"
+      },
+      {
+        "sheet": "Invoice still owes 1,133.18",
+        "app": "Receivables list shows Rs 1,133.18 outstanding; Round off ledger still Cr Rs 0.44 (the invoice keeps it)",
+        "result": "same"
+      },
+      {
+        "sheet": "Note 2 returns 1,133.18 and carries the round-off (Dr Round off 0.44)",
+        "app": "CN-002: Rs 993 + GST Rs 139.74 + round-off Rs 0.44 = Rs 1,133.18; journal Dr Sales 5% Rs 300, Dr Sales 18% Rs 693, Dr CGST Rs 7.50 and Rs 62.37, Dr SGST Rs 7.50 and Rs 62.37, Dr Round off Rs 0.44, Cr Receivables Rs 1,133.18",
+        "result": "same"
+      },
+      {
+        "sheet": "The invoice clears to exactly 0",
+        "app": "Invoice no longer on the receivables list (owes nothing); Receivables ledger nil; Round off ledger nil",
+        "result": "same"
+      },
+      {
+        "sheet": "Cancelling note 2 puts the round-off back on the invoice",
+        "app": "Note 2 shows CANCELLED; reversal entry Cr Round off Rs 0.44 and Dr Receivables Rs 1,133.18; invoice owes Rs 1,133.18 again; Round off ledger Cr Rs 0.44",
+        "result": "same"
+      }
+    ],
+    "comment": "Hand check: Pen 86.29 x 18% = 15.5322 = 15.53, note 101.82; 1,235.00 - 101.82 = 1,133.18. The rest: 993.00 + (155.27 - 15.53 = 139.74) = 1,132.74, plus 0.44 round-off = 1,133.18. The sheet is right and every GST line stays tagged with its own rate through the note and its cancellation."
+  },
+  "TST-I-4": {
+    "verdict": "partly",
+    "checks": [
+      {
+        "sheet": "The round-off of 0.30 raises the payable and is a Dr Round off",
+        "app": "Bill of Rs 100 with typed round-off +0.30: payable Rs 100.30; journal Dr Expense Rs 100, Dr Round off Rs 0.30, Cr Payables Rs 100.30",
+        "result": "same"
+      },
+      {
+        "sheet": "The return that completes the bill carries the bill's round-off, so a fully returned bill owes exactly nil",
+        "app": "Return 1 (Paper Rs 60): Dr Payables Rs 60, Cr Expense Rs 60, bill owes Rs 40.30. Return 2 (Ink Rs 40, completes the bill): Dr Payables Rs 40.30, Cr Expense Rs 40, Cr Round off Rs 0.30; bill owes nothing; Round off ledger nil",
+        "result": "same"
+      },
+      {
+        "sheet": "A final return worth less than the round-off is refused (\"return the other lines together with it\")",
+        "app": "With the sheet's +0.30 round-off a final return of Rs 0.20 was ACCEPTED (Dr Payables Rs 0.50, Cr Expense Rs 0.20, Cr Round off Rs 0.30; bill owes nothing). The refusal only appeared when the bill's round-off was -0.30: \"This return is worth less than the round-off it would carry. Return the other lines together with it.\"",
+        "result": "different"
+      }
+    ],
+    "comment": "With a +0.30 round-off the bill's round-off is a debit, so returning it gives money back (Cr), and a tiny final return can only raise what the supplier owes back; nothing can go negative, so there is nothing to refuse. The guard only bites when the typed round-off is negative (-0.30). So the sheet's third line looks wrong for a positive round-off; it is true for a negative one (extra Bill 3 case, run to show it). Finding: in that negative case, once the large line was returned first (Paper Rs 100 against a bill of Rs 99.90, which left the supplier owing Rs 0.10 as supplier credit), the last line (Pin Rs 0.20) can never be returned: the 'return the other lines together' remedy is no longer possible because they are already returned, so the bill stays open on its last line and the Rs 0.30 round-off is stuck. Worth deciding whether that is acceptable.",
+    "extra": "Bill 3 (negative round-off): return of the Paper (Rs 100) against a bill of Rs 99.90 posted Dr Payables Rs 99.90, Dr Supplier Credits Rs 0.10, Cr Expense Rs 100; the final Pin return was refused with the message above and posted nothing."
+  },
+  "TST-I-5": {
+    "verdict": "same",
+    "checks": [
+      {
+        "sheet": "1,234.56 becomes 1,235.00 with Cr Round off 0.44",
+        "app": "Total Rs 1,235 on the receivables list; journal Cr Round off Rs 0.44",
+        "result": "same"
+      },
+      {
+        "sheet": "A total ending .40 gets -0.40 (Dr Round off 0.40)",
+        "app": "Invoice of Rs 500.40: Dr Receivables Rs 500, Cr Sales Rs 500.40, Dr Round off Rs 0.40",
+        "result": "same"
+      },
+      {
+        "sheet": "A total below 0.50 is kept exact",
+        "app": "Invoice of Rs 0.30: Dr Receivables Rs 0.30, Cr Sales Rs 0.30, no Round off line",
+        "result": "same"
+      },
+      {
+        "sheet": "Round off is income on the P&L",
+        "app": "Accrual P&L over the four invoices: Sales Rs 1,680.49 and a separate Round off income line Rs 0.54 (0.44 - 0.40 + 0.50), total income Rs 1,681.03",
+        "result": "same"
+      },
+      {
+        "sheet": "Round off is left out of sales reports",
+        "app": "Sales by customer: net sales Rs 1,680.49 (equals the Sales ledger, no round-off in it). Sales by tax: 5% Rs 300 + 18% Rs 779.29 + no-GST Rs 601.20 = Rs 1,680.49",
+        "result": "same"
+      },
+      {
+        "sheet": "On cash basis it is counted with the document to the paisa",
+        "app": "After Rs 500 received on the Rs 1,235 invoice, cash-basis P&L shows Sales Rs 436.96 and Round off Rs 0.18 (Rs 500 / Rs 1,235 of Rs 1,079.29 and of Rs 0.44)",
+        "result": "same"
+      }
+    ],
+    "comment": "Hand check: 500/1,235 = 40.486%; x 1,079.29 = 436.96; x 0.44 = 0.178 = 0.18. Also tried a total of exactly .50 (Rs 100.50): rounds up to Rs 101 with Cr Round off Rs 0.50, as the '50 paise up' rule says. The sheet is right. Only 1,234.56 and the .40 rule have source figures; the others are my own scenarios."
+  },
+  "TST-I-6": {
+    "verdict": "no-figure",
+    "checks": [
+      {
+        "sheet": "Taxable value = subtotal - discount + freight; discount spread pro rata over the lines; GST worked on the reduced values (no rupee figure on the sheet)",
+        "app": "Lines A Rs 1,000 at 5% and B Rs 1,000 at 18%, discount Rs 200, freight Rs 100: Sales 5% Rs 950, Sales 18% Rs 950; GST 5% Rs 47.50 (CGST 23.75 + SGST 23.75); GST 18% Rs 171 (CGST 85.50 + SGST 85.50); total Rs 2,118.50 rounded to Rs 2,119 (Cr Round off Rs 0.50). As inter-state (IGST): same Sales, IGST Rs 47.50 and Rs 171, same total",
+        "result": "no-figure"
+      },
+      {
+        "sheet": "Leftover paise go to the line with the largest taxable value (no rupee figure on the sheet)",
+        "app": "A 3 x 33.33 = Rs 99.99 at 5% and B Rs 150.01 at 18%, discount Rs 25, freight Rs 7: taxable A Rs 92.80, B Rs 139.20 (sum Rs 232.00 = 250.00 - 25.00 + 7.00); GST 5% Rs 4.64 (2.32 + 2.32), GST 18% Rs 25.06 (12.53 + 12.53); total Rs 261.70 rounded to Rs 262 (Cr Round off Rs 0.30)",
+        "result": "no-figure"
+      }
+    ],
+    "comment": "My hand work. Simple case: the Rs 100 net adjustment (200 off, 100 on) splits Rs 50 off each line, so 950 and 950; 950 x 5% = 47.50; 950 x 18% = 171.00; 1,900 + 218.50 = 2,118.50, so Rs 2,119 and round-off 0.50. App agrees to the paisa. Awkward case: the net reduction is Rs 18.00 on Rs 250.00; pro rata A 7.1993, B 10.8007; taking whole paise down gives 7.19 and 10.80 (17.99), and the one leftover paisa goes to the larger line B (10.81), giving A 92.80 and B 139.20, which is exactly what the app posted. 92.80 x 5% = 4.64; 139.20 x 18% = 25.056 = 25.06; 232.00 + 29.70 = 261.70, so Rs 262, round-off 0.30. App agrees. One point the sheet leaves open: the app spreads discount and freight together as one net adjustment; spreading them separately would give A 92.79 and B 139.21 (one paisa different) but the same GST and total here. The sheet holds no figure, so nothing to mark as a difference."
+  },
+  "TST-C12": {
+    "verdict": "same",
+    "checks": [
+      {
+        "sheet": "Both edits (issued invoice and cancelled invoice): a plain 400 message",
+        "app": "Both refused with 400: \"Only draft invoices and quotations can be edited.\" Nothing posted",
+        "result": "same"
+      },
+      {
+        "sheet": "Draft re-dated from 20 Mar 2026 to 5 Apr 2026 becomes INV-001/26-27",
+        "app": "Draft was INV-003/25-26 on 20 Mar (two earlier invoices in my test), became INV-001/26-27 on 5 Apr, and kept INV-001/26-27 when moved again to 9 May",
+        "result": "same"
+      },
+      {
+        "sheet": "A gap is left in the old year",
+        "app": "A second draft moved out (INV-004/25-26 became INV-002/26-27); the next old-year draft was INV-006/25-26, so 004 stays a gap. When the highest old-year draft moved out first (INV-003/25-26), the next new draft was given INV-003/25-26 again (no later number existed, so highest + 1 was 003)",
+        "result": "same"
+      },
+      {
+        "sheet": "The audit shows old to new number",
+        "app": "The stored audit event for the re-date reads: before INV-003/25-26, after INV-001/26-27, reason \"S25-1: re-dated into another financial year\". The audit-events route itself returns only action, entity and time",
+        "result": "same"
+      },
+      {
+        "sheet": "A same-year re-date keeps its number",
+        "app": "Draft INV-007/25-26 moved from 21 Mar to 28 Mar 2026 stays INV-007/25-26 (its second re-date to 9 May inside 2026-27 also kept INV-001/26-27)",
+        "result": "same"
+      },
+      {
+        "sheet": "Quotation of 10 Mar (due 25 Mar) converted on 2 Apr is dated 2 Apr and due 17 Apr 2026 (INV-001/26-27)",
+        "app": "Invoice dated 2 Apr 2026, due 17 Apr 2026, status DRAFT, number INV-003/26-27 (INV-001 and INV-002 of 26-27 were already used by my earlier drafts); invoice names the quotation and the quotation lists the invoice",
+        "result": "same"
+      },
+      {
+        "sheet": "With no due date, none",
+        "app": "Quotation without a due date converted on 2 Apr: dated 2 Apr 2026, due date none (INV-004/26-27)",
+        "result": "same"
+      }
+    ],
+    "comment": "Screens for this card are not built; this is the engine side only. The number on the converted invoice differs from the sheet's INV-001/26-27 only because my company already held two 26-27 invoices; it is the next number in sequence, so the app is right. Draft numbers do not count as issued: a draft's number can be given again if it was the highest, but issued and cancelled invoices keep theirs."
+  }
+}
