@@ -61,14 +61,18 @@ try {
   await call("PUT", "/settings/today", { today: "2025-10-31", reason: "Dev data seed" });
 
   // 3. The world (as in october.e2e.test.ts), with dummy business details.
-  const companyId = await id("/companies", { name: "Demo Books", accountingBasis: "ACCRUAL" });
-  const businessId = await id("/businesses", { companyId, name: "Book Fairs" });
+  const companyId = await id("/companies", { name: "Demo Company", accountingBasis: "ACCRUAL" });
+  // Two businesses (ruling S34-8: Books and Magazines). The October e2e world lives in Books.
+  const businessId = await id("/businesses", { companyId, name: "Books" });
   await id("/financial-years", { businessId, startsOn: "2025-04-01", endsOn: "2026-03-31" });
+  const magazinesId = await id("/businesses", { companyId, name: "Magazines" });
+  await id("/financial-years", { businessId: magazinesId, startsOn: "2025-04-01", endsOn: "2026-03-31" });
   const raman = await id("/customers", { companyId, name: "Raman Books", phone: "9000000001", gstin: "27AAAAA0000A1Z5", billingAddress: "12 Sample Street, Pune 411001 (dummy)" });
   const sunrise = await id("/customers", { companyId, name: "Sunrise School", phone: "9000000002", gstin: "27BBBBB0000B1Z5", billingAddress: "7 Example Road, Pune 411002 (dummy)" });
   const lotus = await id("/customers", { companyId, name: "Lotus Reading Club", phone: "9000000003", billingAddress: "3 Placeholder Lane, Pune 411003 (dummy)" });
   const novel = await id("/items", { companyId, name: "Novel A", unit: "each", trackStock: true });
   const notebook = await id("/items", { companyId, name: "Notebook", unit: "each", trackStock: true });
+  const magazine = await id("/items", { companyId, name: "Monthly Magazine", unit: "copy", trackStock: false });
   const bank = (await call<{ bankAccount: { code: string } }>("POST", "/bank-accounts", { companyId, name: "HDFC Current", kind: "CURRENT" }, 201)).bankAccount.code;
   const fairId = await id("/fairs", { companyId, hostCustomerId: sunrise, name: "Pune Book Fair", startsAt: "2025-10-20", endsAt: "2025-10-22" });
 
@@ -104,6 +108,18 @@ try {
   await call("POST", "/invoices", { id: "inv-007", businessId, customerId: raman, paymentAccount: "RECEIVABLES", invoiceDate: "2025-10-26", dueDate: "2025-11-10", taxType: "NONE", taxRateBasisPoints: 0, lines: novelLine(5, 200) }, 201);
   await issue("inv-007");
   await call("POST", "/invoices/inv-007/cancel", {});
+
+  // Magazines business (dummy): its own invoices and its own INV numbering; customers are shared company-wide.
+  const magLine = (qty: number, rupees: number): object => [{ itemId: magazine, description: "Monthly Magazine", quantity: qty, unitPricePaise: RS(rupees) }];
+  // Issued on credit, due 20 Oct, unpaid -> overdue.
+  await call("POST", "/invoices", { id: "mag-001", businessId: magazinesId, customerId: lotus, paymentAccount: "RECEIVABLES", invoiceDate: "2025-10-05", dueDate: "2025-10-20", taxType: "NONE", taxRateBasisPoints: 0, lines: magLine(12, 150) }, 201);
+  await issue("mag-001");
+  // Paid at once in cash -> paid.
+  await call("POST", "/invoices", { id: "mag-002", businessId: magazinesId, customerId: raman, paymentAccount: "CASH", moneyAccount: "CASH", invoiceDate: "2025-10-12", taxType: "NONE", taxRateBasisPoints: 0, lines: magLine(10, 120) }, 201);
+  await issue("mag-002");
+  // Draft.
+  await call("POST", "/invoices", { id: "mag-003", businessId: magazinesId, customerId: sunrise, paymentAccount: "RECEIVABLES", invoiceDate: "2025-10-29", dueDate: "2025-11-28", taxType: "NONE", taxRateBasisPoints: 0, lines: magLine(25, 150) }, 201);
+
 
   console.log(`Seed finished. Dev database: ${target}`);
 } finally {
