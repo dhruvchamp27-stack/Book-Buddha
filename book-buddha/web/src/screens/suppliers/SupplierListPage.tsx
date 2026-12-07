@@ -1,0 +1,182 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useState, type ReactElement } from "react";
+import { useNavigate } from "react-router";
+import { FOCUS_RING, useCurrentBusiness } from "../../app/BusinessSwitcher.js";
+import { PlusIcon, SearchIcon } from "../../ui/icons.js";
+import { Pager } from "../invoices/InvoiceTable.js";
+import {
+  matchesSearch,
+  matchesStatus,
+  messageOf,
+  setSupplierActive,
+  sortByName,
+  STATUS_LABELS,
+  useSuppliers,
+  type SupplierRow,
+  type StatusFilter,
+} from "./api.js";
+import { SupplierFirstTimeEmpty, SupplierLoadError, SupplierNoMatch, SupplierSkeleton } from "./SupplierStates.js";
+import { SupplierTable } from "./SupplierTable.js";
+
+const PAGE_SIZE = 25;
+
+/** The supplier list: status filter, search, the table, and the loading / empty / error states. Suppliers belong to the company, not to one business. */
+export function SupplierListPage(): ReactElement {
+  const { companyId } = useCurrentBusiness();
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const suppliers = useSuppliers(companyId);
+
+  const [status, setStatusState] = useState<StatusFilter>("active");
+  const [search, setSearchState] = useState("");
+  const [direction, setDirection] = useState<"asc" | "desc">("asc");
+  const [page, setPage] = useState(1);
+  const [retried, setRetried] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const setStatus = (next: StatusFilter): void => {
+    setStatusState(next);
+    setPage(1);
+  };
+  const setSearch = (next: string): void => {
+    setSearchState(next);
+    setPage(1);
+  };
+
+  const rows = suppliers.data;
+  const { counts, shown } = useMemo(() => {
+    const searched = (rows ?? []).filter((r) => matchesSearch(r, search));
+    return {
+      counts: {
+        active: searched.filter((r) => r.active).length,
+        inactive: searched.filter((r) => !r.active).length,
+        all: searched.length,
+      } satisfies Record<StatusFilter, number>,
+      shown: sortByName(
+        searched.filter((r) => matchesStatus(r, status)),
+        direction,
+      ),
+    };
+  }, [rows, search, status, direction]);
+
+  const pageCount = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
+  const currentPage = Math.min(page, pageCount);
+  const pageRows = useMemo(() => shown.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE), [shown, currentPage]);
+
+  useEffect(() => {
+    if (suppliers.isSuccess) setRetried(false);
+  }, [suppliers.isSuccess]);
+
+  const refresh = (): Promise<void> => qc.invalidateQueries({ queryKey: ["suppliers"] });
+
+  const toggleActive = async (row: SupplierRow): Promise<void> => {
+    setActionError(null);
+    try {
+      await setSupplierActive(row.id, !row.active);
+      await refresh();
+    } catch (e) {
+      setActionError(`Could not change ${row.name}. ${messageOf(e)}`);
+    }
+  };
+
+  const goNew = (): void => void navigate("/suppliers/new");
+
+  const firstTime = rows !== undefined && rows.length === 0;
+  const retry = (): void => {
+    setRetried(true);
+    void suppliers.refetch();
+  };
+
+  let body: ReactElement;
+  if (companyId === null || suppliers.isPending) body = <SupplierSkeleton />;
+  else if (suppliers.isError && rows === undefined) body = <SupplierLoadError onRetry={retry} retriedBefore={retried} />;
+  else if (firstTime) body = <SupplierFirstTimeEmpty onNew={goNew} />;
+  else
+    body = (
+      <>
+        <div className="flex flex-col gap-ds-3 border-b border-border p-ds-4">
+          <div role="group" aria-label="Filter by status" className="flex flex-wrap gap-1">
+            {STATUS_LABELS.map(([key, label]) => {
+              const on = key === status;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setStatus(key)}
+                  className={`inline-flex h-8 items-center gap-2 rounded-pill px-3 ${FOCUS_RING} ${
+                    on ? "bg-text text-body-medium text-primary-contrast" : "text-body text-text-muted hover:bg-surface-sunken hover:text-text"
+                  }`}
+                >
+                  {label}
+                  <span className="text-caption opacity-80">{counts[key]}</span>
+                </button>
+              );
+            })}
+          </div>
+          <label className="flex h-9 max-w-[360px] items-center gap-2 rounded-md border border-border-strong bg-surface px-3 text-text-muted shadow-sm focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary">
+            <SearchIcon size={16} />
+            <input
+              type="search"
+              aria-label="Search suppliers"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Name, phone, email or GSTIN"
+              className="min-w-0 flex-1 bg-transparent text-body text-text outline-none placeholder:text-text-muted"
+            />
+          </label>
+        </div>
+        {shown.length === 0 ? (
+          <SupplierNoMatch
+            search={search}
+            statusWord={status === "all" ? null : status}
+            onClearSearch={() => setSearch("")}
+            onShowAll={() => setStatus("all")}
+          />
+        ) : (
+          <>
+            <SupplierTable
+              rows={pageRows}
+              direction={direction}
+              onToggleSort={() => setDirection((d) => (d === "asc" ? "desc" : "asc"))}
+              onToggleActive={(row) => void toggleActive(row)}
+            />
+            <Pager page={currentPage} pageSize={PAGE_SIZE} total={shown.length} onPage={setPage} />
+          </>
+        )}
+      </>
+    );
+
+  return (
+    <div className="flex min-w-0 flex-col gap-ds-6">
+      <div className="flex flex-wrap items-end gap-ds-4">
+        <h1 className="min-w-0 flex-[1_1_240px] text-h1">Suppliers</h1>
+        {/* One primary button per screen: the first-time empty state carries its own. */}
+        {!firstTime && (
+          <button
+            type="button"
+            onClick={goNew}
+            className={`inline-flex h-9 items-center gap-2 rounded-md bg-primary px-ds-4 text-body-medium text-primary-contrast shadow-sm hover:bg-primary-hover ${FOCUS_RING}`}
+          >
+            <PlusIcon size={16} />
+            New supplier
+          </button>
+        )}
+      </div>
+
+      {actionError !== null && (
+        <p role="alert" className="rounded-md border border-danger bg-danger-tint px-ds-4 py-ds-3 text-body text-danger">
+          {actionError}
+        </p>
+      )}
+
+      <section
+        aria-label="Supplier list"
+        aria-busy={suppliers.isPending}
+        className="overflow-hidden rounded-md border border-border bg-surface shadow-md"
+      >
+        {body}
+      </section>
+    </div>
+  );
+}

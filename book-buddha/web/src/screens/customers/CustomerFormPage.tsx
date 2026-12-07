@@ -50,6 +50,15 @@ const PLAIN_FIELDS = [
 
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/** Top-to-bottom order of the checked fields, and the id of each one"s input. */
+const FIELD_ORDER: FieldKey[] = ["name", "classification", "numberingCategory", "email"];
+const FIELD_IDS: Partial<Record<FieldKey, string>> = {
+  name: "customer-name",
+  classification: "customer-classification",
+  numberingCategory: "customer-numbering",
+  email: "customer-email",
+};
+
 function initialValues(existing: CustomerRow | undefined): Values {
   const v = (x: string | null | undefined): string => x ?? "";
   return {
@@ -174,6 +183,9 @@ function CustomerForm({ existing }: { existing: CustomerRow | undefined }): Reac
     const found = validate(values, existing);
     if (Object.keys(found).length > 0) {
       setErrors(found);
+      // The page may be scrolled down: move focus (and the view) to the first field with a problem.
+      const first = FIELD_ORDER.find((key) => found[key] !== undefined);
+      if (first !== undefined) document.getElementById(FIELD_IDS[first] ?? "")?.focus();
       return;
     }
     busy.current = true;

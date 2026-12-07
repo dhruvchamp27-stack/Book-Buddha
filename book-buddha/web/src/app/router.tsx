@@ -3,6 +3,8 @@ import { createBrowserRouter, Navigate, RouterProvider, useNavigate } from "reac
 import { AuthGate } from "../AuthGate.js";
 import { ComingNextPage } from "../ui/ComingSoon.js";
 import { CustomerFormPage } from "../screens/customers/CustomerFormPage.js";
+import { SupplierFormPage } from "../screens/suppliers/SupplierFormPage.js";
+import { SupplierListPage } from "../screens/suppliers/SupplierListPage.js";
 import { CustomerListPage } from "../screens/customers/CustomerListPage.js";
 import { InvoiceListPage } from "../screens/invoices/InvoiceListPage.js";
 import { AppShell } from "./AppShell.js";
@@ -35,6 +37,9 @@ export const routes = [
       { path: "customers", element: <CustomerListPage /> },
       { path: "customers/new", element: <CustomerFormPage /> },
       { path: "customers/:id/edit", element: <CustomerFormPage /> },
+      { path: "suppliers", element: <SupplierListPage /> },
+      { path: "suppliers/new", element: <SupplierFormPage /> },
+      { path: "suppliers/:id/edit", element: <SupplierFormPage /> },
       { path: "soon/:slug", element: <ComingNextPage /> },
       {
         path: "legacy",

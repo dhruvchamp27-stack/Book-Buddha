@@ -44,6 +44,14 @@ describe("New customer form", () => {
     expect(fake.calls.filter((c) => c.method !== "GET" || c.path.startsWith("/customers/duplicates"))).toHaveLength(0);
   });
 
+  it("blank Save puts focus on the Name box so the first error is in view", async () => {
+    const user = userEvent.setup();
+    await renderCustomers("/customers/new");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByText("Enter the customer's name.");
+    expect(document.activeElement).toBe(screen.getByLabelText(/^Name/));
+  });
+
   it("checks the email before sending", async () => {
     const user = userEvent.setup();
     await renderCustomers("/customers/new");

@@ -57,6 +57,7 @@ const GROUPS: Group[] = [
   {
     title: "Purchases",
     items: [
+      { label: "Suppliers", to: "/suppliers", icon: <CustomersIcon /> },
       { label: "Bills & expenses", to: soon("bills"), icon: <BillsIcon /> },
       { label: "Purchase orders", icon: <PurchaseOrdersIcon /> },
     ],
