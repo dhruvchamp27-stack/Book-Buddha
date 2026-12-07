@@ -14,7 +14,7 @@ function json(body: unknown): Response {
   return new Response(JSON.stringify(body), { status: 200, headers: { "content-type": "application/json" } });
 }
 
-function stubApi(today = "2026-03-31", fail: string[] = []): void {
+function stubApi(today = "2026-03-31", fail: string[] = [], source = "system"): void {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init?: RequestInit) => {
@@ -32,7 +32,7 @@ function stubApi(today = "2026-03-31", fail: string[] = []): void {
           { id: "b2", companyId: "c1", name: "Fair Stall" },
         ]);
       }
-      if (url.startsWith("/api/settings/today")) return json({ today, source: "system" });
+      if (url.startsWith("/api/settings/today")) return json({ today, source });
       if (url.startsWith("/api/auth/logout")) return json({ ok: true });
       return new Response("{}", { status: 404 });
     }),
@@ -136,7 +136,20 @@ describe("AppShell", () => {
 
   it("shows the financial year chip from the today setting", async () => {
     renderShell();
-    expect(await screen.findByText("FY 2025-26")).toBeTruthy();
+    expect(await screen.findByText("31/03/2026 · FY 2025-26")).toBeTruthy();
+  });
+
+  it("shows today's date beside the financial year, with no tooltip when the date is the PC clock", async () => {
+    renderShell();
+    const chip = await screen.findByText("31/03/2026 · FY 2025-26");
+    expect(chip.getAttribute("title")).toBeNull();
+  });
+
+  it("explains a hand-set date with a tooltip", async () => {
+    stubApi("2025-10-31", [], "set");
+    renderShell();
+    const chip = await screen.findByText("31/10/2025 · FY 2025-26");
+    expect(chip.getAttribute("title")).toBe("Today's date is set by hand in Settings");
   });
 
   it("says Coming soon when the search box is focused", async () => {
@@ -185,7 +198,7 @@ describe("AppShell", () => {
     expect(chip.textContent).toBe("FY —");
     stubApi("2026-03-31");
     await user.click(chip);
-    expect(await screen.findByText("FY 2025-26")).toBeTruthy();
+    expect(await screen.findByText("31/03/2026 · FY 2025-26")).toBeTruthy();
   });
 
   it("shows the brand without a company line, plus Retry, when companies fail", async () => {
@@ -205,7 +218,7 @@ describe("AppShell", () => {
 
   it("shows exactly one FY chip when a refetch fails after a good load", async () => {
     const client = renderShell();
-    expect(await screen.findByText("FY 2025-26")).toBeTruthy();
+    expect(await screen.findByText("31/03/2026 · FY 2025-26")).toBeTruthy();
     stubApi("2026-03-31", ["/settings/today"]);
     await client.refetchQueries({ queryKey: ["settings", "today"] });
     expect(await screen.findByRole("button", { name: "Couldn't load today's date. Retry" })).toBeTruthy();

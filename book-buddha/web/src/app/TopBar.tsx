@@ -1,9 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ReactElement } from "react";
 import { apiGet, apiPost } from "../lib/api.js";
+import { formatDate } from "../lib/format.js";
 import { endSession } from "../session.js";
 import { HelpIcon, LockIcon, SearchIcon } from "../ui/icons.js";
 import { FOCUS_RING } from "./BusinessSwitcher.js";
+import { IdleSignOut } from "./IdleSignOut.js";
 
 /** India financial year (April to March) for an ISO date: "FY 2025-26" for 1 Apr 2025 to 31 Mar 2026. */
 export function fyLabel(isoDate: string): string {
@@ -49,6 +51,7 @@ export function TopBar(): ReactElement {
 
   return (
     <header className="flex flex-wrap items-center gap-4 border-b border-border bg-bg px-ds-4 py-3 md:px-ds-6 xl:px-ds-8">
+      <IdleSignOut />
       <div className="relative flex max-w-[560px] flex-[1_1_320px]">
         <label className="flex h-9 w-full items-center gap-2 rounded-md border border-border-strong bg-surface px-3 text-text-muted shadow-sm focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary">
           <SearchIcon size={16} />
@@ -94,8 +97,11 @@ export function TopBar(): ReactElement {
           </button>
         )}
         {!today.isError && today.data && (
-          <span className="inline-flex items-center rounded-pill bg-neutral-tint px-3 py-0.5 text-caption text-neutral">
-            {fyLabel(today.data.today)}
+          <span
+            title={today.data.source === "set" ? "Today's date is set by hand in Settings" : undefined}
+            className="inline-flex items-center rounded-pill bg-neutral-tint px-3 py-0.5 text-caption text-neutral"
+          >
+            {`${formatDate(today.data.today)} · ${fyLabel(today.data.today)}`}
           </span>
         )}
         <button type="button" aria-label="Help" className={iconButton}>
