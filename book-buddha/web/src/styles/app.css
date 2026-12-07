@@ -1,6 +1,10 @@
 @import "tailwindcss";
 @import "./tokens.css";
 
+/* No dark theme yet: shadcn parts carry dark: classes, so dark applies only under a .dark parent,
+   never from the PC's own dark setting. */
+@custom-variant dark (&:is(.dark *));
+
 /* Colours point at the token variables, so tokens.css stays the single source. */
 @theme inline {
   --color-bg: var(--bg);
@@ -27,6 +31,20 @@
   --color-info-tint: var(--info-tint);
   --color-neutral: var(--neutral);
   --color-neutral-tint: var(--neutral-tint);
+  /* shadcn's colour names (components/ui/*), each pointed at one of our tokens. Never define
+     --primary, --border etc. again here: tokens.css owns them. */
+  --color-background: var(--surface);
+  --color-foreground: var(--text);
+  --color-primary-foreground: var(--primary-contrast);
+  --color-muted: var(--surface-sunken);
+  --color-muted-foreground: var(--text-muted);
+  --color-accent: var(--surface-sunken);
+  --color-accent-foreground: var(--text);
+  --color-secondary: var(--surface-sunken);
+  --color-secondary-foreground: var(--text);
+  --color-destructive: var(--danger);
+  --color-input: var(--border-strong); /* tokens.css: control outlines use border-strong */
+  --color-ring: var(--primary);
   /* Spacing 1-8 from the design: p-ds-1 ... p-ds-8 (4,8,12,16,24,32 px). */
   --spacing-ds-1: var(--space-1);
   --spacing-ds-2: var(--space-2);
