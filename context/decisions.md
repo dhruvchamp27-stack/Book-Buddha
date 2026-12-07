@@ -203,6 +203,13 @@ auto-reply in thread 56c913b2 claims "version 3" fixed it; NOT verified; he said
     Sonnet workers do the fixes until he repairs Codex (a reinstall = his call). Before building a screen Claude MAY
     check the QBO test-drive sample company for view/navigation; notes go to `context/design/qbo-review/` (patterns,
     not branding). Suppliers: no delete (inactive only); no "Owed" column until the backend sends it (B-10).
+- **S40 (2026-12-07, FRONTEND on `Prototype`) — his answers, all four recommendations:**
+  - S40-1 New item Unit starts as **"each"**. · S40-2 **Default GST rate on the item**, filled into invoice lines and
+    changeable there (backend ask B-19). · S40-3 **Opening balances stay in the sidebar footer.** · S40-4 Email OTP
+    (S37-2) sits **beside** the offline recovery code, not instead of it.
+  - S40-5 Top bar stays pinned when scrolling (built). **PARKED for pass 2 polish:** decide which screens drop the top
+    bar altogether (reports were only an example; idea = per-screen-type top bar). Do not build until he picks.
+  - S40-6 New/edit customer and supplier open as a **right-hand side panel** over the list (QBO-style), not a page.
 
 - **S28-3 (2026-12-02) — FRONTEND SKILLS INSTALLED ("Yes, install all three"), after the repos were read:**
   `ui-ux-pro-max` (nextlevelbuilder, MIT, latest: 141 UX rules) and `impeccable` 4.13.0 (pbakaus, Apache-2.0) copied

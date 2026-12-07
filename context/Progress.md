@@ -2,9 +2,9 @@
 *Whole file ≤ 60 lines (S17-11). Test details → Testing.md; definitions → architecture.md; rules → decisions.md.*
 
 ## Start here next session
-- **Frontend (S37, `Prototype`):** Phases 1–2 built; Phase 3 customers + suppliers done (9 commits, NOT pushed);
-  items & stock + opening balances committed (S39); opening stock built + walked, uncommitted.
-  Next: items & stock, then opening balances and opening stock (HOT "NEXT STEP"). Polish loop: `plan/Codex task chat.md`.
+- **Frontend (`Prototype`):** Phases 1–2 built; Phase 3 screens built (customers, suppliers, items, opening balances,
+  opening stock; S37+S39), all pushed (f251e6c, 7 Dec). S40: his walk started; top bar pinned. Next: plan + build the
+  sidebar / tooltips / customer-supplier side panel / money-box redesign (HOT "NEXT STEP"), then Phase 4 on his word.
 - **His review (Batch A):** A1 accepted + committed. A2+A3 design approved (S26-6); slice 1 committed locally, slice 2
   built + verified (uncommitted), slice 3 plan awaits his OK + Q1/Q2 (S26-12). Then slice 4, B–F → TST → push. Gates:
   tsc 0 · **1,726 / 142** · vite OK · **v42**. Branch `autonomous/book-buddha-finish`, never `main`. Push only on his yes.
@@ -51,11 +51,10 @@
 ## Last 3 sessions
 - **Session 37 (7 Dec, frontend):** S37-1..6. shadcn base; sign-in + polish (Task 1); Business column; setup wizard;
   idle sign-out; customers + suppliers screens; backend-asks stack B-1..B-11. 9 commits, not pushed. Web 170 · tsc 0 · vite OK.
-- **Session 36 (5 Dec, frontend):** .bb-legacy fence; no strikethrough; Settings gear; S34-9 rounds 1+2 by workers,
-  checked in browser 640–1536px (Due under status, Customer ≥160); two-business seed; architecture review + backend
-  session plan (S35-1..6). 3 commits pushed. Gates: tsc 0 · web 66/66 · vite OK.
+- **Session 40 (7 Dec, frontend):** fresh seed DB + `.claude/launch.json` for his walk; S40-1..6; B-19; top bar sticky;
+  Sonnet research on form/sidebar patterns (QBO, Zoho, myBillBook, GOV.UK widths); redesign agreed, plan next.
 - **Session 39 (7 Dec, frontend):** items list + record page; opening balances (accounts, customers, suppliers) + opening
   stock tab; B-16..B-18. Gates tsc 0 · web 247/247 · vite OK. Oct opening typed via UI, TB balances. 3 commits.
 <!-- END OF SUMMARY: session-start reads only above this line -->
 ## Working area (live briefs, one or two lines each)
-- No live briefs (frontend S37 closed + committed). A2/A3: Slice 2 DONE (T1–T5 verified, 1,726 / 142); slice 3 plan waits for his OK (S26-12).
+- No live briefs (S40 research worker closed; findings folded into HOT "NEXT STEP"). A2/A3: Slice 2 DONE (T1–T5 verified, 1,726 / 142); slice 3 plan waits for his OK (S26-12).
