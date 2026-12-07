@@ -13,6 +13,8 @@ interface Run {
   onDone?: () => void;
   /** "Saved." or "Reversed." */
   doneText: string;
+  /** Extra line for the confirm dialog (a batch: one confirmation covers every row). */
+  confirmNote?: string;
 }
 
 interface Pending {
@@ -97,7 +99,10 @@ export function WriterProvider({ children }: { children: ReactNode }): ReactElem
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Please confirm</DialogTitle>
-            <DialogDescription>{pending?.message ?? ""}</DialogDescription>
+            <DialogDescription>
+              {pending?.message ?? ""}
+              {pending?.flags != null && pending.run.confirmNote !== undefined ? ` ${pending.run.confirmNote}` : ""}
+            </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button type="button" variant="outline" disabled={busy} onClick={() => setPending(null)}>

@@ -159,3 +159,27 @@ export const saveSet = (body: Record<string, unknown>): Promise<unknown> => apiP
 export const saveRecord = (route: RouteKey, body: Record<string, unknown>): Promise<unknown> => apiPost(ROUTES[route], body);
 export const reverseRecord = (route: RouteKey, id: string, body: Record<string, unknown>): Promise<unknown> =>
   apiPost(`${ROUTES[route]}/${encodeURIComponent(id)}/reverse`, body);
+
+/** GET /inventory/movements: one stock movement. The server gives no business and no posting date. */
+export interface StockMovement {
+  id: string;
+  itemId: string;
+  sourceId: string | null;
+  movementType: string;
+  quantityDelta: number;
+  unitCostPaise: number;
+  occurredAt: string;
+  fairId?: string | null;
+}
+
+/** Keyed under "opening", so the writer's one invalidation refreshes it with the other lists. */
+export function useStockMovements() {
+  return useQuery({
+    queryKey: [OPENING_KEY, "stock-movements"],
+    queryFn: () => apiGet<StockMovement[]>("/inventory/movements"),
+  });
+}
+
+export const saveStockMovement = (body: Record<string, unknown>): Promise<unknown> => apiPost("/inventory/movements", body);
+export const reverseStockMovement = (id: string, reason: string): Promise<unknown> =>
+  apiPost(`/inventory/movements/${encodeURIComponent(id)}/reverse`, { reason });

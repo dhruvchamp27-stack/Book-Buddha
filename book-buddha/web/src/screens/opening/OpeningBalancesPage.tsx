@@ -18,13 +18,15 @@ import {
 } from "./api.js";
 import { financialYearStartDmy, parseDmy } from "./dates.js";
 import { CustomersTab, SuppliersTab } from "./PartyTab.js";
+import { StockTab } from "./StockTab.js";
 import { WriterProvider, useWriter } from "./writer.js";
 
-/** The tab list. A fourth tab (Opening stock) is added here, in the next slice. */
+/** The tab list. */
 const TABS = [
   { id: "accounts", label: "Accounts" },
   { id: "customers", label: "Customers" },
   { id: "suppliers", label: "Suppliers" },
+  { id: "stock", label: "Opening stock" },
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
@@ -243,6 +245,14 @@ function OpeningBalances({ businessId, businessName }: { businessId: string; bus
                 requireDate={requireDate}
                 balances={customerBalances.data ?? []}
                 credits={customerCredits.data ?? []}
+              />
+            )}
+            {tab === "stock" && (
+              <StockTab
+                businessId={businessId}
+                companyId={companyId}
+                requireDate={requireDate}
+                dateReady={lockedIso !== null || parseDmy(dateText) !== null}
               />
             )}
             {tab === "suppliers" && (

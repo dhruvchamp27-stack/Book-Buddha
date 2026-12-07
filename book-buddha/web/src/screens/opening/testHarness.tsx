@@ -47,6 +47,8 @@ export function newFake(): FakeOpening {
       "/opening-customer-credits": [],
       "/opening-supplier-balances": [],
       "/opening-supplier-credits": [],
+      "/items": [],
+      "/inventory/movements": [],
     },
     failLists: false,
     noParties: false,
