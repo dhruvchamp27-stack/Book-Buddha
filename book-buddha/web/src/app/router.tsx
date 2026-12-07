@@ -6,6 +6,8 @@ import { CustomerFormPage } from "../screens/customers/CustomerFormPage.js";
 import { SupplierFormPage } from "../screens/suppliers/SupplierFormPage.js";
 import { SupplierListPage } from "../screens/suppliers/SupplierListPage.js";
 import { CustomerListPage } from "../screens/customers/CustomerListPage.js";
+import { ItemFormPage } from "../screens/items/ItemFormPage.js";
+import { ItemListPage } from "../screens/items/ItemListPage.js";
 import { InvoiceListPage } from "../screens/invoices/InvoiceListPage.js";
 import { AppShell } from "./AppShell.js";
 import { Providers } from "./providers.js";
@@ -40,6 +42,9 @@ export const routes = [
       { path: "suppliers", element: <SupplierListPage /> },
       { path: "suppliers/new", element: <SupplierFormPage /> },
       { path: "suppliers/:id/edit", element: <SupplierFormPage /> },
+      { path: "items", element: <ItemListPage /> },
+      { path: "items/new", element: <ItemFormPage /> },
+      { path: "items/:id", element: <ItemFormPage /> },
       { path: "soon/:slug", element: <ComingNextPage /> },
       {
         path: "legacy",

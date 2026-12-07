@@ -50,7 +50,7 @@ const GROUPS: Group[] = [
   {
     title: "Stock & fairs",
     items: [
-      { label: "Items & stock", to: soon("items"), icon: <StockIcon /> },
+      { label: "Items & stock", to: "/items", icon: <StockIcon /> },
       { label: "Fairs", to: soon("fairs"), icon: <FairsIcon /> },
     ],
   },

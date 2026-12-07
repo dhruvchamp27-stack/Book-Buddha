@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, formatRupees } from "./format.js";
+import { formatDate, formatRupees, parseRupees } from "./format.js";
 
 describe("formatRupees", () => {
   it("formats paise in Indian grouping", () => {
@@ -21,6 +21,29 @@ describe("formatRupees", () => {
   it("shows a dash for missing", () => {
     expect(formatRupees(null)).toBe("—");
     expect(formatRupees(undefined)).toBe("—");
+  });
+});
+
+describe("parseRupees", () => {
+  it("turns typed rupees into exact paise", () => {
+    expect(parseRupees("10.5")).toBe(1050);
+    expect(parseRupees("0.07")).toBe(7);
+    expect(parseRupees("10")).toBe(1000);
+    expect(parseRupees("0")).toBe(0);
+    expect(parseRupees("1.15")).toBe(115);
+    expect(parseRupees("19.99")).toBe(1999);
+    expect(parseRupees("1,234.50")).toBe(123450);
+    expect(parseRupees("12,34,567.89")).toBe(123456789);
+    expect(parseRupees("1,234,567")).toBe(123456700);
+    expect(parseRupees("  12.3  ")).toBe(1230);
+  });
+  it("refuses what is not a valid amount", () => {
+    for (const bad of ["", "   ", "-5", "-0.50", "1.234", "abc", "12abc", "1.2.3", "1,2", ",100", "10.", ".5", "₹10", "1e3"]) {
+      expect(parseRupees(bad), bad).toBeNull();
+    }
+  });
+  it("refuses an amount too large to hold exactly", () => {
+    expect(parseRupees("99999999999999999999")).toBeNull();
   });
 });
 
