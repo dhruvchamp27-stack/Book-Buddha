@@ -1,19 +1,23 @@
 import { lazy, Suspense, useState, type ReactElement } from "react";
-import { createBrowserRouter, Navigate, RouterProvider } from "react-router";
+import { createBrowserRouter, Navigate, RouterProvider, useNavigate } from "react-router";
 import { AuthGate } from "../AuthGate.js";
 import { ComingNextPage } from "../ui/ComingSoon.js";
 import { InvoiceListPage } from "../screens/invoices/InvoiceListPage.js";
 import { AppShell } from "./AppShell.js";
 import { Providers } from "./providers.js";
+import { SetupGate } from "./SetupGate.js";
 
 // The old 769-line prototype page, untouched, kept reachable.
 const LegacyApp = lazy(() => import("../App.js").then((m) => ({ default: m.App })));
 
 function Root(): ReactElement {
+  const navigate = useNavigate();
   return (
     <AuthGate>
       <Providers>
-        <AppShell />
+        <SetupGate onFinished={() => void navigate("/invoices")}>
+          <AppShell />
+        </SetupGate>
       </Providers>
     </AuthGate>
   );
