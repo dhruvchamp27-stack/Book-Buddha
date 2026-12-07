@@ -45,6 +45,27 @@ describe("api client", () => {
     await expect(apiGet("/x")).rejects.toMatchObject({ status: 500, message: "Something went wrong. Try again." });
   });
 
+  it("carries the server's code and details on the error, when it sent them", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        json(400, { error: "Confirm to save.", code: "CONFIRMATION_REQUIRED", details: { needs: ["BACKDATED_MONTH"] } }),
+      ),
+    );
+    const err = (await apiPost("/x", {}).catch((e: unknown) => e)) as ApiError;
+    expect(err).toBeInstanceOf(ApiError);
+    expect(err.message).toBe("Confirm to save.");
+    expect(err.code).toBe("CONFIRMATION_REQUIRED");
+    expect(err.details).toEqual({ needs: ["BACKDATED_MONTH"] });
+  });
+
+  it("leaves code and details unset when the answer had none", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(400, { message: "Nope." })));
+    const err = (await apiPost("/x", {}).catch((e: unknown) => e)) as ApiError;
+    expect(err.code).toBeUndefined();
+    expect(err.details).toBeUndefined();
+  });
+
   it("a 401 clears the token and notifies the sign-in gate", async () => {
     setAuthToken("tok");
     const ended = vi.fn();

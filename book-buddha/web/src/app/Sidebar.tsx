@@ -66,6 +66,7 @@ const GROUPS: Group[] = [
 ];
 
 const FOOTER: Item[] = [
+  { label: "Opening balances", to: "/opening-balances", icon: <BillsIcon /> },
   { label: "Settings", to: soon("settings"), icon: <SettingsIcon /> },
 ];
 

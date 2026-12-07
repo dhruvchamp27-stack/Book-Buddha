@@ -2,10 +2,16 @@ import { authHeaders, endSession } from "../session.js";
 
 export class ApiError extends Error {
   readonly status: number;
-  constructor(status: number, message: string) {
+  /** The server's error code (for example "CONFIRMATION_REQUIRED"), when its answer had one. */
+  readonly code?: string | undefined;
+  /** The server's extra detail (for example `{ needs: ["BACKDATED_MONTH"] }`), when its answer had any. */
+  readonly details?: Record<string, unknown> | undefined;
+  constructor(status: number, message: string, code?: string, details?: Record<string, unknown>) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    if (code !== undefined) this.code = code;
+    if (details !== undefined) this.details = details;
   }
 }
 
@@ -37,14 +43,20 @@ async function request<T>(
   }
   if (!response.ok) {
     let message = GENERIC;
+    let code: string | undefined;
+    let details: Record<string, unknown> | undefined;
     try {
-      const data = (await response.json()) as { message?: unknown; error?: unknown };
+      const data = (await response.json()) as { message?: unknown; error?: unknown; code?: unknown; details?: unknown };
       if (typeof data.message === "string" && data.message !== "") message = data.message;
       else if (typeof data.error === "string" && data.error !== "") message = data.error;
+      if (typeof data.code === "string" && data.code !== "") code = data.code;
+      if (typeof data.details === "object" && data.details !== null && !Array.isArray(data.details)) {
+        details = data.details as Record<string, unknown>;
+      }
     } catch {
       // not JSON: keep the generic message
     }
-    throw new ApiError(response.status, message);
+    throw new ApiError(response.status, message, code, details);
   }
   if (response.status === 204) return undefined as T;
   try {
