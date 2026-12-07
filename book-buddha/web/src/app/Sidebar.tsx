@@ -38,7 +38,7 @@ const GROUPS: Group[] = [
   {
     title: "Sales",
     items: [
-      { label: "Customers", to: soon("customers"), icon: <CustomersIcon /> },
+      { label: "Customers", to: "/customers", icon: <CustomersIcon /> },
       { label: "Invoices", to: "/invoices", icon: <InvoicesIcon /> },
       { label: "Quotations", to: soon("quotations"), icon: <QuotationsIcon /> },
       { label: "Credit notes", to: soon("credit-notes"), icon: <CreditNotesIcon /> },

@@ -2,6 +2,8 @@ import { lazy, Suspense, useState, type ReactElement } from "react";
 import { createBrowserRouter, Navigate, RouterProvider, useNavigate } from "react-router";
 import { AuthGate } from "../AuthGate.js";
 import { ComingNextPage } from "../ui/ComingSoon.js";
+import { CustomerFormPage } from "../screens/customers/CustomerFormPage.js";
+import { CustomerListPage } from "../screens/customers/CustomerListPage.js";
 import { InvoiceListPage } from "../screens/invoices/InvoiceListPage.js";
 import { AppShell } from "./AppShell.js";
 import { Providers } from "./providers.js";
@@ -30,6 +32,9 @@ export const routes = [
     children: [
       { index: true, element: <Navigate to="/invoices" replace /> },
       { path: "invoices", element: <InvoiceListPage /> },
+      { path: "customers", element: <CustomerListPage /> },
+      { path: "customers/new", element: <CustomerFormPage /> },
+      { path: "customers/:id/edit", element: <CustomerFormPage /> },
       { path: "soon/:slug", element: <ComingNextPage /> },
       {
         path: "legacy",
