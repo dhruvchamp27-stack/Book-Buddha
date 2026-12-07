@@ -39,6 +39,11 @@ function InvoiceList(): ReactElement {
   const customers = useCustomerNames(companyId);
   const fairs = useFairNames(companyId);
   const today = useAppToday();
+  // The Business column exists only in "All businesses"; an id not (yet) in the list shows "—" in the table.
+  const businessNames = useMemo(
+    () => (businessId === null ? new Map((businesses ?? []).map((b) => [b.id, b.name])) : undefined),
+    [businessId, businesses],
+  );
 
   const [tab, setTabState] = useState<TabKey>("all");
   const [search, setSearchState] = useState("");
@@ -65,14 +70,22 @@ function InvoiceList(): ReactElement {
   const { visible, counts, shown, hasInvoices } = useMemo(() => {
     const names = { customers, fairs };
     const all = rows ? filterRows(rows, { tab: "all" }, names) : [];
-    const visibleRows = rows ? filterRows(rows, { tab: "all", search }, names) : [];
+    let visibleRows = rows ? filterRows(rows, { tab: "all", search }, names) : [];
+    // In "All businesses" the search also matches the business name (filterRows only knows number, customer, fair).
+    const q = search.trim().toLowerCase();
+    if (rows && q && businessNames) {
+      const byNumberCustomerFair = new Set(visibleRows.map((r) => r.id));
+      visibleRows = all.filter(
+        (r) => byNumberCustomerFair.has(r.id) || (businessNames.get(r.businessId) ?? "").toLowerCase().includes(q),
+      );
+    }
     return {
       hasInvoices: all.length > 0,
       visible: visibleRows,
       counts: tabCounts(visibleRows, today),
       shown: visibleRows.filter((r) => matchesTab(r, tab, today)),
     };
-  }, [rows, customers, fairs, search, tab, today]);
+  }, [rows, customers, fairs, businessNames, search, tab, today]);
 
   const pageCount = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount);
@@ -126,7 +139,7 @@ function InvoiceList(): ReactElement {
               aria-label="Search invoices"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Number, customer or fair"
+              placeholder={businessNames ? "Number, customer, fair or business" : "Number, customer or fair"}
               className="min-w-0 flex-1 bg-transparent text-body text-text outline-none placeholder:text-text-muted"
             />
           </label>
@@ -159,6 +172,7 @@ function InvoiceList(): ReactElement {
                 allRows={shown}
                 customers={customers}
                 fairs={fairs}
+                businesses={businessNames}
                 today={today}
                 selected={selected}
                 onToggle={toggle}

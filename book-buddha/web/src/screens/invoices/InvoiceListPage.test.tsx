@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BusinessProvider, useCurrentBusiness } from "../../app/BusinessSwitcher.js";
-import { CUSTOMERS, FAIRS, FIXTURE_TODAY, INVOICES, INVOICES_WITHOUT_AMOUNTS, SUMMARY } from "./fixtures.js";
+import { BUSINESSES, CUSTOMERS, FAIRS, FIXTURE_TODAY, INVOICES, INVOICES_WITHOUT_AMOUNTS, SUMMARY } from "./fixtures.js";
 import { InvoiceListPage } from "./InvoiceListPage.js";
 
 type Mode = {
@@ -30,7 +30,7 @@ beforeEach(() => {
     vi.fn(async (url: string) => {
       urls.push(url);
       if (url.startsWith("/api/companies")) return json([{ id: "co1", name: "Lotus Books", accountingBasis: "accrual" }]);
-      if (url.startsWith("/api/businesses")) return json([{ id: "b1", companyId: "co1", name: "Main Store" }]);
+      if (url.startsWith("/api/businesses")) return json(BUSINESSES);
       if (url.startsWith("/api/customers")) return json(CUSTOMERS);
       if (url.startsWith("/api/fairs")) return json(FAIRS);
       if (url.startsWith("/api/settings/today")) return json({ today: FIXTURE_TODAY, source: "system" });
@@ -196,8 +196,9 @@ describe("Invoice list page", () => {
     renderPage();
     await loaded();
     const cells = within(rowOf("INV-002/25-26")).getAllByRole("cell");
-    expect(cells[5]?.textContent).toBe("—");
+    // All businesses is on: select, date, number, customer, business, fair, then Amount and Balance.
     expect(cells[6]?.textContent).toBe("—");
+    expect(cells[7]?.textContent).toBe("—");
     expect(within(rowOf("INV-002/25-26")).getByText("Issued")).toBeTruthy();
     expect(tab(/^Drafts\s*1$/)).toBeTruthy();
     expect(tab(/^Cancelled\s*1$/)).toBeTruthy();
@@ -255,6 +256,46 @@ describe("Invoice list page", () => {
     await user.type(box, "book fair");
     expect(screen.getByText("INV-002/25-26")).toBeTruthy();
     expect(screen.queryByText("INV-001/25-26")).toBeNull();
+  });
+
+  it("All businesses: shows a Business column with each invoice's business name", async () => {
+    renderPage();
+    await loaded();
+    expect(screen.getByRole("columnheader", { name: "Business" })).toBeTruthy();
+    await waitFor(() => expect(within(rowOf("INV-001/25-26")).getByText("Main Store")).toBeTruthy());
+    expect(within(rowOf("INV-002/25-26")).getByText("Magazines Desk")).toBeTruthy();
+  });
+
+  it("one business chosen: no Business column", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await loaded();
+    await user.click(screen.getByRole("button", { name: "Switch business" }));
+    await screen.findByText("INV-002/25-26");
+    expect(screen.queryByRole("columnheader", { name: "Business" })).toBeNull();
+    expect(screen.queryByText("Magazines Desk")).toBeNull();
+  });
+
+  it("an unknown business id shows — in the Business column, never the raw id", async () => {
+    mode.invoices = INVOICES.map((r) => (r.id === "i1" ? { ...r, businessId: "gone-b9" } : r));
+    renderPage();
+    await loaded();
+    await waitFor(() => expect(within(rowOf("INV-002/25-26")).getByText("Magazines Desk")).toBeTruthy());
+    const cells = within(rowOf("INV-001/25-26")).getAllByRole("cell");
+    expect(cells[4]?.textContent).toBe("—");
+    expect(screen.queryByText("gone-b9")).toBeNull();
+  });
+
+  it("All businesses: the search box also matches the business name (case-insensitive)", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await loaded();
+    await waitFor(() => expect(within(rowOf("INV-002/25-26")).getByText("Magazines Desk")).toBeTruthy());
+    await user.type(screen.getByRole("searchbox", { name: "Search invoices" }), "MAGAZINES");
+    expect(screen.getByText("INV-002/25-26")).toBeTruthy();
+    expect(screen.getByText("INV-004/25-26")).toBeTruthy();
+    expect(screen.queryByText("INV-001/25-26")).toBeNull();
+    expect(screen.queryByText("INV-003/25-26")).toBeNull();
   });
 
   it("keeps keyboard focus on a row checkbox after ticking it", async () => {

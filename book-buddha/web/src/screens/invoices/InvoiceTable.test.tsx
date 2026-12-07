@@ -2,7 +2,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { FIXTURE_TODAY, INVOICES, INVOICES_WITHOUT_AMOUNTS } from "./fixtures.js";
+import { BUSINESSES, FIXTURE_TODAY, INVOICES, INVOICES_WITHOUT_AMOUNTS } from "./fixtures.js";
 import { InvoiceTable } from "./InvoiceTable.js";
 import type { InvoiceRow } from "./api.js";
 
@@ -10,6 +10,7 @@ afterEach(cleanup);
 
 const customers = new Map([["c1", "Green Valley Public School"], ["c2", "Sunrise Montessori"]]);
 const fairs = new Map([["f1", "GVPS Book Fair, Nov 26"]]);
+const businesses = new Map(BUSINESSES.map((b) => [b.id, b.name]));
 const shown = INVOICES.filter((r) => r.listStatus !== "QUOTATION");
 
 function show(rows: InvoiceRow[], extra: Partial<Parameters<typeof InvoiceTable>[0]> = {}) {
@@ -45,6 +46,25 @@ describe("InvoiceTable", () => {
     for (const name of ["Date", "Number", "Customer", "Fair", "Amount (₹)", "Balance due (₹)", "Status", "Action"]) {
       expect(screen.getByRole("columnheader", { name })).toBeTruthy();
     }
+  });
+
+  it("Business column: only when the map is passed; after Customer; name, tooltip, — for unknown, muted when cancelled", () => {
+    const { unmount } = render(
+      <InvoiceTable rows={shown} allRows={shown} customers={customers} fairs={fairs} today={FIXTURE_TODAY} selected={new Set()} onToggle={vi.fn()} onToggleAll={vi.fn()} onAction={vi.fn()} />,
+    );
+    expect(screen.queryByRole("columnheader", { name: "Business" })).toBeNull();
+    unmount();
+    const rows = [...shown, { ...shown[0]!, id: "x9", number: "INV-009/25-26", businessId: "nope" }];
+    show(rows, { businesses });
+    const heads = screen.getAllByRole("columnheader").map((h) => h.textContent);
+    expect(heads.indexOf("Business")).toBe(heads.indexOf("Customer") + 1);
+    const row = rowOf("INV-002/25-26");
+    expect(within(row).getByTitle("Magazines Desk").className).toContain("truncate");
+    expect(within(rowOf("INV-001/25-26")).getByText("Main Store")).toBeTruthy();
+    expect(within(within(rowOf("INV-009/25-26")).getAllByRole("cell")[4] as HTMLElement).getByText("—")).toBeTruthy();
+    expect(rowOf("INV-009/25-26").innerHTML).not.toContain("nope");
+    expect(rowOf("INV-005/25-26").className).toContain("text-text-muted");
+    expect(rowOf("INV-005/25-26").innerHTML).not.toContain("line-through");
   });
 
   it("shows the due note: overdue in words, due in N days from the app's today, or no due date", () => {
