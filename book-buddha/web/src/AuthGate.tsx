@@ -1,4 +1,14 @@
-import { useCallback, useEffect, useState, type FormEvent, type ReactElement, type ReactNode } from "react";
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactElement,
+  type ReactNode,
+  type Ref,
+} from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -59,21 +69,35 @@ async function readError(response: Response, fallback: string): Promise<string> 
 function Frame({ children }: { children: ReactNode }): ReactElement {
   return (
     <div className="grid min-h-svh bg-background lg:grid-cols-2">
-      <div className="flex flex-col gap-4 p-6 md:p-10">
+      <main className="flex flex-col gap-4 p-6 md:p-10">
         <div className="font-display font-semibold text-foreground">Book Buddha</div>
         <div className="flex flex-1 items-center justify-center">
           <div className="w-full max-w-xs">{children}</div>
         </div>
-      </div>
+      </main>
       <div className="relative hidden bg-muted lg:block" aria-hidden="true" />
     </div>
   );
 }
 
-function Heading({ title, line }: { title: string; line?: string }): ReactElement {
+function Heading({
+  title,
+  line,
+  headingRef,
+}: {
+  title: string;
+  line?: string;
+  headingRef?: Ref<HTMLHeadingElement>;
+}): ReactElement {
   return (
     <div className="flex flex-col items-center gap-1 text-center">
-      <h1 className="font-display text-2xl font-bold text-foreground">{title}</h1>
+      <h1
+        ref={headingRef}
+        tabIndex={headingRef === undefined ? undefined : -1}
+        className="font-display text-2xl font-bold text-foreground outline-none"
+      >
+        {title}
+      </h1>
       {line !== undefined && <p className="text-sm text-balance text-muted-foreground">{line}</p>}
     </div>
   );
@@ -95,6 +119,19 @@ export function AuthGate({ children }: { children: ReactNode }): ReactElement {
   const [afterCode, setAfterCode] = useState<"ready" | "login">("ready");
   // Which flow issued the code on screen: the "workspace created" note applies to setup only.
   const [codeOrigin, setCodeOrigin] = useState<"setup" | "recover">("setup");
+  // Which field a refusal is about, so it can be marked invalid and focused again.
+  const [errorField, setErrorField] = useState<"password" | "recovery">("password");
+
+  const passwordRef = useRef<HTMLInputElement>(null);
+  const recoveryRef = useRef<HTMLInputElement>(null);
+  const tryAgainRef = useRef<HTMLButtonElement>(null);
+  const forgotRef = useRef<HTMLButtonElement>(null);
+  const codeHeadingRef = useRef<HTMLHeadingElement>(null);
+
+  const fail = useCallback((field: "password" | "recovery", message: string): void => {
+    setErrorField(field);
+    setError(message);
+  }, []);
 
   const check = useCallback(async (): Promise<void> => {
     try {
@@ -168,7 +205,7 @@ export function AuthGate({ children }: { children: ReactNode }): ReactElement {
       try {
         if (phase === "recover") {
           if (password !== confirmPassword) {
-            setError("The two passwords do not match.");
+            fail("password", "The two passwords do not match.");
             return;
           }
           const recovered = await fetch("/api/auth/recover", {
@@ -177,7 +214,7 @@ export function AuthGate({ children }: { children: ReactNode }): ReactElement {
             body: JSON.stringify({ recoveryCode: recoveryInput.trim(), newPassword: password }),
           });
           if (!recovered.ok) {
-            setError(await readError(recovered, "Could not reset the password."));
+            fail("recovery", await readError(recovered, "Could not reset the password."));
             return;
           }
           // The old code is burned and a NEW one issued, shown once. Held in state
@@ -203,7 +240,7 @@ export function AuthGate({ children }: { children: ReactNode }): ReactElement {
 
         if (phase === "setup") {
           if (password !== confirmPassword) {
-            setError("The two passwords do not match.");
+            fail("password", "The two passwords do not match.");
             return;
           }
           const created = await fetch("/api/auth/setup", {
@@ -212,7 +249,7 @@ export function AuthGate({ children }: { children: ReactNode }): ReactElement {
             body: JSON.stringify({ password }),
           });
           if (!created.ok) {
-            setError(await readError(created, "Could not create the administrator."));
+            fail("password", await readError(created, "Could not create the administrator."));
             return;
           }
           // Shown once and never again — only its hash is stored (S6-3). Held in
@@ -236,7 +273,7 @@ export function AuthGate({ children }: { children: ReactNode }): ReactElement {
           body: JSON.stringify({ password }),
         });
         if (!signedIn.ok) {
-          setError(await readError(signedIn, "Sign in failed."));
+          fail("password", await readError(signedIn, "Sign in failed."));
           // A wrong password clears the field; it may also have just locked the
           // account, so re-read the status to show the lock and its expiry.
           setPassword("");
@@ -248,7 +285,7 @@ export function AuthGate({ children }: { children: ReactNode }): ReactElement {
         }
         const body = (await signedIn.json()) as { token?: string };
         if (body.token === undefined) {
-          setError("Book Buddha did not return a session token.");
+          fail("password", "Book Buddha did not return a session token.");
           if (issuedCode !== null) setPhase("code");
           return;
         }
@@ -264,13 +301,34 @@ export function AuthGate({ children }: { children: ReactNode }): ReactElement {
         }
         setPhase("ready");
       } catch {
-        setError(UNREACHABLE);
+        fail(phase === "recover" ? "recovery" : "password", UNREACHABLE);
       } finally {
         setBusy(false);
       }
     },
-    [phase, password, confirmPassword, recoveryInput, check],
+    [phase, password, confirmPassword, recoveryInput, check, fail],
   );
+
+  const locked = lockedUntil !== null && phase === "login";
+
+  // Focus follows the screen. It runs only once the inputs are enabled again
+  // (not busy), so a refused try puts the cursor back on the field to fix.
+  useEffect(() => {
+    if (busy) return;
+    if (phase === "code") {
+      codeHeadingRef.current?.focus();
+    } else if (phase === "checking") {
+      if (error !== null) tryAgainRef.current?.focus();
+    } else if (locked) {
+      forgotRef.current?.focus();
+    } else if (phase === "recover") {
+      // A mismatch is about the new password; anything else (and arrival) starts at the code.
+      if (error !== null && errorField === "password") passwordRef.current?.focus();
+      else recoveryRef.current?.focus();
+    } else if (phase === "login" || phase === "setup") {
+      passwordRef.current?.focus();
+    }
+  }, [phase, busy, error, errorField, locked]);
 
   if (phase === "ready") return <>{children}</>;
 
@@ -278,14 +336,22 @@ export function AuthGate({ children }: { children: ReactNode }): ReactElement {
     return (
       <Frame>
         <FieldGroup>
-          <Heading title="Your recovery code" />
+          <Heading title="Your recovery code" headingRef={codeHeadingRef} />
           <p className="text-sm text-muted-foreground">
             This is the only thing that can reset your password if you forget it. It is shown once and
             cannot be retrieved later, because Book Buddha keeps only a scrambled copy. Write it on paper
             and keep it away from this PC.
           </p>
-          <p className="rounded-md bg-muted px-4 py-3 text-center font-mono text-lg tracking-widest break-all text-foreground select-all">
-            {recoveryCode}
+          {/* Lines may end only after a dash, never inside a group of five. <wbr /> gives the
+              browser a break point after every dash (it will not break before a digit on its own),
+              and a group itself has no break point. The text stays exactly the dashed code. */}
+          <p className="rounded-md bg-muted px-4 py-3 text-center font-mono text-lg tracking-widest text-foreground select-all">
+            {recoveryCode.split("-").map((group, index, groups) => (
+              <Fragment key={index}>
+                {index < groups.length - 1 ? `${group}-` : group}
+                {index < groups.length - 1 && <wbr />}
+              </Fragment>
+            ))}
           </p>
           <p className="text-sm text-destructive">
             If you lose both the password and this code, the books in this workspace cannot be opened
@@ -325,6 +391,7 @@ export function AuthGate({ children }: { children: ReactNode }): ReactElement {
               <FieldError className="text-center">{error}</FieldError>
               <Field>
                 <Button
+                  ref={tryAgainRef}
                   type="button"
                   variant="outline"
                   onClick={() => {
@@ -344,11 +411,10 @@ export function AuthGate({ children }: { children: ReactNode }): ReactElement {
 
   const isSetup = phase === "setup";
   const isRecover = phase === "recover";
-  const locked = lockedUntil !== null && !isSetup && !isRecover;
   const lockTime =
     lockedUntil === null
       ? ""
-      : new Date(lockedUntil).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      : new Date(lockedUntil).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
   const title = isSetup ? "Set up Book Buddha" : isRecover ? "Reset your password" : "Sign in";
   const line = isSetup
@@ -357,7 +423,11 @@ export function AuthGate({ children }: { children: ReactNode }): ReactElement {
       ? "Enter the recovery code you wrote down when Book Buddha was set up."
       : "Enter your password. Your books stay on this PC.";
   const submitLabel = busy
-    ? "Working…"
+    ? isSetup
+      ? "Setting up…"
+      : isRecover
+        ? "Resetting…"
+        : "Signing in…"
     : isSetup
       ? "Create and sign in"
       : isRecover
@@ -368,6 +438,15 @@ export function AuthGate({ children }: { children: ReactNode }): ReactElement {
     : isSetup
       ? password === "" || confirmPassword === ""
       : password === "";
+
+  // A refusal is tied to the field it is about; the lock line is not an error of a field.
+  const showError = error !== null && !locked;
+  const passwordInvalid = showError && errorField === "password";
+  const recoveryInvalid = showError && errorField === "recovery" && isRecover;
+  const describedBy = (...ids: (string | false)[]): string | undefined => {
+    const list = ids.filter((id): id is string => id !== false);
+    return list.length === 0 ? undefined : list.join(" ");
+  };
 
   return (
     <Frame>
@@ -380,20 +459,32 @@ export function AuthGate({ children }: { children: ReactNode }): ReactElement {
             </p>
           )}
           {locked && (
-            <FieldError>{`Too many wrong tries. You can try again after ${lockTime}.`}</FieldError>
+            <FieldError>
+              Too many wrong tries. You can try again after{" "}
+              <span className="whitespace-nowrap">{lockTime}</span>, or reset your password with your
+              recovery code.
+            </FieldError>
           )}
           {isRecover && (
             <Field>
               <FieldLabel htmlFor="recovery-code">Recovery code</FieldLabel>
               <Input
+                ref={recoveryRef}
                 id="recovery-code"
                 type="text"
+                className="font-mono"
+                placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXX-XXXXX"
                 value={recoveryInput}
                 autoComplete="off"
                 spellCheck={false}
                 onChange={(event) => setRecoveryInput(event.target.value)}
                 disabled={busy}
+                aria-invalid={recoveryInvalid ? true : undefined}
+                aria-describedby={describedBy("recovery-hint", recoveryInvalid && "auth-error")}
               />
+              <FieldDescription id="recovery-hint">
+                Six groups of five. Dashes and capital letters don't matter.
+              </FieldDescription>
             </Field>
           )}
           <Field>
@@ -401,6 +492,7 @@ export function AuthGate({ children }: { children: ReactNode }): ReactElement {
               <div className="flex items-center">
                 <FieldLabel htmlFor="password">Password</FieldLabel>
                 <Button
+                  ref={forgotRef}
                   type="button"
                   variant="link"
                   className="ml-auto h-auto p-0 text-sm"
@@ -414,13 +506,20 @@ export function AuthGate({ children }: { children: ReactNode }): ReactElement {
               <FieldLabel htmlFor="password">{isRecover ? "New password" : "Password"}</FieldLabel>
             )}
             <Input
+              ref={passwordRef}
               id="password"
               type="password"
               value={password}
               autoComplete={phase === "login" ? "current-password" : "new-password"}
               onChange={(event) => setPassword(event.target.value)}
-              disabled={busy}
+              disabled={busy || locked}
+              aria-invalid={passwordInvalid ? true : undefined}
+              aria-describedby={describedBy(
+                (isSetup || isRecover) && "password-hint",
+                passwordInvalid && "auth-error",
+              )}
             />
+            {(isSetup || isRecover) && <FieldDescription id="password-hint">{POLICY_HINT}</FieldDescription>}
           </Field>
           {(isSetup || isRecover) && (
             <Field>
@@ -435,10 +534,9 @@ export function AuthGate({ children }: { children: ReactNode }): ReactElement {
                 onChange={(event) => setConfirmPassword(event.target.value)}
                 disabled={busy}
               />
-              <FieldDescription>{POLICY_HINT}</FieldDescription>
             </Field>
           )}
-          {error !== null && !locked && <FieldError>{error}</FieldError>}
+          {showError && <FieldError id="auth-error">{error}</FieldError>}
           <Field>
             <Button type="submit" disabled={busy || locked || missing}>
               {submitLabel}

@@ -217,6 +217,45 @@ describe("AuthGate", () => {
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
   });
 
+  it("locked: the lock line also names the way out", async () => {
+    const until = new Date(Date.now() + 10 * 60_000).toISOString();
+    routes["/api/auth/status"] = { body: { configured: true, locked: true, lockedUntil: until } };
+    renderGate();
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toMatch(/, or reset your password with your recovery code\.$/);
+    expect((screen.getByLabelText("Password") as HTMLInputElement).disabled).toBe(true);
+  });
+
+  it("login: the screen opens with the Password field focused", async () => {
+    renderGate();
+    const field = await screen.findByLabelText("Password");
+    await waitFor(() => expect(document.activeElement).toBe(field));
+  });
+
+  it("login: after a wrong password the field is focused again and marked invalid", async () => {
+    routes["/api/auth/login"] = { status: 401, body: { error: "That password is not right." } };
+    renderGate();
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText("Password"), "wrongpass1{Enter}");
+    const alert = await screen.findByRole("alert");
+    const field = screen.getByLabelText("Password");
+    await waitFor(() => expect(document.activeElement).toBe(field));
+    expect(field.getAttribute("aria-invalid")).toBe("true");
+    expect(field.getAttribute("aria-describedby")).toBe(alert.id);
+  });
+
+  it("setup: the password rule is the Password field's description", async () => {
+    routes["/api/auth/status"] = { body: { configured: false, locked: false } };
+    renderGate();
+    const field = await screen.findByLabelText("Password");
+    const hintId = field.getAttribute("aria-describedby");
+    expect(hintId).not.toBeNull();
+    expect(document.getElementById(hintId ?? "")?.textContent).toBe(
+      "At least 8 characters, including a letter and a number.",
+    );
+    expect(screen.getByLabelText("Confirm password").getAttribute("aria-describedby")).toBeNull();
+  });
+
   it("the right-hand panel has no image and uses no old prototype classes", async () => {
     const { container } = render(
       <AuthGate>
