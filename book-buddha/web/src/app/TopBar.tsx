@@ -50,7 +50,7 @@ export function TopBar(): ReactElement {
   };
 
   return (
-    <header className="flex flex-wrap items-center gap-4 border-b border-border bg-bg px-ds-4 py-3 md:px-ds-6 xl:px-ds-8">
+    <header className="sticky top-0 z-20 flex flex-wrap items-center gap-4 border-b border-border bg-bgpx-ds-4 py-3 md:px-ds-6 xl:px-ds-8">
       <IdleSignOut />
       <div className="relative flex max-w-[560px] flex-[1_1_320px]">
         <label className="flex h-9 w-full items-center gap-2 rounded-md border border-border-strong bg-surface px-3 text-text-muted shadow-sm focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary">
