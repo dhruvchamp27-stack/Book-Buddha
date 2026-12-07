@@ -5,9 +5,9 @@ sessions** (his words: "parallelly will start with frontend and backend fix"). H
 "WORKING METHOD" (near the top) — read it first. **Dhruv alone decides (S28-2)**; never defer to anyone else.
 
 ## Last session
-Session 37 (7 Dec, FRONTEND on `Prototype`): shadcn base, sign-in (login-02) + polish, invoice Business column, Phase 2
-setup wizard, idle sign-out, Phase 3 customers + suppliers screens; Codex polish loop set up (Codex CLI sandbox fails
-on this PC → Sonnet worker did Task 1). 9 commits, NOT pushed (2b5140a…26e7240). Web 170 tests · tsc 0 · vite OK.
+Session 39 (7 Dec, FRONTEND): items & stock S13.1 list + S13.2 record page BUILT (workers), redesigned on his ask as a
+two-column record page (sticky Save, sized fields, ₹ boxes, server stock panel). Gates: tsc 0 · web 209/209 · vite OK.
+Walked on scratch DB: ISBN 0306406152→978…157, 0306406153 warns (1 POST), low-stock chip, stock = valuation. NOT committed.
 
 ## State now
 Branch `autonomous/book-buddha-finish`. Migration **v42** (slice 3 plan takes v43/v44). Gates (1 Dec): tsc 0 ·
@@ -19,13 +19,13 @@ both slice plans, context files, and S28's files: `plan/Frontend - Master build 
 `plan/Acceptance tests - Book Buddha (2 Dec 2026).html`, `.claude/skills/impeccable/`, `.claude/skills/ui-ux-pro-max/`.
 **NEVER stage `.claude/settings.local.json`** (changed by the Unslop install).
 
-## NEXT STEP — resume here (session 38)
-FRONTEND (`Prototype`, S37-3 MVP first): Phase 3 continues → **items & stock** (S13.1/S13.2: list, new/edit, barcode,
-ISBN warning, capitals rule) → opening balances (customers/suppliers owing or in credit) → opening stock → his Phase 3
-check (October opening typed in; Trial Balance matches). Before each screen: QBO notes in `context/design/qbo-review/`
-(S37-6). Polish queue: invoice list "Receive" column cut at 1280; form width. Backend gaps → `plan/Backend asks…`
-(B-1..B-11). Push the 9 commits only on his yes. Untracked, ask before committing: `plan/Architecture review…`,
-`context/design/*`. BACKEND (other folder): S35 plan's 7 questions still wait for him.
+## NEXT STEP — resume here (session 40)
+Items code UNCOMMITTED: `book-buddha/web/src/screens/items/*`, `app/router.tsx`, `app/Sidebar.tsx`, `lib/format.ts`(+test),
+plus B-16 in `plan/Backend asks…` — commit only on his yes. FRONTEND (`Prototype`, S37-3 MVP first): his look at the items
+page → opening balances → opening stock → his Phase 3 check. Polish: error text wraps 4 lines in 180px money box; no
+"Saved" toast on edit-save; customers/suppliers forms may want the same record layout (ask). QBO notes before each screen
+(S37-6). Backend gaps B-1..B-16. Push only on his yes. Untracked (ask first): `plan/Architecture review…`, `context/design/*`.
+BACKEND (other folder): S35 plan's 7 questions still wait for him.
 
 ## Waiting on him — full list: decisions.md "OPEN QUESTIONS FOR DHRUV" + the two plans' question lists
 1. S28 reviews · slice 1+2 review · slice 3 plan + Q1/Q2 · push + hooks fix · flags S26-11, S26-10.
@@ -33,7 +33,7 @@ check (October opening typed in; Trial Balance matches). Before each screen: QBO
    unfinished · RC-6 deferred · journals by hand parked · **NO real DB (S11-16).**
 3. **PENDING (S37-2): email OTP recovery over SMTP** — paused by him; needs a backend session started on the PC.
 4. S37 asks: Fair hidden at 1440 in "All businesses" OK? · "Rounding" vs "Round off" to backend list? · OTP beside or
-   instead of recovery code (rec: beside) · fonts timing · numbering codes as School/Library/College/Retail/General?
+   instead of recovery code (rec: beside) · fonts timing · numbering codes as School/Library/College/Retail/General? · S39: default unit "each"? GST rate field on items?
 
 ## Corrections that must not be re-inherited
 `getTrialBalance` = NET (S10-5) · THREE gates (Playwright 4th from frontend Phase 0) · `salesByItem` does NOT spread

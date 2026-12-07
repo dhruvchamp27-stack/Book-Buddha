@@ -2,7 +2,8 @@
 *Whole file ≤ 60 lines (S17-11). Test details → Testing.md; definitions → architecture.md; rules → decisions.md.*
 
 ## Start here next session
-- **Frontend (S37, `Prototype`):** Phases 1–2 built; Phase 3 customers + suppliers done (9 commits, NOT pushed).
+- **Frontend (S37, `Prototype`):** Phases 1–2 built; Phase 3 customers + suppliers done (9 commits, NOT pushed);
+  items & stock S13.1/S13.2 built + walked (S39), UNCOMMITTED.
   Next: items & stock, then opening balances and opening stock (HOT "NEXT STEP"). Polish loop: `plan/Codex task chat.md`.
 - **His review (Batch A):** A1 accepted + committed. A2+A3 design approved (S26-6); slice 1 committed locally, slice 2
   built + verified (uncommitted), slice 3 plan awaits his OK + Q1/Q2 (S26-12). Then slice 4, B–F → TST → push. Gates:
@@ -53,8 +54,8 @@
 - **Session 36 (5 Dec, frontend):** .bb-legacy fence; no strikethrough; Settings gear; S34-9 rounds 1+2 by workers,
   checked in browser 640–1536px (Due under status, Customer ≥160); two-business seed; architecture review + backend
   session plan (S35-1..6). 3 commits pushed. Gates: tsc 0 · web 66/66 · vite OK.
-- **Session 28 (2 Dec):** B–F review ruled (S28-1, 10 OK / 8 changes; overpayments → credit); S28-2 Dhruv alone decides;
-  skills installed (S28-3); 3 plans + acceptance HTML by workers, checked; WORKING METHOD written. No code, not committed.
+- **Session 39 (7 Dec, frontend):** items list + item record page (2 Sonnet briefs, redesign on his ask); parseRupees;
+  B-16. Gates tsc 0 · web 209/209 · vite OK. Walked 1440/1024 on scratch DB. Nothing committed.
 <!-- END OF SUMMARY: session-start reads only above this line -->
 ## Working area (live briefs, one or two lines each)
 - No live briefs (frontend S37 closed + committed). A2/A3: Slice 2 DONE (T1–T5 verified, 1,726 / 142); slice 3 plan waits for his OK (S26-12).
