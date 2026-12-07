@@ -156,6 +156,54 @@ auto-reply in thread 56c913b2 claims "version 3" fixed it; NOT verified; he said
 
 ## Session decisions (harness convention, newest first)
 
+- **S36 (2026-12-05) — FRONTEND RULINGS, Prototype session** (numbered S36 because the backend session took S35-1..6 for
+  the architecture rulings: per-business stock, shared/per-business split, user-defined lists + business details, one
+  company per install, S34-8 stays, Projects VERY IMPORTANT parked — see the backend folder's decisions.md and
+  `plan/Architecture review - company, businesses and projects (5 Dec 2026).md` here).
+  - S36-1 **No strikethrough anywhere in the app.** Cancelled = "Cancelled" chip + muted text (number link included).
+  - S36-2 **"Admin & safety" → Settings with a gear icon.** One Settings page common to all businesses.
+  - S36-3 **Invoice list fit:** no Due column — the due note ("Overdue · N days", "Due in N days", "Due dd/mm/yyyy")
+    sits under the status chip (QBO-style); Customer never under 160px; Fair shows from 1110px of card (window 1440, menu
+    open); below that the table scrolls inside its card, never the page. Paid/cancelled rows show the chip only
+    (orchestrator's call, told to him).
+  - S36-4 **"Coming soon" tag stays** (S34-4); long nav names truncate with a tooltip.
+  - S36-5 **Business switcher (Stage 1):** "All businesses" lists get a Business column; creating in "All" opens with a
+    required empty Business picker; current business named in two places (switcher + under each page title), no
+    colours; no "Manage businesses" link; remember last business per PC; keyboard shortcut to open it (key TBD, must not
+    clash with browser shortcuts).
+  - S36-6 **Sign-in reference = shadcn `login-02`**, image panel left empty until the logo and its animation exist.
+    OPEN: install shadcn + add login-02 (adapted: password only, Forgot → recovery code) vs recreate with our pieces.
+  - S36-7 Dev sample: company "Demo Company" with two businesses, Books and Magazines (`web/e2e/seed-dev.ts`).
+- **S37 (2026-12-07, FRONTEND on `Prototype`):**
+  - S37-1 **Sign-in = shadcn installed** (he ran the choice: `npx shadcn@latest add login-02`). Hand-written
+    `components.json` (no init), `@/` alias, `cn` package; shadcn colour names mapped to tokens in app.css.
+  - S37-2 **Email OTP recovery over SMTP — REQUESTED, then PAUSED (pending) by him.** Wants: OTP sent only to the
+    account's recovery email, from a sender he supplies later (sender email + app password BLANK for now, config ready
+    so no code change is needed later). Needs the BACKEND session (could not start it over Remote Control); brief is in
+    this session's transcript (S37). OPEN: replaces the recovery code (S6-3) or sits beside it? Rec: beside (offline).
+  - S37-3 **MVP FIRST, then enhance (his "Yes", replaces the per-screen 10-step standard of the Frontend master
+    plan Part 1 for now).** PASS 1: every screen, in the master plan's phase order (Part 2), at basic depth. Each screen
+    keeps only: real-backend wiring (step 3), loading/empty/error states (step 5), tests for every money flow (part of
+    step 7). Screens with no backend (G3 D10, 16) are hidden. His acceptance moves to the END of each phase (his
+    figures), not per screen. PASS 2: navigation polish, shortcuts (switcher key), design-skill passes, a11y, fonts,
+    column prefs, extras, email OTP (S37-2), hidden screens as backend lands. Unchanged: money only from the backend.
+  - S37-4 **Setup questions — "Accept all" (orchestrator's recommendations):** O10.1 password step first (as built) ·
+    O10.2 no Google sign-in · O10.3 Cash/Accrual asked once at setup, Accrual preselected, one plain line · O10.4 at least
+    one business required · O10.5 rename/retire business → pass 2 (backend) · O10.6 one standard chart, shown for review ·
+    O10.7 FY = the one containing the books start date · O10.8 numbering shown read-only in the S17-9 format · O10.12 no
+    "Setup complete" page, straight into the app · O10.14 idle = any key or click. Also: O10.13 settled (server sends
+    "N attempt(s) remaining"); O10.11 tick/button only.
+  - S37-5 **Backend gaps are STACKED, not built from here:** every missing backend piece goes on
+    `plan/Backend asks from frontend - stack (7 Dec 2026).md`; he opens the backend session himself and asks here how
+    to run it. Business column (S36-5) built; in "All businesses" Fair now shows only from 1230px of card (was 1110).
+  - S37-6 **Polish loop + QBO reference (his words "A", "Consider plan approved", "proceed with implementation
+    directly"; "you can scrape a test sample company on QBO… then just note them down and build"):** Claude reviews a
+    finished screen and writes numbered findings in `plan/Codex task chat.md`; a worker fixes; Claude verifies each.
+    Codex CLI's Windows sandbox fails on this PC (helper exe missing) and its fallback ran outside the sandbox → stopped;
+    Sonnet workers do the fixes until he repairs Codex (a reinstall = his call). Before building a screen Claude MAY
+    check the QBO test-drive sample company for view/navigation; notes go to `context/design/qbo-review/` (patterns,
+    not branding). Suppliers: no delete (inactive only); no "Owed" column until the backend sends it (B-10).
+
 - **S28-3 (2026-12-02) — FRONTEND SKILLS INSTALLED ("Yes, install all three"), after the repos were read:**
   `ui-ux-pro-max` (nextlevelbuilder, MIT, latest: 141 UX rules) and `impeccable` 4.13.0 (pbakaus, Apache-2.0) copied
   into `.claude/skills/` (untracked, not committed). Impeccable WITHOUT its hooks and with the engine launcher

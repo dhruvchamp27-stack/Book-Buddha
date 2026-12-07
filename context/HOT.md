@@ -5,7 +5,9 @@ sessions** (his words: "parallelly will start with frontend and backend fix"). H
 "WORKING METHOD" (near the top) — read it first. **Dhruv alone decides (S28-2)**; never defer to anyone else.
 
 ## Last session
-Session 28 (2 Dec): B–F review ruled (S28-1); frontend master plan + backend fix plan + acceptance-test HTML written; design skills installed (S28-3); nothing built or committed.
+Session 37 (7 Dec, FRONTEND on `Prototype`): shadcn base, sign-in (login-02) + polish, invoice Business column, Phase 2
+setup wizard, idle sign-out, Phase 3 customers + suppliers screens; Codex polish loop set up (Codex CLI sandbox fails
+on this PC → Sonnet worker did Task 1). 9 commits, NOT pushed (2b5140a…26e7240). Web 170 tests · tsc 0 · vite OK.
 
 ## State now
 Branch `autonomous/book-buddha-finish`. Migration **v42** (slice 3 plan takes v43/v44). Gates (1 Dec): tsc 0 ·
@@ -17,24 +19,21 @@ both slice plans, context files, and S28's files: `plan/Frontend - Master build 
 `plan/Acceptance tests - Book Buddha (2 Dec 2026).html`, `.claude/skills/impeccable/`, `.claude/skills/ui-ux-pro-max/`.
 **NEVER stage `.claude/settings.local.json`** (changed by the Unslop install).
 
-## NEXT STEP — resume here (session 29)
-1. **His review of the 3 S28 files** (ask briefly, record S29-n):
-   - Frontend plan: OK the order + recipe, and gates **G1** branch · **G2** installs (name + size each) · **G3** = his
-     BUILD/LATER/HIDE picks · **G4** D7/D8/D9 · **G5** · **G7** process. (G6 skills ✅ done.)
-   - Backend plan: Part 1 (10 BF tasks), Part 2 (44 MB items: 24 v1 / 16 later / 4 hide), Part 3 (DEF-1..4);
-     **26 open questions** at the ends of the parts, each with a rec. Key ones: service-advance GST
-     (500 @18% → 423.73 + 76.27), restore route design, receipt numbers RCT-001, "edit after issue" = cancel + copy.
-   - Acceptance HTML (125 cards; 88 runnable today). Flagged source conflicts to rule: **TST-REF-2** (old "refund
-     defaults to HDFC" vs S21-2 "no suggested account"), **TST-S21-6** (payment before opening: refused or confirm+post?).
-2. **Commit** (announce paths/branch/message): slice 2 as 5 commits (list in decisions.md A-3) + S28 plans/HTML +
-   context. Ask whether the two skill folders get committed.
-3. **Then two sessions** (WORKING METHOD): BACKEND = review slices 1–2 → commit; slice 3 plan OK (+Q1/Q2, append
-   BF-5 as Tasks 5b/7b); start Part 3 DEF-1/2/4 + BF-6..11 at once (no slice 3 dependency). FRONTEND = Phase 0.
+## NEXT STEP — resume here (session 38)
+FRONTEND (`Prototype`, S37-3 MVP first): Phase 3 continues → **items & stock** (S13.1/S13.2: list, new/edit, barcode,
+ISBN warning, capitals rule) → opening balances (customers/suppliers owing or in credit) → opening stock → his Phase 3
+check (October opening typed in; Trial Balance matches). Before each screen: QBO notes in `context/design/qbo-review/`
+(S37-6). Polish queue: invoice list "Receive" column cut at 1280; form width. Backend gaps → `plan/Backend asks…`
+(B-1..B-11). Push the 9 commits only on his yes. Untracked, ask before committing: `plan/Architecture review…`,
+`context/design/*`. BACKEND (other folder): S35 plan's 7 questions still wait for him.
 
 ## Waiting on him — full list: decisions.md "OPEN QUESTIONS FOR DHRUV" + the two plans' question lists
 1. S28 reviews · slice 1+2 review · slice 3 plan + Q1/Q2 · push + hooks fix · flags S26-11, S26-10.
 2. Review page one-"Agree"-per-card bug: ask him later (a "version 3" fix claim is unverified) · Batch A detail page
    unfinished · RC-6 deferred · journals by hand parked · **NO real DB (S11-16).**
+3. **PENDING (S37-2): email OTP recovery over SMTP** — paused by him; needs a backend session started on the PC.
+4. S37 asks: Fair hidden at 1440 in "All businesses" OK? · "Rounding" vs "Round off" to backend list? · OTP beside or
+   instead of recovery code (rec: beside) · fonts timing · numbering codes as School/Library/College/Retail/General?
 
 ## Corrections that must not be re-inherited
 `getTrialBalance` = NET (S10-5) · THREE gates (Playwright 4th from frontend Phase 0) · `salesByItem` does NOT spread

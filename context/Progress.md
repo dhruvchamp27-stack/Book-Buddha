@@ -2,8 +2,8 @@
 *Whole file ≤ 60 lines (S17-11). Test details → Testing.md; definitions → architecture.md; rules → decisions.md.*
 
 ## Start here next session
-- **S28 files await his review:** `plan/Frontend - Master build plan`, `plan/Backend - B-F fixes, missing backend and
-  defects plan`, `plan/Acceptance tests - Book Buddha` (HTML, 125 cards). Then frontend ‖ backend as two sessions.
+- **Frontend (S37, `Prototype`):** Phases 1–2 built; Phase 3 customers + suppliers done (9 commits, NOT pushed).
+  Next: items & stock, then opening balances and opening stock (HOT "NEXT STEP"). Polish loop: `plan/Codex task chat.md`.
 - **His review (Batch A):** A1 accepted + committed. A2+A3 design approved (S26-6); slice 1 committed locally, slice 2
   built + verified (uncommitted), slice 3 plan awaits his OK + Q1/Q2 (S26-12). Then slice 4, B–F → TST → push. Gates:
   tsc 0 · **1,726 / 142** · vite OK · **v42**. Branch `autonomous/book-buddha-finish`, never `main`. Push only on his yes.
@@ -48,14 +48,13 @@
 - 500-on-bad-input, error format, statement date range, thin audit list → planned as DEF-1..4 (backend plan Part 3).
 
 ## Last 3 sessions
+- **Session 37 (7 Dec, frontend):** S37-1..6. shadcn base; sign-in + polish (Task 1); Business column; setup wizard;
+  idle sign-out; customers + suppliers screens; backend-asks stack B-1..B-11. 9 commits, not pushed. Web 170 · tsc 0 · vite OK.
+- **Session 36 (5 Dec, frontend):** .bb-legacy fence; no strikethrough; Settings gear; S34-9 rounds 1+2 by workers,
+  checked in browser 640–1536px (Due under status, Customer ≥160); two-business seed; architecture review + backend
+  session plan (S35-1..6). 3 commits pushed. Gates: tsc 0 · web 66/66 · vite OK.
 - **Session 28 (2 Dec):** B–F review ruled (S28-1, 10 OK / 8 changes; overpayments → credit); S28-2 Dhruv alone decides;
   skills installed (S28-3); 3 plans + acceptance HTML by workers, checked; WORKING METHOD written. No code, not committed.
-- **Session 27 (1 Dec):** S27-1 frontend first; Batch B–F review page (18 cards; D–F by a worker, checked); slice 2
-  hand-check re-run 4/4 MATCH, 57/57 slice 2 + October tests; Batch A detail page left unfinished. Not committed.
-- **Session 26 (1 Dec):** A1 committed; A2+A3 ruled + designed + approved; slice 1 built (committed locally), slice 2
-  built + verified (1,726 green, uncommitted); slice 3 plan drafted. Paused by him. Not pushed.
-
 <!-- END OF SUMMARY: session-start reads only above this line -->
 ## Working area (live briefs, one or two lines each)
-- (none live — S28 briefs FE-INV, BP-1, BP-2, AT-1, APX closed and checked)
-- A2/A3: no live briefs. Slice 2 DONE (T1–T5 verified, 1,726 / 142); slice 3 plan waits for his OK (S26-12).
+- No live briefs (frontend S37 closed + committed). A2/A3: Slice 2 DONE (T1–T5 verified, 1,726 / 142); slice 3 plan waits for his OK (S26-12).
