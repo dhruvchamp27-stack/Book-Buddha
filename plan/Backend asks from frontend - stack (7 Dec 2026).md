@@ -23,5 +23,7 @@ brief it. Until then, the screens hide or show "—" / "Coming soon" for what is
 | B-14 | **Item name duplicate check route** (e.g. `GET /items/duplicates?name=`; today it checks barcode only) | S13.2 | warns against the loaded list (same name ignoring capitals) | low |
 | B-15 | **Stock totals for the item list** (total stock value, from the backend) — spec S13.1 test 7 compares it with Inventory Valuation; the screen must not add rows up | S13.1 | no total shown | low |
 | B-16 | **ISBN check-digit warning wording (BF-8):** the warning comes back AFTER the item is saved but ends "You can still save it." Reword for after-save, e.g. "Saved as typed. Check it against the book." (found S39 walk, 0306406153) | S13.2 | server text shown as is | low |
+| B-17 | **`outstandingPaise` on opening customer and supplier balance records** (the credit records already send it); today the screen shows Left = amount − received/paid for that one row | S10.7 opening balances | per-row figure worked out on screen | low |
+| B-18 | **Stock movements carry their business and posting date** (`GET /inventory/movements` has no businessId, no journal date; add a `businessId` / `movementType` filter) — the opening stock list cannot be limited to one business | S10.7 opening stock, S13.3 | list shows opening stock for all businesses, with a note | medium (Phase 3) |
 
 *Add a row whenever a screen finds a gap. Close a row only when the backend has it AND this folder can call it.*
