@@ -1,0 +1,54 @@
+/* Print for the invoice view page only: the :has() on the page's own marker keeps every other screen's printing untouched. */
+.invoice-print-mark {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
+  body:has(.invoice-view-page) {
+    background: #fff;
+  }
+  body:has(.invoice-view-page) * {
+    visibility: hidden !important;
+    box-shadow: none !important;
+  }
+  body:has(.invoice-view-page) aside,
+  body:has(.invoice-view-page) nav,
+  body:has(.invoice-view-page) [data-print="hide"] {
+    display: none !important;
+  }
+  .invoice-view-page .invoice-print-doc,
+  .invoice-view-page .invoice-print-doc * {
+    visibility: visible !important;
+  }
+  .invoice-view-page .invoice-print-doc {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    background: #fff;
+    color: #000;
+  }
+  .invoice-view-page .invoice-print-doc tr {
+    break-inside: avoid;
+  }
+  .invoice-view-page .invoice-print-doc thead {
+    display: table-header-group;
+  }
+  .invoice-view-page .invoice-print-mark {
+    display: block;
+    align-self: flex-end;
+    border: 2px solid #000;
+    padding: 2px 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    transform: none;
+  }
+}
