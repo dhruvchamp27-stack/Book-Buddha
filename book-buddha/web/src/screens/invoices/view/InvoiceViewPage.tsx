@@ -1,10 +1,12 @@
 import { useEffect, type ReactElement, type ReactNode } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useMatch, useNavigate, useParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { DocumentStatusChip, DueNote } from "@/components/ui/status-chip";
 import { useCurrentBusiness } from "../../../app/BusinessSwitcher.js";
 import { ApiError } from "../../../lib/api.js";
 import { useAppToday, useCustomerNames, useFairNames } from "../api.js";
+import { CancelPaymentButton } from "../../payments/receive/CancelPaymentButton.js";
+import { ReceivePaymentPanel } from "../../payments/receive/ReceivePaymentPanel.js";
 import { useInvoiceDetail, useMoneyWords, type PaymentRow } from "./api.js";
 import { InvoiceDocument } from "./InvoiceDocument.js";
 import { InvoiceRail } from "./InvoiceRail.js";
@@ -49,7 +51,8 @@ function Notice(props: { children: ReactNode; retry?: (() => void) | undefined }
 
 /**
  * /invoices/:id. A draft is sent on to the editor and a quotation to its own editor; an issued or cancelled invoice is shown read-only.
- * `onReceivePayment` and `paymentActions` are the places slices 5.1 and 5.2 plug in.
+ * "Receive payment" opens a side panel at /invoices/:id/pay (slice 5.1); each live receipt gets "Cancel payment…" (5.2).
+ * `onReceivePayment` and `paymentActions` can still be passed in to replace those.
  */
 export function InvoiceViewPage({
   onReceivePayment,
@@ -67,6 +70,9 @@ export function InvoiceViewPage({
   const today = useAppToday();
   const words = useMoneyWords(companyId);
   const data = invoice.data;
+  const paying = useMatch("/invoices/:id/pay") !== null;
+  const openPay = (): void => void navigate(`/invoices/${id ?? ""}/pay`);
+  const closePay = (): void => void navigate(`/invoices/${id ?? ""}`);
 
   useEffect(() => {
     if (data === undefined) return;
@@ -106,10 +112,18 @@ export function InvoiceViewPage({
           accountWords={words.account(data.moneyAccount)}
           modeWords={words.mode(data.paymentMode)}
         />
-        <InvoiceRail invoice={data} onReceivePayment={onReceivePayment} onPrint={print} />
+        <InvoiceRail invoice={data} onReceivePayment={onReceivePayment ?? openPay} onPrint={print} />
       </div>
 
-      <InvoiceTabs invoiceId={data.id} accountWords={words.account} modeWords={words.mode} paymentActions={paymentActions} />
+      <InvoiceTabs
+        invoiceId={data.id}
+        accountWords={words.account}
+        modeWords={words.mode}
+        paymentActions={paymentActions ?? ((p) => <CancelPaymentButton payment={p} invoiceNumber={data.number} />)}
+      />
+      {onReceivePayment === undefined && (
+        <ReceivePaymentPanel invoiceId={data.id} open={paying} onOpenChange={(next) => (next ? openPay() : closePay())} />
+      )}
     </div>
   );
 }

@@ -124,7 +124,9 @@ function renderPage(): void {
         <BusinessProvider>
           <Where />
           <Routes>
-            <Route path="/invoices/:id" element={<InvoiceViewPage />} />
+            <Route path="/invoices/:id" element={<InvoiceViewPage />}>
+              <Route path="pay" element={null} />
+            </Route>
             <Route path="/invoices/:id/edit" element={<p>Editor page</p>} />
             <Route path="/quotations/:id/edit" element={<p>Quotation editor page</p>} />
             <Route path="/invoices" element={<p>Invoice list page</p>} />
@@ -231,11 +233,12 @@ describe("Invoice view: actions by state", () => {
     await screen.findByText(/Account: HDFC Current · Mode: UPI · Reference: UTR123/);
   });
 
-  it("Receive payment opens the comes-next dialog until slice 5.1", async () => {
+  it("Receive payment opens the side panel at /invoices/:id/pay", async () => {
     renderPage();
     await loaded();
     await userEvent.click(button("Receive payment")!);
-    expect(await screen.findByText("This screen comes next")).toBeTruthy();
+    expect(await screen.findByRole("dialog", { name: "Receive payment" })).toBeTruthy();
+    expect(where()).toBe("/invoices/i1/pay");
   });
 
   it("New credit note goes to the new credit note page for this invoice", async () => {

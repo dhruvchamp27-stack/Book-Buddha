@@ -41,7 +41,7 @@ export function InvoiceRail({
       </div>
       {cancelled && <p className="m-0 text-small text-text-muted">Cancelled — a reversal was posted.</p>}
       {canReceive && (
-        <Button type="button" onClick={() => (onReceivePayment ? onReceivePayment() : setComesNext("Receive payment"))}>
+        <Button type="button" id="invoice-receive-payment" onClick={() => (onReceivePayment ? onReceivePayment() : setComesNext("Receive payment"))}>
           Receive payment
         </Button>
       )}

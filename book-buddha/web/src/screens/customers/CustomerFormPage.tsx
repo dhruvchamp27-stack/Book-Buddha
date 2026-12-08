@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
 import { useCurrentBusiness } from "../../app/BusinessSwitcher.js";
+import { ReceivePaymentPanel } from "../payments/receive/ReceivePaymentPanel.js";
+import { WhichInvoiceDialog } from "../payments/receive/WhichInvoiceDialog.js";
 import {
   createCustomer,
   CUSTOMER_CLASSIFICATIONS,
@@ -192,6 +194,8 @@ function CustomerForm({ existing }: { existing: CustomerRow | undefined }): Reac
     void save(false);
   };
 
+  const [choosing, setChoosing] = useState(false);
+  const [receiveFor, setReceiveFor] = useState<string | null>(null);
   const [activating, setActivating] = useState(false);
   const markActive = async (): Promise<void> => {
     if (existing === undefined) return;
@@ -240,6 +244,7 @@ function CustomerForm({ existing }: { existing: CustomerRow | undefined }): Reac
   );
 
   return (
+    <>
     <PartyPanel
       title={existing !== undefined ? existing.name : "New customer"}
       dirty={dirty}
@@ -247,9 +252,16 @@ function CustomerForm({ existing }: { existing: CustomerRow | undefined }): Reac
       onClose={back}
       onSubmit={onSubmit}
       banner={
-        existing !== undefined && !existing.active ? (
-          <InactiveBanner what="customer" busy={activating} onMarkActive={() => void markActive()} />
-        ) : undefined
+        existing === undefined ? undefined : (
+          <>
+            {!existing.active && <InactiveBanner what="customer" busy={activating} onMarkActive={() => void markActive()} />}
+            <div>
+              <Button type="button" variant="outline" size="sm" onClick={() => setChoosing(true)}>
+                Receive payment
+              </Button>
+            </div>
+          </>
+        )
       }
       notices={notices}
     >
@@ -324,6 +336,22 @@ function CustomerForm({ existing }: { existing: CustomerRow | undefined }): Reac
         />
       </div>
     </PartyPanel>
+    {existing !== undefined && (
+      <>
+        <WhichInvoiceDialog
+          customerId={existing.id}
+          customerName={existing.name}
+          open={choosing}
+          onOpenChange={setChoosing}
+          onPick={(invoiceId) => {
+            setChoosing(false);
+            setReceiveFor(invoiceId);
+          }}
+        />
+        <ReceivePaymentPanel invoiceId={receiveFor ?? ""} open={receiveFor !== null} onOpenChange={(open) => !open && setReceiveFor(null)} />
+      </>
+    )}
+    </>
   );
 }
 
