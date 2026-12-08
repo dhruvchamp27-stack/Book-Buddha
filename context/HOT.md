@@ -4,29 +4,28 @@ FRONTEND and BACKEND FIXES run in PARALLEL as two sessions. HOW to work fast + w
 (near the top) — read it first. **Dhruv alone decides (S28-2)**; never defer to anyone else.
 
 ## Last session
-Session 41 (8 Dec, FRONTEND): sidebar/tooltips/side-panel/money-box redesign built (S41-1/3); full UI review A + plan B
-+ Phase 4–5 build plan written (S41-4); Phase 4 slice 4.0 shared pieces built + committed (797599f); pushed; PAUSED; next = finish Phase 4 (S41-6).
+Session 42 (8 Dec, FRONTEND): "complete whole of Phase 4 and 5" (S42-1/2). Phase 4 (4.1–4.7) + Phase 5 slices 5.1–5.5
+built, checked, committed locally (10 commits eef8fe2..fe02c93), NOT pushed. 5.6 blocked. Orchestrator calls: S42-3.
 
 ## State now — FRONTEND (this folder, branch `Prototype`)
-Phases 1–3 built; S41 redesign + slice 4.0 committed and pushed to origin/Prototype. Gates 8 Dec: tsc 0 (root + web) ·
-**2,187 / 186** · vite OK. Built-screen fixes from review A wait for HIS review (S41-4: "I'll have an eye on it").
-Untracked, NOT ours to stage without asking: `.claude/launch.json`, `.claude/skills/impeccable/`, `.claude/skills/unslop/`,
-`context/design/*` (UI track), `plan/Architecture review … (5 Dec 2026).md`. **NEVER stage `.claude/settings.local.json`.**
+Phases 1–4 + 5.1–5.5 built. Gates 8 Dec: tsc 0 (root + web) · **2,340 / 198** · vite OK; browser figures matched
+(Testing.md S42 row). 10 commits + this close are ahead of origin/Prototype — push only on his yes.
+Read-only backend routes now live in `book-buddha/src/api/document-read-routes.ts` (S42-2a, no migration).
+Untracked, NOT ours to stage without asking: `.claude/launch.json` (S42 added config `bb-api-fresh`, scratch DB),
+`.claude/skills/impeccable/`, `.claude/skills/unslop/`, `context/design/*` (UI track), `plan/Architecture review … (5 Dec
+2026).md`. **NEVER stage `.claude/settings.local.json`.**
 
 ## State now — BACKEND (other folder, per S28 notes; NOT re-checked in S41)
 Branch `autonomous/book-buddha-finish`, migration v42, gates 1 Dec 1,726 / 142. 39 commits not pushed; c730051 hooks
 fix would be dropped by `merge -s ours` — re-apply only on his yes. A2/A3 slice 2 uncommitted; slice 3 plan waits (S26-12).
 
-## NEXT STEP — resume here (session 42)
-1. **He decided (S41-6): "Finish Phase 4 first"**, then Phase 5. Start with **slice 4.1 invoice editor** (needs his go
-   to resume; Q1/N-1 answer not needed to start — totals show a "not ready" note until N-1). Then 4.2+4.3 ‖ 4.4 ‖ 4.6
-   → 4.5 → 4.7 (held until he reviews A) → Phase 5.
-2. Plan: `plan/Frontend - Phase 4 and 5 build plan (8 Dec 2026).md`; blueprints + Q's: `plan/UI plan B …`; his review:
-   `plan/UI review A …` (76 gaps). 4.7 + the 5.1 customer-panel button HELD until he reviews A. 4.0 pieces: Progress.md.
+## NEXT STEP — resume here (session 43)
+1. **His review of Phase 4 + 5** by hand (his figures) + the S42-3 calls; push on his yes. Then 5.6 once Batch A slice 3
+   is approved; N-4 (invoice cancel reason) + N-6 (edit recurring body) need a backend session.
+2. Plan: `plan/Frontend - Phase 4 and 5 build plan (8 Dec 2026).md`; review A fixes still wait for him (S41-4).
 
 ## Waiting on him — full list: decisions.md "OPEN QUESTIONS FOR DHRUV" + plan B Q1–Q26
-1. **Plan B Q1** add totals route N-1 (editor shows no figures until it exists) · **Q2** where list amounts B-2/B-3 live ·
-   **which backend folder** gets N-1, B-3, B-19, N-7, N-4 · review A decisions · 4.0 dialog wording (my words, S41-5).
+1. S42-3 calls · review A decisions · 4.0 dialog wording (S41-5) · N-4/N-6/N-7 backend (N-1, B-3 done here, S42-2).
 2. S28 reviews · A2/A3 slice 1+2 review · slice 3 plan + Q1/Q2 · backend push + hooks fix · flags S26-11, S26-10.
 3. Review page one-"Agree"-per-card bug (unverified) · Batch A detail page unfinished · RC-6 deferred · journals by hand
    parked · **NO real DB (S11-16)** · **PENDING (S37-2) email OTP recovery over SMTP** (paused; needs a backend session).

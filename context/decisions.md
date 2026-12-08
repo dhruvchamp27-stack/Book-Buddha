@@ -239,6 +239,15 @@ auto-reply in thread 56c913b2 claims "version 3" fixed it; NOT verified; he said
   **ANSWERED (same day): "Finish Phase 4 first".** Order on resume: 4.1 invoice editor → 4.2 view + 4.3 attachments ‖
   4.4 quotations ‖ 4.6 recurring → 4.5 credit notes → 4.7 list wiring (still held until he reviews A) → then Phase 5.
 - **S41-2:** "keep sonnet only then" — Codex stays out of this build (sandbox fault unrepaired); Sonnet workers only.
+- **S42-1 (8 Dec, FRONTEND):** his words: "complete whole of the phase 4 and 5 … Where unable to take decision refer QBO".
+- **S42-2 (8 Dec), three "Yes (Recommended)":** (a) read-only backend routes added IN THIS folder's `book-buddha/src`,
+  NO migration (narrows S37-5 for this case only): totals preview N-1, list amounts B-3, customer credits N-3, returnable,
+  GET customer · (b) holds on 4.7 and the 5.1 customer-panel button LIFTED · (c) local commit per checked slice, no push.
+- **S42-3 (orchestrator calls, QBO-led, for his review):** recurring Stop and Pause share the one `active` flag (a stopped
+  template can be resumed; screen says so) · saved credit-note drafts are read-only (no PUT) · picking an item fills its
+  GST and switches tax type to CGST+SGST with a note · receive payment = one invoice only, no discount field, no
+  allocation across invoices · CustomerFormPage Receive payment button sits in the edit panel. **Not doable without
+  backend/migration:** N-4 cancel reason on invoices, N-6 edit a recurring template's body. **5.6 blocked** on Batch A slice 3.
 
 - **S28-3 (2026-12-02) — FRONTEND SKILLS INSTALLED ("Yes, install all three"), after the repos were read:**
   `ui-ux-pro-max` (nextlevelbuilder, MIT, latest: 141 UX rules) and `impeccable` 4.13.0 (pbakaus, Apache-2.0) copied
