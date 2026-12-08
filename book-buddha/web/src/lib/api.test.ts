@@ -88,3 +88,16 @@ describe("api client", () => {
     });
   });
 });
+
+describe("apiPut", () => {
+  it("PUTs JSON and accepts an empty answer", async () => {
+    const { apiPut } = await import("./api.js");
+    const f = vi.fn().mockResolvedValue(new Response("", { status: 200 }));
+    vi.stubGlobal("fetch", f);
+    await expect(apiPut("/invoices/i1", { a: 1 })).resolves.toBeUndefined();
+    const [url, init] = f.mock.calls[0]!;
+    expect(url).toBe("/api/invoices/i1");
+    expect((init as RequestInit).method).toBe("PUT");
+    expect((init as RequestInit).body).toBe('{"a":1}');
+  });
+});

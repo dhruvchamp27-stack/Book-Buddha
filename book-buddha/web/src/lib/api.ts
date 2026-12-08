@@ -19,7 +19,7 @@ const GENERIC = "Something went wrong. Try again.";
 const UNREACHABLE = "Can't reach Book Buddha. Is it running?";
 
 async function request<T>(
-  method: "GET" | "POST" | "PATCH" | "DELETE",
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
   path: string,
   body?: unknown,
   /** PATCH and DELETE may answer with an empty body; that is still a success. */
@@ -80,6 +80,10 @@ export function apiGet<T>(path: string, query?: Record<string, string | undefine
 
 export function apiPost<T>(path: string, body: unknown): Promise<T> {
   return request<T>("POST", path, body);
+}
+
+export function apiPut<T>(path: string, body: unknown): Promise<T> {
+  return request<T>("PUT", path, body, true);
 }
 
 export function apiPatch<T>(path: string, body: unknown): Promise<T> {
