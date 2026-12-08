@@ -37,12 +37,22 @@ export const routes = [
     children: [
       { index: true, element: <Navigate to="/invoices" replace /> },
       { path: "invoices", element: <InvoiceListPage /> },
-      { path: "customers", element: <CustomerListPage /> },
-      { path: "customers/new", element: <CustomerFormPage /> },
-      { path: "customers/:id/edit", element: <CustomerFormPage /> },
-      { path: "suppliers", element: <SupplierListPage /> },
-      { path: "suppliers/new", element: <SupplierFormPage /> },
-      { path: "suppliers/:id/edit", element: <SupplierFormPage /> },
+      {
+        path: "customers",
+        element: <CustomerListPage />,
+        children: [
+          { path: "new", element: <CustomerFormPage /> },
+          { path: ":id/edit", element: <CustomerFormPage /> },
+        ],
+      },
+      {
+        path: "suppliers",
+        element: <SupplierListPage />,
+        children: [
+          { path: "new", element: <SupplierFormPage /> },
+          { path: ":id/edit", element: <SupplierFormPage /> },
+        ],
+      },
       { path: "items", element: <ItemListPage /> },
       { path: "items/new", element: <ItemFormPage /> },
       { path: "items/:id", element: <ItemFormPage /> },

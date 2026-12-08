@@ -87,9 +87,10 @@ export async function renderCustomers(at: string): Promise<QueryClient> {
       <MemoryRouter initialEntries={[at]}>
         <BusinessProvider>
           <Routes>
-            <Route path="/customers" element={<CustomerListPage />} />
-            <Route path="/customers/new" element={<CustomerFormPage />} />
-            <Route path="/customers/:id/edit" element={<CustomerFormPage />} />
+            <Route path="/customers" element={<CustomerListPage />}>
+              <Route path="new" element={<CustomerFormPage />} />
+              <Route path=":id/edit" element={<CustomerFormPage />} />
+            </Route>
           </Routes>
         </BusinessProvider>
       </MemoryRouter>

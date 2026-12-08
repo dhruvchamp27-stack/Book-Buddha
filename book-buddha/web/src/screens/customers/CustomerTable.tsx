@@ -1,6 +1,7 @@
 import { DropdownMenu } from "radix-ui";
 import type { KeyboardEvent, MouseEvent, ReactElement } from "react";
 import { Link, useNavigate } from "react-router";
+import { Tip } from "@/components/ui/tooltip";
 import { FOCUS_RING } from "../../app/BusinessSwitcher.js";
 import { MoreIcon } from "../../ui/icons.js";
 import type { CustomerRow } from "./api.js";
@@ -131,21 +132,22 @@ export function CustomerTable({
               className={`cursor-pointer hover:bg-primary-tint focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary ${row.active ? "" : "text-text-muted"}`}
             >
               <td className={cell} style={{ height: "var(--row-h)" }}>
-                <span className="block truncate" title={row.customerNumber ?? undefined}>{row.customerNumber ?? dash}</span>
+                <Tip label={row.customerNumber ?? undefined}><span className="block truncate">{row.customerNumber ?? dash}</span></Tip>
               </td>
               <td className={cell} style={{ height: "var(--row-h)" }}>
+                <Tip label={row.name}>
                 <Link
                   to={`/customers/${encodeURIComponent(row.id)}/edit`}
-                  title={row.name}
                   className={`block truncate rounded-sm text-body-medium text-primary hover:underline ${FOCUS_RING}`}
                 >
                   {row.name}
                 </Link>
+                </Tip>
               </td>
               <td className={cell} style={{ height: "var(--row-h)" }}>{row.classification ?? dash}</td>
               <td className={cell} style={{ height: "var(--row-h)" }}>{row.phone ?? dash}</td>
               <td className={cell} style={{ height: "var(--row-h)" }}>
-                <span className="block truncate" title={row.email ?? undefined}>{row.email ?? dash}</span>
+                <Tip label={row.email ?? undefined}><span className="block truncate">{row.email ?? dash}</span></Tip>
               </td>
               <td className={cell} style={{ height: "var(--row-h)" }}>
                 <CustomerStatusChip active={row.active} />

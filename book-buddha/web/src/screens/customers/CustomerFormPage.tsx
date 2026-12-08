@@ -1,11 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { useRef, useState, type FormEvent, type ReactElement, type ReactNode } from "react";
+import { useRef, useState, type FormEvent, type ReactElement } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { Button } from "@/components/ui/button";
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Select } from "@/components/ui/select";
-import { Textarea } from "@/components/ui/textarea";
 import { useCurrentBusiness } from "../../app/BusinessSwitcher.js";
 import {
   createCustomer,
@@ -18,6 +16,7 @@ import {
   useCustomers,
   type CustomerRow,
 } from "./api.js";
+import { InactiveBanner, initialSameShip, PanelMessage, PartyFields, PartyPanel, Row, shippingToSend, TextField } from "./PanelParts.js";
 
 type FieldKey =
   | "name"
@@ -110,51 +109,6 @@ function filledFields(values: Values): Record<string, string> {
   return body;
 }
 
-function TextField(props: {
-  id: string;
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  error?: string | undefined;
-  required?: boolean;
-  type?: string;
-  readOnly?: boolean;
-  hint?: string;
-}): ReactElement {
-  const errorId = `${props.id}-error`;
-  return (
-    <Field data-invalid={props.error !== undefined}>
-      <FieldLabel htmlFor={props.id}>
-        {props.label}
-        {props.required === true && <span aria-hidden="true">*</span>}
-      </FieldLabel>
-      <Input
-        id={props.id}
-        type={props.type ?? "text"}
-        value={props.value}
-        readOnly={props.readOnly}
-        onChange={(e) => props.onChange(e.target.value)}
-        aria-invalid={props.error !== undefined}
-        aria-describedby={props.error !== undefined ? errorId : undefined}
-      />
-      {props.hint !== undefined && <FieldDescription>{props.hint}</FieldDescription>}
-      {props.error !== undefined && <FieldError id={errorId}>{props.error}</FieldError>}
-    </Field>
-  );
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }): ReactElement {
-  const id = `section-${title.toLowerCase()}`;
-  return (
-    <section aria-labelledby={id} className="rounded-md border border-border bg-surface p-ds-6 shadow-md">
-      <h2 id={id} className="mb-ds-4 text-h2">
-        {title}
-      </h2>
-      <FieldGroup className="gap-5">{children}</FieldGroup>
-    </section>
-  );
-}
-
 function CustomerForm({ existing }: { existing: CustomerRow | undefined }): ReactElement {
   const { companyId } = useCurrentBusiness();
   const navigate = useNavigate();
@@ -166,6 +120,9 @@ function CustomerForm({ existing }: { existing: CustomerRow | undefined }): Reac
   const [saving, setSaving] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const [duplicates, setDuplicates] = useState<CustomerRow[] | null>(null);
+  const [sameShip, setSameShip] = useState(() => initialSameShip(existing));
+  const initial = useRef(values).current;
+  const dirty = (Object.keys(values) as FieldKey[]).some((k) => values[k] !== initial[k]);
   // Set at once (not on the next render) so a fast double click cannot start two saves.
   const busy = useRef(false);
 
@@ -188,6 +145,8 @@ function CustomerForm({ existing }: { existing: CustomerRow | undefined }): Reac
       if (first !== undefined) document.getElementById(FIELD_IDS[first] ?? "")?.focus();
       return;
     }
+    // Ticked "Ship to same as Bill to" sends the Bill to text as the Ship to text.
+    const toSend: Values = { ...values, shippingAddress: shippingToSend(sameShip, values, existing) };
     busy.current = true;
     setSaving(true);
     setServerError(null);
@@ -195,12 +154,12 @@ function CustomerForm({ existing }: { existing: CustomerRow | undefined }): Reac
     let leaving = false;
     try {
       if (existing !== undefined) {
-        const patch = changedFields(values, existing);
+        const patch = changedFields(toSend, existing);
         if (Object.keys(patch).length > 0) await patchCustomer(existing.id, patch);
       } else {
         if (companyId === null) throw new Error("Book Buddha is still loading your company. Try again in a moment.");
         if (!skipDuplicateCheck) {
-          const query = filledFields(values);
+          const query = filledFields(toSend);
           const matches = await findDuplicates(companyId, {
             ...(query.name !== undefined ? { name: query.name } : {}),
             ...(query.phone !== undefined ? { phone: query.phone } : {}),
@@ -212,7 +171,7 @@ function CustomerForm({ existing }: { existing: CustomerRow | undefined }): Reac
             return;
           }
         }
-        await createCustomer({ companyId, ...filledFields(values) });
+        await createCustomer({ companyId, ...filledFields(toSend) });
       }
       leaving = true;
       await qc.invalidateQueries({ queryKey: ["customers"] });
@@ -250,112 +209,8 @@ function CustomerForm({ existing }: { existing: CustomerRow | undefined }): Reac
 
   const err = (key: FieldKey): string | undefined => errors[key];
 
-  return (
-    <form onSubmit={onSubmit} noValidate className="flex max-w-[760px] min-w-0 flex-col gap-ds-6">
-      <h1 className="text-h1">{existing !== undefined ? existing.name : "New customer"}</h1>
-
-      {existing !== undefined && !existing.active && (
-        <div role="status" className="flex flex-wrap items-center gap-ds-3 rounded-md border border-border bg-surface-sunken px-ds-4 py-ds-3 text-body">
-          <span>This customer is inactive.</span>
-          <Button type="button" variant="outline" size="sm" onClick={() => void markActive()} disabled={activating}>
-            {activating ? "Working…" : "Mark active"}
-          </Button>
-        </div>
-      )}
-
-      <Section title="Basics">
-        <TextField id="customer-name" label="Name" required value={values.name} onChange={(v) => set("name", v)} error={err("name")} />
-        <Field data-invalid={err("classification") !== undefined}>
-          <FieldLabel htmlFor="customer-classification">
-            Classification<span aria-hidden="true">*</span>
-          </FieldLabel>
-          <Select
-            id="customer-classification"
-            value={values.classification}
-            onChange={(e) => set("classification", e.target.value)}
-            aria-invalid={err("classification") !== undefined}
-            aria-describedby={err("classification") !== undefined ? "customer-classification-error" : undefined}
-          >
-            <option value="">Select…</option>
-            {CUSTOMER_CLASSIFICATIONS.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </Select>
-          {err("classification") !== undefined && <FieldError id="customer-classification-error">{err("classification")}</FieldError>}
-        </Field>
-        {existing !== undefined ? (
-          <TextField
-            id="customer-number"
-            label="Customer No."
-            readOnly
-            value={existing.customerNumber ?? "—"}
-            onChange={() => undefined}
-            hint="Given by Book Buddha. It cannot be changed."
-          />
-        ) : (
-          <Field data-invalid={err("numberingCategory") !== undefined}>
-            <FieldLabel htmlFor="customer-numbering">
-              Numbering category<span aria-hidden="true">*</span>
-            </FieldLabel>
-            <Select
-              id="customer-numbering"
-              value={values.numberingCategory}
-              onChange={(e) => set("numberingCategory", e.target.value)}
-              aria-invalid={err("numberingCategory") !== undefined}
-              aria-describedby={err("numberingCategory") !== undefined ? "customer-numbering-error" : "customer-numbering-hint"}
-            >
-              <option value="">Select…</option>
-              {CUSTOMER_NUMBERING_CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </Select>
-            <FieldDescription id="customer-numbering-hint">
-              Sets the start of the customer number, for example SCH0001. It cannot be changed later.
-            </FieldDescription>
-            {err("numberingCategory") !== undefined && <FieldError id="customer-numbering-error">{err("numberingCategory")}</FieldError>}
-          </Field>
-        )}
-      </Section>
-
-      <Section title="Contact">
-        <TextField id="customer-email" label="Email" type="email" value={values.email} onChange={(v) => set("email", v)} error={err("email")} />
-        <TextField id="customer-phone" label="Phone" value={values.phone} onChange={(v) => set("phone", v)} />
-        <TextField id="customer-phone2" label="Second phone" value={values.phone2} onChange={(v) => set("phone2", v)} />
-        <TextField id="customer-website" label="Website" value={values.website} onChange={(v) => set("website", v)} />
-      </Section>
-
-      <Section title="Tax">
-        <TextField id="customer-gstin" label="GSTIN" value={values.gstin} onChange={(v) => set("gstin", v)} />
-      </Section>
-
-      <Section title="Addresses">
-        <Field>
-          <FieldLabel htmlFor="customer-billing">Bill to</FieldLabel>
-          <Textarea id="customer-billing" rows={3} value={values.billingAddress} onChange={(e) => set("billingAddress", e.target.value)} />
-        </Field>
-        <Field>
-          <div className="flex items-center justify-between gap-ds-3">
-            <FieldLabel htmlFor="customer-shipping">Ship to</FieldLabel>
-            <Button type="button" variant="outline" size="sm" onClick={() => set("shippingAddress", values.billingAddress)}>
-              Copy bill-to address
-            </Button>
-          </div>
-          <Textarea id="customer-shipping" rows={3} value={values.shippingAddress} onChange={(e) => set("shippingAddress", e.target.value)} />
-        </Field>
-      </Section>
-
-      <Section title="Notes">
-        <Field>
-          <FieldLabel htmlFor="customer-notes">Internal notes</FieldLabel>
-          <Textarea id="customer-notes" rows={3} value={values.internalNotes} onChange={(e) => set("internalNotes", e.target.value)} />
-          <FieldDescription>For your own use. These are never printed.</FieldDescription>
-        </Field>
-      </Section>
-
+  const notices = (
+    <>
       {duplicates !== null && (
         <section
           role="region"
@@ -380,18 +235,95 @@ function CustomerForm({ existing }: { existing: CustomerRow | undefined }): Reac
           </div>
         </section>
       )}
-
       {serverError !== null && <FieldError>{serverError}</FieldError>}
+    </>
+  );
 
-      <div className="flex items-center gap-ds-3">
-        <Button type="submit" disabled={saving}>
-          {saving ? "Saving…" : "Save"}
-        </Button>
-        <Button type="button" variant="outline" onClick={back} disabled={saving}>
-          Cancel
-        </Button>
+  return (
+    <PartyPanel
+      title={existing !== undefined ? existing.name : "New customer"}
+      dirty={dirty}
+      saving={saving}
+      onClose={back}
+      onSubmit={onSubmit}
+      banner={
+        existing !== undefined && !existing.active ? (
+          <InactiveBanner what="customer" busy={activating} onMarkActive={() => void markActive()} />
+        ) : undefined
+      }
+      notices={notices}
+    >
+      <div className="flex flex-col gap-ds-6">
+        <TextField id="customer-name" label="Name" required value={values.name} onChange={(v) => set("name", v)} error={err("name")} />
+        <Row>
+          <Field data-invalid={err("classification") !== undefined}>
+            <FieldLabel htmlFor="customer-classification">
+              Classification<span aria-hidden="true">*</span>
+            </FieldLabel>
+            <Select
+              id="customer-classification"
+              value={values.classification}
+              onChange={(e) => set("classification", e.target.value)}
+              aria-invalid={err("classification") !== undefined}
+              aria-describedby={err("classification") !== undefined ? "customer-classification-error" : undefined}
+            >
+              <option value="">Select…</option>
+              {CUSTOMER_CLASSIFICATIONS.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </Select>
+            {err("classification") !== undefined && <FieldError id="customer-classification-error">{err("classification")}</FieldError>}
+          </Field>
+          {existing !== undefined ? (
+            <TextField
+              id="customer-number"
+              label="Customer No."
+              readOnly
+              value={existing.customerNumber ?? "—"}
+              onChange={() => undefined}
+              hint="Given by Book Buddha. It cannot be changed."
+            />
+          ) : (
+            <Field data-invalid={err("numberingCategory") !== undefined}>
+              <FieldLabel htmlFor="customer-numbering">
+                Numbering category<span aria-hidden="true">*</span>
+              </FieldLabel>
+              <Select
+                id="customer-numbering"
+                value={values.numberingCategory}
+                onChange={(e) => set("numberingCategory", e.target.value)}
+                aria-invalid={err("numberingCategory") !== undefined}
+                aria-describedby={err("numberingCategory") !== undefined ? "customer-numbering-error" : "customer-numbering-hint"}
+              >
+                <option value="">Select…</option>
+                {CUSTOMER_NUMBERING_CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </Select>
+              <FieldDescription id="customer-numbering-hint">
+                Sets the start of the customer number, for example SCH0001. It cannot be changed later.
+              </FieldDescription>
+              {err("numberingCategory") !== undefined && <FieldError id="customer-numbering-error">{err("numberingCategory")}</FieldError>}
+            </Field>
+          )}
+        </Row>
+        <PartyFields
+          prefix="customer"
+          values={values}
+          set={set}
+          emailError={err("email")}
+          billingLabel="Bill to"
+          shippingLabel="Ship to"
+          sameShipLabel="Ship to same as Bill to"
+          sameShip={sameShip}
+          onSameShip={setSameShip}
+        />
       </div>
-    </form>
+    </PartyPanel>
   );
 }
 
@@ -401,36 +333,41 @@ export function CustomerFormPage(): ReactElement {
   const { companyId } = useCurrentBusiness();
   const customers = useCustomers(companyId);
 
+  const navigate = useNavigate();
+  const close = (): void => void navigate("/customers");
+
   if (id === undefined) return <CustomerForm existing={undefined} />;
 
   if (companyId === null || customers.isPending) {
     return (
-      <p role="status" className="text-body text-text-muted">
-        Loading customer…
-      </p>
+      <PanelMessage title="Customer" onClose={close}>
+        <p role="status" className="text-body text-text-muted">
+          Loading customer…
+        </p>
+      </PanelMessage>
     );
   }
   if (customers.isError && customers.data === undefined) {
     return (
-      <div role="alert" className="flex flex-col items-start gap-ds-3">
-        <h1 className="text-h1">Couldn't load this customer</h1>
-        <p className="text-body text-text-muted">Check that the app is still running on this computer, then try again.</p>
+      <PanelMessage title="Couldn't load this customer" onClose={close}>
+        <p role="alert" className="text-body text-text-muted">
+          Check that the app is still running on this computer, then try again.
+        </p>
         <Button type="button" variant="outline" onClick={() => void customers.refetch()}>
           Try again
         </Button>
-      </div>
+      </PanelMessage>
     );
   }
   const existing = customers.data?.find((c) => c.id === id);
   if (existing === undefined) {
     return (
-      <div className="flex flex-col items-start gap-ds-3">
-        <h1 className="text-h1">Customer not found</h1>
+      <PanelMessage title="Customer not found" onClose={close}>
         <p className="text-body text-text-muted">This customer may have been deleted.</p>
         <Button asChild variant="outline">
           <Link to="/customers">Back to customers</Link>
         </Button>
-      </div>
+      </PanelMessage>
     );
   }
   return <CustomerForm key={existing.id} existing={existing} />;

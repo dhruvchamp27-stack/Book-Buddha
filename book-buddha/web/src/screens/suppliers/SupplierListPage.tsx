@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState, type ReactElement } from "react";
-import { useNavigate } from "react-router";
+import { Outlet, useNavigate } from "react-router";
 import { FOCUS_RING, useCurrentBusiness } from "../../app/BusinessSwitcher.js";
 import { PlusIcon, SearchIcon } from "../../ui/icons.js";
 import { Pager } from "../invoices/InvoiceTable.js";
@@ -177,6 +177,9 @@ export function SupplierListPage(): ReactElement {
       >
         {body}
       </section>
+
+      {/* The new / edit panel opens here, over the list. */}
+      <Outlet />
     </div>
   );
 }

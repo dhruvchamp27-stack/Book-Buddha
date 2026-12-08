@@ -111,15 +111,28 @@ describe("New supplier form", () => {
     expect(screen.getByRole("button", { name: "Save" })).toHaveProperty("disabled", false);
   });
 
-  it("Copy billing address copies once; the two boxes are then independent", async () => {
+  it("opens as a panel; Esc after typing asks Discard changes?", async () => {
     const user = userEvent.setup();
     await renderSuppliers("/suppliers/new");
+    expect(await screen.findByRole("dialog")).toBeTruthy();
+    await user.type(screen.getByLabelText(/^Name/), "Half typed");
+    await user.keyboard("{Escape}");
+    expect(await screen.findByText("Discard changes?")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Discard" }));
+    await screen.findByRole("heading", { name: "Suppliers" });
+    expect(writes(fake)).toHaveLength(0);
+  });
+
+  it("ticked shipping-same sends the billing text as the shipping text", async () => {
+    const user = userEvent.setup();
+    await renderSuppliers("/suppliers/new");
+    await screen.findByRole("heading", { name: "New supplier" });
+    await waitFor(() => expect(fake.calls.some((c) => c.path.startsWith("/suppliers"))).toBe(true));
+    await user.type(screen.getByLabelText(/^Name/), "New Press");
     await user.type(screen.getByLabelText("Billing address"), "12 Park Road");
-    await user.click(screen.getByRole("button", { name: "Copy billing address" }));
-    const ship = screen.getByLabelText("Shipping address") as HTMLTextAreaElement;
-    expect(ship.value).toBe("12 Park Road");
-    await user.type(screen.getByLabelText("Billing address"), " Annex");
-    expect(ship.value).toBe("12 Park Road");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByRole("heading", { name: "Suppliers" });
+    expect(writes(fake)[0]?.body).toMatchObject({ billingAddress: "12 Park Road", shippingAddress: "12 Park Road" });
   });
 });
 
@@ -136,6 +149,7 @@ describe("Edit supplier form", () => {
     await renderSuppliers("/suppliers/s1/edit");
     await screen.findByRole("heading", { name: "Aarav Paper" });
     await user.clear(screen.getByLabelText(/^Phone/));
+    await user.click(screen.getByRole("button", { name: "+ Add second phone" }));
     await user.type(screen.getByLabelText("Second phone"), "011 2222");
     await user.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByRole("heading", { name: "Suppliers" });

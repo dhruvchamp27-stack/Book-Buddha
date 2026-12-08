@@ -128,15 +128,87 @@ describe("New customer form", () => {
     expect(screen.getByRole("button", { name: "Save" })).toHaveProperty("disabled", false);
   });
 
-  it("Copy bill-to address copies once; the two boxes are then independent", async () => {
+  it("opens as a panel over the customer list", async () => {
+    await renderCustomers("/customers/new");
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByRole("heading", { name: "New customer" })).toBeTruthy();
+    expect(within(dialog).getByRole("button", { name: "Close" })).toBeTruthy();
+    // The list is still mounted behind the panel.
+    expect(document.querySelector('[aria-label="Customer list"]')).not.toBeNull();
+  });
+
+  it("Esc with nothing typed closes the panel at once", async () => {
+    const user = userEvent.setup();
+    await renderCustomers("/customers/new");
+    await screen.findByRole("dialog");
+    await user.keyboard("{Escape}");
+    await screen.findByRole("heading", { name: "Customers" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("Esc after typing asks Discard changes?; Keep editing keeps the form, Discard closes it", async () => {
+    const user = userEvent.setup();
+    await renderCustomers("/customers/new");
+    await user.type(screen.getByLabelText(/^Name/), "Half typed");
+    await user.keyboard("{Escape}");
+    expect(await screen.findByText("Discard changes?")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Keep editing" }));
+    expect(screen.queryByText("Discard changes?")).toBeNull();
+    expect((screen.getByLabelText(/^Name/) as HTMLInputElement).value).toBe("Half typed");
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    await user.click(await screen.findByRole("button", { name: "Discard" }));
+    await screen.findByRole("heading", { name: "Customers" });
+    expect(writes(fake)).toHaveLength(0);
+  });
+
+  it("Ship to same as Bill to is ticked and sends the bill-to text as ship-to", async () => {
+    const user = userEvent.setup();
+    await renderCustomers("/customers/new");
+    await fillNew(user);
+    expect((screen.getByLabelText("Ship to same as Bill to") as HTMLInputElement).checked).toBe(true);
+    expect(screen.queryByLabelText("Ship to")).toBeNull();
+    await user.type(screen.getByLabelText("Bill to"), "12 Park Road");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByRole("heading", { name: "Customers" });
+    expect(writes(fake)[0]?.body).toMatchObject({ billingAddress: "12 Park Road", shippingAddress: "12 Park Road" });
+  });
+
+  it("unticking Ship to same as Bill to shows Ship to filled from Bill to", async () => {
     const user = userEvent.setup();
     await renderCustomers("/customers/new");
     await user.type(screen.getByLabelText("Bill to"), "12 Park Road");
-    await user.click(screen.getByRole("button", { name: "Copy bill-to address" }));
-    const ship = screen.getByLabelText("Ship to") as HTMLTextAreaElement;
-    expect(ship.value).toBe("12 Park Road");
-    await user.type(screen.getByLabelText("Bill to"), " Annex");
-    expect(ship.value).toBe("12 Park Road");
+    await user.click(screen.getByLabelText("Ship to same as Bill to"));
+    expect((screen.getByLabelText("Ship to") as HTMLTextAreaElement).value).toBe("12 Park Road");
+  });
+
+  it("shows the state from the first two GSTIN digits, in capitals, without blocking Save", async () => {
+    const user = userEvent.setup();
+    await renderCustomers("/customers/new");
+    await user.type(screen.getByLabelText(/^GSTIN/), "24abc");
+    expect((screen.getByLabelText(/^GSTIN/) as HTMLInputElement).value).toBe("24ABC");
+    expect(screen.getByText("24 · Gujarat")).toBeTruthy();
+    await user.clear(screen.getByLabelText(/^GSTIN/));
+    await user.type(screen.getByLabelText(/^GSTIN/), "25");
+    expect(screen.queryByText(/^25 ·/)).toBeNull();
+  });
+
+  it("+ Add second phone reveals the field", async () => {
+    const user = userEvent.setup();
+    await renderCustomers("/customers/new");
+    expect(screen.queryByLabelText("Second phone")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "+ Add second phone" }));
+    expect(screen.getByLabelText("Second phone")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "+ Add second phone" })).toBeNull();
+  });
+
+  it("shows the duplicate warning in the footer, with the Save button", async () => {
+    fake.duplicates = [customer({ id: "c1", name: "Aarav Books", customerNumber: "RET0001" })];
+    const user = userEvent.setup();
+    await renderCustomers("/customers/new");
+    await fillNew(user);
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    const banner = await screen.findByRole("region", { name: "Possible duplicates" });
+    expect(banner.closest('[data-slot="sheet-footer"]')).not.toBeNull();
   });
 });
 
@@ -155,6 +227,7 @@ describe("Edit customer form", () => {
     await renderCustomers("/customers/c1/edit");
     await screen.findByRole("heading", { name: "Aarav Books" });
     await user.clear(screen.getByLabelText(/^Phone/));
+    await user.click(screen.getByRole("button", { name: "+ Add second phone" }));
     await user.type(screen.getByLabelText("Second phone"), "011 2222");
     await user.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByRole("heading", { name: "Customers" });
@@ -162,6 +235,14 @@ describe("Edit customer form", () => {
       { method: "PATCH", path: "/customers/c1", body: { phone: null, phone2: "011 2222" } },
     ]);
     expect(fake.calls.some((c) => c.path.startsWith("/customers/duplicates"))).toBe(false);
+  });
+
+  it("an edit with an old Ship to that differs starts unticked", async () => {
+    fake.rows.push(customer({ id: "c5", name: "Split Ship", billingAddress: "A", shippingAddress: "B" }));
+    await renderCustomers("/customers/c5/edit");
+    await screen.findByRole("heading", { name: "Split Ship" });
+    expect((screen.getByLabelText("Ship to same as Bill to") as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByLabelText("Ship to") as HTMLTextAreaElement).value).toBe("B");
   });
 
   it("says Customer not found for an unknown id", async () => {

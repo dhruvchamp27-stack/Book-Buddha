@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState, type ReactElement } from "react";
-import { useNavigate } from "react-router";
+import { Outlet, useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { FOCUS_RING, useCurrentBusiness } from "../../app/BusinessSwitcher.js";
@@ -225,6 +225,9 @@ export function CustomerListPage(): ReactElement {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* The new / edit panel opens here, over the list. */}
+      <Outlet />
     </div>
   );
 }

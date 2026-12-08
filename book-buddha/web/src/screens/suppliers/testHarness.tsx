@@ -82,9 +82,10 @@ export async function renderSuppliers(at: string): Promise<QueryClient> {
       <MemoryRouter initialEntries={[at]}>
         <BusinessProvider>
           <Routes>
-            <Route path="/suppliers" element={<SupplierListPage />} />
-            <Route path="/suppliers/new" element={<SupplierFormPage />} />
-            <Route path="/suppliers/:id/edit" element={<SupplierFormPage />} />
+            <Route path="/suppliers" element={<SupplierListPage />}>
+              <Route path="new" element={<SupplierFormPage />} />
+              <Route path=":id/edit" element={<SupplierFormPage />} />
+            </Route>
           </Routes>
         </BusinessProvider>
       </MemoryRouter>
