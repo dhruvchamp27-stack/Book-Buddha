@@ -91,6 +91,7 @@ beforeEach(() => {
       if (url.startsWith("/api/bank-accounts")) return json({ bankAccounts: [{ code: "HDFC", name: "HDFC Current" }] });
       if (url.startsWith("/api/payment-modes")) return json({ paymentModes: [{ code: "UPI", label: "UPI" }] });
       if (url.startsWith("/api/invoices/i1/payments")) return json(payments);
+      if (url.startsWith("/api/invoices/i1/returnable")) return json([]);
       if (url.startsWith("/api/invoices/i1/cancel")) return json(cancelResult.body, cancelResult.status);
       if (url.startsWith("/api/invoices/")) {
         if ("totals" in invoice || "number" in invoice) return json(invoice);
@@ -243,6 +244,31 @@ describe("Invoice view: actions by state", () => {
     await userEvent.click(button("New credit note")!);
     await screen.findByText("New credit note page");
     expect(where()).toBe("/credit-notes/new?invoiceId=i1");
+  });
+
+  it("offers 'Return goods and refund now' only on an issued, paid-at-once (cash) invoice", async () => {
+    invoice = make({ paymentAccount: "CASH", listStatus: "PAID", balanceDuePaise: 0 });
+    renderPage();
+    await loaded();
+    expect(button("Return goods and refund now")).not.toBeNull();
+    cleanup();
+    invoice = make({ paymentAccount: "RECEIVABLES" });
+    renderPage();
+    await loaded();
+    expect(button("Return goods and refund now")).toBeNull();
+    cleanup();
+    invoice = make({ paymentAccount: "CASH", status: "CANCELLED", listStatus: "CANCELLED", balanceDuePaise: 0 });
+    renderPage();
+    await loaded();
+    expect(button("Return goods and refund now")).toBeNull();
+  });
+
+  it("'Return goods and refund now' opens the side panel", async () => {
+    invoice = make({ paymentAccount: "CASH", listStatus: "PAID", balanceDuePaise: 0 });
+    renderPage();
+    await loaded();
+    await userEvent.click(button("Return goods and refund now")!);
+    expect(await screen.findByText("Invoice INV-004/25-26 (paid at the time)")).toBeTruthy();
   });
 });
 

@@ -5,6 +5,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { MoneyText } from "@/components/ui/money-text";
 import { ComesNextDialog } from "../ComesNextDialog.js";
 import type { InvoiceDetail } from "./api.js";
+import { ReturnRefundPanel } from "../../credit-notes/ReturnRefundPanel.js";
 import { CancelInvoiceDialog } from "./CancelInvoiceDialog.js";
 
 /**
@@ -23,10 +24,12 @@ export function InvoiceRail({
   const navigate = useNavigate();
   const [comesNext, setComesNext] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState(false);
+  const [returning, setReturning] = useState(false);
   const cancelled = invoice.status === "CANCELLED";
   const issued = invoice.status === "FINALIZED";
   const open = invoice.listStatus === "ISSUED" || invoice.listStatus === "PARTLY_PAID";
   const canReceive = open && invoice.balanceDuePaise > 0;
+  const paidAtOnce = issued && invoice.paymentAccount === "CASH";
 
   return (
     <aside aria-label="Invoice actions" data-print="hide" className="flex flex-col gap-ds-3 rounded-md border border-border bg-surface p-ds-4 lg:sticky lg:top-ds-4">
@@ -45,6 +48,11 @@ export function InvoiceRail({
       {issued && (
         <Button type="button" variant="outline" onClick={() => void navigate(`/credit-notes/new?invoiceId=${encodeURIComponent(invoice.id)}`)}>
           New credit note
+        </Button>
+      )}
+      {paidAtOnce && (
+        <Button type="button" variant="outline" onClick={() => setReturning(true)}>
+          Return goods and refund now
         </Button>
       )}
       {issued && (
@@ -67,6 +75,7 @@ export function InvoiceRail({
       )}
       <ComesNextDialog what={comesNext} onClose={() => setComesNext(null)} />
       <CancelInvoiceDialog id={invoice.id} number={invoice.number} open={cancelling} onOpenChange={setCancelling} />
+      {paidAtOnce && <ReturnRefundPanel invoice={{ id: invoice.id, number: invoice.number }} open={returning} onOpenChange={setReturning} />}
     </aside>
   );
 }
