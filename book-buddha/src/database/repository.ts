@@ -3611,10 +3611,12 @@ export class AccountingRepository {
     })();
   }
 
-  public listCreditNotes(filter: { invoiceId?: string; status?: CreditNote["status"] } = {}): readonly CreditNoteSummary[] {
+  public listCreditNotes(filter: { invoiceId?: string; status?: CreditNote["status"]; customerId?: string; businessId?: string } = {}): readonly CreditNoteSummary[] {
     const conditions: string[] = [];
     const params: string[] = [];
     if (filter.invoiceId !== undefined) { conditions.push("cn.invoice_id = ?"); params.push(filter.invoiceId); }
+    if (filter.customerId !== undefined) { conditions.push("i.customer_id = ?"); params.push(filter.customerId); }
+    if (filter.businessId !== undefined) { conditions.push("i.business_id = ?"); params.push(filter.businessId); }
     if (filter.status !== undefined) { conditions.push("cn.status = ?"); params.push(filter.status); }
     const where = conditions.length === 0 ? "" : `WHERE ${conditions.join(" AND ")}`;
     const rows = this.db.prepare(
@@ -5783,6 +5785,70 @@ export class AccountingRepository {
   /** What the customer still owes: the bill, less credit notes, less cash already received. */
   private invoiceOutstandingPaise(invoice: Invoice): number {
     return this.invoiceTotal(invoice) - this.invoiceCreditedPaise(invoice) - this.invoiceSettledPaise(invoice.id);
+  }
+
+  /**
+   * READ-ONLY (document reads). Where a FINALIZED or CANCELLED invoice stands, built from the same private
+   * figures the payment cap and the credit-note split use, so there is no second formula for "balance due".
+   *   total = paid + credited + balanceDue, always.
+   * `credited` = credit notes that reduced the receivable + credit notes / opening credits applied to it.
+   * `paid` = receipts + settlement discounts (everything else that settled it). A paid-at-once (CASH)
+   * invoice is paid in full: its total is `paid`, and a note on it goes to CUSTOMER_CREDITS, not here.
+   * A cancelled invoice shows its total and nothing owing.
+   */
+  public getInvoiceSettlement(invoice: Invoice): { totalPaise: number; paidPaise: number; creditedPaise: number; balanceDuePaise: number } {
+    const totalPaise = this.invoiceTotal(invoice);
+    if (invoice.status === "CANCELLED") return { totalPaise, paidPaise: 0, creditedPaise: 0, balanceDuePaise: 0 };
+    if (invoice.paymentAccount === "CASH") return { totalPaise, paidPaise: totalPaise, creditedPaise: 0, balanceDuePaise: 0 };
+    const noteCreditedPaise = this.invoiceCreditedPaise(invoice);
+    const settledPaise = this.invoiceSettledPaise(invoice.id);
+    const appliedPaise = (this.db
+      .prepare("SELECT COALESCE(SUM(amount_paise), 0) AS total FROM credit_note_applications WHERE invoice_id = ? AND reversed_on IS NULL")
+      .get(invoice.id) as { total: number }).total
+      + (this.db
+        .prepare("SELECT COALESCE(SUM(amount_paise), 0) AS total FROM opening_customer_credit_applications WHERE invoice_id = ? AND reversed_on IS NULL")
+        .get(invoice.id) as { total: number }).total;
+    return {
+      totalPaise,
+      paidPaise: settledPaise - appliedPaise,
+      creditedPaise: noteCreditedPaise + appliedPaise,
+      balanceDuePaise: totalPaise - noteCreditedPaise - settledPaise,
+    };
+  }
+
+  /**
+   * READ-ONLY. What a credit note on this invoice would post, nothing saved: the same refusals as saving one
+   * (validateCreditNoteLines) and the same posting split (creditNotePostings, carried round-off) as finalizing.
+   */
+  public previewCreditNote(invoiceId: string, lines: readonly CreditNoteLine[]): {
+    taxablePaise: number;
+    groups: ReadonlyArray<{ rateBasisPoints: number; taxablePaise: number; taxPaise: number; cgstPaise: number; sgstPaise: number; igstPaise: number }>;
+    taxPaise: number;
+    roundOffPaise: number;
+  } {
+    const invoice = this.getInvoice(invoiceId);
+    if (invoice.status !== "FINALIZED") throw new RepositoryValidationError("Credit notes require a finalized invoice.");
+    if (lines.length === 0) throw new RepositoryValidationError("Credit notes must start as non-empty drafts.");
+    this.validateCreditNoteLines(invoice, lines);
+    const { taxablePaise, sales, tax } = this.creditNotePostings(invoice, lines);
+    const byRate = new Map<number, { taxable: number; cgst: number; sgst: number; igst: number }>();
+    const slot = (rate: number) => {
+      const found = byRate.get(rate) ?? { taxable: 0, cgst: 0, sgst: 0, igst: 0 };
+      byRate.set(rate, found);
+      return found;
+    };
+    for (const line of sales) slot(rateTagOf(line) ?? invoice.taxRateBasisPoints ?? 0).taxable += line.debitPaise;
+    for (const line of tax) {
+      const entry = slot(rateTagOf(line) ?? invoice.taxRateBasisPoints ?? 0);
+      if (line.account === "OUTPUT_CGST") entry.cgst += line.debitPaise;
+      else if (line.account === "OUTPUT_SGST") entry.sgst += line.debitPaise;
+      else entry.igst += line.debitPaise;
+    }
+    const groups = [...byRate.entries()].sort((a, b) => a[0] - b[0]).map(([rateBasisPoints, g]) => ({
+      rateBasisPoints, taxablePaise: g.taxable, taxPaise: g.cgst + g.sgst + g.igst, cgstPaise: g.cgst, sgstPaise: g.sgst, igstPaise: g.igst,
+    }));
+    const taxPaise = groups.reduce((sum, g) => sum + g.taxPaise, 0);
+    return { taxablePaise, groups, taxPaise, roundOffPaise: this.creditNoteCarriedRoundOff(invoice, taxablePaise + taxPaise) };
   }
 
   private validateCreditNoteLines(invoice: Invoice, lines: readonly CreditNoteLine[]): void {

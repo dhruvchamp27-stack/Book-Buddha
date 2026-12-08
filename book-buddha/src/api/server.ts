@@ -19,6 +19,8 @@ import { registerStatementImportRoutes } from "./statement-import-routes.js";
 import { registerBankRuleRoutes } from "./bank-rules-routes.js";
 import { registerReviewQueueRoutes } from "./review-queue-routes.js";
 import { registerCashFlowRoutes } from "./cash-flow-routes.js";
+import { registerDocumentReadRoutes } from "./document-read-routes.js";
+import { invoiceWithTotals, listInvoiceRows, storedCreditNoteTotals, withPaymentModes } from "../database/document-reads.js";
 import { suggestFor } from "../banking/bank-rules.js";
 import type { NewCreditNote, NewInvoice } from "../accounting/types.js";
 import { ACCOUNT_TYPES } from "../database/chart-accounts-schema.js";
@@ -1465,19 +1467,22 @@ export function buildApi(
     return reply.code(201).send({ ...result, balance: repository.getCreditNoteBalance(creditNoteId) });
   });
 
-  app.get<{ Querystring: { invoiceId?: string; status?: string } }>("/credit-notes", async (request) => {
-    const { invoiceId, status } = request.query;
+  app.get<{ Querystring: { invoiceId?: string; status?: string; customerId?: string } }>("/credit-notes", async (request) => {
+    const { invoiceId, status, customerId } = request.query;
     if (status !== undefined && status !== "DRAFT" && status !== "FINALIZED" && status !== "CANCELLED") {
       throw new RepositoryValidationError("status must be DRAFT, FINALIZED or CANCELLED.");
     }
     return repository.listCreditNotes({
       ...(invoiceId === undefined ? {} : { invoiceId }),
       ...(status === undefined ? {} : { status }),
+      ...(customerId === undefined ? {} : { customerId }),
     });
   });
 
-  app.get<{ Params: { creditNoteId: string } }>("/credit-notes/:creditNoteId", async (request) =>
-    repository.getCreditNote(request.params.creditNoteId));
+  app.get<{ Params: { creditNoteId: string } }>("/credit-notes/:creditNoteId", async (request) => ({
+    ...repository.getCreditNote(request.params.creditNoteId),
+    totals: storedCreditNoteTotals(repository, request.params.creditNoteId),
+  }));
 
   // S11-21: a note dated in an earlier month is refused until the caller confirms it.
   const finalizeCreditNoteInput = z.object({ confirmBackdatedMonth: z.boolean().optional(), confirmBeforeOpening: z.boolean().optional() }).optional();
@@ -1585,9 +1590,10 @@ export function buildApi(
     return reply.code(201).send({ ...quotation, number, moneyAccount: saved.moneyAccount, paymentMode: saved.paymentMode, paymentReference: saved.paymentReference });
   });
 
-  app.get<{ Querystring: { businessId?: string } }>(
+  // Rows carry their amounts and list status (document-reads.ts); optional ?status= and ?customerId= filters.
+  app.get<{ Querystring: { businessId?: string; customerId?: string; status?: string } }>(
     "/invoices",
-    async (request) => repository.listInvoices(request.query.businessId),
+    async (request) => listInvoiceRows(repository, request.query),
   );
 
   app.put<{ Params: { invoiceId: string } }>(
@@ -1627,7 +1633,7 @@ export function buildApi(
   );
 
   app.get<{ Params: { invoiceId: string } }>("/invoices/:invoiceId", async (request) => {
-    return repository.getInvoice(request.params.invoiceId);
+    return invoiceWithTotals(repository, request.params.invoiceId);
   });
 
   // S17-4: the converted invoice gets the app's next INV number; the route takes no number.
@@ -2014,7 +2020,7 @@ export function buildApi(
     if (companyId === undefined || companyId.trim() === "") throw new RepositoryValidationError("companyId is required.");
     const kind = request.query.kind ?? "customer";
     if (kind !== "customer" && kind !== "supplier") throw new RepositoryValidationError("kind must be 'customer' or 'supplier'.");
-    return repository.listAllPayments(companyId, kind);
+    return withPaymentModes(repository, repository.listAllPayments(companyId, kind));
   });
 
   app.get<{ Querystring: { entityId?: string } }>(
@@ -2121,6 +2127,12 @@ export function buildApi(
   registerReviewQueueRoutes(app, { repository, suggest: (line) => suggestFor(repository.db, line) });
   // R13 (S17-6): direct-method Cash Flow Statement + per-account cash-flow section.
   registerCashFlowRoutes(app, { repository });
+  // Read-only document reads for the invoice / credit-note screens (previews, summary, returnable, customer credits).
+  registerDocumentReadRoutes(app, {
+    repository,
+    parseInvoiceBody: (body) => withToday(parseBody(invoiceInput, body), "invoiceDate"),
+    parseCreditNoteBody: (body) => parseBody(creditNoteInput, body),
+  });
 
   return app;
 }
