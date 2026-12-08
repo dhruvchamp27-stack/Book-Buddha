@@ -51,6 +51,9 @@ const invoiceLine = z.object({
 /** I-2: a credit-note line may also name the invoice line it gives back. */
 const creditNoteLine = invoiceLine.extend({ invoiceLineId: z.number().int().positive().optional() });
 /** Maps a parsed line to what the repository takes, dropping what the client left out. */
+/** A preview body may leave the number out (the app numbers a document only when it is saved). */
+const withPreviewNumber = (body: unknown): unknown =>
+  typeof body === "object" && body !== null && !Array.isArray(body) && (body as Record<string, unknown>)["number"] === undefined ? { ...body, number: "PREVIEW" } : body;
 const lineRateOf = (line: { taxRateBasisPoints?: number | null | undefined }): { taxRateBasisPoints?: number | null } =>
   line.taxRateBasisPoints === undefined ? {} : { taxRateBasisPoints: line.taxRateBasisPoints };
 
@@ -2131,6 +2134,16 @@ export function buildApi(
   registerDocumentReadRoutes(app, {
     repository,
     parseInvoiceBody: (body) => withToday(parseBody(invoiceInput, body), "invoiceDate"),
+    parseBillBody: (body) => {
+      const input = withToday(parseBody(purchaseBillInput, withPreviewNumber(body)), "billDate");
+      const { lines, ...rest } = input;
+      return { ...definedOnly(rest), businessId: input.businessId, supplierId: input.supplierId, number: input.number, billDate: input.billDate, paymentAccount: input.paymentAccount, lines: lines.map((line) => ({ ...(line.itemId === undefined ? {} : { itemId: line.itemId }), description: line.description, quantity: line.quantity, unitPricePaise: line.unitPricePaise, ...lineRateOf(line) })) };
+    },
+    parseExpenseBody: (body) => withToday(parseBody(expenseInput, withPreviewNumber(body)), "expenseDate"),
+    parseReturnBody: (body) => {
+      const input = parseBody(purchaseReturnInput, typeof body === "object" && body !== null && !Array.isArray(body) && (body as Record<string, unknown>)["reason"] === undefined ? { ...body, reason: "Preview" } : body);
+      return { billId: input.billId, ...(input.returnDate === undefined ? {} : { returnDate: input.returnDate }), lines: input.lines.map((line) => ({ ...(line.itemId === undefined ? {} : { itemId: line.itemId }), description: line.description, quantity: line.quantity, unitPricePaise: line.unitPricePaise, ...lineRateOf(line) })) };
+    },
     parseCreditNoteBody: (body) => parseBody(creditNoteInput, body),
   });
 

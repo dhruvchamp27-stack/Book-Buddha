@@ -681,6 +681,35 @@ export interface OpeningCreditApplicationRecord {
   readonly createdAt: string;
 }
 
+/**
+ * Slice 6.0b: what a purchase return posts (or would post). `valuePaise` = goods net of the bill discount given back
+ * (stock at its discounted lot cost); `totalPaise` = valuePaise + tax + roundOff = what the supplier owes back.
+ * `fromPayablesPaise` reduces what is still owed on the bill; `toSupplierCreditsPaise` becomes supplier credit.
+ * The two `shortfall*` figures are the rare completing-return case where the total is negative (both 0 otherwise).
+ */
+export interface PurchaseReturnFigures {
+  readonly grossValuePaise: number;
+  readonly valuePaise: number;
+  readonly discountPaise: number;
+  readonly taxPaise: number;
+  readonly taxGroups: ReadonlyArray<{ readonly rateBasisPoints: number; readonly taxPaise: number; readonly cgstPaise: number; readonly sgstPaise: number; readonly igstPaise: number }>;
+  readonly roundOffPaise: number;
+  readonly totalPaise: number;
+  readonly fromPayablesPaise: number;
+  readonly toSupplierCreditsPaise: number;
+  readonly shortfallFromPayablesPaise: number;
+  readonly shortfallFromSupplierCreditsPaise: number;
+}
+
+/** Slice 6.0b: the server's own figures for what is paid, returned and still owed on one bill or expense. */
+export interface PurchaseDocumentBalance {
+  readonly id: string;
+  readonly paidPaise: number;
+  readonly returnedPaise: number;
+  readonly creditUsedPaise: number;
+  readonly balanceDuePaise: number;
+}
+
 /** FIX-3c: a supplier IN DEBIT at the opening date (they owe us). `outstandingPaise` is 0 once reversed. */
 export interface OpeningSupplierCreditRecord {
   readonly id: string;
@@ -6823,6 +6852,109 @@ export class AccountingRepository {
     return lines.map((line) => ({ ...line, stock: line.itemId !== undefined && this.isTrackedItem(line.itemId) }));
   }
 
+  /**
+   * The one place a bill's tax arithmetic lives for READS (getPurchaseBill and the bill preview):
+   * RA-4 stock-only discount, per-rate groups. Writes nothing.
+   */
+  private billBreakdown(
+    lines: ReadonlyArray<{ readonly itemId?: string | undefined; readonly quantity: number; readonly unitPricePaise: number; readonly taxRateBasisPoints?: number | null }>,
+    discountPaise: number, extraChargePaise: number, taxType: InvoiceTaxType, documentRateBasisPoints: number,
+  ): ReturnType<typeof computeTaxBreakdown> {
+    return computeTaxBreakdown({
+      lines: this.billTaxLines(lines), discountPaise, extraChargePaise, taxType, documentRateBasisPoints, discountOnStockOnly: true,
+    });
+  }
+
+  /**
+   * Slice 6.0 (read-only). What a bill WOULD total if saved: the same refusals as createPurchaseBill's
+   * money checks (rates, quantities, discount vs stock, nothing payable) and the same arithmetic as
+   * getPurchaseBill. Nothing is written. Masters (supplier, business, fair) and dates are not checked here.
+   */
+  public previewPurchaseBillBreakdown(input: Omit<PurchaseBillInput, "billDate"> & { readonly billDate?: string }): { breakdown: ReturnType<typeof computeTaxBreakdown>; roundOffPaise: number } {
+    const taxType = input.taxType ?? "NONE";
+    const rate = input.taxRateBasisPoints ?? 0;
+    this.assertPurchaseRates(taxType, rate, input.lines);
+    const roundOffPaise = input.roundOffPaise ?? 0;
+    this.guard(() => assertTypedRoundOff(roundOffPaise));
+    if (input.lines.length === 0) throw new RepositoryValidationError("A purchase bill must contain at least one line.");
+    let subtotal = 0;
+    for (const line of input.lines) {
+      if (!Number.isInteger(line.quantity) || line.quantity <= 0) {
+        throw new RepositoryValidationError("Bill quantities must be positive whole numbers.");
+      }
+      if (!Number.isInteger(line.unitPricePaise) || line.unitPricePaise < 0) {
+        throw new RepositoryValidationError("Bill unit prices must be non-negative whole paise.");
+      }
+      if (line.description.trim() === "") throw new RepositoryValidationError("Bill line description cannot be empty.");
+      subtotal += line.quantity * line.unitPricePaise;
+    }
+    if (subtotal <= 0) throw new RepositoryValidationError("A purchase bill must have a total above zero.");
+    const discountPaise = input.discountPaise ?? 0;
+    const extraChargePaise = input.extraChargePaise ?? 0;
+    if (!Number.isInteger(discountPaise) || discountPaise < 0) {
+      throw new RepositoryValidationError("A bill discount must be a non-negative whole number of paise.");
+    }
+    if (!Number.isInteger(extraChargePaise) || extraChargePaise < 0) {
+      throw new RepositoryValidationError("Bill extra charges must be a non-negative whole number of paise.");
+    }
+    this.assertBillDiscountFitsStock(input.lines, discountPaise, extraChargePaise);
+    if (discountPaise > subtotal) {
+      throw new RepositoryValidationError("A bill discount cannot exceed the bill subtotal.");
+    }
+    const breakdown = this.guard(() => this.billBreakdown(input.lines, discountPaise, extraChargePaise, taxType, rate));
+    if (breakdown.taxablePaise + breakdown.taxPaise + roundOffPaise <= 0) {
+      throw new RepositoryValidationError("This bill would have nothing payable after the discount and round-off. Check the amounts.");
+    }
+    return { breakdown, roundOffPaise };
+  }
+
+  /**
+   * Slice 6.0b (read-only). A saved bill's tax arithmetic, the same `billBreakdown` getPurchaseBill uses,
+   * so the totals screen can show per-line amounts and the CGST/SGST/IGST split without re-deriving anything.
+   */
+  public getPurchaseBillBreakdown(billId: string): { bill: PurchaseBillRecord & MoneyFields; breakdown: ReturnType<typeof computeTaxBreakdown> } {
+    const bill = this.getPurchaseBill(billId);
+    return { bill, breakdown: this.billBreakdown(bill.lines, bill.discountPaise, bill.extraChargePaise, bill.taxType, bill.taxRateBasisPoints) };
+  }
+
+  /**
+   * Slice 6.0b (read-only). What is still owed on a bill, by the SAME rule the payables report uses
+   * (openSupplierItemRows): only a FINALIZED credit (PAYABLES) bill is ever owed; owed = total - returned - paid,
+   * where `returned` is billReturnedPaise (finalized, uncancelled returns read off the posted settlement lines) and
+   * `paid` is the bill's paidPaise (payments + settlement discounts + opening supplier credit uses).
+   * `creditUsedPaise` is the opening-supplier-credit part of `paidPaise`, shown on its own.
+   */
+  public getPurchaseBillBalance(billId: string): PurchaseDocumentBalance {
+    return this.billBalanceOf(this.getPurchaseBill(billId));
+  }
+
+  public listPurchaseBillBalances(filter: { businessId?: string } = {}): readonly PurchaseDocumentBalance[] {
+    return this.listPurchaseBills(filter.businessId === undefined ? {} : { businessId: filter.businessId }).map((bill) => this.billBalanceOf(bill));
+  }
+
+  private billBalanceOf(bill: PurchaseBillRecord & MoneyFields): PurchaseDocumentBalance {
+    const owed = bill.status === "FINALIZED" && bill.paymentAccount === "PAYABLES" && !bill.beforeOpening;
+    const returnedPaise = owed ? this.billReturnedPaise(bill) : 0;
+    const creditUsedPaise = (this.db
+      .prepare("SELECT COALESCE(SUM(amount_paise), 0) AS total FROM opening_supplier_credit_applications WHERE bill_id = ? AND reversed_on IS NULL")
+      .get(bill.id) as { total: number }).total;
+    return { id: bill.id, paidPaise: bill.paidPaise, returnedPaise, creditUsedPaise, balanceDuePaise: owed ? bill.totalPaise - returnedPaise - bill.paidPaise : 0 };
+  }
+
+  /** Slice 6.0b (read-only). The expense mirror: owed only when FINALIZED, on credit, with a supplier (as the payables report). */
+  public getExpenseBalance(expenseId: string): PurchaseDocumentBalance {
+    return this.expenseBalanceOf(this.getExpense(expenseId));
+  }
+
+  public listExpenseBalances(filter: { businessId?: string } = {}): readonly PurchaseDocumentBalance[] {
+    return this.listExpenses(filter.businessId === undefined ? {} : { businessId: filter.businessId }).map((expense) => this.expenseBalanceOf(expense));
+  }
+
+  private expenseBalanceOf(expense: ExpenseRecord & MoneyFields): PurchaseDocumentBalance {
+    const owed = expense.status === "FINALIZED" && expense.paymentAccount === "PAYABLES" && expense.supplierId !== null && !expense.beforeOpening;
+    return { id: expense.id, paidPaise: expense.paidPaise, returnedPaise: 0, creditUsedPaise: 0, balanceDuePaise: owed ? expense.totalPaise - expense.paidPaise : 0 };
+  }
+
   public getPurchaseBill(billId: string): PurchaseBillRecord & MoneyFields {
     const row = this.db.prepare("SELECT * FROM purchase_bills WHERE id = ?").get(billId) as {
       id: string; business_id: string; supplier_id: string; number: string; supplier_invoice_number: string | null;
@@ -6852,10 +6984,7 @@ export class AccountingRepository {
     // I-Q3 / I-Q4: tax per rate group. RA-4 (owner ruling S21-2): the header discount lowers the
     // taxable value of the STOCK lines only (the same lines S17-7 spreads it over for stock cost);
     // the extra charge spreads over every line.
-    const { taxablePaise, taxPaise } = computeTaxBreakdown({
-      lines: this.billTaxLines(lines), discountPaise, extraChargePaise, taxType: row.tax_type,
-      documentRateBasisPoints: row.tax_rate_basis_points, discountOnStockOnly: true,
-    });
+    const { taxablePaise, taxPaise } = this.billBreakdown(lines, discountPaise, extraChargePaise, row.tax_type, row.tax_rate_basis_points);
     const paid = this.db
       .prepare("SELECT COALESCE(SUM(amount_paise), 0) AS paid FROM supplier_payments WHERE bill_id = ? AND cancelled_at IS NULL")
       .get(billId) as { paid: number };
@@ -7016,6 +7145,13 @@ export class AccountingRepository {
   // bill stands exactly as posted.
   // ===========================================================================================
 
+  /** I-2: a return line with no rate of its own takes the rate of the bill line it returns (item + price; else description + price), else NULL. */
+  private returnLineRate(bill: PurchaseBillRecord, line: PurchaseReturnLine): number | null {
+    const billLine = bill.lines.find((b) => b.unitPricePaise === line.unitPricePaise
+      && (line.itemId !== undefined ? b.itemId === line.itemId : b.itemId === undefined && b.description === line.description));
+    return line.taxRateBasisPoints ?? (billLine === undefined ? null : effectiveLineRate(bill.taxType, bill.taxRateBasisPoints, billLine.taxRateBasisPoints));
+  }
+
   public createPurchaseReturn(input: PurchaseReturnInput): PurchaseReturnRecord {
     return this.db.transaction(() => {
       const bill = this.getPurchaseBill(input.billId);
@@ -7048,14 +7184,93 @@ export class AccountingRepository {
         // I-2 call: a return line with no rate of its own takes the rate of the bill line it returns
         // (matched on item and price; a line with no item, on description and price). No match: NULL,
         // so the bill's own rate applies.
-        const billLine = bill.lines.find((b) => b.unitPricePaise === line.unitPricePaise
-          && (line.itemId !== undefined ? b.itemId === line.itemId : b.itemId === undefined && b.description === line.description));
-        const rate = line.taxRateBasisPoints ?? (billLine === undefined ? null : effectiveLineRate(bill.taxType, bill.taxRateBasisPoints, billLine.taxRateBasisPoints));
+        const rate = this.returnLineRate(bill, line);
         insertLine.run(id, line.itemId ?? null, line.description, line.quantity, line.unitPricePaise, rate);
       }
       this.insertAuditEvent({ action: "purchase_return.created", entityId: id, occurredAt: new Date().toISOString() });
       return this.getPurchaseReturn(id);
     })();
+  }
+
+  /**
+   * Slice 6.0b (read-only). What finalizing a return WOULD post, for a body that is not saved: createPurchaseReturn's
+   * refusals, then the very arithmetic finalizePurchaseReturn runs (purchaseReturnPosting). Writes nothing.
+   * Masters and the period lock are not checked here.
+   */
+  public previewPurchaseReturn(input: { readonly billId: string; readonly returnDate?: string | undefined; readonly lines: readonly PurchaseReturnLine[] }): PurchaseReturnFigures {
+    const bill = this.getPurchaseBill(input.billId);
+    if (bill.status !== "FINALIZED") throw new RepositoryValidationError("Only a finalized purchase bill can be returned against.");
+    if (input.lines.length === 0) throw new RepositoryValidationError("A purchase return needs at least one line.");
+    const returnDate = input.returnDate ?? this.today();
+    this.assertIsoDate("Return date", returnDate);
+    if (returnDate < bill.billDate) throw new RepositoryValidationError(`A return cannot predate the bill (${readableDate(bill.billDate)}).`);
+    this.assertLineRates(bill.taxType, input.lines);
+    this.validatePurchaseReturnLines(bill, input.lines);
+    const lines = input.lines.map((line): PurchaseReturnLine => {
+      const rate = this.returnLineRate(bill, line);
+      return { ...line, ...(rate === null ? {} : { taxRateBasisPoints: rate }) };
+    });
+    const ret: PurchaseReturnRecord = {
+      id: "preview-return", billId: bill.id, number: "PREVIEW", reason: "", returnDate, status: "DRAFT", lines,
+      valuePaise: lines.reduce((total, line) => total + line.quantity * line.unitPricePaise, 0), postedValuePaise: 0, beforeOpening: false,
+    };
+    return this.draftReturnFigures(ret, bill);
+  }
+
+  /**
+   * Slice 6.0b (read-only). The same figures for a SAVED return: a draft is worked out as finalize would; a
+   * finalized (or cancelled) one is read off the entry it posted, never recomputed.
+   */
+  public getPurchaseReturnFigures(returnId: string): PurchaseReturnFigures {
+    const ret = this.getPurchaseReturn(returnId);
+    const bill = this.getPurchaseBill(ret.billId);
+    if (ret.status === "DRAFT") return this.draftReturnFigures(ret, bill);
+    const rows = this.db.prepare("SELECT account, debit_paise, credit_paise, tax_rate_basis_points FROM journal_lines WHERE journal_entry_id = ?")
+      .all(`je-purchase-return-${ret.id}`) as Array<{ account: string; debit_paise: number; credit_paise: number; tax_rate_basis_points: number | null }>;
+    const sum = (account: string, side: "debit_paise" | "credit_paise"): number =>
+      rows.filter((row) => row.account === account).reduce((total, row) => total + row[side], 0);
+    const settlement = this.billSettlementAccount(bill);
+    const discountPaise = sum("PURCHASE_DISCOUNT", "debit_paise");
+    const valuePaise = sum("INVENTORY", "credit_paise") + sum("EXPENSE", "credit_paise") - discountPaise;
+    const byRate = new Map<number, { cgst: number; sgst: number; igst: number }>();
+    for (const row of rows) {
+      const slot = row.account === "INPUT_CGST" ? "cgst" : row.account === "INPUT_SGST" ? "sgst" : row.account === "INPUT_IGST" ? "igst" : null;
+      if (slot === null) continue;
+      const rate = row.tax_rate_basis_points ?? bill.taxRateBasisPoints;
+      const group = byRate.get(rate) ?? { cgst: 0, sgst: 0, igst: 0 };
+      group[slot] += row.credit_paise - row.debit_paise;
+      byRate.set(rate, group);
+    }
+    const taxGroups = [...byRate.entries()].sort((a, b) => a[0] - b[0])
+      .map(([rateBasisPoints, g]) => ({ rateBasisPoints, taxPaise: g.cgst + g.sgst + g.igst, cgstPaise: g.cgst, sgstPaise: g.sgst, igstPaise: g.igst }));
+    const taxPaise = taxGroups.reduce((total, group) => total + group.taxPaise, 0);
+    const roundOffPaise = sum("ROUND_OFF", "credit_paise") - sum("ROUND_OFF", "debit_paise");
+    return {
+      grossValuePaise: ret.valuePaise, valuePaise, discountPaise, taxPaise, taxGroups, roundOffPaise,
+      totalPaise: valuePaise + taxPaise + roundOffPaise,
+      fromPayablesPaise: sum(settlement, "debit_paise"), toSupplierCreditsPaise: sum("SUPPLIER_CREDITS", "debit_paise"),
+      shortfallFromPayablesPaise: sum(settlement, "credit_paise"), shortfallFromSupplierCreditsPaise: sum("SUPPLIER_CREDITS", "credit_paise"),
+    };
+  }
+
+  private draftReturnFigures(ret: PurchaseReturnRecord, bill: PurchaseBillRecord & MoneyFields): PurchaseReturnFigures {
+    const posting = this.purchaseReturnPosting(ret, bill, this.planReturnedStock(ret, bill));
+    const byRate = new Map<number, { cgst: number; sgst: number; igst: number }>();
+    for (const line of posting.taxLines) {
+      const slot = line.account === "INPUT_CGST" ? "cgst" : line.account === "INPUT_SGST" ? "sgst" : "igst";
+      const rate = rateTagOf(line) ?? bill.taxRateBasisPoints;
+      const group = byRate.get(rate) ?? { cgst: 0, sgst: 0, igst: 0 };
+      group[slot] += line.creditPaise;
+      byRate.set(rate, group);
+    }
+    const taxGroups = [...byRate.entries()].sort((a, b) => a[0] - b[0])
+      .map(([rateBasisPoints, g]) => ({ rateBasisPoints, taxPaise: g.cgst + g.sgst + g.igst, cgstPaise: g.cgst, sgstPaise: g.sgst, igstPaise: g.igst }));
+    return {
+      grossValuePaise: ret.valuePaise, valuePaise: posting.netValuePaise, discountPaise: posting.discountPaise,
+      taxPaise: posting.postedTaxPaise, taxGroups, roundOffPaise: posting.carriedRoundOffPaise, totalPaise: posting.owedBackPaise,
+      fromPayablesPaise: posting.offsetPaise, toSupplierCreditsPaise: posting.creditPaise,
+      shortfallFromPayablesPaise: posting.fromPayablesPaise, shortfallFromSupplierCreditsPaise: posting.fromCreditsPaise,
+    };
   }
 
   public getPurchaseReturn(returnId: string): PurchaseReturnRecord {
@@ -7107,6 +7322,70 @@ export class AccountingRepository {
    *   Cr EXPENSE     for everything else
    *   Cr INPUT_CGST/SGST/IGST  - the input tax credit reversed
    */
+  /**
+   * Slice 6.0b: the whole of what finalizing a return posts, worked out WITHOUT writing anything, so that
+   * finalizePurchaseReturn and the read-only preview can never disagree. `removed` is the stock plan
+   * (planReturnedStock). The body is finalizePurchaseReturn's own arithmetic, moved here unchanged.
+   */
+  private purchaseReturnPosting(ret: PurchaseReturnRecord, bill: PurchaseBillRecord & MoneyFields, removed: { inventoryPaise: number; grossPaise: number; lineNetPaise: number[] }) {
+    const inventoryPaise = removed.inventoryPaise;
+    const expensePaise = ret.valuePaise - removed.grossPaise;
+
+    // The header discount that could NOT be spread into stock (a bill with no stock lines) is
+    // clawed back in proportion, so returning the WHOLE bill gives back exactly what was paid for
+    // it and no more. The part spread into the stock lots is already inside inventoryPaise above.
+    const discountPaise = this.purchaseReturnDiscountShare(
+      bill, ret.valuePaise, ret.id, bill.discountPaise - this.billSpreadDiscountPaise(bill),
+    );
+    // The extra charge is deliberately NOT clawed back: freight on the inward journey was
+    // incurred and is not refunded because the goods later went back. OWNER DECISION if he
+    // disagrees - recorded in context, not silently reversed here.
+    const netValuePaise = inventoryPaise + expensePaise - discountPaise;
+    // RA-2 / round-off GAP: the return that brings the bill's returned value up to its subtotal
+    // COMPLETES the bill (same test as purchaseReturnDiscountShare). It sweeps up the last paise of
+    // input GST and carries the bill's round-off, so a fully returned bill owes exactly nothing.
+    const completesBill = this.returnedValuePaise(bill.id, ret.id) + ret.valuePaise >= bill.subtotalPaise;
+    const taxLines = this.purchaseReturnTaxLines(bill, ret.lines, removed.lineNetPaise, discountPaise, completesBill);
+    const postedTaxPaise = taxLines.reduce((sum, line) => sum + line.creditPaise, 0);
+    const carriedRoundOffPaise = completesBill ? this.billStandingRoundOffPaise(bill.id) : 0;
+    const owedBackPaise = netValuePaise + postedTaxPaise + carriedRoundOffPaise;
+    // DEF-7: only a return that does NOT complete the bill is refused (the other lines can still go
+    // back with it). A completing return worth less than a negative round-off posts the party side as
+    // a CREDIT below instead, so a fully returned bill always nets to nil.
+    if (owedBackPaise < 0 && !completesBill) {
+      throw new RepositoryValidationError("This return is worth less than the round-off it would carry. Return the other lines together with it.");
+    }
+
+    // The settlement debit SPLITS, exactly as a credit note's credit does (S4-1). As far as the
+    // bill is still open, the return reduces what we owe. Anything beyond that is money the
+    // supplier owes US - an ASSET - so PAYABLES lands on zero instead of going into debit and
+    // showing as a phantom receivable inside a payables account.
+    //
+    // A paid-at-once (CASH) bill has no open balance, so outstanding is 0 and the return's whole
+    // value is owed back by the supplier (SUPPLIER_CREDITS). S25-2 (2): a return never means money
+    // moved. Cash/Bank rises only when a supplier refund is recorded, as its own document.
+    const outstandingPaise = bill.paymentAccount === "CASH"
+      ? 0
+      : Math.max(0, bill.totalPaise - this.billReturnedPaise(bill) - bill.paidPaise);
+    const offsetPaise = Math.min(Math.max(owedBackPaise, 0), outstandingPaise);
+    const creditPaise = Math.max(owedBackPaise, 0) - offsetPaise;
+    // DEF-7: a completing return that owes the supplier NOTHING back (owedBackPaise < 0) takes the
+    // shortfall off what the earlier returns left in SUPPLIER_CREDITS first, any rest off PAYABLES.
+    const shortfallPaise = Math.max(-owedBackPaise, 0);
+    const fromCreditsPaise = Math.min(shortfallPaise, this.billLiveSupplierCreditPaise(bill.id));
+    const fromPayablesPaise = shortfallPaise - fromCreditsPaise;
+    const settlementLines: JournalEntry["lines"] = [
+      ...(offsetPaise > 0 ? [{ account: this.billSettlementAccount(bill), debitPaise: offsetPaise, creditPaise: 0 }] : []),
+      ...(creditPaise > 0 ? [{ account: "SUPPLIER_CREDITS", debitPaise: creditPaise, creditPaise: 0 }] : []),
+      ...(fromCreditsPaise > 0 ? [{ account: "SUPPLIER_CREDITS", debitPaise: 0, creditPaise: fromCreditsPaise }] : []),
+      ...(fromPayablesPaise > 0 ? [{ account: this.billSettlementAccount(bill), debitPaise: 0, creditPaise: fromPayablesPaise }] : []),
+    ];
+    return {
+      inventoryPaise, expensePaise, discountPaise, netValuePaise, taxLines, postedTaxPaise, carriedRoundOffPaise, owedBackPaise,
+      completesBill, offsetPaise, creditPaise, fromCreditsPaise, fromPayablesPaise, settlementLines,
+    };
+  }
+
   public finalizePurchaseReturn(returnId: string, options: { readonly confirmBeforeOpening?: boolean; readonly confirmBackdatedMonth?: boolean } = {}): JournalEntry {
     return this.db.transaction(() => {
       const ret = this.getPurchaseReturn(returnId);
@@ -7131,58 +7410,9 @@ export class AccountingRepository {
       // credited the discounted unit cost and payables and inventory agree. Non-stock lines go
       // back at their full price.
       const removed = this.removeReturnedStock(ret, bill);
-      const inventoryPaise = removed.inventoryPaise;
-      const expensePaise = ret.valuePaise - removed.grossPaise;
-
-      // The header discount that could NOT be spread into stock (a bill with no stock lines) is
-      // clawed back in proportion, so returning the WHOLE bill gives back exactly what was paid for
-      // it and no more. The part spread into the stock lots is already inside inventoryPaise above.
-      const discountPaise = this.purchaseReturnDiscountShare(
-        bill, ret.valuePaise, ret.id, bill.discountPaise - this.billSpreadDiscountPaise(bill),
-      );
-      // The extra charge is deliberately NOT clawed back: freight on the inward journey was
-      // incurred and is not refunded because the goods later went back. OWNER DECISION if he
-      // disagrees - recorded in context, not silently reversed here.
-      const netValuePaise = inventoryPaise + expensePaise - discountPaise;
-      // RA-2 / round-off GAP: the return that brings the bill's returned value up to its subtotal
-      // COMPLETES the bill (same test as purchaseReturnDiscountShare). It sweeps up the last paise of
-      // input GST and carries the bill's round-off, so a fully returned bill owes exactly nothing.
-      const completesBill = this.returnedValuePaise(bill.id, ret.id) + ret.valuePaise >= bill.subtotalPaise;
-      const taxLines = this.purchaseReturnTaxLines(bill, ret.lines, removed.lineNetPaise, discountPaise, completesBill);
-      const postedTaxPaise = taxLines.reduce((sum, line) => sum + line.creditPaise, 0);
-      const carriedRoundOffPaise = completesBill ? this.billStandingRoundOffPaise(bill.id) : 0;
-      const owedBackPaise = netValuePaise + postedTaxPaise + carriedRoundOffPaise;
-      // DEF-7: only a return that does NOT complete the bill is refused (the other lines can still go
-      // back with it). A completing return worth less than a negative round-off posts the party side as
-      // a CREDIT below instead, so a fully returned bill always nets to nil.
-      if (owedBackPaise < 0 && !completesBill) {
-        throw new RepositoryValidationError("This return is worth less than the round-off it would carry. Return the other lines together with it.");
-      }
-
-      // The settlement debit SPLITS, exactly as a credit note's credit does (S4-1). As far as the
-      // bill is still open, the return reduces what we owe. Anything beyond that is money the
-      // supplier owes US - an ASSET - so PAYABLES lands on zero instead of going into debit and
-      // showing as a phantom receivable inside a payables account.
-      //
-      // A paid-at-once (CASH) bill has no open balance, so outstanding is 0 and the return's whole
-      // value is owed back by the supplier (SUPPLIER_CREDITS). S25-2 (2): a return never means money
-      // moved. Cash/Bank rises only when a supplier refund is recorded, as its own document.
-      const outstandingPaise = bill.paymentAccount === "CASH"
-        ? 0
-        : Math.max(0, bill.totalPaise - this.billReturnedPaise(bill) - bill.paidPaise);
-      const offsetPaise = Math.min(Math.max(owedBackPaise, 0), outstandingPaise);
-      const creditPaise = Math.max(owedBackPaise, 0) - offsetPaise;
-      // DEF-7: a completing return that owes the supplier NOTHING back (owedBackPaise < 0) takes the
-      // shortfall off what the earlier returns left in SUPPLIER_CREDITS first, any rest off PAYABLES.
-      const shortfallPaise = Math.max(-owedBackPaise, 0);
-      const fromCreditsPaise = Math.min(shortfallPaise, this.billLiveSupplierCreditPaise(bill.id));
-      const fromPayablesPaise = shortfallPaise - fromCreditsPaise;
-      const settlementLines: JournalEntry["lines"] = [
-        ...(offsetPaise > 0 ? [{ account: this.billSettlementAccount(bill), debitPaise: offsetPaise, creditPaise: 0 }] : []),
-        ...(creditPaise > 0 ? [{ account: "SUPPLIER_CREDITS", debitPaise: creditPaise, creditPaise: 0 }] : []),
-        ...(fromCreditsPaise > 0 ? [{ account: "SUPPLIER_CREDITS", debitPaise: 0, creditPaise: fromCreditsPaise }] : []),
-        ...(fromPayablesPaise > 0 ? [{ account: this.billSettlementAccount(bill), debitPaise: 0, creditPaise: fromPayablesPaise }] : []),
-      ];
+      const {
+        inventoryPaise, expensePaise, discountPaise, taxLines, carriedRoundOffPaise, settlementLines,
+      } = this.purchaseReturnPosting(ret, bill, removed);
 
       const entry: JournalEntry = {
         id: `je-purchase-return-${ret.id}`,
@@ -7793,7 +8023,8 @@ export class AccountingRepository {
    * Guarded against returning stock that has since been SOLD, the same guard cancelPurchaseBill
    * uses - otherwise the layers would go negative and the INVENTORY credit would be fiction.
    */
-  private removeReturnedStock(ret: PurchaseReturnRecord, bill: PurchaseBillRecord): { inventoryPaise: number; grossPaise: number; lineNetPaise: number[] } {
+  private planReturnedStock(ret: PurchaseReturnRecord, bill: PurchaseBillRecord): { inventoryPaise: number; grossPaise: number; lineNetPaise: number[]; movements: Array<{ itemId: string; quantity: number; unitCostPaise: number }>; planned: boolean } {
+    const movements: Array<{ itemId: string; quantity: number; unitCostPaise: number }> = [];
     let totalCost = 0;
     let grossPaise = 0;
     const plan = this.planReturnLots(ret, bill, false);
@@ -7824,27 +8055,35 @@ export class AccountingRepository {
       grossPaise += line.quantity * line.unitPricePaise;
       lineNetPaise[ret.lines.indexOf(line)] = chunks.reduce((sum, chunk) => sum + chunk.quantity * chunk.unitCostPaise, 0);
       for (const chunk of chunks) {
-        this.insertStockMovement({
-          itemId: line.itemId as string,
-          // The BILL's id, not the return's. getStockLayers finds the lot to take the goods out of
-          // by matching source_id AND unit cost against the layer, and the layer carries the bill.
-          // Stamping the return's id here matches nothing, and the movement silently removes no
-          // stock while the ledger credits INVENTORY anyway - which is how this was first written,
-          // and what the stock-equals-ledger assertions caught.
-          sourceId: bill.id,
-          movementType: "PURCHASE_REVERSAL",
-          quantityDelta: -chunk.quantity,
-          // The lot's OWN (discounted) cost, so what leaves the layers is what INVENTORY is credited.
-          unitCostPaise: chunk.unitCostPaise,
-          ...fairDim(bill.fairId),
-        });
+        movements.push({ itemId: line.itemId as string, quantity: chunk.quantity, unitCostPaise: chunk.unitCostPaise });
         totalCost += chunk.quantity * chunk.unitCostPaise;
       }
     }
-    if (plan.length > 0) {
+    return { inventoryPaise: totalCost, grossPaise, lineNetPaise, movements, planned: plan.length > 0 };
+  }
+
+  private removeReturnedStock(ret: PurchaseReturnRecord, bill: PurchaseBillRecord): { inventoryPaise: number; grossPaise: number; lineNetPaise: number[] } {
+    const { movements, planned, ...removed } = this.planReturnedStock(ret, bill);
+    for (const movement of movements) {
+      this.insertStockMovement({
+        itemId: movement.itemId,
+        // The BILL's id, not the return's. getStockLayers finds the lot to take the goods out of
+        // by matching source_id AND unit cost against the layer, and the layer carries the bill.
+        // Stamping the return's id here matches nothing, and the movement silently removes no
+        // stock while the ledger credits INVENTORY anyway - which is how this was first written,
+        // and what the stock-equals-ledger assertions caught.
+        sourceId: bill.id,
+        movementType: "PURCHASE_REVERSAL",
+        quantityDelta: -movement.quantity,
+        // The lot's OWN (discounted) cost, so what leaves the layers is what INVENTORY is credited.
+        unitCostPaise: movement.unitCostPaise,
+        ...fairDim(bill.fairId),
+      });
+    }
+    if (planned) {
       this.insertAuditEvent({ action: "stock.purchase_returned", entityId: ret.id, occurredAt: new Date().toISOString() });
     }
-    return { inventoryPaise: totalCost, grossPaise, lineNetPaise };
+    return removed;
   }
 
   /**
@@ -7939,6 +8178,31 @@ export class AccountingRepository {
     return this.getExpense(id);
   }
 
+  /** GST on an expense: one rate over the whole amount (getExpense and the expense preview both use this). */
+  private expenseTaxPaise(amountPaise: number, taxType: InvoiceTaxType, rateBasisPoints: number): number {
+    return taxType === "NONE" ? 0 : Math.round(amountPaise * rateBasisPoints / 10000);
+  }
+
+  /**
+   * Slice 6.0 (read-only). What an expense WOULD total if saved: createExpense's money checks and
+   * getExpense's arithmetic. Nothing is written. Masters and dates are not checked here.
+   */
+  public previewExpenseAmounts(input: { readonly amountPaise: number; readonly taxType?: InvoiceTaxType | undefined; readonly taxRateBasisPoints?: number | undefined; readonly roundOffPaise?: number | undefined }): { amountPaise: number; taxType: InvoiceTaxType; taxRateBasisPoints: number; taxPaise: number; roundOffPaise: number } {
+    const taxType = input.taxType ?? "NONE";
+    const rate = input.taxRateBasisPoints ?? 0;
+    if (!Number.isInteger(input.amountPaise) || input.amountPaise <= 0) {
+      throw new RepositoryValidationError("Expense amount must be a positive whole number of paise.");
+    }
+    this.guard(() => validatePurchaseTax(taxType, rate));
+    const roundOffPaise = input.roundOffPaise ?? 0;
+    this.guard(() => assertTypedRoundOff(roundOffPaise));
+    const taxPaise = this.expenseTaxPaise(input.amountPaise, taxType, rate);
+    if (input.amountPaise + taxPaise + roundOffPaise <= 0) {
+      throw new RepositoryValidationError("This expense would have nothing payable after the round-off. Check the amounts.");
+    }
+    return { amountPaise: input.amountPaise, taxType, taxRateBasisPoints: rate, taxPaise, roundOffPaise };
+  }
+
   public getExpense(expenseId: string): ExpenseRecord & MoneyFields {
     const row = this.db.prepare("SELECT * FROM expenses WHERE id = ?").get(expenseId) as {
       id: string; business_id: string; supplier_id: string | null; category_id: string | null; number: string;
@@ -7948,7 +8212,7 @@ export class AccountingRepository {
       before_opening: number; round_off_paise: number; cancellation_reason: string | null;
     } | undefined;
     if (row === undefined) throw new RepositoryValidationError(`Expense ${expenseId} was not found.`);
-    const taxPaise = row.tax_type === "NONE" ? 0 : Math.round(row.amount_paise * row.tax_rate_basis_points / 10000);
+    const taxPaise = this.expenseTaxPaise(row.amount_paise, row.tax_type, row.tax_rate_basis_points);
     const paid = this.db
       .prepare("SELECT COALESCE(SUM(amount_paise), 0) AS paid FROM supplier_payments WHERE expense_id = ? AND cancelled_at IS NULL")
       .get(expenseId) as { paid: number };

@@ -10,6 +10,7 @@
  */
 import { computeTaxBreakdown, effectiveLineRate, invoiceTotalsFor } from "../accounting/engine.js";
 import type { CreditNoteLine, Invoice, InvoiceTaxType } from "../accounting/types.js";
+import type { PurchaseBillInput } from "./purchasing-types.js";
 import { RepositoryNotFoundError, RepositoryValidationError } from "./errors.js";
 import type { AccountingRepository } from "./repository.js";
 
@@ -351,6 +352,162 @@ export function customerCredits(
       rows.push({
         kind: "OPENING_CREDIT", id: credit.id, number: null, date: credit.asAt,
         totalPaise: credit.amountPaise, leftPaise: credit.outstandingPaise, sourceInvoiceId: null,
+      });
+    }
+  }
+  return rows
+    .filter((row) => options.all === true || row.leftPaise > 0)
+    .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.id < b.id ? -1 : 1));
+}
+
+// ---------------------------------------------------------------- purchase previews (slice 6.0)
+
+/** InvoiceTotals from a bill's tax breakdown (the engine's figures; nothing recomputed here). */
+function billTotalsFrom(
+  breakdown: ReturnType<typeof computeTaxBreakdown>, taxType: InvoiceTaxType, discountPaise: number, extraChargePaise: number,
+  lines: ReadonlyArray<{ readonly quantity: number; readonly unitPricePaise: number }>, roundOffPaise: number,
+): InvoiceTotals {
+  return {
+    subtotalPaise: breakdown.subtotalPaise,
+    discountPaise,
+    extraChargePaise,
+    taxablePaise: breakdown.taxablePaise,
+    taxType,
+    lines: lines.map((line) => ({ amountPaise: line.quantity * line.unitPricePaise })),
+    groups: breakdown.groups.map((group) => ({
+      rateBasisPoints: group.rateBasisPoints, taxablePaise: group.taxablePaise, taxPaise: group.taxPaise, ...splitTax(taxType, group.taxPaise),
+    })),
+    taxPaise: breakdown.taxPaise,
+    preRoundTotalPaise: breakdown.preRoundTotalPaise,
+    roundOffPaise,
+    totalPaise: breakdown.preRoundTotalPaise + roundOffPaise,
+  };
+}
+
+/** InvoiceTotals for an expense: one amount at one rate: one line, one group (rate 0 when there is no GST). */
+function expenseTotalsFrom(amountPaise: number, taxType: InvoiceTaxType, taxRateBasisPoints: number, taxPaise: number, roundOffPaise: number): InvoiceTotals {
+  return {
+    subtotalPaise: amountPaise,
+    discountPaise: 0,
+    extraChargePaise: 0,
+    taxablePaise: amountPaise,
+    taxType,
+    lines: [{ amountPaise }],
+    groups: [{ rateBasisPoints: taxType === "NONE" ? 0 : taxRateBasisPoints, taxablePaise: amountPaise, taxPaise, ...splitTax(taxType, taxPaise) }],
+    taxPaise,
+    preRoundTotalPaise: amountPaise + taxPaise,
+    roundOffPaise,
+    totalPaise: amountPaise + taxPaise + roundOffPaise,
+  };
+}
+
+/** Bill / expense totals in the SAME shape as the invoice preview, so one totals panel shows either. Nothing saved. */
+export function previewPurchaseBillTotals(
+  repository: AccountingRepository,
+  input: Omit<PurchaseBillInput, "billDate"> & { readonly billDate?: string },
+): InvoiceTotals {
+  const { breakdown, roundOffPaise } = repository.previewPurchaseBillBreakdown(input);
+  return billTotalsFrom(breakdown, input.taxType ?? "NONE", input.discountPaise ?? 0, input.extraChargePaise ?? 0, input.lines, roundOffPaise);
+}
+
+export function previewExpenseTotals(
+  repository: AccountingRepository,
+  input: { readonly amountPaise: number; readonly taxType?: InvoiceTaxType | undefined; readonly taxRateBasisPoints?: number | undefined; readonly roundOffPaise?: number | undefined },
+): InvoiceTotals {
+  const e = repository.previewExpenseAmounts(input);
+  return expenseTotalsFrom(e.amountPaise, e.taxType, e.taxRateBasisPoints, e.taxPaise, e.roundOffPaise);
+}
+
+// ---------------------------------------------------------------- saved bill / expense totals with the server's balance (slice 6.0b)
+
+/** A saved document's totals plus what is paid, returned and still owed, all from the server's own payables figures. */
+export type DocumentTotalsWithBalance = InvoiceTotals & {
+  readonly paidPaise: number;
+  readonly returnedPaise: number;
+  readonly creditUsedPaise: number;
+  readonly balanceDuePaise: number;
+};
+
+export function savedBillTotals(repository: AccountingRepository, billId: string): DocumentTotalsWithBalance {
+  let found;
+  try {
+    found = repository.getPurchaseBillBreakdown(billId);
+  } catch {
+    throw new RepositoryNotFoundError(`Purchase bill ${billId} was not found.`, billId);
+  }
+  const { bill, breakdown } = found;
+  const { id: _id, ...balance } = repository.getPurchaseBillBalance(billId);
+  return { ...billTotalsFrom(breakdown, bill.taxType, bill.discountPaise, bill.extraChargePaise, bill.lines, bill.roundOffPaise), ...balance };
+}
+
+export function savedExpenseTotals(repository: AccountingRepository, expenseId: string): DocumentTotalsWithBalance {
+  let expense;
+  try {
+    expense = repository.getExpense(expenseId);
+  } catch {
+    throw new RepositoryNotFoundError(`Expense ${expenseId} was not found.`, expenseId);
+  }
+  const { id: _id, ...balance } = repository.getExpenseBalance(expenseId);
+  return { ...expenseTotalsFrom(expense.amountPaise, expense.taxType, expense.taxRateBasisPoints, expense.taxPaise, expense.roundOffPaise), ...balance };
+}
+
+// ---------------------------------------------------------------- supplier credits
+
+export interface SupplierCreditRow {
+  readonly kind: "PURCHASE_RETURN" | "OPENING_CREDIT";
+  readonly id: string;
+  /** The return's number; an opening credit has none. */
+  readonly number: string | null;
+  readonly date: string;
+  /** What the supplier owes us at the start: the credit a return created, or the opening credit amount. */
+  readonly totalPaise: number;
+  readonly leftPaise: number;
+  /** The bill a return was made against (null for an opening credit). */
+  readonly sourceBillId: string | null;
+  readonly sourceBillNumber: string | null;
+}
+
+/**
+ * Credit a supplier owes the business: FINALIZED purchase returns that created supplier credit (left =
+ * getPurchaseReturnBalance.outstandingPaise) and opening supplier credits (left = its own outstanding,
+ * 0 once reversed). A return that created no credit (it only reduced the bill) is never listed.
+ * Only items with something left, unless `all`.
+ */
+export function supplierCredits(
+  repository: AccountingRepository,
+  supplierId: string,
+  options: { businessId?: string | undefined; all?: boolean | undefined },
+): readonly SupplierCreditRow[] {
+  let supplier;
+  try {
+    supplier = repository.getSupplier(supplierId);
+  } catch {
+    throw new RepositoryNotFoundError(`Supplier ${supplierId} was not found.`, supplierId);
+  }
+  const rows: SupplierCreditRow[] = [];
+  const returnIds = (options.businessId === undefined
+    ? repository.db.prepare("SELECT pr.id AS id FROM purchase_returns pr JOIN purchase_bills b ON b.id = pr.bill_id WHERE b.supplier_id = ? AND pr.status = 'FINALIZED'").all(supplierId)
+    : repository.db.prepare("SELECT pr.id AS id FROM purchase_returns pr JOIN purchase_bills b ON b.id = pr.bill_id WHERE b.supplier_id = ? AND b.business_id = ? AND pr.status = 'FINALIZED'").all(supplierId, options.businessId)
+  ) as Array<{ id: string }>;
+  for (const { id } of returnIds) {
+    const ret = repository.getPurchaseReturn(id);
+    const balance = repository.getPurchaseReturnBalance(id);
+    if (balance.creditPaise <= 0) continue;
+    rows.push({
+      kind: "PURCHASE_RETURN", id: ret.id, number: ret.number, date: ret.returnDate,
+      totalPaise: balance.creditPaise, leftPaise: balance.outstandingPaise,
+      sourceBillId: ret.billId, sourceBillNumber: repository.getPurchaseBill(ret.billId).number,
+    });
+  }
+  const businessIds = options.businessId !== undefined
+    ? [options.businessId]
+    : (repository.db.prepare("SELECT id FROM businesses WHERE company_id = ?").all(supplier.companyId) as Array<{ id: string }>).map((b) => b.id);
+  for (const businessId of businessIds) {
+    for (const credit of repository.listOpeningSupplierCredits(businessId)) {
+      if (credit.supplierId !== supplierId) continue;
+      rows.push({
+        kind: "OPENING_CREDIT", id: credit.id, number: null, date: credit.asAt,
+        totalPaise: credit.amountPaise, leftPaise: credit.outstandingPaise, sourceBillId: null, sourceBillNumber: null,
       });
     }
   }
