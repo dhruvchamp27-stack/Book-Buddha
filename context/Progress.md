@@ -3,8 +3,8 @@
 
 ## Start here next session
 - **Frontend (`Prototype`):** Phases 1–3 built; S41 redesign + Phase 4 slice 4.0 built, committed, pushed (797599f).
-  PAUSED by him (S41-6): "we'll resume with phase 5 later" — first ask whether Phase 5 now or finish Phase 4 (4.1–4.7)
-  first (HOT "NEXT STEP"). Plan: `plan/Frontend - Phase 4 and 5 build plan (8 Dec 2026).md`. Web gates 2,187 / 186.
+  PAUSED by him (S41-6); on resume he decided "Finish Phase 4 first": slice 4.1 invoice editor next, then 4.2–4.7,
+  then Phase 5 (HOT "NEXT STEP"). Plan: `plan/Frontend - Phase 4 and 5 build plan (8 Dec 2026).md`. Web gates 2,187 / 186.
 - **His review (Batch A):** A1 accepted + committed. A2+A3 design approved (S26-6); slice 1 committed locally, slice 2
   built + verified (uncommitted), slice 3 plan awaits his OK + Q1/Q2 (S26-12). Then slice 4, B–F → TST → push. Gates:
   tsc 0 · **1,726 / 142** · vite OK · **v42**. Branch `autonomous/book-buddha-finish`, never `main`. Push only on his yes.

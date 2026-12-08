@@ -236,6 +236,8 @@ auto-reply in thread 56c913b2 claims "version 3" fixed it; NOT verified; he said
   slice 4.1. **Open point to settle first next session (do not assume):** Phase 4 is not finished (4.1 editor, 4.2 view,
   4.3–4.7 remain) and 5.1 opens from the invoice view (4.2), so ask him: Phase 5 now (starting from the invoice list row /
   customer page; 5.1's customer-panel button is held until review A), or finish Phase 4 first and then Phase 5?
+  **ANSWERED (same day): "Finish Phase 4 first".** Order on resume: 4.1 invoice editor → 4.2 view + 4.3 attachments ‖
+  4.4 quotations ‖ 4.6 recurring → 4.5 credit notes → 4.7 list wiring (still held until he reviews A) → then Phase 5.
 - **S41-2:** "keep sonnet only then" — Codex stays out of this build (sandbox fault unrepaired); Sonnet workers only.
 
 - **S28-3 (2026-12-02) — FRONTEND SKILLS INSTALLED ("Yes, install all three"), after the repos were read:**

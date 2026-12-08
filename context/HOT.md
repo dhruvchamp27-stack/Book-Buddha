@@ -5,7 +5,7 @@ FRONTEND and BACKEND FIXES run in PARALLEL as two sessions. HOW to work fast + w
 
 ## Last session
 Session 41 (8 Dec, FRONTEND): sidebar/tooltips/side-panel/money-box redesign built (S41-1/3); full UI review A + plan B
-+ Phase 4–5 build plan written (S41-4); Phase 4 slice 4.0 shared pieces built + committed (797599f); pushed; PAUSED (S41-6).
++ Phase 4–5 build plan written (S41-4); Phase 4 slice 4.0 shared pieces built + committed (797599f); pushed; PAUSED; next = finish Phase 4 (S41-6).
 
 ## State now — FRONTEND (this folder, branch `Prototype`)
 Phases 1–3 built; S41 redesign + slice 4.0 committed and pushed to origin/Prototype. Gates 8 Dec: tsc 0 (root + web) ·
@@ -18,9 +18,9 @@ Branch `autonomous/book-buddha-finish`, migration v42, gates 1 Dec 1,726 / 142. 
 fix would be dropped by `merge -s ours` — re-apply only on his yes. A2/A3 slice 2 uncommitted; slice 3 plan waits (S26-12).
 
 ## NEXT STEP — resume here (session 42)
-1. **He said (S41-6): "we'll resume with phase 5 later."** Phase 4 is NOT finished: only 4.0 is built; 4.1 invoice editor
-   → 4.2 view → 4.3–4.6 → 4.7 remain. Phase 5's 5.1 opens from the invoice view (4.2). **First ask him in ONE line:**
-   "Phase 5 now (receive payment from the list row / customer page first), or finish Phase 4 then 5?" Do not assume.
+1. **He decided (S41-6): "Finish Phase 4 first"**, then Phase 5. Start with **slice 4.1 invoice editor** (needs his go
+   to resume; Q1/N-1 answer not needed to start — totals show a "not ready" note until N-1). Then 4.2+4.3 ‖ 4.4 ‖ 4.6
+   → 4.5 → 4.7 (held until he reviews A) → Phase 5.
 2. Plan: `plan/Frontend - Phase 4 and 5 build plan (8 Dec 2026).md`; blueprints + Q's: `plan/UI plan B …`; his review:
    `plan/UI review A …` (76 gaps). 4.7 + the 5.1 customer-panel button HELD until he reviews A. 4.0 pieces: Progress.md.
 
