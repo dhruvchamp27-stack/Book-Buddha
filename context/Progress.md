@@ -2,12 +2,11 @@
 *Whole file ≤ 60 lines (S17-11). Test details → Testing.md; definitions → architecture.md; rules → decisions.md.*
 
 ## Start here next session
-- **Frontend (`Prototype`):** Phases 1–4 + Phase 5 slices 5.1–5.5 built (S42), 10 local commits eef8fe2..fe02c93 +
-  close, pushed (8d5600a). PAUSED (S42-4). Next session = slice 3 plan walkthrough ONLY (HOT); 5.6 waits on it.
-  Plan: `plan/Frontend - Phase 4 and 5 build plan (8 Dec 2026).md`. Web gates **2,340 / 198**.
-- **His review (Batch A):** A1 accepted + committed. A2+A3 design approved (S26-6); slice 1 committed locally, slice 2
-  built + verified (uncommitted), slice 3 plan awaits his OK + Q1/Q2 (S26-12). Then slice 4, B–F → TST → push. Gates:
-  tsc 0 · **1,726 / 142** · vite OK · **v42**. Branch `autonomous/book-buddha-finish`, never `main`. Push only on his yes.
+- **Frontend (`Prototype`, v42):** Phases 1–4 + 5.1–5.5 pushed. **Phase 6 half built (S43), UNCOMMITTED** — see HOT
+  NEXT STEP (commit, then 6.2 / 6.7 / balances swap / 6.9 wiring / browser). Plan: `plan/Frontend - Phase 6 Buy and pay
+  build plan (8 Dec 2026).md`. Backend **1,889 / 159** (S43, backend-only run).
+- **Slice 3 (Batch A):** spec revised for GST (S43-3, C1–C10 ruled); plan **v2** written, awaits P1–P8 (HOT). Builds in
+  THIS folder (C9; this folder already has slice 2). Other checkout (`autonomous/book-buddha-finish`) unchanged.
 
 ## Development — by slice
 | Slice | What it does | Built | Tests | Accepted by Dhruv |
@@ -49,13 +48,13 @@
 - 500-on-bad-input, error format, statement date range, thin audit list → planned as DEF-1..4 (backend plan Part 3).
 
 ## Last 3 sessions
-- **Session 42 (8 Dec, frontend):** S42-1..3. Backend read routes (N-1 totals, B-3 list amounts, N-3 credits) here, no
-  migration; 4.1 editor · 4.2+4.3 view/attachments/print · 4.4 quotations · 4.5 credit notes · 4.6 recurring · 4.7 list +
-  routes · 5.1 receive · 5.2+5.3 payments/cancel/statement · 5.4+5.5 refunds/credits. Browser figures matched. Pushed.
-- **Session 41 (8 Dec, frontend):** S41-1..6. Redesign (sidebar, tooltips, side panel, ₹ box); review A + plan B + Phase 4–5
-  plan (S41-4); slice 4.0 (797599f). Pushed.
+- **Session 43 (8 Dec):** S43-1..3. Slice 3 held → GST spec + plan v2; Phase 6: read routes 6.0/6.0b, bills list+view,
+  expenses, pay supplier + statement, supplier returns. All tests re-run by me green; nothing committed or wired.
+- **Session 42 (8 Dec, frontend):** S42-1..3. Read routes N-1/B-3/N-3; Phase 4 (4.1–4.7) + 5.1–5.5; browser figures
+  matched. Pushed.
 <!-- END OF SUMMARY: session-start reads only above this line -->
 ## Working area (live briefs, one or two lines each)
-- **S42 closed (8 Dec):** all briefs done and checked; no live brief. Pieces for Phase 5: `web/src/screens/payments/receive`,
-  `screens/credits` (refund, use credit, undo, customer credits page); routes `invoices/:id/pay`, `customers/:id/credits`.
-- 4.0 pieces (web/src): components/ui posting-confirm (`usePostingConfirm` + lib/posting `confirmNeedsOf`), leave-guard (`useLeaveGuard`), date-input (`DateInput` + lib/date-entry: T, M, DDMM, DDMMYYYY), status-chip (`DocumentStatusChip`, `DueNote`), money-text, checkbox, sticky-action-bar, tabs, dropdown-menu. A2/A3: slice 2 DONE (1,726 / 142); slice 3 plan waits for his OK (S26-12).
+- **S43 closed:** no live brief. Worker notes for reuse: bills `api.ts` exports `listBills/getBill/finalizeBill/cancelBill`
+  + hooks; pay panel `PaySupplierPanel` + `BillPayRoute`/`ExpensePayRoute`; returns `SupplierReturnEditorPage`
+  (`/bills/:id/return`), `SupplierReturnViewPage` (`/supplier-returns/:returnId`); expenses list/form/view pages.
+- 4.0 pieces (web/src): components/ui posting-confirm (`usePostingConfirm` + lib/posting `confirmNeedsOf`), leave-guard (`useLeaveGuard`), date-input (`DateInput` + lib/date-entry: T, M, DDMM, DDMMYYYY), status-chip (`DocumentStatusChip`, `DueNote`), money-text, checkbox, sticky-action-bar, tabs, dropdown-menu. Slice 3: plan v2 awaits P1–P8 (S43-3).

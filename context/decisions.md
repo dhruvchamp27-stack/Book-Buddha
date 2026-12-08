@@ -248,6 +248,23 @@ auto-reply in thread 56c913b2 claims "version 3" fixed it; NOT verified; he said
   GST and switches tax type to CGST+SGST with a note · receive payment = one invoice only, no discount field, no
   allocation across invoices · CustomerFormPage Receive payment button sits in the edit panel. **Not doable without
   backend/migration:** N-4 cancel reason on invoices, N-6 edit a recurring template's body. **5.6 blocked** on Batch A slice 3.
+- **S43-1 (8 Dec, FRONTEND):** slice 3 plan walked through; his words: "hold for my call for now, and you resume with
+  further development". Slice 3 (Q1, Q2, 13 calls) stays ON HOLD; 5.6 stays blocked.
+- **S43-2 (8 Dec):** Phase 6 plan `plan/Frontend - Phase 6 Buy and pay build plan (8 Dec 2026).md` — "Yes, start".
+  (a) "Yes, add them": four read-only routes in this folder's `document-read-routes.ts`, NO migration — bill preview,
+  expense preview, `GET /suppliers/:id`, `GET /suppliers/:id/credits` · (b) **"Two boxes"** (against the rec): bill
+  editor shows "Bill no." (required, `number`) AND "Supplier's invoice no." (optional, `supplierInvoiceNumber`) ·
+  (c) "Only Save and post": no Save draft on bills/expenses until a draft-edit route exists.
+- **S43-3 (8 Dec) — SLICE 3 REVISED SPEC RULED** (`plan/A2-A3 Slice 3 - Revised spec - notes, GST and discounts (8 Dec
+  2026).md`), his modifications in his words: C1 keep settlement discounts on receipts and payments (reverses S26-2(1)) ·
+  C2 separate series GST notes CN- / commercial CCN- (reverses S26-5(a)) · C3 one original invoice per GST note in V1 ·
+  C4 one business = one GST registration in V1 "but store GSTIN explicitly to support future multi-GSTIN expansion" ·
+  C5 no Sales/Purchase Returns ledgers · C6 "Do not hardcode a blanket 30 November refusal. Implement validation based
+  on the applicable GST statutory deadline, including the annual return filing date. Allow commercial adjustments …
+  separately from GST adjustments" · C7 pending supplier GST credit note numbers allowed with a missing-information
+  checklist; "Pending notes must not automatically qualify for ITC adjustments" · C8 sales-side debit notes out of V1 ·
+  C9 build in this folder · C10 "CA sign-off is mandatory before any GST-related functionality is shipped". Next: revised
+  build plan for his approval; no code before it.
 
 - **S28-3 (2026-12-02) — FRONTEND SKILLS INSTALLED ("Yes, install all three"), after the repos were read:**
   `ui-ux-pro-max` (nextlevelbuilder, MIT, latest: 141 UX rules) and `impeccable` 4.13.0 (pbakaus, Apache-2.0) copied
