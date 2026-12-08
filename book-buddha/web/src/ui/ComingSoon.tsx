@@ -1,4 +1,5 @@
 import type { ReactElement, ReactNode } from "react";
+import { Tip } from "../components/ui/tooltip.js";
 
 /**
  * A greyed item for a feature that does not exist yet: not clickable, not a link,
@@ -17,21 +18,22 @@ export function ComingSoon({
   className?: string;
 }): ReactElement {
   return (
-    <span
-      aria-disabled="true"
-      title={`${label} (Coming soon)`}
-      className={`flex h-9 cursor-not-allowed items-center gap-3 rounded-md px-3 text-body text-text-muted ${compact ? "justify-center px-0" : ""} ${className}`}
-    >
-      {icon}
-      <span className={compact ? "sr-only" : "min-w-0 flex-1 truncate"}>{label}</span>
-      {compact && <span className="sr-only">Coming soon</span>}
-      {/* The visible tag always says "Coming soon" (Dhruv, 5 Dec); a long label truncates and keeps its title tooltip. */}
-      {!compact && (
-        <span aria-hidden="true" className="shrink-0 rounded-pill bg-neutral-tint px-2 text-caption text-neutral">
-          Coming soon
-        </span>
-      )}
-    </span>
+    <Tip label={`${label} (Coming soon)`} side={compact ? "right" : "top"}>
+      <span
+        aria-disabled="true"
+        className={`flex h-9 cursor-not-allowed items-center gap-3 rounded-md px-3 text-body text-text-muted ${compact ? "justify-center px-0" : ""} ${className}`}
+      >
+        {icon}
+        <span className={compact ? "sr-only" : "min-w-0 flex-1 truncate"}>{label}</span>
+        {compact && <span className="sr-only">Coming soon</span>}
+        {/* The visible tag always says "Coming soon" (Dhruv, 5 Dec); a long label truncates and keeps its tooltip. */}
+        {!compact && (
+          <span aria-hidden="true" className="shrink-0 rounded-pill bg-neutral-tint px-2 text-caption text-neutral">
+            Coming soon
+          </span>
+        )}
+      </span>
+    </Tip>
   );
 }
 

@@ -11,6 +11,8 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
+import { Popover } from "radix-ui";
+import { Tip } from "../components/ui/tooltip.js";
 import { apiGet } from "../lib/api.js";
 import { BusinessIcon, CheckIcon, ChevronDownIcon } from "../ui/icons.js";
 
@@ -112,7 +114,7 @@ export function BusinessSwitcher({ collapsed }: { collapsed: boolean }): ReactEl
   const businesses = (businessesQuery.isError ? undefined : businessesQuery.data) ?? [];
   const failed = companyQuery.isError || businessesQuery.isError;
   const [open, setOpen] = useState(false);
-  const wrapRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const current = businesses.find((b) => b.id === businessId);
   let currentName = current?.name ?? "All businesses";
@@ -129,30 +131,18 @@ export function BusinessSwitcher({ collapsed }: { collapsed: boolean }): ReactEl
     if (returnFocus) triggerRef.current?.focus();
   }, []);
 
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent): void => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", onDown);
-    return () => document.removeEventListener("mousedown", onDown);
-  }, [open]);
-
   // Move focus to the chosen (or first) option when the list opens.
-  useEffect(() => {
-    if (!open) return;
-    const options = wrapRef.current?.querySelectorAll<HTMLElement>('[role="option"]');
-    const selected = wrapRef.current?.querySelector<HTMLElement>('[role="option"][aria-selected="true"]');
-    (selected ?? options?.[0])?.focus();
-  }, [open]);
+  const focusFirst = (e: Event): void => {
+    e.preventDefault();
+    const list = listRef.current;
+    const selected = list?.querySelector<HTMLElement>('[role="option"][aria-selected="true"]');
+    (selected ?? list?.querySelector<HTMLElement>('[role="option"]'))?.focus();
+  };
 
   const onListKey = (e: KeyboardEvent<HTMLDivElement>): void => {
-    const options = [...(wrapRef.current?.querySelectorAll<HTMLElement>('[role="option"]') ?? [])];
+    const options = [...(listRef.current?.querySelectorAll<HTMLElement>('[role="option"]') ?? [])];
     const i = options.indexOf(document.activeElement as HTMLElement);
-    if (e.key === "Escape") {
-      e.preventDefault();
-      close(true);
-    } else if (e.key === "ArrowDown") {
+    if (e.key === "ArrowDown") {
       e.preventDefault();
       options[(i + 1) % options.length]?.focus();
     } else if (e.key === "ArrowUp") {
@@ -165,7 +155,9 @@ export function BusinessSwitcher({ collapsed }: { collapsed: boolean }): ReactEl
       e.preventDefault();
       options[options.length - 1]?.focus();
     } else if (e.key === "Tab") {
-      setOpen(false);
+      // Close and hand focus back to the button; the next Tab then moves on from there.
+      e.preventDefault();
+      close(true);
     }
   };
 
@@ -176,67 +168,92 @@ export function BusinessSwitcher({ collapsed }: { collapsed: boolean }): ReactEl
 
   const optionClass = `flex min-h-9 w-full items-center gap-2 rounded-md px-3 text-left text-body hover:bg-surface-sunken ${FOCUS_RING}`;
 
+  const triggerLabel = collapsed ? `${company?.name ?? "Business"}: ${currentName}` : undefined;
+
   return (
-    <div ref={wrapRef} className="relative">
-      <button
-        ref={triggerRef}
-        type="button"
-        aria-label={`Switch business: ${currentName}`}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        title={collapsed ? `${company?.name ?? "Business"}: ${currentName}` : undefined}
-        onClick={() => setOpen((o) => !o)}
-        className={`flex w-full items-center gap-2 rounded-md border bg-bg px-3 py-2 text-left text-text ${FOCUS_RING} ${
-          collapsed ? "h-9 justify-center border-transparent bg-transparent p-0" : "border-border"
-        }`}
-      >
-        <BusinessIcon size={16} />
-        {!collapsed && (
-          <>
-            <span className="flex min-w-0 flex-1 flex-col">
-              {company && !companyQuery.isError && <span className="truncate text-caption text-text-muted" title={company.name}>{company.name}</span>}
-              <span className="truncate text-body-medium" title={currentName}>{currentName}</span>
-            </span>
-            <ChevronDownIcon size={16} />
-          </>
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <div className="relative">
+        <Tip label={triggerLabel} side="right">
+          <Popover.Anchor asChild>
+            <button
+              ref={triggerRef}
+              type="button"
+              aria-label={`Switch business: ${currentName}`}
+              aria-haspopup="listbox"
+              aria-expanded={open}
+              onClick={() => setOpen((o) => !o)}
+              className={`flex w-full items-center gap-2 rounded-md border bg-bg px-3 py-2 text-left text-text ${FOCUS_RING} ${
+                collapsed ? "h-9 justify-center border-transparent bg-transparent p-0" : "border-border"
+              }`}
+            >
+              <BusinessIcon size={16} />
+              {!collapsed && (
+                <>
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    {company && !companyQuery.isError && (
+                      <Tip label={company.name}>
+                        <span className="truncate text-caption text-text-muted">{company.name}</span>
+                      </Tip>
+                    )}
+                    <Tip label={currentName}>
+                      <span className="truncate text-body-medium">{currentName}</span>
+                    </Tip>
+                  </span>
+                  <ChevronDownIcon size={16} />
+                </>
+              )}
+            </button>
+          </Popover.Anchor>
+        </Tip>
+        {failed && (
+          <Tip label="Couldn't load your businesses">
+            <button
+              type="button"
+              onClick={retry}
+              aria-label="Retry loading businesses"
+              className={`mt-1 w-full rounded-md px-3 text-left text-small text-danger underline hover:bg-surface-sunken ${FOCUS_RING}`}
+            >
+              {collapsed ? "Retry" : "Couldn't load businesses. Retry"}
+            </button>
+          </Tip>
         )}
-      </button>
-      {failed && (
-        <button
-          type="button"
-          onClick={retry}
-          title="Couldn't load your businesses"
-          aria-label="Retry loading businesses"
-          className={`mt-1 w-full rounded-md px-3 text-left text-small text-danger underline hover:bg-surface-sunken ${FOCUS_RING}`}
+      </div>
+      <Popover.Portal>
+        <Popover.Content
+          side={collapsed ? "right" : "bottom"}
+          align="start"
+          sideOffset={4}
+          onOpenAutoFocus={focusFirst}
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            triggerRef.current?.focus();
+          }}
+          // Pressing the button again is a toggle, not "click outside then reopen".
+          onInteractOutside={(e) => {
+            if (triggerRef.current?.contains(e.target as Node)) e.preventDefault();
+          }}
+          className="z-50 w-60 rounded-md border border-border bg-surface p-1 shadow-md outline-none"
         >
-          {collapsed ? "Retry" : "Couldn't load businesses. Retry"}
-        </button>
-      )}
-      {open && (
-        <div
-          role="listbox"
-          aria-label="Businesses"
-          onKeyDown={onListKey}
-          className="absolute left-0 top-full z-30 mt-1 w-60 rounded-md border border-border bg-surface p-1 shadow-md"
-        >
-          {[{ id: null as string | null, name: "All businesses" }, ...businesses].map((b) => {
-            const selected = b.id === businessId;
-            return (
-              <button
-                key={b.id ?? "all"}
-                type="button"
-                role="option"
-                aria-selected={selected}
-                onClick={() => choose(b.id)}
-                className={optionClass}
-              >
-                <span className="min-w-0 flex-1 truncate">{b.name}</span>
-                {selected && <CheckIcon size={16} className="text-primary" />}
-              </button>
-            );
-          })}
-        </div>
-      )}
-    </div>
+          <div ref={listRef} role="listbox" aria-label="Businesses" onKeyDown={onListKey}>
+            {[{ id: null as string | null, name: "All businesses" }, ...businesses].map((b) => {
+              const selected = b.id === businessId;
+              return (
+                <button
+                  key={b.id ?? "all"}
+                  type="button"
+                  role="option"
+                  aria-selected={selected}
+                  onClick={() => choose(b.id)}
+                  className={optionClass}
+                >
+                  <span className="min-w-0 flex-1 truncate">{b.name}</span>
+                  {selected && <CheckIcon size={16} className="text-primary" />}
+                </button>
+              );
+            })}
+          </div>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }

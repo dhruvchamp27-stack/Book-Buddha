@@ -67,3 +67,4 @@ export const CloseIcon = make(<path d="M6 6l12 12M18 6 6 18" />);
 export const WarningIcon = make(<><path d="M12 3 2.5 20h19z" /><path d="M12 10v4" /><path d="M12 17h.01" /></>);
 export const RetryIcon = make(<><path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" /></>);
 export const UploadIcon = make(<><path d="M12 20V9" /><path d="m7 14 5-5 5 5" /><path d="M4 4h16" /></>);
+export const MenuIcon = make(<path d="M4 7h16M4 12h16M4 17h16" />);

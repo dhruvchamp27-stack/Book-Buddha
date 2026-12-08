@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ReactElement } from "react";
+import { Tip } from "../components/ui/tooltip.js";
 import { apiGet, apiPost } from "../lib/api.js";
 import { formatDate } from "../lib/format.js";
 import { endSession } from "../session.js";
-import { HelpIcon, LockIcon, SearchIcon } from "../ui/icons.js";
+import { HelpIcon, LockIcon, MenuIcon, SearchIcon } from "../ui/icons.js";
 import { FOCUS_RING } from "./BusinessSwitcher.js";
 import { IdleSignOut } from "./IdleSignOut.js";
 
@@ -17,7 +18,7 @@ export function fyLabel(isoDate: string): string {
 
 const iconButton = `inline-flex size-9 items-center justify-center rounded-md text-text-muted hover:bg-surface-sunken hover:text-text ${FOCUS_RING}`;
 
-export function TopBar(): ReactElement {
+export function TopBar({ onOpenMenu }: { onOpenMenu?: () => void }): ReactElement {
   const searchRef = useRef<HTMLInputElement>(null);
   const [tip, setTip] = useState(false);
   const [locking, setLocking] = useState(false);
@@ -50,8 +51,13 @@ export function TopBar(): ReactElement {
   };
 
   return (
-    <header className="sticky top-0 z-20 flex flex-wrap items-center gap-4 border-b border-border bg-bgpx-ds-4 py-3 md:px-ds-6 xl:px-ds-8">
+    <header className="sticky top-0 z-20 flex flex-wrap items-center gap-4 border-b border-border bg-bg px-ds-4 py-3 md:px-ds-6 xl:px-ds-8">
       <IdleSignOut />
+      {onOpenMenu && (
+        <button type="button" aria-label="Open menu" onClick={onOpenMenu} className={iconButton}>
+          <MenuIcon />
+        </button>
+      )}
       <div className="relative flex max-w-[560px] flex-[1_1_320px]">
         <label className="flex h-9 w-full items-center gap-2 rounded-md border border-border-strong bg-surface px-3 text-text-muted shadow-sm focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary">
           <SearchIcon size={16} />
@@ -60,7 +66,6 @@ export function TopBar(): ReactElement {
             ref={searchRef}
             type="search"
             placeholder="Search customers, items, invoices, reports…"
-            title="Search customers, items, invoices, reports…"
             aria-describedby={tip ? "search-tip" : undefined}
             onFocus={() => setTip(true)}
             onBlur={() => setTip(false)}
@@ -86,23 +91,23 @@ export function TopBar(): ReactElement {
       </div>
       <div className="ml-auto flex items-center gap-2">
         {today.isError && (
-          <button
-            type="button"
-            onClick={() => void today.refetch()}
-            aria-label="Couldn't load today's date. Retry"
-            title="Couldn't load today's date. Click to retry"
-            className={`inline-flex items-center rounded-pill bg-danger-tint px-3 py-0.5 text-caption text-danger ${FOCUS_RING}`}
-          >
-            FY —
-          </button>
+          <Tip label="Couldn't load today's date. Click to retry">
+            <button
+              type="button"
+              onClick={() => void today.refetch()}
+              aria-label="Couldn't load today's date. Retry"
+              className={`inline-flex items-center rounded-pill bg-danger-tint px-3 py-0.5 text-caption text-danger ${FOCUS_RING}`}
+            >
+              FY —
+            </button>
+          </Tip>
         )}
         {!today.isError && today.data && (
-          <span
-            title={today.data.source === "set" ? "Today's date is set by hand in Settings" : undefined}
-            className="inline-flex items-center rounded-pill bg-neutral-tint px-3 py-0.5 text-caption text-neutral"
-          >
-            {`${formatDate(today.data.today)} · ${fyLabel(today.data.today)}`}
-          </span>
+          <Tip label={today.data.source === "set" ? "Today's date is set by hand in Settings" : undefined}>
+            <span className="inline-flex items-center rounded-pill bg-neutral-tint px-3 py-0.5 text-caption text-neutral">
+              {`${formatDate(today.data.today)} · ${fyLabel(today.data.today)}`}
+            </span>
+          </Tip>
         )}
         <button type="button" aria-label="Help" className={iconButton}>
           <HelpIcon />

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -47,12 +47,29 @@ function renderShell(): QueryClient {
         <Routes>
           <Route element={<AppShell />}>
             <Route path="invoices" element={<h1>Invoices page</h1>} />
+            <Route path="customers" element={<h1>Customers page</h1>} />
           </Route>
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
   );
   return client;
+}
+
+/** Pretend the window is this narrow (jsdom has no real layout). */
+function stubWidth(px: number): void {
+  vi.stubGlobal(
+    "matchMedia",
+    (query: string) => {
+      const max = /max-width:\s*(\d+)px/.exec(query);
+      return {
+        matches: max ? px <= Number(max[1]) : false,
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      };
+    },
+  );
 }
 
 beforeEach(() => {
@@ -93,10 +110,14 @@ describe("AppShell", () => {
     expect(other.className).not.toContain("text-body-strong");
   });
 
-  it("gives a menu label that may be cut short a tooltip, and keeps Coming soon tags short", () => {
+  it("shows a tooltip on a long menu name and on a greyed item, and keeps Coming soon tags short", async () => {
+    const user = userEvent.setup();
     renderShell();
-    expect(screen.getByRole("link", { name: "Customers" }).getAttribute("title")).toBe("Customers");
-    expect(screen.getByText("Challans").closest("[aria-disabled]")?.getAttribute("title")).toBe("Challans (Coming soon)");
+    await user.hover(screen.getByText("Challans").closest("[aria-disabled]")!);
+    expect((await screen.findByRole("tooltip")).textContent).toContain("Challans (Coming soon)");
+    const item = screen.getByText("Challans").closest("[aria-disabled]");
+    expect(item?.getAttribute("title")).toBeNull();
+    expect(item?.textContent).toBe("ChallansComing soon");
   });
 
   it("greys out Challans with a Coming soon tag", () => {
@@ -114,8 +135,17 @@ describe("AppShell", () => {
     expect(screen.getByRole("button", { name: "Expand menu" })).toBeTruthy();
     expect(localStorage.getItem("bb.navCollapsed")).toBe("true");
     // icon links keep an accessible name
-    expect(screen.getByRole("link", { name: "Invoices" })).toBeTruthy();
+    const invoices = screen.getByRole("link", { name: "Invoices" });
+    expect(invoices.getAttribute("title")).toBeNull();
+    // the rail shows each name as a tooltip on keyboard focus
+    act(() => invoices.focus());
+    expect((await screen.findByRole("tooltip")).textContent).toContain("Invoices");
+    // greyed items are left out of the rail, and come back in the full menu
+    expect(screen.queryByText("Challans")).toBeNull();
+    expect(screen.queryByText("Purchase orders")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Expand menu" }));
+    expect(screen.getByText("Challans").closest("[aria-disabled]")?.getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByText("Purchase orders")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Collapse menu" })).toBeTruthy();
   });
 
@@ -143,13 +173,17 @@ describe("AppShell", () => {
     renderShell();
     const chip = await screen.findByText("31/03/2026 · FY 2025-26");
     expect(chip.getAttribute("title")).toBeNull();
+    expect(chip.getAttribute("data-state")).toBeNull();
   });
 
   it("explains a hand-set date with a tooltip", async () => {
+    const user = userEvent.setup();
     stubApi("2025-10-31", [], "set");
     renderShell();
     const chip = await screen.findByText("31/10/2025 · FY 2025-26");
-    expect(chip.getAttribute("title")).toBe("Today's date is set by hand in Settings");
+    expect(chip.getAttribute("title")).toBeNull();
+    await user.hover(chip);
+    expect((await screen.findByRole("tooltip")).textContent).toContain("Today's date is set by hand in Settings");
   });
 
   it("says Coming soon when the search box is focused", async () => {
@@ -236,5 +270,94 @@ describe("AppShell", () => {
     expect(await screen.findByRole("button", { name: "Switch business: Business list unavailable" })).toBeTruthy();
     expect(screen.queryByText("Lotus Books & Co.")).toBeNull();
     expect(localStorage.getItem("bb.businessId")).toBe("b2");
+  });
+});
+
+describe("AppShell under 1024px", () => {
+  beforeEach(() => stubWidth(800));
+
+  it("has no sidebar, only a menu button, which opens the full menu in a drawer", async () => {
+    const user = userEvent.setup();
+    renderShell();
+    expect(screen.queryByRole("navigation", { name: "Sections" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Open menu" }));
+    const drawer = screen.getByRole("dialog", { name: "Main menu" });
+    // the full menu: labels visible, greyed items present, no collapse button
+    expect(within(drawer).getByRole("link", { name: "Customers" }).textContent).toContain("Customers");
+    expect(within(drawer).getByText("Challans")).toBeTruthy();
+    expect(within(drawer).queryByRole("button", { name: /menu$/ })).toBeNull();
+  });
+
+  it("closes the drawer when a menu link is picked", async () => {
+    const user = userEvent.setup();
+    renderShell();
+    await user.click(screen.getByRole("button", { name: "Open menu" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("link", { name: "Customers" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Customers page" })).toBeTruthy();
+  });
+
+  it("closes the drawer when the page already open is picked again", async () => {
+    const user = userEvent.setup();
+    renderShell();
+    await user.click(screen.getByRole("button", { name: "Open menu" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("link", { name: "Invoices" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("closes the drawer on Esc", async () => {
+    const user = userEvent.setup();
+    renderShell();
+    await user.click(screen.getByRole("button", { name: "Open menu" }));
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("does not show the menu button at 1024px and wider", () => {
+    stubWidth(1100);
+    renderShell();
+    expect(screen.queryByRole("button", { name: "Open menu" })).toBeNull();
+    expect(screen.getByRole("navigation", { name: "Sections" })).toBeTruthy();
+  });
+});
+
+describe("Business switcher list", () => {
+  it("opens in a portal outside the menu, moves focus into it, and works by keyboard", async () => {
+    const user = userEvent.setup();
+    renderShell();
+    const trigger = await screen.findByRole("button", { name: /Switch business: All businesses/ });
+    expect(trigger.getAttribute("aria-haspopup")).toBe("listbox");
+    await user.click(trigger);
+    const list = screen.getByRole("listbox", { name: "Businesses" });
+    expect(screen.getByRole("complementary", { name: "Main menu" }).contains(list)).toBe(false);
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    const [all, main] = within(list).getAllByRole("option");
+    expect(document.activeElement).toBe(all);
+    await user.keyboard("{ArrowDown}");
+    expect(document.activeElement).toBe(main);
+    await user.keyboard("{Enter}");
+    expect(localStorage.getItem("bb.businessId")).toBe("b1");
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: /Switch business: Main Store/ }));
+  });
+
+  it("closes on Esc and returns focus to the button", async () => {
+    const user = userEvent.setup();
+    renderShell();
+    const trigger = await screen.findByRole("button", { name: /Switch business: All businesses/ });
+    await user.click(trigger);
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it("opens from the slim rail too", async () => {
+    const user = userEvent.setup();
+    localStorage.setItem("bb.navCollapsed", "true");
+    renderShell();
+    const trigger = await screen.findByRole("button", { name: /Switch business: All businesses/ });
+    await user.click(trigger);
+    expect(within(screen.getByRole("listbox")).getAllByRole("option")).toHaveLength(3);
   });
 });
