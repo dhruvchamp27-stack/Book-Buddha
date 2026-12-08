@@ -173,7 +173,7 @@ export function InvoiceTable({
         // No strikethrough anywhere in the app (Dhruv, 5 Dec): a cancelled row says so in its status chip.
         cell: ({ row }) => {
           return (
-            <Tip label={row.original.number}>
+            <Tip whenTruncated label={row.original.number}>
               <button
                 type="button"
                 onClick={() => onAction("View", row.original)}
@@ -192,7 +192,7 @@ export function InvoiceTable({
         header: "Customer",
         cell: ({ row }) => {
           const name = customers.get(row.original.customerId) ?? "—";
-          return <Tip label={name}><span className="block truncate">{name}</span></Tip>;
+          return <Tip whenTruncated label={name}><span className="block truncate">{name}</span></Tip>;
         },
       }),
       ...(businesses
@@ -202,7 +202,7 @@ export function InvoiceTable({
               header: "Business",
               cell: ({ row }) => {
                 const name = businesses.get(row.original.businessId) ?? "—";
-                return <Tip label={name}><span className="block truncate">{name}</span></Tip>;
+                return <Tip whenTruncated label={name}><span className="block truncate">{name}</span></Tip>;
               },
             }),
           ]
@@ -212,7 +212,7 @@ export function InvoiceTable({
         header: "Fair",
         cell: ({ row }) => {
           const name = row.original.fairId ? (fairs.get(row.original.fairId) ?? "—") : "—";
-          return <Tip label={name}><span className="block truncate">{name}</span></Tip>;
+          return <Tip whenTruncated label={name}><span className="block truncate">{name}</span></Tip>;
         },
       }),
       col.display({ id: "amount", header: "Amount (₹)", cell: ({ row }) => formatRupees(row.original.totalPaise) }),
@@ -278,7 +278,7 @@ export function InvoiceTable({
                   } ${header.column.id === "action" ? "!px-1" : ""} ${HIDE[header.column.id] ?? ""}`}
                 >
                   {header.isPlaceholder ? null : typeof header.column.columnDef.header === "string" ? (
-                    <Tip label={header.column.columnDef.header}>
+                    <Tip whenTruncated label={header.column.columnDef.header}>
                       <span className="block truncate">{renderDef(header.column.columnDef.header, header.getContext())}</span>
                     </Tip>
                   ) : (
@@ -317,7 +317,7 @@ export function InvoiceTable({
         <tfoot>
           <tr className="bg-surface-sunken">
             <td className="px-ds-2 py-ds-2" />
-            <Tip label={totalLabel}>
+            <Tip whenTruncated label={totalLabel}>
               <td colSpan={3} className="overflow-hidden truncate whitespace-nowrap px-ds-2 py-ds-2 text-body-medium">
                 {totalLabel}
               </td>

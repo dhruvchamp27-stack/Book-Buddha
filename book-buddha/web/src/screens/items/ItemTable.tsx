@@ -138,7 +138,7 @@ export function ItemTable({
                 className={`cursor-pointer hover:bg-primary-tint focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary ${row.active ? "" : "text-text-muted"}`}
               >
                 <td className={cell} style={h}>
-                  <Tip label={row.name}>
+                  <Tip whenTruncated label={row.name}>
                     <Link
                       to={href(row)}
                       className={`block truncate rounded-sm text-body-medium text-primary hover:underline ${FOCUS_RING}`}

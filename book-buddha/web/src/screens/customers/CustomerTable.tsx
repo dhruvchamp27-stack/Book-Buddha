@@ -132,10 +132,10 @@ export function CustomerTable({
               className={`cursor-pointer hover:bg-primary-tint focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary ${row.active ? "" : "text-text-muted"}`}
             >
               <td className={cell} style={{ height: "var(--row-h)" }}>
-                <Tip label={row.customerNumber ?? undefined}><span className="block truncate">{row.customerNumber ?? dash}</span></Tip>
+                <Tip whenTruncated label={row.customerNumber ?? undefined}><span className="block truncate">{row.customerNumber ?? dash}</span></Tip>
               </td>
               <td className={cell} style={{ height: "var(--row-h)" }}>
-                <Tip label={row.name}>
+                <Tip whenTruncated label={row.name}>
                 <Link
                   to={`/customers/${encodeURIComponent(row.id)}/edit`}
                   className={`block truncate rounded-sm text-body-medium text-primary hover:underline ${FOCUS_RING}`}
@@ -147,7 +147,7 @@ export function CustomerTable({
               <td className={cell} style={{ height: "var(--row-h)" }}>{row.classification ?? dash}</td>
               <td className={cell} style={{ height: "var(--row-h)" }}>{row.phone ?? dash}</td>
               <td className={cell} style={{ height: "var(--row-h)" }}>
-                <Tip label={row.email ?? undefined}><span className="block truncate">{row.email ?? dash}</span></Tip>
+                <Tip whenTruncated label={row.email ?? undefined}><span className="block truncate">{row.email ?? dash}</span></Tip>
               </td>
               <td className={cell} style={{ height: "var(--row-h)" }}>
                 <CustomerStatusChip active={row.active} />

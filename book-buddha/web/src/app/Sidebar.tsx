@@ -114,7 +114,7 @@ export function Sidebar({
       <div className={`flex items-center gap-3 px-2 pb-3 pt-1 ${collapsed ? "justify-center" : ""}`}>
         <img src="/brand/bookbuddha-lotus.svg" alt={collapsed ? "Book Buddha" : ""} className="size-8 shrink-0" />
         {!collapsed && (
-          <Tip label="Book Buddha">
+          <Tip whenTruncated label="Book Buddha">
             <span className="min-w-0 truncate text-[18px] font-bold leading-6 text-text">Book Buddha</span>
           </Tip>
         )}

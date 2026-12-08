@@ -95,14 +95,14 @@ describe("New customer form", () => {
     expect(fake.calls.filter((c) => c.path.startsWith("/customers/duplicates"))).toHaveLength(1);
   });
 
-  it("Cancel on the banner keeps the form and creates nothing", async () => {
+  it("Change details on the banner keeps the form and creates nothing", async () => {
     fake.duplicates = [customer({ id: "c1", name: "Aarav Books", customerNumber: "RET0001" })];
     const user = userEvent.setup();
     await renderCustomers("/customers/new");
     await fillNew(user);
     await user.click(screen.getByRole("button", { name: "Save" }));
     const banner = await screen.findByRole("region", { name: "Possible duplicates" });
-    await user.click(within(banner).getByRole("button", { name: "Cancel" }));
+    await user.click(within(banner).getByRole("button", { name: "Change details" }));
     expect(screen.queryByRole("region", { name: "Possible duplicates" })).toBeNull();
     expect((screen.getByLabelText(/^Name/) as HTMLInputElement).value).toBe("Dhruv Stationers");
     expect(writes(fake)).toHaveLength(0);

@@ -230,7 +230,7 @@ function CustomerForm({ existing }: { existing: CustomerRow | undefined }): Reac
               Save anyway
             </Button>
             <Button type="button" variant="outline" onClick={() => setDuplicates(null)} disabled={saving}>
-              Cancel
+              Change details
             </Button>
           </div>
         </section>

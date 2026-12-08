@@ -47,20 +47,53 @@ function TooltipContent({
   )
 }
 
-/** Wraps a single ref-able element with a tooltip. Empty label returns children unchanged. */
+function isCutOff(trigger: HTMLElement | null): boolean {
+  if (!trigger) return false
+  const target = trigger.matches(".truncate") ? trigger : (trigger.querySelector<HTMLElement>(".truncate") ?? trigger)
+  return target.scrollWidth > target.clientWidth
+}
+
+function setRef<T>(ref: React.Ref<T> | undefined, value: T | null) {
+  if (typeof ref === "function") ref(value)
+  else if (ref) (ref as React.MutableRefObject<T | null>).current = value
+}
+
+/**
+ * Wraps a single ref-able element with a tooltip. Empty label returns children unchanged.
+ * `whenTruncated`: the tooltip opens only when the text is really cut off (checked as it would open).
+ */
 function Tip({
   label,
   side,
+  whenTruncated,
   children,
 }: {
   label?: React.ReactNode
   side?: React.ComponentProps<typeof TooltipPrimitive.Content>["side"]
+  whenTruncated?: boolean
   children: React.ReactElement
 }) {
+  const triggerRef = React.useRef<HTMLElement | null>(null)
+  const [open, setOpen] = React.useState(false)
   if (label === undefined || label === null || label === false || label === "") return children
+
+  const childRef = (children.props as { ref?: React.Ref<HTMLElement> }).ref
+  const child = whenTruncated
+    ? React.cloneElement(children, {
+        ref: (node: HTMLElement | null) => {
+          triggerRef.current = node
+          setRef(childRef, node)
+        },
+      } as Record<string, unknown>)
+    : children
+
+  const controlled = whenTruncated
+    ? { open, onOpenChange: (next: boolean) => setOpen(next && isCutOff(triggerRef.current)) }
+    : {}
+
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>{children}</TooltipTrigger>
+    <Tooltip {...controlled}>
+      <TooltipTrigger asChild>{child}</TooltipTrigger>
       <TooltipContent side={side}>{label}</TooltipContent>
     </Tooltip>
   )

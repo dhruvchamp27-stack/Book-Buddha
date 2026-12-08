@@ -72,7 +72,7 @@ describe("New supplier form", () => {
     expect(writes(fake)).toHaveLength(1);
   });
 
-  it("warns about the same GSTIN, and Cancel keeps the form and creates nothing", async () => {
+  it("warns about the same GSTIN, and Change details keeps the form and creates nothing", async () => {
     const user = userEvent.setup();
     await renderSuppliers("/suppliers/new");
     await screen.findByRole("heading", { name: "New supplier" });
@@ -81,7 +81,7 @@ describe("New supplier form", () => {
     await user.type(screen.getByLabelText(/^GSTIN/), "27abcde1234f1z5");
     await user.click(screen.getByRole("button", { name: "Save" }));
     const banner = await screen.findByRole("region", { name: "Possible duplicates" });
-    await user.click(within(banner).getByRole("button", { name: "Cancel" }));
+    await user.click(within(banner).getByRole("button", { name: "Change details" }));
     expect(screen.queryByRole("region", { name: "Possible duplicates" })).toBeNull();
     expect((screen.getByLabelText(/^Name/) as HTMLInputElement).value).toBe("Different Name");
     expect(writes(fake)).toHaveLength(0);
@@ -129,10 +129,21 @@ describe("New supplier form", () => {
     await screen.findByRole("heading", { name: "New supplier" });
     await waitFor(() => expect(fake.calls.some((c) => c.path.startsWith("/suppliers"))).toBe(true));
     await user.type(screen.getByLabelText(/^Name/), "New Press");
-    await user.type(screen.getByLabelText("Billing address"), "12 Park Road");
+    await user.type(screen.getByLabelText("Bill to"), "12 Park Road");
     await user.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByRole("heading", { name: "Suppliers" });
     expect(writes(fake)[0]?.body).toMatchObject({ billingAddress: "12 Park Road", shippingAddress: "12 Park Road" });
+  });
+
+  it("uses the Bill to / Ship to wording", async () => {
+    const user = userEvent.setup();
+    await renderSuppliers("/suppliers/new");
+    await screen.findByRole("heading", { name: "New supplier" });
+    expect(screen.getByLabelText("Bill to")).toBeTruthy();
+    expect(screen.getByLabelText("Ship to same as Bill to")).toBeTruthy();
+    expect(screen.queryByLabelText("Billing address")).toBeNull();
+    await user.click(screen.getByLabelText("Ship to same as Bill to"));
+    expect(screen.getByLabelText("Ship to")).toBeTruthy();
   });
 });
 

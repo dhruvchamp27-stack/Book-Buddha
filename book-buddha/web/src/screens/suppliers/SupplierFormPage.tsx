@@ -214,7 +214,7 @@ function SupplierForm({ existing, list }: { existing: SupplierRow | undefined; l
               Save anyway
             </Button>
             <Button type="button" variant="outline" onClick={() => setDuplicates(null)} disabled={saving}>
-              Cancel
+              Change details
             </Button>
           </div>
         </section>
@@ -257,9 +257,9 @@ function SupplierForm({ existing, list }: { existing: SupplierRow | undefined; l
           values={values}
           set={set}
           emailError={err("email")}
-          billingLabel="Billing address"
-          shippingLabel="Shipping address"
-          sameShipLabel="Shipping address same as billing address"
+          billingLabel="Bill to"
+          shippingLabel="Ship to"
+          sameShipLabel="Ship to same as Bill to"
           sameShip={sameShip}
           onSameShip={setSameShip}
         />

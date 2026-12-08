@@ -191,11 +191,11 @@ export function BusinessSwitcher({ collapsed }: { collapsed: boolean }): ReactEl
                 <>
                   <span className="flex min-w-0 flex-1 flex-col">
                     {company && !companyQuery.isError && (
-                      <Tip label={company.name}>
+                      <Tip whenTruncated label={company.name}>
                         <span className="truncate text-caption text-text-muted">{company.name}</span>
                       </Tip>
                     )}
-                    <Tip label={currentName}>
+                    <Tip whenTruncated label={currentName}>
                       <span className="truncate text-body-medium">{currentName}</span>
                     </Tip>
                   </span>

@@ -19,7 +19,7 @@ function DialogContent({
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay
         data-slot="dialog-overlay"
-        className="fixed inset-0 z-40 bg-black/40"
+        className="fixed inset-0 z-50 bg-black/40"
       />
       <DialogPrimitive.Content
         data-slot="dialog-content"

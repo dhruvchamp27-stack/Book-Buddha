@@ -129,7 +129,10 @@ describe("InvoiceTable", () => {
     expect(within(row).getByText("Sunrise Montessori").className).toContain("truncate");
     expect(within(row).getByText("INV-002/25-26").className).toContain("truncate");
     expect(document.querySelector("[title]")).toBeNull();
-    await userEvent.setup().hover(within(row).getByText("Sunrise Montessori"));
+    const name = within(row).getByText("Sunrise Montessori");
+    Object.defineProperty(name, "scrollWidth", { configurable: true, value: 200 });
+    Object.defineProperty(name, "clientWidth", { configurable: true, value: 50 });
+    await userEvent.setup().hover(name);
     expect((await screen.findAllByText("Sunrise Montessori")).length).toBeGreaterThan(1);
   });
 
