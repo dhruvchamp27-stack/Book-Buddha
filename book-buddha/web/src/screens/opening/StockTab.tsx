@@ -17,7 +17,8 @@ import {
   type ConfirmFlags,
   type StockMovement,
 } from "./api.js";
-import { AmountBox, SectionCard, StatusChip, TD, TDR, TH, THR } from "./fields.js";
+import { AmountBox } from "@/components/ui/amount-box";
+import { SectionCard, StatusChip, TD, TDR, TH, THR } from "./fields.js";
 import { useWriter } from "./writer.js";
 
 interface Row {

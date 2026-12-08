@@ -113,7 +113,7 @@ describe("Accounts tab", () => {
     await user.type(screen.getByLabelText("Amount for row 1"), "-5");
     await user.click(screen.getByRole("button", { name: "Save balances" }));
     expect(await screen.findByText("Pick an account.")).toBeTruthy();
-    expect(screen.getByText(/can't be negative or have more than two decimals/)).toBeTruthy();
+    expect(screen.getByText(/Enter rupees, like 150 or 150.50/)).toBeTruthy();
     await user.selectOptions(screen.getByLabelText("Account 1"), "CASH");
     await user.clear(screen.getByLabelText("Amount for row 1"));
     await user.type(screen.getByLabelText("Amount for row 1"), "0");

@@ -59,7 +59,7 @@ describe("InvoiceTable", () => {
     const heads = screen.getAllByRole("columnheader").map((h) => h.textContent);
     expect(heads.indexOf("Business")).toBe(heads.indexOf("Customer") + 1);
     const row = rowOf("INV-002/25-26");
-    expect(within(row).getByTitle("Magazines Desk").className).toContain("truncate");
+    expect(within(row).getByText("Magazines Desk").className).toContain("truncate");
     expect(within(rowOf("INV-001/25-26")).getByText("Main Store")).toBeTruthy();
     expect(within(within(rowOf("INV-009/25-26")).getAllByRole("cell")[4] as HTMLElement).getByText("—")).toBeTruthy();
     expect(rowOf("INV-009/25-26").innerHTML).not.toContain("nope");
@@ -123,13 +123,14 @@ describe("InvoiceTable", () => {
     expect(rowOf("INV-003/25-26").className).not.toContain("text-text-muted");
   });
 
-  it("gives every cell that can be cut short a tooltip with its full text", () => {
+  it("cuts long cells short and shows the full text in a tooltip, not a title attribute", async () => {
     show(shown);
     const row = rowOf("INV-002/25-26");
-    expect(within(row).getByTitle("Sunrise Montessori").className).toContain("truncate");
-    expect(within(row).getByTitle("INV-002/25-26").className).toContain("truncate");
-    expect(within(row).getAllByTitle("GVPS Book Fair, Nov 26").length).toBeGreaterThan(0);
-    expect(screen.getByRole("columnheader", { name: "Balance due (₹)" }).getAttribute("title")).toBe("Balance due (₹)");
+    expect(within(row).getByText("Sunrise Montessori").className).toContain("truncate");
+    expect(within(row).getByText("INV-002/25-26").className).toContain("truncate");
+    expect(document.querySelector("[title]")).toBeNull();
+    await userEvent.setup().hover(within(row).getByText("Sunrise Montessori"));
+    expect((await screen.findAllByText("Sunrise Montessori")).length).toBeGreaterThan(1);
   });
 
   it("sets the totals figures in the strong weight and the label in the medium weight", () => {

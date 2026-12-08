@@ -2,6 +2,7 @@ import { createColumnHelper, tableFeatures, useTable } from "@tanstack/react-tab
 import { useEffect, useMemo, useRef, type ReactElement, type ReactNode } from "react";
 import { FOCUS_RING } from "../../app/BusinessSwitcher.js";
 import { formatDate, formatRupees } from "../../lib/format.js";
+import { Tip } from "@/components/ui/tooltip";
 import { ChevronLeftIcon, ChevronRightIcon } from "../../ui/icons.js";
 import { dayDiff, effectiveStatus, overdueDays, sumGiven, type InvoiceRow } from "./api.js";
 import { RowMenu } from "./RowMenu.js";
@@ -172,16 +173,17 @@ export function InvoiceTable({
         // No strikethrough anywhere in the app (Dhruv, 5 Dec): a cancelled row says so in its status chip.
         cell: ({ row }) => {
           return (
-            <button
-              type="button"
-              title={row.original.number}
-              onClick={() => onAction("View", row.original)}
-              className={`block max-w-full truncate rounded-sm text-body-medium hover:underline ${FOCUS_RING} ${
-                effectiveStatus(row.original) === "CANCELLED" ? "text-text-muted" : "text-primary"
-              }`}
-            >
-              {row.original.number}
-            </button>
+            <Tip label={row.original.number}>
+              <button
+                type="button"
+                onClick={() => onAction("View", row.original)}
+                className={`block max-w-full truncate rounded-sm text-body-medium hover:underline ${FOCUS_RING} ${
+                  effectiveStatus(row.original) === "CANCELLED" ? "text-text-muted" : "text-primary"
+                }`}
+              >
+                {row.original.number}
+              </button>
+            </Tip>
           );
         },
       }),
@@ -190,7 +192,7 @@ export function InvoiceTable({
         header: "Customer",
         cell: ({ row }) => {
           const name = customers.get(row.original.customerId) ?? "—";
-          return <span className="block truncate" title={name}>{name}</span>;
+          return <Tip label={name}><span className="block truncate">{name}</span></Tip>;
         },
       }),
       ...(businesses
@@ -200,7 +202,7 @@ export function InvoiceTable({
               header: "Business",
               cell: ({ row }) => {
                 const name = businesses.get(row.original.businessId) ?? "—";
-                return <span className="block truncate" title={name}>{name}</span>;
+                return <Tip label={name}><span className="block truncate">{name}</span></Tip>;
               },
             }),
           ]
@@ -210,7 +212,7 @@ export function InvoiceTable({
         header: "Fair",
         cell: ({ row }) => {
           const name = row.original.fairId ? (fairs.get(row.original.fairId) ?? "—") : "—";
-          return <span className="block truncate" title={name}>{name}</span>;
+          return <Tip label={name}><span className="block truncate">{name}</span></Tip>;
         },
       }),
       col.display({ id: "amount", header: "Amount (₹)", cell: ({ row }) => formatRupees(row.original.totalPaise) }),
@@ -271,12 +273,17 @@ export function InvoiceTable({
                 <th
                   key={header.id}
                   scope="col"
-                  title={typeof header.column.columnDef.header === "string" ? header.column.columnDef.header : undefined}
                   className={`sticky top-0 z-10 truncate whitespace-nowrap border-b border-border bg-surface-sunken px-ds-2 py-ds-2 text-caption text-text-muted ${
                     rightAligned.has(header.column.id) ? "text-right" : header.column.id === "action" ? "text-right" : "text-left"
                   } ${header.column.id === "action" ? "!px-1" : ""} ${HIDE[header.column.id] ?? ""}`}
                 >
-                  {header.isPlaceholder ? null : renderDef(header.column.columnDef.header, header.getContext())}
+                  {header.isPlaceholder ? null : typeof header.column.columnDef.header === "string" ? (
+                    <Tip label={header.column.columnDef.header}>
+                      <span className="block truncate">{renderDef(header.column.columnDef.header, header.getContext())}</span>
+                    </Tip>
+                  ) : (
+                    renderDef(header.column.columnDef.header, header.getContext())
+                  )}
                 </th>
               ))}
             </tr>
@@ -310,13 +317,11 @@ export function InvoiceTable({
         <tfoot>
           <tr className="bg-surface-sunken">
             <td className="px-ds-2 py-ds-2" />
-            <td
-              colSpan={3}
-              title={totalLabel}
-              className="overflow-hidden truncate whitespace-nowrap px-ds-2 py-ds-2 text-body-medium"
-            >
-              {totalLabel}
-            </td>
+            <Tip label={totalLabel}>
+              <td colSpan={3} className="overflow-hidden truncate whitespace-nowrap px-ds-2 py-ds-2 text-body-medium">
+                {totalLabel}
+              </td>
+            </Tip>
             {withBusiness && <td className="px-ds-2 py-ds-2" />}
             <td className={`px-ds-2 py-ds-2 ${HIDE.fair}`} />
             <td className={`px-ds-2 py-ds-2 text-body-strong ${num}`}>{formatRupees(totalAmount)}</td>

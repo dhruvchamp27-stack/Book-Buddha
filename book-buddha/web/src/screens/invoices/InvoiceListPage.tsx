@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactElement } from "react";
+import { Tip } from "@/components/ui/tooltip";
 import { FOCUS_RING, useBusinesses, useCurrentBusiness } from "../../app/BusinessSwitcher.js";
 import { PlusIcon, SearchIcon } from "../../ui/icons.js";
 import {
@@ -191,7 +192,7 @@ function InvoiceList(): ReactElement {
       <div className="flex flex-wrap items-end gap-ds-4">
         <div className="flex min-w-0 flex-[1_1_240px] flex-col gap-1">
           <h1 className="text-h1">Invoices</h1>
-          <p className="truncate text-body text-text-muted" title={businessName}>{businessName}</p>
+          <Tip label={businessName}><p className="truncate text-body text-text-muted">{businessName}</p></Tip>
         </div>
         {/* One primary button per screen: the first-time empty state carries its own. */}
         {!firstTime && (

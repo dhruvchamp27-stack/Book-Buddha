@@ -13,7 +13,8 @@ import {
   type OpeningSupplierCredit,
   type RouteKey,
 } from "./api.js";
-import { AmountBox, checkAmount, ReverseButton, SectionCard, StatusChip, TD, TDR, TH, THR } from "./fields.js";
+import { AmountBox, checkAmount } from "@/components/ui/amount-box";
+import { ReverseButton, SectionCard, StatusChip, TD, TDR, TH, THR } from "./fields.js";
 import { useWriter } from "./writer.js";
 
 /** One table row, in the server's own figures. */

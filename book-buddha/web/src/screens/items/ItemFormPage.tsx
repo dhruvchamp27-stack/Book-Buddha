@@ -1,6 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRef, useState, type FormEvent, type ReactElement, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
+import { toast } from "sonner";
+import { AMOUNT_ERROR, AmountBox } from "@/components/ui/amount-box";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -37,7 +39,6 @@ const FIELD_IDS: Partial<Record<FieldKey, string>> = {
   reorder: "item-reorder",
 };
 
-const PRICE_ERROR = "Enter an amount in rupees, like 150 or 150.50. It can't be negative or have more than two decimals.";
 const WHOLE_NUMBER = /^\d+$/;
 
 /** Integer paise -> the text a person would type ("1050" -> "10.50", "123450" -> "1,234.50"). */
@@ -65,7 +66,7 @@ function validate(values: Values): Errors {
   if (values.name.trim() === "") errors.name = "Enter the item's name.";
   if (values.unit.trim() === "") errors.unit = "Enter a unit, for example each.";
   for (const key of ["sellingPrice", "costPrice", "mrp"] as const) {
-    if (values[key].trim() !== "" && parseRupees(values[key]) === null) errors[key] = PRICE_ERROR;
+    if (values[key].trim() !== "" && parseRupees(values[key]) === null) errors[key] = AMOUNT_ERROR;
   }
   const reorder = values.reorder.trim();
   if (reorder !== "" && (!WHOLE_NUMBER.test(reorder) || !Number.isSafeInteger(Number(reorder)))) {
@@ -288,6 +289,7 @@ function ItemForm({
       }
 
       await refreshAll();
+      if (existing !== undefined) toast.success("Saved.");
       // What the server stored (a valid ISBN-10 is kept as its 13-digit form).
       const stored = qc.getQueryData<ItemRow[]>(["items", companyId])?.find((i) => i.id === savedId);
       const typedBarcode = values.barcode.trim();
@@ -351,26 +353,9 @@ function ItemForm({
   };
 
   const err = (key: FieldKey): string | undefined => errors[key];
+  // Blank is allowed (price not set); what is saved is always parseRupees of the text.
   const money = (key: "sellingPrice" | "costPrice" | "mrp", id: string, label: string): ReactElement => (
-    <TextField
-      id={id}
-      label={label}
-      inputMode="decimal"
-      numeric
-      prefix="₹"
-      width="w-[180px]"
-      value={values[key]}
-      onChange={(v) => set(key, v)}
-      // Tidy the look only (10.5 -> 10.50). What is saved is always parseRupees of the text.
-      onBlur={() => {
-        const paise = parseRupees(values[key]);
-        if (paise !== null) {
-          const tidy = formatRupees(paise);
-          if (tidy !== values[key]) setValues((prev) => ({ ...prev, [key]: tidy }));
-        }
-      }}
-      error={err(key)}
-    />
+    <AmountBox id={id} label={label} value={values[key]} onChange={(v) => set(key, v)} error={err(key)} />
   );
 
   return (

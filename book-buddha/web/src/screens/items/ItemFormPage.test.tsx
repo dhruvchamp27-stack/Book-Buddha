@@ -2,6 +2,8 @@
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+const toastSuccess = vi.hoisted(() => vi.fn());
+vi.mock("sonner", () => ({ toast: { success: toastSuccess } }));
 import { installFake, item, newFake, renderItems, writes, type FakeItems } from "./testHarness.js";
 
 let fake: FakeItems;
@@ -9,6 +11,7 @@ let fake: FakeItems;
 const ISBN_WARNING = "This looks like an ISBN-10 but its check digit does not match. Check it against the book. You can still save it.";
 
 beforeEach(() => {
+  toastSuccess.mockClear();
   localStorage.clear();
   fake = newFake([
     item({ id: "i1", name: "Atlas of India", trackStock: true, sellingPricePaise: 45000, barcode: "9780306406157", reorderThreshold: 5 }),
@@ -57,7 +60,7 @@ describe("New item form", () => {
     await user.type(screen.getByLabelText("Selling price"), "-5");
     await user.type(screen.getByLabelText("MRP"), "1.234");
     await user.click(screen.getByRole("button", { name: "Save" }));
-    expect((await screen.findAllByText(/Enter an amount in rupees/)).length).toBe(2);
+    expect((await screen.findAllByText(/Enter rupees, like 150 or 150.50/)).length).toBe(2);
     expect(document.activeElement).toBe(screen.getByLabelText("Selling price"));
     expect(writes(fake)).toHaveLength(0);
   });
@@ -318,3 +321,33 @@ describe("Item page layout", () => {
   });
 });
 
+
+describe("Item form money boxes and the saved message", () => {
+  it("shows the rupee sign inside the price box and tidies 10.5 to 10.50 on leaving it", async () => {
+    const user = await openNew();
+    const box = screen.getByLabelText("Selling price") as HTMLInputElement;
+    expect(box.parentElement?.textContent).toContain("₹");
+    await user.type(box, "10.5");
+    await user.tab();
+    expect(box.value).toBe("10.50");
+  });
+
+  it("tells the person it saved after editing an existing item", async () => {
+    const user = userEvent.setup();
+    await renderItems("/items/i1");
+    await screen.findByRole("heading", { name: "Atlas of India" });
+    await user.clear(screen.getByLabelText("MRP"));
+    await user.type(screen.getByLabelText("MRP"), "500");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByRole("heading", { name: "Items & stock" });
+    expect(toastSuccess).toHaveBeenCalledWith("Saved.");
+  });
+
+  it("does not show that message after creating a new item", async () => {
+    const user = await openNew();
+    await user.type(screen.getByLabelText(/^Name/), "Pencil");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByRole("heading", { name: "Items & stock" });
+    expect(toastSuccess).not.toHaveBeenCalled();
+  });
+});

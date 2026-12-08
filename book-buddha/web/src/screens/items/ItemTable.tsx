@@ -1,6 +1,7 @@
 import { DropdownMenu } from "radix-ui";
 import type { KeyboardEvent, MouseEvent, ReactElement } from "react";
 import { Link, useNavigate } from "react-router";
+import { Tip } from "@/components/ui/tooltip";
 import { FOCUS_RING } from "../../app/BusinessSwitcher.js";
 import { formatRupees } from "../../lib/format.js";
 import { MoreIcon } from "../../ui/icons.js";
@@ -137,13 +138,14 @@ export function ItemTable({
                 className={`cursor-pointer hover:bg-primary-tint focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary ${row.active ? "" : "text-text-muted"}`}
               >
                 <td className={cell} style={h}>
-                  <Link
-                    to={href(row)}
-                    title={row.name}
-                    className={`block truncate rounded-sm text-body-medium text-primary hover:underline ${FOCUS_RING}`}
-                  >
-                    {row.name}
-                  </Link>
+                  <Tip label={row.name}>
+                    <Link
+                      to={href(row)}
+                      className={`block truncate rounded-sm text-body-medium text-primary hover:underline ${FOCUS_RING}`}
+                    >
+                      {row.name}
+                    </Link>
+                  </Tip>
                 </td>
                 <td className={cell} style={h}>{row.unit}</td>
                 <td className={num} style={h}>{formatRupees(row.sellingPricePaise)}</td>

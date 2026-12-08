@@ -4,7 +4,8 @@ import { Select } from "@/components/ui/select";
 import { formatDate, formatRupees } from "../../lib/format.js";
 import { PlusIcon, CloseIcon } from "../../ui/icons.js";
 import { isTypable, saveSet, type ChartAccount, type OpeningLine, type OpeningSet } from "./api.js";
-import { AmountBox, checkAmount, ReverseButton, SectionCard, StatusChip, TD, TDR, TH, THR } from "./fields.js";
+import { AmountBox, checkAmount } from "@/components/ui/amount-box";
+import { ReverseButton, SectionCard, StatusChip, TD, TDR, TH, THR } from "./fields.js";
 import { useWriter } from "./writer.js";
 
 /** Plain words for which side an account is on. Assets are what we have; the rest is what we owe or own. */
