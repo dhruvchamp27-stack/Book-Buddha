@@ -22,6 +22,7 @@ import { RecurringViewPage } from "../screens/recurring/RecurringViewPage.js";
 import { CreditNoteEditorPage } from "../screens/credit-notes/CreditNoteEditorPage.js";
 import { CreditNoteListPage } from "../screens/credit-notes/CreditNoteListPage.js";
 import { CreditNoteViewPage } from "../screens/credit-notes/CreditNoteViewPage.js";
+import { CustomerCreditsPanel } from "../screens/credits/CustomerCreditsPanel.js";
 import { AppShell } from "./AppShell.js";
 import { Providers } from "./providers.js";
 import { NotFound, RouteError } from "./RouteError.js";
@@ -53,7 +54,12 @@ export const routes = [
       { path: "invoices", element: <InvoiceListPage /> },
       { path: "invoices/new", element: <InvoiceEditorPage /> },
       { path: "invoices/:id/edit", element: <InvoiceEditorPage /> },
-      { path: "invoices/:id", element: <InvoiceViewPage /> },
+      {
+        path: "invoices/:id",
+        element: <InvoiceViewPage />,
+        // /invoices/:id/pay is the same page with the Receive payment panel open (the page reads the address itself).
+        children: [{ path: "pay", element: null }],
+      },
       { path: "credit-notes", element: <CreditNoteListPage /> },
       { path: "credit-notes/new", element: <CreditNoteEditorPage /> },
       { path: "credit-notes/:id", element: <CreditNoteViewPage /> },
@@ -81,6 +87,7 @@ export const routes = [
       },
       { path: "payments", element: <PaymentListPage /> },
       { path: "customers/:id/statement", element: <CustomerStatementPanel /> },
+      { path: "customers/:id/credits", element: <CustomerCreditsPanel /> },
       { path: "items", element: <ItemListPage /> },
       { path: "items/new", element: <ItemFormPage /> },
       { path: "items/:id", element: <ItemFormPage /> },

@@ -9,7 +9,8 @@ import { useCurrentBusiness } from "../../app/BusinessSwitcher.js";
 import { ApiError } from "../../lib/api.js";
 import { formatDateShort } from "../../lib/date-entry.js";
 import { useCustomerNames } from "../invoices/api.js";
-import { ComesNextDialog } from "../invoices/ComesNextDialog.js";
+import { RefundPanel } from "../credits/RefundPanel.js";
+import { UseCreditPanel } from "../credits/UseCreditPanel.js";
 import { useInvoiceDetail, useMoneyWords } from "../invoices/view/api.js";
 import { finalizeNote, refreshAfterPosting, useCreditBalance, useCreditNote, type CreditNoteDetail } from "./api.js";
 import { CancelCreditNoteDialog } from "./CancelCreditNoteDialog.js";
@@ -48,8 +49,8 @@ const TH = "h-9 border-b border-border px-ds-2 text-left text-caption font-semib
 const TD = "h-9 border-b border-border px-ds-2 text-body";
 
 /**
- * /credit-notes/:id. `onRefund` and `onUseCredit` are where the Refund and Apply-credit panels (a later slice) plug in;
- * until then each opens the "comes next" dialog. A draft is shown with an Issue button; an issued or cancelled note is read-only.
+ * /credit-notes/:id. `onRefund` and `onUseCredit` can override the Refund and Use-on-an-invoice buttons;
+ * by default each opens its panel. A draft is shown with an Issue button; an issued or cancelled note is read-only.
  */
 export function CreditNoteViewPage({
   onRefund,
@@ -69,7 +70,7 @@ export function CreditNoteViewPage({
   const words = useMoneyWords(companyId);
   const balance = useCreditBalance(id ?? "", data?.status === "FINALIZED");
   const confirm = usePostingConfirm();
-  const [comesNext, setComesNext] = useState<string | null>(null);
+  const [panel, setPanel] = useState<"refund" | "use" | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const [issuing, setIssuing] = useState(false);
   const [problem, setProblem] = useState<string | undefined>(undefined);
@@ -132,10 +133,10 @@ export function CreditNoteViewPage({
           )}
           {data.status === "FINALIZED" && (
             <>
-              <Button type="button" disabled={balance.data !== undefined && balance.data.outstandingPaise <= 0} onClick={() => (onRefund ? onRefund() : setComesNext("Refund"))}>
+              <Button type="button" disabled={balance.data !== undefined && balance.data.outstandingPaise <= 0} onClick={() => (onRefund ? onRefund() : setPanel("refund"))}>
                 Refund
               </Button>
-              <Button type="button" variant="outline" disabled={balance.data !== undefined && balance.data.outstandingPaise <= 0} onClick={() => (onUseCredit ? onUseCredit() : setComesNext("Use on an invoice"))}>
+              <Button type="button" variant="outline" disabled={balance.data !== undefined && balance.data.outstandingPaise <= 0} onClick={() => (onUseCredit ? onUseCredit() : setPanel("use"))}>
                 Use on an invoice
               </Button>
               <Button type="button" variant="outline" onClick={() => setCancelling(true)}>
@@ -144,7 +145,12 @@ export function CreditNoteViewPage({
             </>
           )}
           <Button type="button" variant="outline" onClick={print}>Print</Button>
-          <ComesNextDialog what={comesNext} onClose={() => setComesNext(null)} />
+          {panel === "refund" && balance.data !== undefined && (
+            <RefundPanel source={{ kind: "CREDIT_NOTE", id: data.id, label: data.number, leftPaise: balance.data.outstandingPaise, customerId: invoice.data?.customerId }} open onOpenChange={(o) => !o && setPanel(null)} />
+          )}
+          {panel === "use" && balance.data !== undefined && (
+            <UseCreditPanel source={{ kind: "CREDIT_NOTE", id: data.id, label: data.number, leftPaise: balance.data.outstandingPaise, customerId: invoice.data?.customerId }} open onOpenChange={(o) => !o && setPanel(null)} />
+          )}
           <CancelCreditNoteDialog id={data.id} invoiceId={data.invoiceId} number={data.number} open={cancelling} onOpenChange={setCancelling} />
         </aside>
       </div>

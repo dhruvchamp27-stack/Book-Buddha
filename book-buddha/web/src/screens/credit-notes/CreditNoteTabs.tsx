@@ -1,12 +1,16 @@
-import { useMemo, type ReactElement } from "react";
+import { useMemo, useState, type ReactElement } from "react";
 import { Link } from "react-router";
 import { AttachmentDrop } from "@/components/ui/attachment-drop";
 import { AttachmentList, useAttachments } from "@/components/ui/attachment-list";
 import { MoneyText } from "@/components/ui/money-text";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatDateShort } from "../../lib/date-entry.js";
+import { formatRupees } from "../../lib/format.js";
 import { useInvoices } from "../invoices/api.js";
-import { useApplications, useRefunds } from "./api.js";
+import { CancelRefundDialog } from "../credits/CancelRefundDialog.js";
+import { UndoUseDialog } from "../credits/UndoUseDialog.js";
+import { useApplications, useRefunds, type ApplicationRecord, type RefundRecord } from "./api.js";
 
 const TH = "h-9 border-b border-border px-ds-2 text-left text-caption font-semibold text-text-muted";
 const TD = "h-9 border-b border-border px-ds-2 text-body";
@@ -31,6 +35,8 @@ export function CreditNoteTabs(props: {
   const uses = useApplications(noteId);
   const files = useAttachments("CREDIT_NOTE", noteId);
   const invoices = useInvoices({ businessId: undefined });
+  const [cancelling, setCancelling] = useState<RefundRecord | null>(null);
+  const [undoing, setUndoing] = useState<ApplicationRecord | null>(null);
   const numbers = useMemo(() => new Map((invoices.data ?? []).map((i) => [i.id, i.number])), [invoices.data]);
 
   return (
@@ -59,6 +65,7 @@ export function CreditNoteTabs(props: {
                 <th scope="col" className={TH}>Mode</th>
                 <th scope="col" className={TH}>Reference</th>
                 <th scope="col" className={TH}>Status</th>
+                <th scope="col" className={TH}><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
@@ -70,6 +77,13 @@ export function CreditNoteTabs(props: {
                   <td className={TD}>{props.modeWords(r.paymentMode)}</td>
                   <td className={TD}>{r.paymentReference ?? "—"}</td>
                   <td className={TD}>{r.cancelledOn !== null ? `Cancelled ${formatDateShort(r.cancelledOn)}` : "Paid"}</td>
+                  <td className={`${TD} text-right`}>
+                    {r.cancelledOn === null && (
+                      <Button type="button" variant="outline" size="sm" aria-label={`Cancel refund of ${formatRupees(r.amountPaise)} paid on ${formatDateShort(r.date)}`} onClick={() => setCancelling(r)}>
+                        Cancel refund…
+                      </Button>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -93,6 +107,7 @@ export function CreditNoteTabs(props: {
                 <th scope="col" className={TH}>Invoice</th>
                 <th scope="col" className={`${TH} text-right`}>Amount</th>
                 <th scope="col" className={TH}>Status</th>
+                <th scope="col" className={TH}><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
@@ -106,6 +121,13 @@ export function CreditNoteTabs(props: {
                   </td>
                   <td className={`${TD} text-right`}><MoneyText paise={u.amountPaise} /></td>
                   <td className={TD}>{u.reversedOn !== null ? `Undone ${formatDateShort(u.reversedOn)}` : "Applied"}</td>
+                  <td className={`${TD} text-right`}>
+                    {u.reversedOn === null && (
+                      <Button type="button" variant="outline" size="sm" aria-label={`Undo use of ${formatRupees(u.amountPaise)} on ${numbers.get(u.invoiceId) ?? "the invoice"}`} onClick={() => setUndoing(u)}>
+                        Undo…
+                      </Button>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -117,6 +139,12 @@ export function CreditNoteTabs(props: {
         <AttachmentDrop entityType="CREDIT_NOTE" entityId={noteId} />
         <AttachmentList entityType="CREDIT_NOTE" entityId={noteId} />
       </TabsContent>
+      {cancelling !== null && (
+        <CancelRefundDialog refund={cancelling} kind="CREDIT_NOTE" noteId={noteId} open onOpenChange={(o) => !o && setCancelling(null)} />
+      )}
+      {undoing !== null && (
+        <UndoUseDialog use={undoing} invoiceNumber={numbers.get(undoing.invoiceId) ?? "the invoice"} kind="CREDIT_NOTE" noteId={noteId} open onOpenChange={(o) => !o && setUndoing(null)} />
+      )}
     </Tabs>
   );
 }
