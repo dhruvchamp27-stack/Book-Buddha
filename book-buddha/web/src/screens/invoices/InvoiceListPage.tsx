@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactElement } from "react";
+import { useNavigate } from "react-router";
 import { Tip } from "@/components/ui/tooltip";
 import { FOCUS_RING, useBusinesses, useCurrentBusiness } from "../../app/BusinessSwitcher.js";
 import { PlusIcon, SearchIcon } from "../../ui/icons.js";
@@ -6,14 +7,17 @@ import {
   filterRows,
   matchesTab,
   tabCounts,
+  effectiveStatus,
   useAppToday,
   useCustomerNames,
   useFairNames,
   useInvoices,
   useInvoiceSummary,
+  type InvoiceRow,
   type TabKey,
 } from "./api.js";
-import { ComesNextDialog } from "./ComesNextDialog.js";
+
+import { CancelInvoiceDialog } from "./view/CancelInvoiceDialog.js";
 import { InvoiceTable, Pager } from "./InvoiceTable.js";
 import { FirstTimeEmpty, ListSkeleton, LoadError, NoMatch } from "./ListStates.js";
 import { MoneyTiles } from "./MoneyTiles.js";
@@ -50,7 +54,8 @@ function InvoiceList(): ReactElement {
   const [search, setSearchState] = useState("");
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
-  const [comesNext, setComesNext] = useState<string | null>(null);
+  const navigate = useNavigate();
+  const [cancelTarget, setCancelTarget] = useState<{ id: string; number: string } | null>(null);
   const [retried, setRetried] = useState(false);
 
   // Any change to what is shown starts again at page 1 with nothing ticked.
@@ -109,7 +114,34 @@ function InvoiceList(): ReactElement {
       return next;
     });
   }, []);
-  const onAction = useCallback((label: string) => setComesNext(label), []);
+  const onAction = useCallback(
+    (label: string, row: InvoiceRow) => {
+      const id = encodeURIComponent(row.id);
+      switch (label) {
+        case "Open":
+          // A draft opens in the editor; anything issued or cancelled opens on its page.
+          void navigate(effectiveStatus(row) === "DRAFT" ? `/invoices/${id}/edit` : `/invoices/${id}`);
+          break;
+        case "View":
+        case "Print":
+          void navigate(`/invoices/${id}`);
+          break;
+        case "Continue editing":
+          void navigate(`/invoices/${id}/edit`);
+          break;
+        case "Receive payment":
+          void navigate(`/invoices/${id}/pay`);
+          break;
+        case "See payments":
+          void navigate(`/invoices/${id}?tab=payments`);
+          break;
+        case "Cancel invoice…":
+          setCancelTarget({ id: row.id, number: row.number });
+          break;
+      }
+    },
+    [navigate],
+  );
 
   // A later, unrelated failure should not claim "still not working".
   useEffect(() => {
@@ -127,7 +159,7 @@ function InvoiceList(): ReactElement {
   if (invoices.isPending) body = <ListSkeleton />;
   // A failed background refresh keeps showing the list it already has.
   else if (invoices.isError && rows === undefined) body = <LoadError onRetry={retry} retriedBefore={retried} />;
-  else if (!hasInvoices) body = <FirstTimeEmpty onNew={() => setComesNext("New invoice")} />;
+  else if (!hasInvoices) body = <FirstTimeEmpty onNew={() => void navigate("/invoices/new")} />;
   else
     body = (
       <>
@@ -198,7 +230,7 @@ function InvoiceList(): ReactElement {
         {!firstTime && (
           <button
             type="button"
-            onClick={() => setComesNext("New invoice")}
+            onClick={() => void navigate("/invoices/new")}
             className={`inline-flex h-9 items-center gap-2 rounded-md bg-primary px-ds-4 text-body-medium text-primary-contrast shadow-sm hover:bg-primary-hover ${FOCUS_RING}`}
           >
             <PlusIcon size={16} />
@@ -217,7 +249,16 @@ function InvoiceList(): ReactElement {
         {body}
       </section>
 
-      <ComesNextDialog what={comesNext} onClose={() => setComesNext(null)} />
+      {cancelTarget !== null && (
+        <CancelInvoiceDialog
+          id={cancelTarget.id}
+          number={cancelTarget.number}
+          open
+          onOpenChange={(open) => {
+            if (!open) setCancelTarget(null);
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -103,11 +103,13 @@ describe("InvoiceTable", () => {
     expect(within(rowOf("INV-005/25-26")).getByText("Cancelled")).toBeTruthy();
   });
 
-  it("never strikes through a cancelled row (Dhruv, 5 Dec) and shows — as its balance", () => {
+  it("never strikes through a cancelled row (Dhruv, 5 Dec) and leaves its balance blank", () => {
     show(shown);
     const row = rowOf("INV-005/25-26");
     expect(row.innerHTML).not.toContain("line-through");
-    expect(within(row).getAllByText("—").length).toBeGreaterThan(0);
+    const cells = within(row).getAllByRole("cell");
+    expect(cells[cells.length - 3]?.textContent).toBe(""); // Balance is the third column from the end
+    expect(cells[cells.length - 4]?.textContent).toBe("500.00");
   });
 
   it("shows a cancelled row in muted text only, its number link included, still a working link", async () => {
@@ -119,7 +121,7 @@ describe("InvoiceTable", () => {
     expect(link.className).not.toContain("text-primary");
     expect(row.innerHTML).not.toMatch(/line-through|opacity/);
     await userEvent.click(link);
-    expect(onAction).toHaveBeenCalledWith("View", expect.objectContaining({ id: "i5" }));
+    expect(onAction).toHaveBeenCalledWith("Open", expect.objectContaining({ id: "i5" }));
     expect(rowOf("INV-003/25-26").className).not.toContain("text-text-muted");
   });
 
@@ -145,7 +147,7 @@ describe("InvoiceTable", () => {
 
   it("names row actions by status", () => {
     show(shown);
-    expect(within(rowOf("INV-001/25-26")).getByRole("button", { name: "Continue" })).toBeTruthy();
+    expect(within(rowOf("INV-001/25-26")).getByRole("button", { name: "Continue editing" })).toBeTruthy();
     expect(within(rowOf("INV-002/25-26")).getByRole("button", { name: "Receive payment" })).toBeTruthy();
     expect(within(rowOf("INV-004/25-26")).getByRole("button", { name: "View" })).toBeTruthy();
     expect(within(rowOf("INV-005/25-26")).getByRole("button", { name: "View" })).toBeTruthy();

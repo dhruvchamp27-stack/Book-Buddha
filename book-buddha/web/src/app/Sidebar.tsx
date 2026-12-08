@@ -41,11 +41,11 @@ const GROUPS: Group[] = [
     items: [
       { label: "Customers", to: "/customers", icon: <CustomersIcon /> },
       { label: "Invoices", to: "/invoices", icon: <InvoicesIcon /> },
-      { label: "Quotations", to: soon("quotations"), icon: <QuotationsIcon /> },
-      { label: "Credit notes", to: soon("credit-notes"), icon: <CreditNotesIcon /> },
+      { label: "Quotations", to: "/quotations", icon: <QuotationsIcon /> },
+      { label: "Credit notes", to: "/credit-notes", icon: <CreditNotesIcon /> },
       { label: "Challans", icon: <ChallansIcon /> },
-      { label: "Recurring", to: soon("recurring"), icon: <RecurringIcon /> },
-      { label: "Payments", to: soon("payments"), icon: <PaymentsIcon /> },
+      { label: "Recurring", to: "/recurring", icon: <RecurringIcon /> },
+      { label: "Payments", to: "/payments", icon: <PaymentsIcon /> },
     ],
   },
   {

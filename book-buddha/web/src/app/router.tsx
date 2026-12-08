@@ -10,8 +10,21 @@ import { ItemFormPage } from "../screens/items/ItemFormPage.js";
 import { ItemListPage } from "../screens/items/ItemListPage.js";
 import { OpeningBalancesPage } from "../screens/opening/OpeningBalancesPage.js";
 import { InvoiceListPage } from "../screens/invoices/InvoiceListPage.js";
+import { InvoiceEditorPage } from "../screens/invoices/editor/InvoiceEditorPage.js";
+import { InvoiceViewPage } from "../screens/invoices/view/InvoiceViewPage.js";
+import { PaymentListPage } from "../screens/payments/PaymentListPage.js";
+import { CustomerStatementPanel } from "../screens/payments/CustomerStatementPanel.js";
+import { QuotationEditPage } from "../screens/quotations/QuotationEditPage.js";
+import { QuotationListPage } from "../screens/quotations/QuotationListPage.js";
+import { RecurringListPage } from "../screens/recurring/RecurringListPage.js";
+import { RecurringNewPage } from "../screens/recurring/RecurringNewPage.js";
+import { RecurringViewPage } from "../screens/recurring/RecurringViewPage.js";
+import { CreditNoteEditorPage } from "../screens/credit-notes/CreditNoteEditorPage.js";
+import { CreditNoteListPage } from "../screens/credit-notes/CreditNoteListPage.js";
+import { CreditNoteViewPage } from "../screens/credit-notes/CreditNoteViewPage.js";
 import { AppShell } from "./AppShell.js";
 import { Providers } from "./providers.js";
+import { NotFound, RouteError } from "./RouteError.js";
 import { SetupGate } from "./SetupGate.js";
 
 // The old 769-line prototype page, untouched, kept reachable.
@@ -34,9 +47,22 @@ export const routes = [
   {
     path: "/",
     element: <Root />,
+    errorElement: <RouteError />,
     children: [
       { index: true, element: <Navigate to="/invoices" replace /> },
       { path: "invoices", element: <InvoiceListPage /> },
+      { path: "invoices/new", element: <InvoiceEditorPage /> },
+      { path: "invoices/:id/edit", element: <InvoiceEditorPage /> },
+      { path: "invoices/:id", element: <InvoiceViewPage /> },
+      { path: "credit-notes", element: <CreditNoteListPage /> },
+      { path: "credit-notes/new", element: <CreditNoteEditorPage /> },
+      { path: "credit-notes/:id", element: <CreditNoteViewPage /> },
+      { path: "recurring", element: <RecurringListPage /> },
+      { path: "recurring/new", element: <RecurringNewPage /> },
+      { path: "recurring/:id", element: <RecurringViewPage /> },
+      { path: "quotations", element: <QuotationListPage /> },
+      { path: "quotations/new", element: <InvoiceEditorPage mode="quotation" /> },
+      { path: "quotations/:id/edit", element: <QuotationEditPage /> },
       {
         path: "customers",
         element: <CustomerListPage />,
@@ -53,6 +79,8 @@ export const routes = [
           { path: ":id/edit", element: <SupplierFormPage /> },
         ],
       },
+      { path: "payments", element: <PaymentListPage /> },
+      { path: "customers/:id/statement", element: <CustomerStatementPanel /> },
       { path: "items", element: <ItemListPage /> },
       { path: "items/new", element: <ItemFormPage /> },
       { path: "items/:id", element: <ItemFormPage /> },
@@ -69,6 +97,7 @@ export const routes = [
           </div>
         ),
       },
+      { path: "*", element: <NotFound /> },
     ],
   },
 ];

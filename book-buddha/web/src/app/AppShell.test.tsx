@@ -120,6 +120,14 @@ describe("AppShell", () => {
     expect(item?.textContent).toBe("ChallansComing soon");
   });
 
+  it("points Quotations, Credit notes, Recurring and Payments at their real screens", () => {
+    renderShell();
+    const nav = screen.getByRole("navigation", { name: "Sections" });
+    for (const [name, href] of [["Quotations", "/quotations"], ["Credit notes", "/credit-notes"], ["Recurring", "/recurring"], ["Payments", "/payments"]] as const) {
+      expect(within(nav).getByRole("link", { name }).getAttribute("href")).toBe(href);
+    }
+  });
+
   it("greys out Challans with a Coming soon tag", () => {
     renderShell();
     const item = screen.getByText("Challans").closest("[aria-disabled]");

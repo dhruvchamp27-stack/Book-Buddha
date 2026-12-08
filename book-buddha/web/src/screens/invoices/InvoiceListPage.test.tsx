@@ -2,7 +2,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BusinessProvider, useCurrentBusiness } from "../../app/BusinessSwitcher.js";
 import { BUSINESSES, CUSTOMERS, FAIRS, FIXTURE_TODAY, INVOICES, INVOICES_WITHOUT_AMOUNTS, SUMMARY } from "./fixtures.js";
@@ -57,6 +57,12 @@ function SwitchTo({ id }: { id: string }) {
   return <button onClick={() => setBusinessId(id)}>Switch business</button>;
 }
 
+function Where() {
+  const loc = useLocation();
+  return <output aria-label="where">{loc.pathname + loc.search}</output>;
+}
+const where = (): string => screen.getByLabelText("where").textContent ?? "";
+
 function renderPage(): void {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
@@ -65,6 +71,7 @@ function renderPage(): void {
         <BusinessProvider>
           <SwitchTo id="b1" />
           <InvoiceListPage />
+          <Where />
         </BusinessProvider>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -171,23 +178,97 @@ describe("Invoice list page", () => {
     expect(screen.getAllByText("INV-003/25-26").length).toBe(1);
   });
 
-  it("opens 'This screen comes next' from a row action", async () => {
-    const user = userEvent.setup();
-    renderPage();
-    await loaded();
-    await user.click(within(rowOf("INV-003/25-26")).getByRole("button", { name: "Receive payment" }));
-    const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText("This screen comes next")).toBeTruthy();
-    await user.keyboard("{Escape}");
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  });
-
-  it("opens 'This screen comes next' from New invoice", async () => {
+  it("New invoice goes to /invoices/new", async () => {
     const user = userEvent.setup();
     renderPage();
     await loaded();
     await user.click(screen.getByRole("button", { name: "New invoice" }));
-    expect(within(await screen.findByRole("dialog")).getByText("This screen comes next")).toBeTruthy();
+    expect(where()).toBe("/invoices/new");
+  });
+
+  it("the empty state's button goes to /invoices/new too", async () => {
+    mode.invoices = [];
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByText("No invoices yet");
+    await user.click(screen.getByRole("button", { name: /New invoice/ }));
+    expect(where()).toBe("/invoices/new");
+  });
+
+  it("a row click opens the invoice; a draft opens in the editor", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await loaded();
+    await user.click(within(rowOf("INV-003/25-26")).getAllByRole("cell")[1] as HTMLElement);
+    expect(where()).toBe("/invoices/i3");
+    await user.click(within(rowOf("INV-001/25-26")).getByRole("button", { name: "INV-001/25-26" }));
+    expect(where()).toBe("/invoices/i1/edit");
+    await user.click(within(rowOf("INV-005/25-26")).getByRole("button", { name: "INV-005/25-26" }));
+    expect(where()).toBe("/invoices/i5");
+  });
+
+  it("the row action depends on the status and goes to the right page", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await loaded();
+    await user.click(within(rowOf("INV-003/25-26")).getByRole("button", { name: "Receive payment" }));
+    expect(where()).toBe("/invoices/i3/pay");
+    await user.click(within(rowOf("INV-001/25-26")).getByRole("button", { name: "Continue editing" }));
+    expect(where()).toBe("/invoices/i1/edit");
+    await user.click(within(rowOf("INV-004/25-26")).getByRole("button", { name: "View" }));
+    expect(where()).toBe("/invoices/i4");
+  });
+
+  it("row menu: See payments and Print go to the invoice page", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await loaded();
+    await user.click(screen.getByRole("button", { name: "More actions for INV-004/25-26" }));
+    await user.click(await screen.findByRole("menuitem", { name: "See payments" }));
+    expect(where()).toBe("/invoices/i4?tab=payments");
+    await user.click(screen.getByRole("button", { name: "More actions for INV-004/25-26" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Print" }));
+    expect(where()).toBe("/invoices/i4");
+  });
+
+  it("row menu: Cancel invoice… opens the dialog, posts the cancel and refreshes the list", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await loaded();
+    const fetchMock = vi.mocked(fetch);
+    await user.click(screen.getByRole("button", { name: "More actions for INV-003/25-26" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Cancel invoice…" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Cancel INV-003/25-26?")).toBeTruthy();
+    expect(where()).toBe("/");
+    const listCalls = (): number => urls.filter((u) => u === "/api/invoices" || u.startsWith("/api/invoices?")).length;
+    const before = listCalls();
+    await user.click(within(dialog).getByRole("button", { name: "Cancel invoice" }));
+    await waitFor(() => expect(urls).toContain("/api/invoices/i3/cancel"));
+    expect(fetchMock.mock.calls.some(([u, init]) => u === "/api/invoices/i3/cancel" && (init as RequestInit | undefined)?.method === "POST")).toBe(true);
+    await waitFor(() => expect(listCalls()).toBeGreaterThan(before));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("clicking each tile sets its tab", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await loaded();
+    for (const [name, tabName] of [[/Not due yet/, /^Unpaid/], [/Drafts.*₹/, /^Drafts/], [/Paid, last 30 days/, /^Paid/], [/Overdue.*₹/, /^Overdue/]] as const) {
+      await user.click(await screen.findByRole("button", { name }));
+      expect(tab(tabName).getAttribute("aria-selected")).toBe("true");
+    }
+  });
+
+  it("shows each row's amount and balance from the server; a cancelled row has no balance", async () => {
+    renderPage();
+    await loaded();
+    const partly = within(rowOf("INV-002/25-26")).getAllByRole("cell");
+    expect(partly[6]?.textContent).toBe("2,500.00");
+    expect(partly[7]?.textContent).toBe("2,000.00");
+    const cancelled = within(rowOf("INV-005/25-26")).getAllByRole("cell");
+    expect(cancelled[6]?.textContent).toBe("500.00");
+    expect(cancelled[7]?.textContent).toBe("");
   });
 
   it("shows — for money the backend did not send, and derives tabs from the old status", async () => {

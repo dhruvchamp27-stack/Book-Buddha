@@ -30,12 +30,12 @@ export interface InvoiceTableProps {
   selected: ReadonlySet<string>;
   onToggle: (id: string) => void;
   onToggleAll: (ids: string[], on: boolean) => void;
-  /** An action button or menu item that needs a screen that does not exist yet. */
+  /** A row action: "Open" (number link or row click), "View", "Continue editing", "Receive payment", "See payments", "Print", "Cancel invoice…". */
   onAction: (label: string, row: InvoiceRow) => void;
   density?: Density;
 }
 
-const ROW_ACTION: Record<string, string> = { DRAFT: "Continue", ISSUED: "Receive payment", PARTLY_PAID: "Receive payment" };
+const ROW_ACTION: Record<string, string> = { DRAFT: "Continue editing", ISSUED: "Receive payment", PARTLY_PAID: "Receive payment" };
 
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
@@ -176,7 +176,7 @@ export function InvoiceTable({
             <Tip whenTruncated label={row.original.number}>
               <button
                 type="button"
-                onClick={() => onAction("View", row.original)}
+                onClick={() => onAction("Open", row.original)}
                 className={`block max-w-full truncate rounded-sm text-body-medium hover:underline ${FOCUS_RING} ${
                   effectiveStatus(row.original) === "CANCELLED" ? "text-text-muted" : "text-primary"
                 }`}
@@ -221,7 +221,8 @@ export function InvoiceTable({
         header: "Balance due (₹)",
         cell: ({ row }) => {
           const r = row.original;
-          if (effectiveStatus(r) === "CANCELLED") return "—";
+          // A cancelled invoice owes nothing: the balance cell is left blank.
+          if (effectiveStatus(r) === "CANCELLED") return null;
           return <span className={(r.balanceDuePaise ?? 0) > 0 ? "text-text" : "text-text-muted"}>{formatRupees(r.balanceDuePaise)}</span>;
         },
       }),
@@ -296,7 +297,12 @@ export function InvoiceTable({
             return (
               <tr
                 key={row.id}
-                className={`hover:bg-primary-tint ${selected.has(r.id) ? "bg-primary-tint" : ""} ${cancelled ? "text-text-muted" : ""}`}
+                onClick={(e) => {
+                  // A click on the row itself opens it; clicks on its buttons, boxes and menus do their own thing.
+                  if ((e.target as HTMLElement).closest("button,input,a,label,[role=menu],[role=menuitem]")) return;
+                  onAction("Open", r);
+                }}
+                className={`cursor-pointer hover:bg-primary-tint ${selected.has(r.id) ? "bg-primary-tint" : ""} ${cancelled ? "text-text-muted" : ""}`}
                 data-cancelled={cancelled ? "true" : undefined}
               >
                 {row.getAllCells().map((cell) => (
