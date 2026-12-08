@@ -3,7 +3,7 @@
 
 ## Start here next session
 - **Frontend (`Prototype`):** Phases 1–4 + Phase 5 slices 5.1–5.5 built (S42), 10 local commits eef8fe2..fe02c93 +
-  close, NOT pushed. Next: his hand review of Phase 4+5 + S42-3 calls, push on his yes; 5.6 waits for Batch A slice 3.
+  close, pushed (8d5600a). PAUSED (S42-4). Next session = slice 3 plan walkthrough ONLY (HOT); 5.6 waits on it.
   Plan: `plan/Frontend - Phase 4 and 5 build plan (8 Dec 2026).md`. Web gates **2,340 / 198**.
 - **His review (Batch A):** A1 accepted + committed. A2+A3 design approved (S26-6); slice 1 committed locally, slice 2
   built + verified (uncommitted), slice 3 plan awaits his OK + Q1/Q2 (S26-12). Then slice 4, B–F → TST → push. Gates:
@@ -51,7 +51,7 @@
 ## Last 3 sessions
 - **Session 42 (8 Dec, frontend):** S42-1..3. Backend read routes (N-1 totals, B-3 list amounts, N-3 credits) here, no
   migration; 4.1 editor · 4.2+4.3 view/attachments/print · 4.4 quotations · 4.5 credit notes · 4.6 recurring · 4.7 list +
-  routes · 5.1 receive · 5.2+5.3 payments/cancel/statement · 5.4+5.5 refunds/credits. Browser figures matched. Not pushed.
+  routes · 5.1 receive · 5.2+5.3 payments/cancel/statement · 5.4+5.5 refunds/credits. Browser figures matched. Pushed.
 - **Session 41 (8 Dec, frontend):** S41-1..6. Redesign (sidebar, tooltips, side panel, ₹ box); review A + plan B + Phase 4–5
   plan (S41-4); slice 4.0 (797599f). Pushed.
 <!-- END OF SUMMARY: session-start reads only above this line -->

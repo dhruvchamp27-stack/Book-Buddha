@@ -5,11 +5,11 @@ FRONTEND and BACKEND FIXES run in PARALLEL as two sessions. HOW to work fast + w
 
 ## Last session
 Session 42 (8 Dec, FRONTEND): "complete whole of Phase 4 and 5" (S42-1/2). Phase 4 (4.1–4.7) + Phase 5 slices 5.1–5.5
-built, checked, committed locally (10 commits eef8fe2..fe02c93), NOT pushed. 5.6 blocked. Orchestrator calls: S42-3.
+built, checked, committed (eef8fe2..8d5600a) and PUSHED. 5.6 blocked. Orchestrator calls: S42-3. PAUSED (S42-4).
 
 ## State now — FRONTEND (this folder, branch `Prototype`)
 Phases 1–4 + 5.1–5.5 built. Gates 8 Dec: tsc 0 (root + web) · **2,340 / 198** · vite OK; browser figures matched
-(Testing.md S42 row). 10 commits + this close are ahead of origin/Prototype — push only on his yes.
+(Testing.md S42 row). Pushed to origin/Prototype on his yes (8 Dec).
 Read-only backend routes now live in `book-buddha/src/api/document-read-routes.ts` (S42-2a, no migration).
 Untracked, NOT ours to stage without asking: `.claude/launch.json` (S42 added config `bb-api-fresh`, scratch DB),
 `.claude/skills/impeccable/`, `.claude/skills/unslop/`, `context/design/*` (UI track), `plan/Architecture review … (5 Dec
@@ -20,8 +20,9 @@ Branch `autonomous/book-buddha-finish`, migration v42, gates 1 Dec 1,726 / 142. 
 fix would be dropped by `merge -s ours` — re-apply only on his yes. A2/A3 slice 2 uncommitted; slice 3 plan waits (S26-12).
 
 ## NEXT STEP — resume here (session 43)
-1. **His review of Phase 4 + 5** by hand (his figures) + the S42-3 calls; push on his yes. Then 5.6 once Batch A slice 3
-   is approved; N-4 (invoice cancel reason) + N-6 (edit recurring body) need a backend session.
+1. **S42-4 his words: "pause … I'll resume in new session with this slice 3 walkthrough ONLY".** Next session = walk him
+   through `plan/A2-A3 Slice 3 - Party-level notes and discounts build plan (1 Dec 2026).md` (Q1, Q2, 13 calls) — nothing else.
+   It unblocks 5.6. Later: his hand review of Phase 4+5 + S42-3; N-4/N-6 need a backend session. All S42 work pushed.
 2. Plan: `plan/Frontend - Phase 4 and 5 build plan (8 Dec 2026).md`; review A fixes still wait for him (S41-4).
 
 ## Waiting on him — full list: decisions.md "OPEN QUESTIONS FOR DHRUV" + plan B Q1–Q26
