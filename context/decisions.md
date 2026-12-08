@@ -210,6 +210,33 @@ auto-reply in thread 56c913b2 claims "version 3" fixed it; NOT verified; he said
   - S40-5 Top bar stays pinned when scrolling (built). **PARKED for pass 2 polish:** decide which screens drop the top
     bar altogether (reports were only an example; idea = per-screen-type top bar). Do not build until he picks.
   - S40-6 New/edit customer and supplier open as a **right-hand side panel** over the list (QBO-style), not a page.
+- **S41-1 (2026-12-08, FRONTEND):** "Yes, build it" — `plan/Frontend - Sidebar, tooltips and customer-supplier panel
+  (8 Dec 2026).md` approved as written, including every "(my call)" line (no outside-click close, discard confirm,
+  messages in the panel footer, ship-to tick copies Bill to, 140px money box, "Saved" toast after item edit).
+- **S41-3:** "Yes, both" — all recommendations taken: on EDIT, Ship to copies Bill to only when Bill to was changed
+  (untouched old records stay as they are; narrows S41-1) · supplier panel says Bill to / Ship to · "Saved." also when
+  nothing changed · tooltips only when text is really cut off · invoice header/totals tooltips stay · no section
+  headings in the panel · discard dialog dims the panel · duplicate warning's button = "Change details" · the four
+  commits approved. Pinned page headers covering the top bar stay with S40-5 (parked).
+- **S41-4 (8 Dec):** full UI/UX review + QBO benchmarking + next-phase planning ordered. His words: Opus decides the
+  standards, research and design details, reviews and iterates; Sonnet does the research; "After the research start
+  with Phase 4&5 immediately"; built screens: "I'll have an eye on it, before making any changes" (review A is for his
+  review only). Outputs: `plan/UI review A …`, `plan/UI plan B …`, `plan/Frontend - Phase 4 and 5 build plan …`,
+  research in `plan/research (8 Dec 2026)/`. No live QBO (reCAPTCHA); not bypassed.
+- **S41-5 (8 Dec):** "Yes, start 4.0" — Phase 4 slice 4.0 (new shared pieces only, no built file changed) approved.
+  Then "Yes, commit" — 4.0 committed as 797599f (22 new files). **My calls, NOT yet reviewed by him:** dialog words
+  ("Post with this date?" / "Post anyway" / "Go back"; "Leave without saving?" / "Keep editing" (default focus) / "Leave";
+  date error "Enter a date like 22/10/25."), date typing shortcuts T = today, M = month start, DDMM (2210 = 22 Oct this
+  year), DDMMYYYY; dates in new pieces show DD/MM/YY per S19-1 (posting dialog's opening date fixed from DD/MM/YYYY).
+  The ux-copy skill was not run on these words. **Still unanswered:** plan B Q1 (add totals route N-1), Q2 (where list
+  amounts B-2/B-3 live), and which backend folder gets N-1, B-3, B-19, N-7, N-4.
+- **S41-6 (8 Dec, session end):** his words: "After this make the push and pause, we'll resume with phase 5 later.
+  Update the context files properly and note my decisions accurately to smoothly continue in new session." Done: context
+  files + this session's plan/research files committed, Prototype pushed (fast-forward, 0 behind), build PAUSED before
+  slice 4.1. **Open point to settle first next session (do not assume):** Phase 4 is not finished (4.1 editor, 4.2 view,
+  4.3–4.7 remain) and 5.1 opens from the invoice view (4.2), so ask him: Phase 5 now (starting from the invoice list row /
+  customer page; 5.1's customer-panel button is held until review A), or finish Phase 4 first and then Phase 5?
+- **S41-2:** "keep sonnet only then" — Codex stays out of this build (sandbox fault unrepaired); Sonnet workers only.
 
 - **S28-3 (2026-12-02) — FRONTEND SKILLS INSTALLED ("Yes, install all three"), after the repos were read:**
   `ui-ux-pro-max` (nextlevelbuilder, MIT, latest: 141 UX rules) and `impeccable` 4.13.0 (pbakaus, Apache-2.0) copied

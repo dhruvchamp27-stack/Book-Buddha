@@ -2,9 +2,9 @@
 *Whole file ≤ 60 lines (S17-11). Test details → Testing.md; definitions → architecture.md; rules → decisions.md.*
 
 ## Start here next session
-- **Frontend (`Prototype`):** Phases 1–2 built; Phase 3 screens built (customers, suppliers, items, opening balances,
-  opening stock; S37+S39), all pushed (f251e6c, 7 Dec). S40: his walk started; top bar pinned. Next: plan + build the
-  sidebar / tooltips / customer-supplier side panel / money-box redesign (HOT "NEXT STEP"), then Phase 4 on his word.
+- **Frontend (`Prototype`):** Phases 1–3 built; S41 redesign + Phase 4 slice 4.0 built, committed, pushed (797599f).
+  PAUSED by him (S41-6): "we'll resume with phase 5 later" — first ask whether Phase 5 now or finish Phase 4 (4.1–4.7)
+  first (HOT "NEXT STEP"). Plan: `plan/Frontend - Phase 4 and 5 build plan (8 Dec 2026).md`. Web gates 2,187 / 186.
 - **His review (Batch A):** A1 accepted + committed. A2+A3 design approved (S26-6); slice 1 committed locally, slice 2
   built + verified (uncommitted), slice 3 plan awaits his OK + Q1/Q2 (S26-12). Then slice 4, B–F → TST → push. Gates:
   tsc 0 · **1,726 / 142** · vite OK · **v42**. Branch `autonomous/book-buddha-finish`, never `main`. Push only on his yes.
@@ -49,12 +49,13 @@
 - 500-on-bad-input, error format, statement date range, thin audit list → planned as DEF-1..4 (backend plan Part 3).
 
 ## Last 3 sessions
-- **Session 37 (7 Dec, frontend):** S37-1..6. shadcn base; sign-in + polish (Task 1); Business column; setup wizard;
-  idle sign-out; customers + suppliers screens; backend-asks stack B-1..B-11. 9 commits, not pushed. Web 170 · tsc 0 · vite OK.
+- **Session 41 (8 Dec, frontend):** S41-1..6. Sidebar ☰ under 1024px, floating switcher, own tooltips, customer/supplier
+  right panel, ₹ money box (5 commits); UI review A + plan B + Phase 4–5 plan + research R1–R5 (S41-4); slice 4.0 (797599f).
+  Gates tsc 0 ×2 · 2,187 / 186 · vite OK. All pushed to origin/Prototype. Paused on his word.
 - **Session 40 (7 Dec, frontend):** fresh seed DB + `.claude/launch.json` for his walk; S40-1..6; B-19; top bar sticky;
   Sonnet research on form/sidebar patterns (QBO, Zoho, myBillBook, GOV.UK widths); redesign agreed, plan next.
 - **Session 39 (7 Dec, frontend):** items list + record page; opening balances (accounts, customers, suppliers) + opening
   stock tab; B-16..B-18. Gates tsc 0 · web 247/247 · vite OK. Oct opening typed via UI, TB balances. 3 commits.
 <!-- END OF SUMMARY: session-start reads only above this line -->
 ## Working area (live briefs, one or two lines each)
-- No live briefs (S40 research worker closed; findings folded into HOT "NEXT STEP"). A2/A3: Slice 2 DONE (T1–T5 verified, 1,726 / 142); slice 3 plan waits for his OK (S26-12).
+- S41 closed (no live briefs). 4.0 pieces (web/src): components/ui posting-confirm (`usePostingConfirm` + lib/posting `confirmNeedsOf`), leave-guard (`useLeaveGuard`), date-input (`DateInput` + lib/date-entry: T, M, DDMM, DDMMYYYY), status-chip (`DocumentStatusChip`, `DueNote`), money-text, checkbox, sticky-action-bar, tabs, dropdown-menu. A2/A3: slice 2 DONE (1,726 / 142); slice 3 plan waits for his OK (S26-12).

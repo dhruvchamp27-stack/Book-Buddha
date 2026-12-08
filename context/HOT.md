@@ -1,52 +1,48 @@
 # HOT — Book Buddha
 ## STANDING ORDER (S27-1 + S28, 2 Dec)
-Frontend starts (S27-1). **Once he has reviewed the three S28 files, FRONTEND and BACKEND FIXES run in PARALLEL as two
-sessions** (his words: "parallelly will start with frontend and backend fix"). HOW to work fast + well: decisions.md
-"WORKING METHOD" (near the top) — read it first. **Dhruv alone decides (S28-2)**; never defer to anyone else.
+FRONTEND and BACKEND FIXES run in PARALLEL as two sessions. HOW to work fast + well: decisions.md "WORKING METHOD"
+(near the top) — read it first. **Dhruv alone decides (S28-2)**; never defer to anyone else.
 
 ## Last session
-Session 40 (7 Dec, FRONTEND): app opened for his walk on a fresh seed DB (`.claude/launch.json`); S40-1..6 recorded
-(B-19 added); top bar pinned on scroll (TopBar.tsx, tsc 0 both configs, app tests 36/36); redesign agreed in chat, plan not written.
+Session 41 (8 Dec, FRONTEND): sidebar/tooltips/side-panel/money-box redesign built (S41-1/3); full UI review A + plan B
++ Phase 4–5 build plan written (S41-4); Phase 4 slice 4.0 shared pieces built + committed (797599f); pushed; PAUSED (S41-6).
 
-## State now
-Branch `autonomous/book-buddha-finish`. Migration **v42** (slice 3 plan takes v43/v44). Gates (1 Dec): tsc 0 ·
-**1,726 / 142 files** · vite OK (S28 changed no code). **39 commits not pushed**; origin's c730051 hooks fix would be
-dropped by `merge -s ours` — re-apply only on his yes. PUSH only after asking. NO new branch without him.
-**UNCOMMITTED:** slice 2 code (repository.ts, server.ts, reports-customers.ts, 5 new a2-* tests, 7 updated tests),
-both slice plans, context files, and S28's files: `plan/Frontend - Master build plan (2 Dec 2026).md`,
-`plan/Backend - B-F fixes, missing backend and defects plan (2 Dec 2026).md`,
-`plan/Acceptance tests - Book Buddha (2 Dec 2026).html`, `.claude/skills/impeccable/`, `.claude/skills/ui-ux-pro-max/`.
-**NEVER stage `.claude/settings.local.json`** (changed by the Unslop install).
+## State now — FRONTEND (this folder, branch `Prototype`)
+Phases 1–3 built; S41 redesign + slice 4.0 committed and pushed to origin/Prototype. Gates 8 Dec: tsc 0 (root + web) ·
+**2,187 / 186** · vite OK. Built-screen fixes from review A wait for HIS review (S41-4: "I'll have an eye on it").
+Untracked, NOT ours to stage without asking: `.claude/launch.json`, `.claude/skills/impeccable/`, `.claude/skills/unslop/`,
+`context/design/*` (UI track), `plan/Architecture review … (5 Dec 2026).md`. **NEVER stage `.claude/settings.local.json`.**
 
-## NEXT STEP — resume here (session 41)
-FRONTEND: write ONE file `plan/Frontend - Sidebar, tooltips and customer-supplier panel (<date>).md` (short design +
-build plan) and get his OK; then Sonnet workers build, checked in browser at 640–1536px. Agreed in S40 (he OK'd queries):
-(1) switcher list floats (cause: absolute list inside `aside` overflow-y-auto, BusinessSwitcher.tsx:216) · <1024px menu
-hides behind ☰ in top bar, overlay, closes on pick/Esc · rail hides greyed unbuilt items (my call) · (2) own tooltips
-(Radix, already installed) replace `title=` (53 in 17 files) · (3) customer/supplier = right side panel ~720px over the
-list (routes router.tsx:41-45), sticky header ×/footer Save; widths by content; Classification+Numbering in one row;
-Email+Phone row; "+ Add second phone/website/note" (auto-shown if filled); GSTIN short + state hint from first 2 digits
-(display only); "Ship to same as Bill to" · (4) money boxes: ₹ prefix, right-aligned, compact (opening/fields.tsx first).
-Do NOT start Phase 4 (invoice editor) until he says. Polish: money-box error wraps; no "Saved" on item edit; opening-stock
-list all businesses (B-18). Backend gaps B-1..B-19. Untracked (ask first): `plan/Architecture review…`, `context/design/*`.
-BACKEND (other folder): S35 plan's 7 questions still wait for him.
+## State now — BACKEND (other folder, per S28 notes; NOT re-checked in S41)
+Branch `autonomous/book-buddha-finish`, migration v42, gates 1 Dec 1,726 / 142. 39 commits not pushed; c730051 hooks
+fix would be dropped by `merge -s ours` — re-apply only on his yes. A2/A3 slice 2 uncommitted; slice 3 plan waits (S26-12).
 
-## Waiting on him — full list: decisions.md "OPEN QUESTIONS FOR DHRUV" + the two plans' question lists
-1. S28 reviews · slice 1+2 review · slice 3 plan + Q1/Q2 · push + hooks fix · flags S26-11, S26-10.
-2. Review page one-"Agree"-per-card bug: ask him later (a "version 3" fix claim is unverified) · Batch A detail page
-   unfinished · RC-6 deferred · journals by hand parked · **NO real DB (S11-16).**
-3. **PENDING (S37-2): email OTP recovery over SMTP** — paused by him; needs a backend session started on the PC.
-4. Still open: Fair hidden at 1440 in "All businesses" OK? · "Rounding" vs "Round off"? · fonts timing · numbering codes
-   School/Library/College/Retail/General? · customer/supplier record page layout · S40-5 which screens drop the top bar (pass 2).
+## NEXT STEP — resume here (session 42)
+1. **He said (S41-6): "we'll resume with phase 5 later."** Phase 4 is NOT finished: only 4.0 is built; 4.1 invoice editor
+   → 4.2 view → 4.3–4.6 → 4.7 remain. Phase 5's 5.1 opens from the invoice view (4.2). **First ask him in ONE line:**
+   "Phase 5 now (receive payment from the list row / customer page first), or finish Phase 4 then 5?" Do not assume.
+2. Plan: `plan/Frontend - Phase 4 and 5 build plan (8 Dec 2026).md`; blueprints + Q's: `plan/UI plan B …`; his review:
+   `plan/UI review A …` (76 gaps). 4.7 + the 5.1 customer-panel button HELD until he reviews A. 4.0 pieces: Progress.md.
+
+## Waiting on him — full list: decisions.md "OPEN QUESTIONS FOR DHRUV" + plan B Q1–Q26
+1. **Plan B Q1** add totals route N-1 (editor shows no figures until it exists) · **Q2** where list amounts B-2/B-3 live ·
+   **which backend folder** gets N-1, B-3, B-19, N-7, N-4 · review A decisions · 4.0 dialog wording (my words, S41-5).
+2. S28 reviews · A2/A3 slice 1+2 review · slice 3 plan + Q1/Q2 · backend push + hooks fix · flags S26-11, S26-10.
+3. Review page one-"Agree"-per-card bug (unverified) · Batch A detail page unfinished · RC-6 deferred · journals by hand
+   parked · **NO real DB (S11-16)** · **PENDING (S37-2) email OTP recovery over SMTP** (paused; needs a backend session).
+4. Fair hidden at 1440 in "All businesses" OK? · "Rounding" vs "Round off"? · fonts timing · numbering codes
+   School/Library/College/Retail/General? · customer/supplier record page layout · S40-5 which screens drop the top bar.
 
 ## Corrections that must not be re-inherited
-`getTrialBalance` = NET (S10-5) · THREE gates (Playwright 4th from frontend Phase 0) · `salesByItem` does NOT spread
-header discount/GST · a `SALE` stock row is NOT always an invoice (S12-6) · cancelled payment = NO statement row ·
-NO restore route until MB-15 · fair invoices → host customer · app numbers every document (S17-4) · S21-3 everything
-posts, on/before opening needs `confirmBeforeOpening` · S21-2 NO suggested refund account · line ids INTEGER · bill
-discount lives in lot costs · a note NEVER moves cash (S25-2) · closing = Receivables − Customer Credits · C3 OK.
+`getTrialBalance` = NET (S10-5) · `salesByItem` does NOT spread header discount/GST · a `SALE` stock row is NOT always
+an invoice (S12-6) · cancelled payment = NO statement row · NO restore route until MB-15 · fair invoices → host customer ·
+app numbers every document (S17-4) · S21-3 on/before opening needs `confirmBeforeOpening` · S21-2 NO suggested refund
+account · line ids INTEGER · bill discount lives in lot costs · a note NEVER moves cash (S25-2) · closing = Receivables −
+Customer Credits · C3 OK · THREE gates (Playwright 4th from frontend Phase 0) · invoice lines have NO line discount /
+terms / place of supply (server.ts:42-48) · money = integer paise, never computed in the browser (totals from backend).
 
 ## Workflow
-Gates from `book-buddha/`: `npx tsc --noEmit -p .` · `npx vitest run --root .` · `npx vite build`; READ counts.
-ACCEPTANCE red = STOP. ONE writer in repository.ts/server.ts; orchestrator owns migrations; `git commit -F <file>`.
-CBM `C-Users-Admin-Desktop-Book-Buddha-book-buddha`. LF repository/reports-customers/open-items/tests; CRLF server.ts.
+Gates from `book-buddha/`: `npx tsc --noEmit -p .` · `-p web` · `npx vitest run --root .` · `npx vite build`; READ counts.
+ACCEPTANCE red = STOP. ONE writer in repository.ts/server.ts; orchestrator owns migrations. Sonnet workers only (S41-2),
+disjoint files; I verify every result myself + in browser at 1280/1024. Backend CBM `C-Users-Admin-Desktop-Book-Buddha-book-buddha`.
+Browser: a reload signs out — navigate by clicking. `git commit -F <file>`; stage by explicit path only.
