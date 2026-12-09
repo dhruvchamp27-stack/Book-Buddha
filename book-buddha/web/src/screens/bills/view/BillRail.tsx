@@ -1,7 +1,7 @@
 import { useState, type ReactElement } from "react";
 import { Button } from "@/components/ui/button";
 import { MoneyText } from "@/components/ui/money-text";
-import { billBalance, billState, type PurchaseBill } from "../api.js";
+import { billPaid, billState, type BillRow } from "../api.js";
 import { BillStatusChip } from "../BillStatusChip.js";
 import { CancelBillDialog } from "./CancelBillDialog.js";
 
@@ -12,7 +12,7 @@ export function BillRail({
   onNewReturn,
   onPrint,
 }: {
-  bill: PurchaseBill;
+  bill: BillRow;
   onPay: () => void;
   onNewReturn: () => void;
   onPrint: () => void;
@@ -20,7 +20,7 @@ export function BillRail({
   const [cancelling, setCancelling] = useState(false);
   const state = billState(bill);
   const posted = bill.status === "FINALIZED";
-  const canPay = posted && billBalance(bill) > 0;
+  const canPay = posted && bill.balanceDuePaise > 0;
 
   return (
     <aside aria-label="Bill actions" data-print="hide" className="flex flex-col gap-ds-3 rounded-md border border-border bg-surface p-ds-4 lg:sticky lg:top-ds-4">
@@ -37,13 +37,13 @@ export function BillRail({
         <div className="flex items-baseline justify-between">
           <dt className="text-caption text-text-muted">Paid</dt>
           <dd className="m-0 text-body">
-            <MoneyText paise={bill.paidPaise} />
+            <MoneyText paise={billPaid(bill)} />
           </dd>
         </div>
         <div className="flex flex-col">
           <dt className="text-caption text-text-muted">Balance due</dt>
           <dd className="m-0 text-h1">
-            <MoneyText paise={posted ? billBalance(bill) : 0} withSign />
+            <MoneyText paise={posted ? bill.balanceDuePaise : 0} withSign />
           </dd>
         </div>
       </dl>
@@ -55,7 +55,7 @@ export function BillRail({
       )}
       {posted && (
         <Button type="button" variant="outline" onClick={onNewReturn}>
-          New return
+          New debit note
         </Button>
       )}
       {posted && (

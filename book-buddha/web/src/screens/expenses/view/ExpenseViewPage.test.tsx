@@ -22,6 +22,8 @@ function make(over: Partial<ExpenseRecord> = {}): ExpenseRecord {
   };
 }
 let expense: ExpenseRecord;
+/** Set to make the fake server send a balance that is NOT total minus paid. */
+let balanceOverride: number | null;
 let cancelResult: { status: number; body: unknown };
 let finalizeResult: { status: number; body: unknown };
 let calls: Array<{ method: string; url: string; body?: unknown }>;
@@ -30,6 +32,7 @@ beforeEach(() => {
   localStorage.clear();
   calls = [];
   expense = make();
+  balanceOverride = null;
   cancelResult = { status: 200, body: { reversalEntry: {} } };
   finalizeResult = { status: 200, body: { journalEntry: {} } };
   toast.success.mockClear();
@@ -48,6 +51,10 @@ beforeEach(() => {
     if (url.startsWith("/api/audit-events")) return json([{ action: "expense.finalized", entityId: "e1", occurredAt: "2025-10-22T09:30:00.000Z" }]);
     if (url === "/api/expenses/e1/cancel") return json(cancelResult.body, cancelResult.status);
     if (url === "/api/expenses/e1/finalize") return json(finalizeResult.body, finalizeResult.status);
+    if (url === "/api/expenses/e1/totals") {
+      const owed = expense.status === "FINALIZED" && expense.paymentAccount === "PAYABLES";
+      return json({ paidPaise: expense.paidPaise, returnedPaise: 0, creditUsedPaise: 0, balanceDuePaise: balanceOverride ?? (owed ? expense.totalPaise - expense.paidPaise : 0) });
+    }
     if (url === "/api/expenses/e1") return json(expense);
     return json({}, 404);
   }));
@@ -91,6 +98,15 @@ describe("Expense view", () => {
     expect(within(rail).getByRole("button", { name: "Pay" }).hasAttribute("disabled")).toBe(true);
     expect(within(rail).getByRole("button", { name: "Print" })).toBeTruthy();
     expect(within(rail).getByRole("button", { name: "Cancel expense…" })).toBeTruthy();
+  });
+
+  it("shows the server's balance even when it differs from total minus paid", async () => {
+    balanceOverride = 555500; // 2,360.00 total less 1,000.00 paid would be 1,360.00
+    renderPage();
+    await loaded();
+    const rail = screen.getByRole("complementary", { name: "Expense actions" });
+    expect(rail.textContent).toContain("Balance5,555.00");
+    expect(rail.textContent).not.toContain("1,360.00");
   });
 
   it("lists payments, attachments and history in tabs", async () => {

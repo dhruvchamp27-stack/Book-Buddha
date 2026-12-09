@@ -15,7 +15,7 @@ import { bpToPercent } from "../../invoices/editor/form-state.js";
 import { useFairNames } from "../../invoices/api.js";
 import { useAuditEvents, useMoneyWords, type AuditRow } from "../../invoices/view/api.js";
 import "../../invoices/view/invoice-print.css";
-import { balanceOf, expenseKey, finalizeExpense, paidOf, stateOf, useCategoryNames, useExpense, useExpensePayments, useSupplierNames, type ExpenseRecord } from "../api.js";
+import { expenseKey, finalizeExpense, paidOf, stateOf, useCategoryNames, useExpense, useExpensePayments, useSupplierNames, type ExpenseRow } from "../api.js";
 import { ExpenseStatusChip } from "../StatusChip.js";
 import { CancelExpenseDialog } from "./CancelExpenseDialog.js";
 
@@ -162,14 +162,14 @@ export function ExpenseViewPage(): ReactElement {
   );
 }
 
-function Rail({ e, onCancel }: { e: ExpenseRecord; onCancel: () => void }): ReactElement {
+function Rail({ e, onCancel }: { e: ExpenseRow; onCancel: () => void }): ReactElement {
   const queryClient = useQueryClient();
   const confirm = usePostingConfirm();
   const [problem, setProblem] = useState<string | null>(null);
   const [posting, setPosting] = useState(false);
   const draft = e.status === "DRAFT";
   const posted = e.status === "FINALIZED";
-  const canPay = posted && balanceOf(e) > 0;
+  const canPay = posted && e.balanceDuePaise > 0;
 
   async function post(): Promise<void> {
     if (posting) return;
@@ -198,7 +198,7 @@ function Rail({ e, onCancel }: { e: ExpenseRecord; onCancel: () => void }): Reac
         {posted && (
           <>
             <div className="flex justify-between text-body"><dt>Paid</dt><dd className="m-0"><MoneyText paise={paidOf(e)} /></dd></div>
-            <div className="flex justify-between text-body-medium"><dt>Balance</dt><dd className="m-0"><MoneyText paise={balanceOf(e)} /></dd></div>
+            <div className="flex justify-between text-body-medium"><dt>Balance</dt><dd className="m-0"><MoneyText paise={e.balanceDuePaise} /></dd></div>
           </>
         )}
       </dl>
@@ -219,7 +219,7 @@ function Rail({ e, onCancel }: { e: ExpenseRecord; onCancel: () => void }): Reac
 }
 
 function ExpenseTabs(props: {
-  e: ExpenseRecord;
+  e: ExpenseRow;
   accountWords: (code: string | null | undefined) => string;
   modeWords: (code: string | null | undefined) => string;
 }): ReactElement {

@@ -19,10 +19,13 @@ function make(over: Partial<ExpenseRecord>): ExpenseRecord {
   };
 }
 let list: ExpenseRecord[] | { status: number };
+/** Balances the fake server sends; by default what the real one works out (only a posted on-credit expense owes). */
+let balanceOverride: Record<string, number>;
 
 beforeEach(() => {
   localStorage.clear();
   localStorage.setItem("bb.businessId", "b1");
+  balanceOverride = {};
   list = [
     // Paid now: the whole total counts as paid, nothing owed.
     make({ id: "e1", number: "EXP-001", description: "Fair stall rent", amountPaise: 200000, taxType: "CGST_SGST", taxRateBasisPoints: 1800, taxPaise: 36000, totalPaise: 236000, fairId: "f1" }),
@@ -37,6 +40,10 @@ beforeEach(() => {
     if (url.startsWith("/api/businesses")) return json([{ id: "b1", companyId: "co1", name: "Main Store" }]);
     if (url.startsWith("/api/suppliers")) return json([{ id: "s1", name: "Om Publishers" }]);
     if (url.startsWith("/api/fairs")) return json([{ id: "f1", name: "Book fair Oct" }]);
+    if (url.startsWith("/api/expenses/balances")) {
+      if (!Array.isArray(list)) return json({ error: "boom" }, list.status);
+      return json(list.map((e) => ({ id: e.id, paidPaise: e.paidPaise, returnedPaise: 0, creditUsedPaise: 0, balanceDuePaise: balanceOverride[e.id] ?? (e.status === "FINALIZED" && e.paymentAccount === "PAYABLES" ? e.totalPaise - e.paidPaise : 0) })));
+    }
     if (url.startsWith("/api/expenses")) return Array.isArray(list) ? json(list) : json({ error: "boom" }, list.status);
     return json({}, 404);
   }));
@@ -90,6 +97,15 @@ describe("Expense list", () => {
     expect(within(part).getByText("Om Publishers")).toBeTruthy();
     expect(within(part).getByText("Partly paid")).toBeTruthy();
     expect(within(part).getByText("500.00")).toBeTruthy(); // 800 total - 300 paid, from the server's two figures
+  });
+
+  it("shows the server's balance even when it differs from total minus paid", async () => {
+    balanceOverride = { e3: 123400 }; // 800.00 total less 300.00 paid would be 500.00
+    renderPage();
+    await screen.findByText("Courier");
+    const part = screen.getByText("Courier").closest("tr")!;
+    expect(within(part).getByText("1,234.00")).toBeTruthy();
+    expect(within(part).queryByText("500.00")).toBeNull();
   });
 
   it("filters by tab and by search, and shows a Draft tab once a draft exists", async () => {

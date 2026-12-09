@@ -18,7 +18,7 @@ import {
   useBills,
   useSupplierNames,
   type BillTabKey,
-  type PurchaseBill,
+  type BillRow,
 } from "../api.js";
 import { BillFirstTimeEmpty, BillListSkeleton, BillLoadError, BillNoMatch } from "./BillListStates.js";
 import { BillStatusTabs, TABPANEL_ID, tabId } from "./BillStatusTabs.js";
@@ -89,9 +89,9 @@ function BillList(): ReactElement {
   const currentPage = Math.min(page, pageCount);
   const pageRows = useMemo(() => shown.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE), [shown, currentPage]);
 
-  const open = (bill: PurchaseBill): void => void navigate(`/bills/${encodeURIComponent(bill.id)}`);
+  const open = (bill: BillRow): void => void navigate(`/bills/${encodeURIComponent(bill.id)}`);
 
-  const post = async (bill: PurchaseBill): Promise<void> => {
+  const post = async (bill: BillRow): Promise<void> => {
     if (busyId !== null) return;
     setBusyId(bill.id);
     setPostProblem(null);
@@ -108,7 +108,7 @@ function BillList(): ReactElement {
     }
   };
 
-  const onAction = (action: BillAction, bill: PurchaseBill): void => {
+  const onAction = (action: BillAction, bill: BillRow): void => {
     if (action === "Post") void post(bill);
     else if (action === "Pay") void navigate(`/bills/${encodeURIComponent(bill.id)}/pay`);
     else open(bill);

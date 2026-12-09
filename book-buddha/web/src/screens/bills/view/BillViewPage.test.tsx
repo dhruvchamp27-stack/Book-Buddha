@@ -49,6 +49,8 @@ function make(over: Partial<PurchaseBill> = {}): PurchaseBill {
 }
 
 let bill: PurchaseBill | { status: number; body: unknown };
+/** Set to make the fake server send a balance that is NOT total minus paid. */
+let balanceOverride: number | null;
 let payments: unknown;
 let returns: unknown;
 let cancelResult: { status: number; body: unknown };
@@ -61,6 +63,7 @@ beforeEach(() => {
   localStorage.clear();
   calls = [];
   bill = make();
+  balanceOverride = null;
   payments = [];
   returns = [];
   cancelResult = { status: 200, body: { reversalEntry: {} } };
@@ -84,6 +87,11 @@ beforeEach(() => {
       if (url.startsWith("/api/purchase-bills/p1/finalize")) {
         const next = finalizeResults.length > 1 ? finalizeResults.shift() : finalizeResults[0];
         return json(next?.body, next?.status);
+      }
+      if (url.startsWith("/api/purchase-bills/p1/totals")) {
+        if (!("number" in bill)) return json(bill.body, bill.status);
+        const owed = bill.status === "FINALIZED" && bill.paymentAccount === "PAYABLES";
+        return json({ paidPaise: bill.paidPaise, returnedPaise: 0, creditUsedPaise: 0, balanceDuePaise: balanceOverride ?? (owed ? bill.totalPaise - bill.paidPaise : 0) });
       }
       if (url.startsWith("/api/purchase-bills/")) {
         if ("number" in bill) return json(bill);
@@ -144,12 +152,25 @@ describe("Bill view: figures", () => {
     expect(row("Round off")).toBe("0.11");
     expect(row("Total")).toBe("14,509.00");
     expect(row("Paid")).toBe("1,234.00");
-    expect(row("Balance due")).toBe("13,275.00"); // total - paid, display only
+    expect(row("Balance due")).toBe("13,275.00"); // the server's balance
     expect(await within(doc).findByText("Om Publishers")).toBeTruthy();
     expect(within(doc).getByText("OM-1042")).toBeTruthy();
     expect(await within(doc).findByText("Book fair Oct")).toBeTruthy();
     expect(within(doc).getByText("22/10/25")).toBeTruthy();
     expect(within(doc).getByText("Delivered to the shop.")).toBeTruthy();
+  });
+
+  it("shows the server's balance even when it differs from total minus paid", async () => {
+    balanceOverride = 424200; // total 14,509.00 less paid 1,234.00 would be 13,275.00
+    renderPage();
+    await screen.findByLabelText("Bill actions");
+    const rail = screen.getByLabelText("Bill actions").textContent ?? "";
+    expect(rail).toContain("4,242.00");
+    expect(rail).not.toContain("13,275.00");
+    const doc = screen.getByLabelText("Bill PB-002").textContent ?? "";
+    expect(doc).toContain("Balance due");
+    expect(doc).toContain("4,242.00");
+    expect(doc).not.toContain("13,275.00");
   });
 
   it("shows each line's quantity, rate and GST %, falling back to the bill's rate", async () => {
@@ -180,6 +201,17 @@ describe("Bill view: figures", () => {
     expect(screen.getByRole("article").querySelector(".bill-print-mark")?.textContent).toBe("PAID");
   });
 
+  it("a bill paid at once shows Paid = the total, in the document and the rail, with the paid-at-the-time note", async () => {
+    bill = make({ paymentAccount: "CASH", paidPaise: 0, totalPaise: 295000 });
+    renderPage();
+    await loaded();
+    const doc = screen.getByLabelText("Bill PB-002").textContent ?? "";
+    expect(doc).toMatch(/Paid2,950\.00/);
+    expect(doc).toContain("Paid in cash/bank at the time");
+    expect(screen.getByLabelText("Bill actions").textContent).toMatch(/Paid2,950\.00/);
+    expect(screen.getByLabelText("Bill actions").textContent).toMatch(/Balance due₹ 0\.00/);
+  });
+
   it("says when a bill cannot be found", async () => {
     bill = { status: 404, body: { message: "Purchase bill p1 was not found." } };
     renderPage();
@@ -192,7 +224,7 @@ describe("Bill view: actions by state", () => {
     renderPage();
     await loaded();
     expect(button("Pay")).not.toBeNull();
-    expect(button("New return")).not.toBeNull();
+    expect(button("New debit note")).not.toBeNull();
     expect(button("Cancel bill…")).not.toBeNull();
     expect(button("Print")).not.toBeNull();
     expect(button("Post")).toBeNull();
@@ -203,7 +235,7 @@ describe("Bill view: actions by state", () => {
     renderPage();
     await loaded();
     expect(button("Pay")).toBeNull();
-    expect(button("New return")).not.toBeNull();
+    expect(button("New debit note")).not.toBeNull();
     expect(button("Cancel bill…")).not.toBeNull();
   });
 
@@ -212,7 +244,7 @@ describe("Bill view: actions by state", () => {
     renderPage();
     await loaded();
     expect(button("Pay")).toBeNull();
-    expect(button("New return")).toBeNull();
+    expect(button("New debit note")).toBeNull();
     expect(button("Cancel bill…")).toBeNull();
     expect(screen.getByText(/Reason: Wrong supplier/)).toBeTruthy();
   });
@@ -229,7 +261,7 @@ describe("Bill view: actions by state", () => {
     const user = userEvent.setup();
     renderPage();
     await loaded();
-    await user.click(button("New return") as HTMLElement);
+    await user.click(button("New debit note") as HTMLElement);
     expect(where()).toBe("/bills/p1/return");
   });
 });
@@ -245,7 +277,7 @@ describe("Bill view: Post a draft", () => {
     expect(screen.getByText("Not posted yet")).toBeTruthy();
     expect(button("Post")).not.toBeNull();
     expect(button("Pay")).toBeNull();
-    expect(button("New return")).toBeNull();
+    expect(button("New debit note")).toBeNull();
     expect(button("Cancel bill…")).toBeNull();
   });
 

@@ -3,7 +3,7 @@ import { Tip } from "@/components/ui/tooltip";
 import { FOCUS_RING } from "../../../app/BusinessSwitcher.js";
 import { formatRupees } from "../../../lib/format.js";
 import { formatDateShort } from "../../../lib/date-entry.js";
-import { billBalance, billState, overdueDays, type BillState, type PurchaseBill } from "../api.js";
+import { billPaid, billState, overdueDays, type BillState, type BillRow } from "../api.js";
 import { BillStatusChip } from "../BillStatusChip.js";
 
 /** "Post" a draft, "Pay" what is owed, "View" anything settled or cancelled. */
@@ -21,22 +21,25 @@ const TH = "sticky top-0 z-10 truncate whitespace-nowrap border-b border-border 
 const TD = "h-9 overflow-hidden whitespace-nowrap border-b border-border px-ds-2 text-body";
 const NUM = "text-right [font-variant-numeric:tabular-nums_lining-nums]";
 
+/** The supplier's invoice no. is the first thing to give way on a narrow screen (below 1100px wide) so Supplier keeps room. */
+const INVOICE_COL = "Supplier's invoice no.";
+const WIDE = "hidden min-[1100px]:table-cell";
 const COLUMNS: ReadonlyArray<readonly [string, number | undefined, boolean]> = [
   ["Date", 88, false],
-  ["Bill no.", 120, false],
-  ["Supplier's invoice no.", 150, false],
+  ["Bill no.", 110, false],
+  [INVOICE_COL, 130, false],
   ["Supplier", undefined, false],
-  ["Due", 150, false],
-  ["Total (₹)", 108, true],
-  ["Paid (₹)", 108, true],
-  ["Balance (₹)", 116, true],
-  ["Status", 116, false],
-  ["Action", 80, true],
+  ["Due", 100, false],
+  ["Total (₹)", 100, true],
+  ["Paid (₹)", 100, true],
+  ["Balance (₹)", 100, true],
+  ["Status", 100, false],
+  ["Action", 70, true],
 ];
 
 const plural = (n: number): string => `${n} ${n === 1 ? "day" : "days"}`;
 
-/** The bills of one page. Amounts are the server's; the Balance column is total minus paid, for display only. */
+/** The bills of one page. Amounts are the server's; the Balance column is the server balance. */
 export function BillTable({
   rows,
   suppliers,
@@ -45,27 +48,27 @@ export function BillTable({
   onOpen,
   onAction,
 }: {
-  rows: readonly PurchaseBill[];
+  rows: readonly BillRow[];
   suppliers: ReadonlyMap<string, string>;
   today: string | undefined;
   /** The bill being posted right now: its button is off so a second click cannot post twice. */
   busyId: string | null;
-  onOpen: (bill: PurchaseBill) => void;
-  onAction: (action: BillAction, bill: PurchaseBill) => void;
+  onOpen: (bill: BillRow) => void;
+  onAction: (action: BillAction, bill: BillRow) => void;
 }): ReactElement {
   return (
     <div className="max-h-[560px] overflow-auto">
-      <table className="w-full min-w-[1060px] table-fixed border-collapse">
+      <table className="w-full min-w-[908px] table-fixed border-collapse min-[1100px]:min-w-[1038px]">
         <caption className="sr-only">Bills</caption>
         <colgroup>
           {COLUMNS.map(([name, width]) => (
-            <col key={name} style={width ? { width } : undefined} />
+            <col key={name} className={name === INVOICE_COL ? "hidden min-[1100px]:table-column" : undefined} style={width ? { width } : undefined} />
           ))}
         </colgroup>
         <thead>
           <tr>
             {COLUMNS.map(([name, , right]) => (
-              <th key={name} scope="col" className={`${TH} ${right ? "text-right" : "text-left"}`}>
+              <th key={name} scope="col" className={`${TH} ${right ? "text-right" : "text-left"} ${name === INVOICE_COL ? WIDE : ""}`}>
                 {name === "Action" ? <span className="sr-only">Action</span> : name}
               </th>
             ))}
@@ -100,7 +103,7 @@ export function BillTable({
                     </button>
                   </Tip>
                 </td>
-                <td className={TD}>
+                <td className={`${TD} ${WIDE}`}>
                   <Tip whenTruncated label={bill.supplierInvoiceNumber ?? ""}>
                     <span className="block truncate">{bill.supplierInvoiceNumber ?? "—"}</span>
                   </Tip>
@@ -115,10 +118,10 @@ export function BillTable({
                   {late !== null && <span className="text-caption">{` · Overdue ${plural(late)}`}</span>}
                 </td>
                 <td className={`${TD} ${NUM}`}>{formatRupees(bill.totalPaise)}</td>
-                <td className={`${TD} ${NUM}`}>{state === "DRAFT" || cancelled ? "" : formatRupees(bill.paidPaise)}</td>
+                <td className={`${TD} ${NUM}`}>{state === "DRAFT" || cancelled ? "" : formatRupees(billPaid(bill))}</td>
                 <td className={`${TD} ${NUM}`}>
                   {state === "DRAFT" || cancelled ? null : (
-                    <span className={billBalance(bill) > 0 ? "text-text" : "text-text-muted"}>{formatRupees(billBalance(bill))}</span>
+                    <span className={bill.balanceDuePaise > 0 ? "text-text" : "text-text-muted"}>{formatRupees(bill.balanceDuePaise)}</span>
                   )}
                 </td>
                 <td className={TD}>

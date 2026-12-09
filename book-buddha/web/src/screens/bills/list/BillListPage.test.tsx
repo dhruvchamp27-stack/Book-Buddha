@@ -53,6 +53,8 @@ const BILLS: PurchaseBill[] = [
 
 let list: unknown;
 let listStatus: number;
+/** Balances the fake server sends; by default what the real one works out for a posted bill (total less paid). */
+let balanceOverride: Record<string, number>;
 let finalizeResults: Array<{ status: number; body: unknown }>;
 let calls: Array<{ method: string; url: string; body?: unknown }>;
 
@@ -63,6 +65,7 @@ beforeEach(() => {
   calls = [];
   list = BILLS;
   listStatus = 200;
+  balanceOverride = {};
   finalizeResults = [{ status: 200, body: { journalEntry: {} } }];
   toast.success.mockClear();
   vi.stubGlobal(
@@ -76,6 +79,17 @@ beforeEach(() => {
       if (url.includes("/finalize")) {
         const next = finalizeResults.length > 1 ? finalizeResults.shift() : finalizeResults[0];
         return json(next?.body, next?.status);
+      }
+      if (url.startsWith("/api/purchase-bills/balances")) {
+        return json(
+          (list as PurchaseBill[]).map((b) => ({
+            id: b.id,
+            paidPaise: b.paidPaise,
+            returnedPaise: 0,
+            creditUsedPaise: 0,
+            balanceDuePaise: balanceOverride[b.id] ?? (b.status === "FINALIZED" ? b.totalPaise - b.paidPaise : 0),
+          })),
+        );
       }
       if (url.startsWith("/api/purchase-bills")) return json(listStatus === 200 ? list : { message: "boom" }, listStatus);
       return json({}, 404);
@@ -157,7 +171,7 @@ describe("Bill list: tabs and counts", () => {
 });
 
 describe("Bill list: rows", () => {
-  it("shows the figures with Indian grouping and total minus paid as the balance", async () => {
+  it("shows the figures with Indian grouping and the server's balance", async () => {
     renderPage();
     await ready();
     const pb1 = within(rowFor("PB-001"));
@@ -174,6 +188,33 @@ describe("Bill list: rows", () => {
     expect(pb4.getByText("1,000.00")).toBeTruthy(); // 1,200 - 200
     expect(pb4.getByText("Partly paid")).toBeTruthy();
     expect(pb4.getByText(/Overdue 23 days/)).toBeTruthy();
+  });
+
+  it("a bill paid at once shows Paid = its total in the list", async () => {
+    list = [bill({ id: "p9", number: "PB-009", paymentAccount: "CASH", totalPaise: 295000, paidPaise: 0, supplierId: "s1" })];
+    balanceOverride = { p9: 0 };
+    renderPage();
+    await ready();
+    expect(within(rowFor("PB-009")).getAllByText("2,950.00", { selector: "td" })).toHaveLength(2); // total and paid
+  });
+
+  it("keeps Supplier on a narrow screen: the supplier's invoice no. column only shows from 1100px", async () => {
+    renderPage();
+    await ready();
+    const th = screen.getByRole("columnheader", { name: "Supplier's invoice no.", hidden: true });
+    expect(th.className).toContain("hidden");
+    expect(th.className).toContain("min-[1100px]:table-cell");
+    expect(screen.getByRole("table", { hidden: true }).className).toContain("min-w-[908px]");
+  });
+
+  it("shows the server's balance even when it differs from total minus paid", async () => {
+    balanceOverride = { p4: 777700 }; // total 1,200.00 less paid 200.00 would be 1,000.00
+    renderPage();
+    await ready();
+    const pb4 = within(rowFor("PB-004"));
+    expect(pb4.getByText("7,777.00")).toBeTruthy();
+    expect(pb4.queryByText("1,000.00")).toBeNull();
+    expect(calls.some((c) => c.url.startsWith("/api/purchase-bills/balances"))).toBe(true);
   });
 
   it("offers Post on a draft, Pay on what is owed, View on paid and cancelled", async () => {

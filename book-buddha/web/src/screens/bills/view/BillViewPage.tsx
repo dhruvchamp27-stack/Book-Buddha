@@ -8,7 +8,7 @@ import { useCurrentBusiness } from "../../../app/BusinessSwitcher.js";
 import { ApiError } from "../../../lib/api.js";
 import { dayDiff, useAppToday, useFairNames } from "../../invoices/api.js";
 import { useMoneyWords } from "../../invoices/view/api.js";
-import { billBalance, billState, finalizeBill, refreshAfterBillChange, useBill, useSupplierNames } from "../api.js";
+import { billState, finalizeBill, refreshAfterBillChange, useBill, useSupplierNames } from "../api.js";
 import { BillStatusChip } from "../BillStatusChip.js";
 import { BillDocument } from "./BillDocument.js";
 import { BillRail } from "./BillRail.js";
@@ -118,7 +118,7 @@ export function BillViewPage({
       <div data-print="hide" className="flex flex-wrap items-center gap-ds-3">
         <h1 className="m-0 text-h1">{data.number}</h1>
         <BillStatusChip state={state} />
-        {owing && billBalance(data) > 0 && dueNote(data.dueDate, today)}
+        {owing && data.balanceDuePaise > 0 && dueNote(data.dueDate, today)}
       </div>
 
       {state === "DRAFT" && (

@@ -5,7 +5,7 @@ import { FOCUS_RING, useBusinesses, useCurrentBusiness } from "../../../app/Busi
 import { formatDateShort } from "../../../lib/date-entry.js";
 import { PlusIcon, RetryIcon, SearchIcon } from "../../../ui/icons.js";
 import { useFairNames } from "../../invoices/api.js";
-import { balanceOf, matchesTab, paidOf, stateOf, useExpenses, useSupplierNames, type ExpenseRecord, type ExpenseTab } from "../api.js";
+import { matchesTab, paidOf, stateOf, useExpenses, useSupplierNames, type ExpenseRow, type ExpenseTab } from "../api.js";
 import { ExpenseStatusChip } from "../StatusChip.js";
 
 const TABPANEL_ID = "expense-list-panel";
@@ -146,7 +146,7 @@ function ExpenseList(): ReactElement {
               </button>
             </div>
           ) : (
-            <table className="w-full min-w-[960px] border-collapse">
+            <table className="w-full min-w-[880px] border-collapse min-[1100px]:min-w-[960px]">
               <caption className="sr-only">Expenses</caption>
               <thead>
                 <tr>
@@ -154,7 +154,7 @@ function ExpenseList(): ReactElement {
                   <th scope="col" className={`${TH} w-[120px]`}>No.</th>
                   <th scope="col" className={TH}>Description</th>
                   <th scope="col" className={`${TH} w-[150px]`}>Supplier</th>
-                  <th scope="col" className={`${TH} w-[130px]`}>Fair</th>
+                  <th scope="col" className={`${TH} hidden w-[130px] min-[1100px]:table-cell`}>Fair</th>
                   <th scope="col" className={`${TH} w-[110px] text-right`}>Total</th>
                   <th scope="col" className={`${TH} w-[110px] text-right`}>Paid</th>
                   <th scope="col" className={`${TH} w-[110px] text-right`}>Balance</th>
@@ -187,7 +187,7 @@ function ExpenseList(): ReactElement {
   );
 }
 
-function Row({ e, suppliers, fairs }: { e: ExpenseRecord; suppliers: ReadonlyMap<string, string>; fairs: ReadonlyMap<string, string> }): ReactElement {
+function Row({ e, suppliers, fairs }: { e: ExpenseRow; suppliers: ReadonlyMap<string, string>; fairs: ReadonlyMap<string, string> }): ReactElement {
   const state = stateOf(e);
   const open = e.status === "FINALIZED";
   const cancelled = e.status === "CANCELLED";
@@ -199,10 +199,10 @@ function Row({ e, suppliers, fairs }: { e: ExpenseRecord; suppliers: ReadonlyMap
       </td>
       <td className={`${TD} max-w-0 truncate`} title={e.description}>{e.description}</td>
       <td className={`${TD} truncate`}>{e.supplierId !== null ? (suppliers.get(e.supplierId) ?? "—") : "—"}</td>
-      <td className={`${TD} truncate`}>{e.fairId !== undefined ? (fairs.get(e.fairId) ?? "—") : "—"}</td>
+      <td className={`${TD} hidden truncate min-[1100px]:table-cell`}>{e.fairId !== undefined ? (fairs.get(e.fairId) ?? "—") : "—"}</td>
       <td className={`${TD} text-right`}><MoneyText paise={e.totalPaise} /></td>
       <td className={`${TD} text-right`}>{open ? <MoneyText paise={paidOf(e)} /> : "—"}</td>
-      <td className={`${TD} text-right`}>{open ? <MoneyText paise={balanceOf(e)} /> : "—"}</td>
+      <td className={`${TD} text-right`}>{open ? <MoneyText paise={e.balanceDuePaise} /> : "—"}</td>
       <td className={TD}><ExpenseStatusChip state={state} /></td>
     </tr>
   );

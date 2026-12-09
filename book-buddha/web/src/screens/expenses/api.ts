@@ -61,25 +61,24 @@ export type ExpenseTab = "all" | "draft" | "unpaid" | "paid" | "cancelled";
  * What has been paid. A paid-now (CASH) expense was paid when it was posted, so the whole total counts as paid;
  * an on-credit one has only the supplier payments the server adds up in `paidPaise`. Draft and cancelled: nothing paid.
  */
-export function paidOf(e: ExpenseRecord): number {
+export function paidOf(e: ExpenseRow): number {
   if (e.status !== "FINALIZED") return 0;
   return e.paymentAccount === "CASH" ? e.totalPaise : e.paidPaise;
 }
 
-/** Still owed: the server's total less the server's paid. Only an open (posted) expense owes anything. */
-export function balanceOf(e: ExpenseRecord): number {
-  return e.status === "FINALIZED" ? e.totalPaise - paidOf(e) : 0;
-}
+/** An expense with the server's balance joined on: GET /expenses/balances (lists) or GET /expenses/:id/totals (one). */
+export type ExpenseRow = ExpenseRecord & { balanceDuePaise: number };
 
-export function stateOf(e: ExpenseRecord): ExpenseState {
+interface ExpenseBalance { paidPaise: number; balanceDuePaise: number }
+
+export function stateOf(e: Pick<ExpenseRow, "status" | "paymentAccount" | "paidPaise" | "balanceDuePaise">): ExpenseState {
   if (e.status === "DRAFT") return "DRAFT";
   if (e.status === "CANCELLED") return "CANCELLED";
-  const paid = paidOf(e);
-  if (paid >= e.totalPaise) return "PAID";
-  return paid > 0 ? "PARTLY_PAID" : "UNPAID";
+  if (e.balanceDuePaise <= 0) return "PAID";
+  return e.paidPaise > 0 ? "PARTLY_PAID" : "UNPAID";
 }
 
-export function matchesTab(e: ExpenseRecord, tab: ExpenseTab): boolean {
+export function matchesTab(e: ExpenseRow, tab: ExpenseTab): boolean {
   const s = stateOf(e);
   switch (tab) {
     case "all": return true;
@@ -95,17 +94,30 @@ export interface Named { id: string; name: string; active?: boolean }
 export const expensesKey = (businessId: string | null) => ["expenses", businessId] as const;
 export const expenseKey = (id: string | undefined) => ["expense", id] as const;
 
-export function useExpenses(businessId: string | null) {
-  return useQuery({
-    queryKey: expensesKey(businessId),
-    queryFn: () => apiGet<ExpenseRecord[]>("/expenses", { businessId: businessId ?? undefined }),
+/** The expenses (GET /expenses) with the server's balance for each (GET /expenses/balances), joined by id. */
+async function listExpenseRows(businessId: string | null): Promise<ExpenseRow[]> {
+  const params = { businessId: businessId ?? undefined };
+  const [rows, balances] = await Promise.all([apiGet<ExpenseRecord[]>("/expenses", params), apiGet<Array<ExpenseBalance & { id: string }>>("/expenses/balances", params)]);
+  const byId = new Map(balances.map((b) => [b.id, b]));
+  return rows.map((e) => {
+    const b = byId.get(e.id);
+    if (b === undefined) throw new Error(`No balance came back for expense ${e.number}.`);
+    return { ...e, paidPaise: b.paidPaise, balanceDuePaise: b.balanceDuePaise };
   });
+}
+
+export function useExpenses(businessId: string | null) {
+  return useQuery({ queryKey: expensesKey(businessId), queryFn: () => listExpenseRows(businessId) });
 }
 
 export function useExpense(id: string | undefined) {
   return useQuery({
     queryKey: expenseKey(id),
-    queryFn: () => apiGet<ExpenseRecord>(`/expenses/${encodeURIComponent(id ?? "")}`),
+    queryFn: async (): Promise<ExpenseRow> => {
+      const key = encodeURIComponent(id ?? "");
+      const [e, totals] = await Promise.all([apiGet<ExpenseRecord>(`/expenses/${key}`), apiGet<ExpenseBalance>(`/expenses/${key}/totals`)]);
+      return { ...e, paidPaise: totals.paidPaise, balanceDuePaise: totals.balanceDuePaise };
+    },
     enabled: id !== undefined,
     retry: false,
   });

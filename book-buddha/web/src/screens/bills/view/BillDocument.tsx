@@ -1,7 +1,7 @@
 import type { ReactElement } from "react";
 import { MoneyText } from "@/components/ui/money-text";
 import { formatDateShort } from "../../../lib/date-entry.js";
-import { billBalance, billState, type PurchaseBill } from "../api.js";
+import { billPaid, billState, type BillRow } from "../api.js";
 import "./bill-print.css";
 
 const percent = (basisPoints: number): string => String(basisPoints / 100);
@@ -28,11 +28,11 @@ function Fact({ label, children }: { label: string; children: string }): ReactEl
 
 /**
  * The bill as a document: supplier, dates, lines, totals, notes. Every amount is the server's figure
- * (subtotal, discount, extra charge, taxable, tax, round off, total, paid); "Balance due" is total minus paid, display only.
+ * (subtotal, discount, extra charge, taxable, tax, round off, total, paid); "Balance due" is the server balance.
  * The server sends no amount per line, so the lines show quantity, rate and GST % only.
  */
 export function BillDocument(props: {
-  bill: PurchaseBill;
+  bill: BillRow;
   supplierName: string | undefined;
   fairName: string | undefined;
   accountWords: string;
@@ -121,8 +121,8 @@ export function BillDocument(props: {
             <Row label="GST" paise={bill.taxPaise} />
             <Row label="Round off" paise={bill.roundOffPaise} />
             <Row label="Total" paise={bill.totalPaise} strong />
-            <Row label="Paid" paise={bill.paidPaise} />
-            <Row label="Balance due" paise={billBalance(bill)} strong />
+            <Row label="Paid" paise={billPaid(bill)} />
+            <Row label="Balance due" paise={bill.balanceDuePaise} strong />
           </dl>
         </section>
       </div>

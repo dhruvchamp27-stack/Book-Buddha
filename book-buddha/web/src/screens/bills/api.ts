@@ -86,30 +86,46 @@ export const TAB_LABELS: ReadonlyArray<readonly [BillTabKey, string]> = [
   ["cancelled", "Cancelled"],
 ];
 
-/**
- * What is still owed, for display only: the server's total minus the server's paid.
- * (The bills routes send no balance field, unlike invoices' balanceDuePaise.) Never used to post anything.
- */
-export const billBalance = (bill: Pick<PurchaseBill, "totalPaise" | "paidPaise">): number => bill.totalPaise - bill.paidPaise;
+/** The server's figures for one bill: GET /purchase-bills/balances (one row per bill) and GET /purchase-bills/:id/totals. */
+export interface BillBalance {
+  paidPaise: number;
+  returnedPaise: number;
+  creditUsedPaise: number;
+  /** What is still owed, worked out by the server (0 for a draft, cancelled or paid-now bill). */
+  balanceDuePaise: number;
+}
 
-export function billState(bill: PurchaseBill): BillState {
+/** A bill with the server's balance joined on. Nothing here is computed in the browser. */
+export type BillRow = PurchaseBill & { balanceDuePaise: number; returnedPaise: number; creditUsedPaise: number };
+
+/** The state a bill shows, read off the server's balance: nothing owed is PAID; part-settled is PARTLY_PAID. */
+export function billState(bill: Pick<BillRow, "status" | "paidPaise" | "balanceDuePaise">): BillState {
   if (bill.status === "DRAFT") return "DRAFT";
   if (bill.status === "CANCELLED") return "CANCELLED";
-  const balance = billBalance(bill);
-  if (balance <= 0) return "PAID";
+  if (bill.balanceDuePaise <= 0) return "PAID";
   return bill.paidPaise > 0 ? "PARTLY_PAID" : "UNPAID";
+}
+
+/**
+ * What the Paid figure shows. A bill paid at the time of posting has no supplier payment, so the server's
+ * `paidPaise` is 0: show the bill's own total instead (a selection of a server figure, as for paid-now expenses).
+ * Draft and cancelled: nothing paid.
+ */
+export function billPaid(bill: Pick<BillRow, "status" | "paymentAccount" | "totalPaise" | "paidPaise">): number {
+  if (bill.status !== "FINALIZED") return 0;
+  return bill.paymentAccount === "CASH" ? bill.totalPaise : bill.paidPaise;
 }
 
 const isOwing = (s: BillState): boolean => s === "UNPAID" || s === "PARTLY_PAID";
 
 /** Days past due on the app's date (never the system clock); null when not overdue or unknown. */
-export function overdueDays(bill: PurchaseBill, today: string | undefined): number | null {
+export function overdueDays(bill: BillRow, today: string | undefined): number | null {
   if (!today || !bill.dueDate || !isOwing(billState(bill))) return null;
   const late = dayDiff(bill.dueDate, today);
   return late > 0 ? late : null;
 }
 
-export function matchesTab(bill: PurchaseBill, tab: BillTabKey, today: string | undefined): boolean {
+export function matchesTab(bill: BillRow, tab: BillTabKey, today: string | undefined): boolean {
   const s = billState(bill);
   switch (tab) {
     case "all":
@@ -127,7 +143,7 @@ export function matchesTab(bill: PurchaseBill, tab: BillTabKey, today: string | 
   }
 }
 
-export function tabCounts(bills: readonly PurchaseBill[], today: string | undefined): Record<BillTabKey, number> {
+export function tabCounts(bills: readonly BillRow[], today: string | undefined): Record<BillTabKey, number> {
   const counts: Record<BillTabKey, number> = { all: 0, draft: 0, unpaid: 0, overdue: 0, paid: 0, cancelled: 0 };
   for (const bill of bills) for (const [key] of TAB_LABELS) if (matchesTab(bill, key, today)) counts[key] += 1;
   return counts;
@@ -135,10 +151,10 @@ export function tabCounts(bills: readonly PurchaseBill[], today: string | undefi
 
 /** Search (bill no., supplier's invoice no., supplier name) and the supplier filter. The tab is applied separately. */
 export function filterBills(
-  bills: readonly PurchaseBill[],
+  bills: readonly BillRow[],
   filter: { search?: string; supplierId?: string },
   supplierNames: ReadonlyMap<string, string>,
-): PurchaseBill[] {
+): BillRow[] {
   const q = filter.search?.trim().toLowerCase() ?? "";
   return bills.filter((bill) => {
     if (filter.supplierId && bill.supplierId !== filter.supplierId) return false;
@@ -166,15 +182,32 @@ export const cancelBill = (id: string, reason?: string): Promise<{ reversalEntry
   return apiPost<{ reversalEntry: unknown }>(`/purchase-bills/${encodeURIComponent(id)}/cancel`, trimmed === "" ? {} : { reason: trimmed });
 };
 
+/** The bills (GET /purchase-bills) with the server's balance for each (GET /purchase-bills/balances), joined by id. */
+export async function listBillRows(businessId: string | undefined): Promise<BillRow[]> {
+  const [bills, balances] = await Promise.all([listBills({ businessId }), apiGet<Array<BillBalance & { id: string }>>("/purchase-bills/balances", { businessId })]);
+  const byId = new Map(balances.map((b) => [b.id, b]));
+  return bills.map((bill) => {
+    const b = byId.get(bill.id);
+    if (b === undefined) throw new Error(`No balance came back for bill ${bill.number}.`);
+    return { ...bill, paidPaise: b.paidPaise, returnedPaise: b.returnedPaise, creditUsedPaise: b.creditUsedPaise, balanceDuePaise: b.balanceDuePaise };
+  });
+}
+
+/** One bill with the server's balance for it (GET /purchase-bills/:id/totals). */
+export async function getBillRow(id: string): Promise<BillRow> {
+  const [bill, totals] = await Promise.all([getBill(id), apiGet<BillBalance>(`/purchase-bills/${encodeURIComponent(id)}/totals`)]);
+  return { ...bill, paidPaise: totals.paidPaise, returnedPaise: totals.returnedPaise, creditUsedPaise: totals.creditUsedPaise, balanceDuePaise: totals.balanceDuePaise };
+}
+
 export const billsKey = (businessId: string | null | undefined) => ["purchase-bills", businessId ?? null] as const;
 export const billKey = (id: string | undefined) => ["purchase-bill", id] as const;
 
 export function useBills(businessId: string | undefined) {
-  return useQuery({ queryKey: billsKey(businessId), queryFn: () => listBills({ businessId }) });
+  return useQuery({ queryKey: billsKey(businessId), queryFn: () => listBillRows(businessId) });
 }
 
 export function useBill(id: string | undefined) {
-  return useQuery({ queryKey: billKey(id), queryFn: () => getBill(id ?? ""), enabled: id !== undefined, retry: false });
+  return useQuery({ queryKey: billKey(id), queryFn: () => getBillRow(id ?? ""), enabled: id !== undefined, retry: false });
 }
 
 export function useBillPayments(billId: string) {

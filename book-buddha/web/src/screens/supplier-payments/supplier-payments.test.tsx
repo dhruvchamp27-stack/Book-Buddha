@@ -298,7 +298,8 @@ describe("Supplier statement", () => {
     expect(screen.getAllByText("(9,000.00)").length).toBe(1);
     expect(screen.getAllByText("(1,000.00)").length).toBe(2);
     expect(screen.getByText(/Closing balance/).textContent).toContain("(1,000.00)");
-    expect(screen.getByText("Purchase return")).toBeTruthy();
+    expect(screen.getByText("Debit note")).toBeTruthy();
+    expect(screen.queryByText("Purchase return")).toBeNull();
     await waitFor(() => expect(screen.getAllByRole("link", { name: "PB-001" })[0]?.getAttribute("href")).toBe("/bills/b1"));
   });
 });
