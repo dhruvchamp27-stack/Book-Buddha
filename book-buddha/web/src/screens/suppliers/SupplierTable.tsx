@@ -22,6 +22,7 @@ function RowMenu({
   onEdit: (row: SupplierRow) => void;
   onToggleActive: (row: SupplierRow) => void;
 }): ReactElement {
+  const navigate = useNavigate();
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger
@@ -34,6 +35,15 @@ function RowMenu({
         <DropdownMenu.Content align="end" sideOffset={4} className="z-50 min-w-[200px] rounded-md border border-border bg-surface p-1 shadow-lg">
           <DropdownMenu.Item className={itemClass} onSelect={() => onEdit(row)}>
             Edit
+          </DropdownMenu.Item>
+          <DropdownMenu.Item className={itemClass} onSelect={() => void navigate(`/bills/new?supplierId=${encodeURIComponent(row.id)}`)}>
+            New bill
+          </DropdownMenu.Item>
+          <DropdownMenu.Item className={itemClass} onSelect={() => void navigate(`/suppliers/${encodeURIComponent(row.id)}/statement`)}>
+            View statement
+          </DropdownMenu.Item>
+          <DropdownMenu.Item className={itemClass} onSelect={() => void navigate(`/suppliers/${encodeURIComponent(row.id)}/credits`)}>
+            Credits
           </DropdownMenu.Item>
           <DropdownMenu.Item className={itemClass} onSelect={() => onToggleActive(row)}>
             {row.active ? "Mark inactive" : "Mark active"}

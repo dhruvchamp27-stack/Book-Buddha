@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState, type ReactElement } from "react";
-import { createBrowserRouter, Navigate, RouterProvider, useNavigate } from "react-router";
+import { createBrowserRouter, Navigate, RouterProvider, useNavigate, useParams } from "react-router";
 import { AuthGate } from "../AuthGate.js";
 import { ComingNextPage } from "../ui/ComingSoon.js";
 import { CustomerFormPage } from "../screens/customers/CustomerFormPage.js";
@@ -23,6 +23,18 @@ import { CreditNoteEditorPage } from "../screens/credit-notes/CreditNoteEditorPa
 import { CreditNoteListPage } from "../screens/credit-notes/CreditNoteListPage.js";
 import { CreditNoteViewPage } from "../screens/credit-notes/CreditNoteViewPage.js";
 import { CustomerCreditsPanel } from "../screens/credits/CustomerCreditsPanel.js";
+import { BillListPage } from "../screens/bills/list/BillListPage.js";
+import { BillEditorPage } from "../screens/bills/editor/BillEditorPage.js";
+import { BillViewPage } from "../screens/bills/view/BillViewPage.js";
+import { ExpenseListPage } from "../screens/expenses/list/ExpenseListPage.js";
+import { ExpenseFormPage } from "../screens/expenses/form/ExpenseFormPage.js";
+import { ExpenseViewPage } from "../screens/expenses/view/ExpenseViewPage.js";
+import { BillPayRoute, ExpensePayRoute } from "../screens/supplier-payments/PaySupplierPanel.js";
+import { SupplierPaymentListPage } from "../screens/supplier-payments/SupplierPaymentListPage.js";
+import { SupplierStatementPanel } from "../screens/supplier-payments/SupplierStatementPanel.js";
+import { SupplierReturnEditorPage } from "../screens/supplier-returns/editor/SupplierReturnEditorPage.js";
+import { SupplierReturnViewPage } from "../screens/supplier-returns/view/SupplierReturnViewPage.js";
+import { SupplierCreditsPanel } from "../screens/supplier-credits/SupplierCreditsPanel.js";
 import { AppShell } from "./AppShell.js";
 import { Providers } from "./providers.js";
 import { NotFound, RouteError } from "./RouteError.js";
@@ -42,6 +54,13 @@ function Root(): ReactElement {
       </Providers>
     </AuthGate>
   );
+}
+
+/** /suppliers/:id/credits: the supplier credits side sheet, open on its own; closing goes back to the suppliers list. */
+function SupplierCreditsRoute(): ReactElement {
+  const { id = "" } = useParams();
+  const navigate = useNavigate();
+  return <SupplierCreditsPanel supplierId={id} open onOpenChange={(o) => { if (!o) void navigate("/suppliers"); }} />;
 }
 
 export const routes = [
@@ -88,6 +107,20 @@ export const routes = [
       { path: "payments", element: <PaymentListPage /> },
       { path: "customers/:id/statement", element: <CustomerStatementPanel /> },
       { path: "customers/:id/credits", element: <CustomerCreditsPanel /> },
+      // Phase 6 (Buy and pay). Pay opens its side panel over the bill or expense it pays.
+      { path: "bills", element: <BillListPage /> },
+      { path: "bills/new", element: <BillEditorPage /> },
+      { path: "bills/:id", element: <BillViewPage /> },
+      { path: "bills/:id/pay", element: <><BillViewPage /><BillPayRoute /></> },
+      { path: "bills/:id/return", element: <SupplierReturnEditorPage /> },
+      { path: "supplier-returns/:returnId", element: <SupplierReturnViewPage /> },
+      { path: "expenses", element: <ExpenseListPage /> },
+      { path: "expenses/new", element: <ExpenseFormPage /> },
+      { path: "expenses/:id", element: <ExpenseViewPage /> },
+      { path: "expenses/:id/pay", element: <><ExpenseViewPage /><ExpensePayRoute /></> },
+      { path: "supplier-payments", element: <SupplierPaymentListPage /> },
+      { path: "suppliers/:id/statement", element: <SupplierStatementPanel /> },
+      { path: "suppliers/:id/credits", element: <><SupplierListPage /><SupplierCreditsRoute /></> },
       { path: "items", element: <ItemListPage /> },
       { path: "items/new", element: <ItemFormPage /> },
       { path: "items/:id", element: <ItemFormPage /> },
