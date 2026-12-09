@@ -21,6 +21,7 @@ export interface ItemOption {
   name: string;
   description: string | null;
   sellingPricePaise: number | null;
+  costPricePaise?: number | null;
   defaultTaxRateBasisPoints?: number | null;
   active: boolean;
 }

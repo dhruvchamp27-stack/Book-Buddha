@@ -6,8 +6,9 @@ import type { FormState } from "./form-state.js";
 
 /** "On credit" (default) or "Paid now" with the money account, mode and reference. */
 export function PaymentBlock(props: {
-  form: FormState;
-  patch: (p: Partial<FormState>) => void;
+  /** Only the four payment fields are used, so the bill editor's own form fits too. */
+  form: Pick<FormState, "payNow" | "moneyAccount" | "paymentMode" | "paymentReference">;
+  patch: (p: Partial<Pick<FormState, "payNow" | "moneyAccount" | "paymentMode" | "paymentReference">>) => void;
   banks: readonly BankAccountOption[];
   modes: readonly PaymentModeOption[];
   error?: string | undefined;

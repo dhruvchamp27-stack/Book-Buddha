@@ -32,6 +32,10 @@ export function LineItemsGrid(props: {
   onItemPicked?: (item: ItemOption) => void;
   onAdd: () => void;
   onRemove: (key: string) => void;
+  /** Screen-reader caption. Default "Invoice lines". */
+  caption?: string;
+  /** The rate (paise) an item fills in when picked. Default: its selling price. */
+  rateFor?: (item: ItemOption) => number | null;
 }): ReactElement {
   const { lines, errors } = props;
   const activeItems = props.items.filter((i) => i.active);
@@ -43,7 +47,8 @@ export function LineItemsGrid(props: {
       return;
     }
     const patch: Partial<LineState> = { itemId, description: item.name };
-    if (item.sellingPricePaise !== null) patch.rate = formatRupees(item.sellingPricePaise);
+    const rateP = props.rateFor !== undefined ? props.rateFor(item) : item.sellingPricePaise;
+    if (rateP !== null) patch.rate = formatRupees(rateP);
     if (item.defaultTaxRateBasisPoints !== null && item.defaultTaxRateBasisPoints !== undefined) patch.gst = bpToPercent(item.defaultTaxRateBasisPoints);
     props.onChange(key, patch);
     props.onItemPicked?.(item);
@@ -59,7 +64,7 @@ export function LineItemsGrid(props: {
   return (
     <div className="flex flex-col gap-ds-2">
       <table className="w-full table-fixed border-collapse">
-        <caption className="sr-only">Invoice lines</caption>
+        <caption className="sr-only">{props.caption ?? "Invoice lines"}</caption>
         <thead>
           <tr className="border-b border-border">
             <th scope="col" className={`${TH} w-8`}>

@@ -14,7 +14,11 @@ export function PartyPicker(props: {
   disabled?: boolean;
   error?: string | undefined;
   note?: string | undefined;
+  /** Who is being picked. Default "customer"; the bill editor passes "supplier". */
+  noun?: "customer" | "supplier";
 }): ReactElement {
+  const noun = props.noun ?? "customer";
+  const Noun = noun === "supplier" ? "Supplier" : "Customer";
   const [search, setSearch] = useState("");
   const q = search.trim().toLowerCase();
   const options = props.customers.filter(
@@ -26,10 +30,10 @@ export function PartyPicker(props: {
   return (
     <div className="flex min-w-[240px] flex-col gap-1">
       <label htmlFor={props.id} className="text-small text-text-muted">
-        Customer <span aria-hidden="true" className="text-danger">*</span>
+        {Noun} <span aria-hidden="true" className="text-danger">*</span>
       </label>
       {props.customers.length > SEARCH_FROM && props.disabled !== true && (
-        <Input aria-label="Search customers" placeholder="Search customers" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <Input aria-label={`Search ${noun}s`} placeholder={`Search ${noun}s`} value={search} onChange={(e) => setSearch(e.target.value)} />
       )}
       <Select
         id={props.id}
@@ -41,7 +45,7 @@ export function PartyPicker(props: {
         aria-describedby={describedBy === "" ? undefined : describedBy}
         onChange={(e) => props.onChange(e.target.value)}
       >
-        <option value="">Choose a customer</option>
+        <option value="">{`Choose a ${noun}`}</option>
         {options.map((c) => (
           <option key={c.id} value={c.id}>
             {c.name}

@@ -21,6 +21,8 @@ export function TotalsPanel(props: {
   /** "idle" nothing to total yet; "unavailable" the route answered 404; "error" a plain message. */
   state: "ok" | "idle" | "unavailable" | "error";
   message?: string | undefined;
+  /** What the idle state says. Default is the invoice wording. */
+  idleText?: string;
 }): ReactElement {
   const [math, setMath] = useState(false);
   const t = props.totals;
@@ -38,7 +40,7 @@ export function TotalsPanel(props: {
       )}
       {props.state === "idle" && (
         <p role="status" className="text-small text-text-muted">
-          Choose a customer and fill in a line to see the totals.
+          {props.idleText ?? "Choose a customer and fill in a line to see the totals."}
         </p>
       )}
       {t !== undefined && props.state !== "unavailable" && (
