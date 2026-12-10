@@ -35,6 +35,15 @@ import { SupplierStatementPanel } from "../screens/supplier-payments/SupplierSta
 import { SupplierReturnEditorPage } from "../screens/supplier-returns/editor/SupplierReturnEditorPage.js";
 import { SupplierReturnViewPage } from "../screens/supplier-returns/view/SupplierReturnViewPage.js";
 import { SupplierCreditsPanel } from "../screens/supplier-credits/SupplierCreditsPanel.js";
+import { BankAccountsHomePage } from "../screens/banking/accounts/BankAccountsHomePage.js";
+import { BankRegisterPage } from "../screens/banking/register/BankRegisterPage.js";
+import { StatementImportPage } from "../screens/banking/import/StatementImportPage.js";
+import { BankRulesPage } from "../screens/banking/rules/BankRulesPage.js";
+import { MoneyMovementsPage } from "../screens/banking/money-movements/MoneyMovementsPage.js";
+import { VoucherFormPage } from "../screens/banking/money-movements/VoucherFormPage.js";
+import { VoucherViewPage } from "../screens/banking/money-movements/VoucherViewPage.js";
+import { TransferFormPage } from "../screens/banking/money-movements/TransferFormPage.js";
+import { TransferViewPage } from "../screens/banking/money-movements/TransferViewPage.js";
 import { AppShell } from "./AppShell.js";
 import { Providers } from "./providers.js";
 import { NotFound, RouteError } from "./RouteError.js";
@@ -121,6 +130,18 @@ export const routes = [
       { path: "supplier-payments", element: <SupplierPaymentListPage /> },
       { path: "suppliers/:id/statement", element: <SupplierStatementPanel /> },
       { path: "suppliers/:id/credits", element: <><SupplierListPage /><SupplierCreditsRoute /></> },
+      // Phase 7 Bank (S45). Review (7.4) and Reconcile (7.6) come next; until then they show the "comes next" page.
+      { path: "banking", element: <BankAccountsHomePage /> },
+      { path: "banking/rules", element: <BankRulesPage /> },
+      { path: "banking/movements", element: <MoneyMovementsPage /> },
+      { path: "banking/vouchers/new", element: <VoucherFormPage /> },
+      { path: "banking/vouchers/:id", element: <VoucherViewPage /> },
+      { path: "banking/transfers/new", element: <TransferFormPage /> },
+      { path: "banking/transfers/:id", element: <TransferViewPage /> },
+      { path: "banking/:code/register", element: <BankRegisterPage /> },
+      { path: "banking/:code/import", element: <StatementImportPage /> },
+      { path: "banking/:code/review", element: <ComingNextPage /> },
+      { path: "banking/:code/reconcile", element: <ComingNextPage /> },
       { path: "items", element: <ItemListPage /> },
       { path: "items/new", element: <ItemFormPage /> },
       { path: "items/:id", element: <ItemFormPage /> },

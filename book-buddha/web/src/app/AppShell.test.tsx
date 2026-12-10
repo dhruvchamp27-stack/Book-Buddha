@@ -39,13 +39,14 @@ function stubApi(today = "2026-03-31", fail: string[] = [], source = "system"): 
   );
 }
 
-function renderShell(): QueryClient {
+function renderShell(at = "/invoices"): QueryClient {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={["/invoices"]}>
+      <MemoryRouter initialEntries={[at]}>
         <Routes>
           <Route element={<AppShell />}>
+            <Route path="*" element={<h1>Some page</h1>} />
             <Route path="invoices" element={<h1>Invoices page</h1>} />
             <Route path="customers" element={<h1>Customers page</h1>} />
           </Route>
@@ -171,6 +172,24 @@ describe("AppShell", () => {
     }
     expect(current.className).toContain("bg-primary-tint");
     expect(other.className).not.toContain("bg-primary-tint");
+  });
+
+  it("highlights only the right Banking item, though /banking is a prefix of every bank page (S45)", () => {
+    const cases: Array<[string, string]> = [
+      ["/banking", "Bank accounts"],
+      ["/banking/HDFC/register", "Bank accounts"],
+      ["/banking/rules", "Bank rules"],
+      ["/banking/vouchers/new", "Transfers and vouchers"],
+      ["/banking/transfers/t1", "Transfers and vouchers"],
+    ];
+    for (const [path, expected] of cases) {
+      renderShell(path);
+      const nav = screen.getByRole("navigation", { name: "Sections" });
+      const lit = ["Bank accounts", "Bank rules", "Transfers and vouchers"].filter((name) =>
+        within(nav).getByRole("link", { name }).className.includes("bg-primary-tint"));
+      expect([path, lit]).toEqual([path, [expected]]);
+      cleanup();
+    }
   });
 
   it("shows the first company by name and lists the businesses in the switcher", async () => {

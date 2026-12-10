@@ -1,10 +1,12 @@
 import { Fragment, type ReactElement } from "react";
-import { NavLink, useMatch, useResolvedPath } from "react-router";
+import { NavLink, useLocation, useMatch, useResolvedPath } from "react-router";
 import { Tip } from "../components/ui/tooltip.js";
 import { ComingSoon } from "../ui/ComingSoon.js";
 import {
   BillsIcon,
+  BusinessIcon,
   ChallansIcon,
+  CheckIcon,
   CreditNotesIcon,
   CustomersIcon,
   FairsIcon,
@@ -26,6 +28,8 @@ interface Item {
   /** Route. "live" screens exist; "soon" ones lead to the "This screen comes next" page; none = greyed. */
   to?: string;
   icon: ReactElement;
+  /** When the page path alone decides (one route is a prefix of another's), the pages this item stands for. */
+  activeOn?: RegExp;
 }
 interface Group {
   title?: string;
@@ -65,6 +69,16 @@ const GROUPS: Group[] = [
       { label: "Purchase orders", icon: <PurchaseOrdersIcon /> },
     ],
   },
+  {
+    title: "Banking",
+    items: [
+      // "/banking" is a prefix of every bank page: Bank accounts stands for the home and one account's own pages.
+      { label: "Bank accounts", to: "/banking", icon: <BusinessIcon />, activeOn: /^\/banking(\/[^/]+\/(register|import|review|reconcile))?\/?$/ },
+      { label: "Reconcile", to: soon("reconcile"), icon: <CheckIcon /> },
+      { label: "Bank rules", to: "/banking/rules", icon: <SettingsIcon /> },
+      { label: "Transfers and vouchers", to: "/banking/movements", icon: <PaymentsIcon />, activeOn: /^\/banking\/(movements|vouchers|transfers)(\/|$)/ },
+    ],
+  },
   { title: "Insights", items: [{ label: "Reports", to: soon("reports"), icon: <ReportsIcon /> }] },
 ];
 
@@ -81,7 +95,9 @@ function NavItem({ item, collapsed }: { item: Item; collapsed: boolean }): React
   // Active state is worked out here, not through NavLink's className function: in the collapsed rail the
   // tooltip trigger (asChild) merges className as text, which turned that function into junk and dropped every style.
   const resolved = useResolvedPath(item.to ?? "");
-  const isActive = useMatch({ path: resolved.pathname, end: false }) !== null;
+  const prefixMatch = useMatch({ path: resolved.pathname, end: false }) !== null;
+  const { pathname } = useLocation();
+  const isActive = item.activeOn ? item.activeOn.test(pathname) : prefixMatch;
   if (!item.to) return <ComingSoon label={item.label} icon={item.icon} compact={collapsed} />;
   const state = isActive ? "bg-primary-tint text-body-medium text-primary" : "text-body text-text hover:bg-surface-sunken";
   return (
