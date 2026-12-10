@@ -6,23 +6,28 @@ import { FOCUS_RING } from "../../../app/BusinessSwitcher.js";
 import { formatDateShort } from "../../../lib/date-entry.js";
 import { CheckIcon } from "../../../ui/icons.js";
 import type { RegisterRow } from "./api.js";
-import { documentPath, numberOf, typeLabel } from "./labels.js";
+import { documentPath, typeLabel } from "./labels.js";
 
 const TH = "sticky top-0 z-10 truncate whitespace-nowrap border-b border-border bg-surface-sunken px-ds-2 py-ds-2 text-caption text-text-muted";
 const TD = "h-9 overflow-hidden whitespace-nowrap border-b border-border px-ds-2 text-body";
 const NUM = "text-right [font-variant-numeric:tabular-nums_lining-nums]";
-/** The memo gives way below 1280 px so the table never scrolls sideways beside the 240 px menu. */
+/**
+ * Party and Memo give way below 1280 px so the table never scrolls sideways beside the 240 px menu.
+ * Below 1280 (content about 719 px): 76 + 128 + 124 + 100 + 100 + 64 + 112 = 704 px (Type fits "Opening balance").
+ * From 1280 (content about 959 px): 704 + 140 Party = 844 px, so Memo gets the other 115 px.
+ */
 const MEMO_CELL = "hidden min-[1280px]:table-cell";
 const MEMO_COL = "hidden min-[1280px]:table-column";
 
-const COLUMNS: ReadonlyArray<{ name: string; width: number | undefined; right: boolean; memo?: boolean; srOnly?: boolean }> = [
+const COLUMNS: ReadonlyArray<{ name: string; width: number | undefined; right: boolean; wide?: boolean; center?: boolean }> = [
   { name: "Date", width: 76, right: false },
-  { name: "Type", width: 132, right: false },
-  { name: "No.", width: 92, right: false },
-  { name: "Memo", width: undefined, right: false, memo: true },
-  { name: "Money out (₹)", width: 104, right: true },
-  { name: "Money in (₹)", width: 104, right: true },
-  { name: "Cleared", width: 40, right: false, srOnly: true },
+  { name: "Type", width: 128, right: false },
+  { name: "No.", width: 124, right: false },
+  { name: "Party", width: 140, right: false, wide: true },
+  { name: "Memo", width: undefined, right: false, wide: true },
+  { name: "Money out (₹)", width: 100, right: true },
+  { name: "Money in (₹)", width: 100, right: true },
+  { name: "Cleared", width: 64, right: false, center: true },
   { name: "Balance (₹)", width: 112, right: true },
 ];
 
@@ -45,18 +50,18 @@ export function RegisterTable({
   const navigate = useNavigate();
   return (
     <div className="max-h-[560px] overflow-auto">
-      <table className="w-full min-w-[644px] table-fixed border-collapse min-[1280px]:min-w-[800px]">
+      <table className="w-full min-w-[704px] table-fixed border-collapse min-[1280px]:min-w-[844px]">
         <caption className="sr-only">{`Entries in ${accountName}, oldest first`}</caption>
         <colgroup>
           {COLUMNS.map((c) => (
-            <col key={c.name} className={c.memo ? MEMO_COL : undefined} style={c.width ? { width: c.width } : undefined} />
+            <col key={c.name} className={c.wide ? MEMO_COL : undefined} style={c.width ? { width: c.width } : undefined} />
           ))}
         </colgroup>
         <thead>
           <tr>
             {COLUMNS.map((c) => (
-              <th key={c.name} scope="col" className={`${TH} ${c.right ? "text-right" : "text-left"} ${c.memo ? MEMO_CELL : ""}`}>
-                {c.srOnly ? <span className="sr-only">{c.name}</span> : c.name}
+              <th key={c.name} scope="col" className={`${TH} ${c.right ? "text-right" : c.center ? "text-center" : "text-left"} ${c.wide ? MEMO_CELL : ""}`}>
+                {c.name}
               </th>
             ))}
           </tr>
@@ -68,6 +73,7 @@ export function RegisterTable({
                 Opening balance
               </td>
               <td className={`${TD} ${MEMO_CELL}`} />
+              <td className={`${TD} ${MEMO_CELL}`} />
               <td className={TD} />
               <td className={TD} />
               <td className={TD} />
@@ -77,8 +83,10 @@ export function RegisterTable({
             </tr>
           )}
           {rows.map((row) => {
-            const path = documentPath(row);
-            const no = numberOf(row.description);
+            const doc = row.document;
+            const path = documentPath(doc);
+            const no = doc?.number ?? "";
+            const party = doc?.partyName ?? "";
             const type = typeLabel(row);
             return (
               <tr
@@ -111,6 +119,15 @@ export function RegisterTable({
                     </Link>
                   ) : (
                     <span className="block truncate">{no === "" ? "—" : no}</span>
+                  )}
+                </td>
+                <td className={`${TD} ${MEMO_CELL}`}>
+                  {party === "" ? (
+                    <span className="text-text-muted">—</span>
+                  ) : (
+                    <Tip whenTruncated label={party}>
+                      <span className="block truncate">{party}</span>
+                    </Tip>
                   )}
                 </td>
                 <td className={`${TD} ${MEMO_CELL}`}>

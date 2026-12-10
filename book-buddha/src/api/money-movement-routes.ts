@@ -6,6 +6,7 @@
  *   POST /internal-transfers/:id/cancel      (body: reason)
  *   GET  /vouchers?companyId=&kind=&fromDate=&toDate=&businessId=
  *   POST /vouchers                           (body: kind, businessId, date, moneyAccount, lines, ...)
+ *   POST /vouchers/preview                   (body: kind, businessId, moneyAccount?, lines with account optional) -> { totalPaise, lineCount }; saves nothing
  *   POST /vouchers/:id/cancel                (body: reason)
  *
  * Bad input of any kind is a `RepositoryValidationError`, which the server's error handler maps to 400.
@@ -16,7 +17,7 @@ import { z } from "zod";
 import { RepositoryValidationError } from "../database/errors.js";
 import type { AccountingRepository } from "../database/repository.js";
 import { cancelInternalTransfer, createInternalTransfer, listInternalTransfers } from "../banking/internal-transfers.js";
-import { cancelVoucher, createVoucher, listVouchers } from "../banking/vouchers.js";
+import { cancelVoucher, createVoucher, listVouchers, previewVoucher } from "../banking/vouchers.js";
 
 export interface MoneyMovementRoutesContext {
   readonly repository: AccountingRepository;
@@ -58,6 +59,14 @@ const voucherBody = z.object({
   narration: z.string().optional(),
   fairId: text.optional(),
   confirmBackdatedMonth: z.boolean().optional(),
+});
+
+/** 7.0c: the voucher form's live total; lines may not have an account yet. */
+const voucherPreviewBody = z.object({
+  kind: z.enum(["RECEIPT", "PAYMENT"]),
+  businessId: text,
+  moneyAccount: text.optional(),
+  lines: z.array(z.object({ account: text.optional(), amountPaise: z.number() })),
 });
 
 const cancelBody = z.object({ reason: z.string() });
@@ -113,6 +122,11 @@ export function registerMoneyMovementRoutes(app: FastifyInstance, context: Money
     const body = parse(voucherBody, request.body, "Voucher");
     const lines = body.lines.map((l) => defined(l));
     return reply.code(201).send(createVoucher(db, { ...defined(body), lines }));
+  });
+
+  app.post("/vouchers/preview", async (request) => {
+    const body = parse(voucherPreviewBody, request.body, "Voucher preview");
+    return previewVoucher(db, { ...defined(body), lines: body.lines.map((l) => defined(l)) });
   });
 
   app.post<{ Params: { id: string } }>("/vouchers/:id/cancel", async (request) => {

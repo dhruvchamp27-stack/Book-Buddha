@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type ReactElement } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { AmountBox, checkAmount } from "@/components/ui/amount-box";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
 import { Input } from "@/components/ui/input";
 import { useLeaveGuard } from "@/components/ui/leave-guard";
+import { MoneyText } from "@/components/ui/money-text";
 import { usePostingConfirm } from "@/components/ui/posting-confirm";
 import { Select } from "@/components/ui/select";
 import { StickyActionBar } from "@/components/ui/sticky-action-bar";
@@ -12,8 +13,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { useBusinessesQuery, useCurrentBusiness } from "../../../app/BusinessSwitcher.js";
 import { formatDateShort } from "../../../lib/date-entry.js";
 import { PlusIcon } from "../../../ui/icons.js";
-import { usePaymentModes } from "../../invoices/editor/editor-api.js";
-import { createVoucher, useLineAccounts, useMoneyAccounts, useRefreshMovements, useToday, type VoucherBody, type VoucherKind } from "./api.js";
+import { useDebounced, usePaymentModes } from "../../invoices/editor/editor-api.js";
+import { createVoucher, useLineAccounts, useMoneyAccounts, useRefreshMovements, useToday, useVoucherPreview, type VoucherBody, type VoucherPreviewBody, type VoucherKind } from "./api.js";
 import { ConfirmPostDialog, Field, messageFor, MoneyAccountPicker } from "./parts.js";
 
 interface LineForm { key: string; account: string; description: string; amount: string }
@@ -58,6 +59,21 @@ function validate(kind: VoucherKind, f: Form): { body: VoucherBody } | { errors:
   return { body };
 }
 
+/** What the server is asked to add up: only lines with a valid positive amount. null = nothing to ask. */
+function previewBody(kind: VoucherKind, f: Form): VoucherPreviewBody | null {
+  if (f.businessId === "") return null;
+  const lines: VoucherPreviewBody["lines"] = [];
+  for (const l of f.lines) {
+    const amount = checkAmount(l.amount);
+    if ("error" in amount) continue;
+    lines.push(l.account !== "" ? { account: l.account, amountPaise: amount.paise } : { amountPaise: amount.paise });
+  }
+  if (lines.length === 0) return null;
+  const body: VoucherPreviewBody = { kind, businessId: f.businessId, lines };
+  if (f.moneyAccount !== "") body.moneyAccount = f.moneyAccount;
+  return body;
+}
+
 /** /banking/vouchers/new?kind=RECEIPT|PAYMENT: a full page, the account and its balance on the left, the total from the server on the right. */
 export function VoucherFormPage(): ReactElement {
   const today = useToday();
@@ -97,6 +113,19 @@ function VoucherForm({ kind, today, initialBusinessId }: { kind: VoucherKind; to
   const lineAccounts = useLineAccounts(companyId).accounts;
   const modes = (usePaymentModes(companyId).data ?? []).filter((m) => m.active || m.code === form.paymentMode);
   const businesses = useBusinessesQuery(companyId).data ?? [];
+
+  const wanted = useMemo(() => previewBody(kind, form), [kind, form]);
+  const settled = useDebounced(wanted === null ? null : JSON.stringify(wanted), 300);
+  const settledBody = useMemo(() => (settled === null ? null : (JSON.parse(settled) as VoucherPreviewBody)), [settled]);
+  const preview = useVoucherPreview(wanted === null ? null : settledBody);
+  // The last figure the server gave stays on screen if a later ask is refused (the post itself still checks everything).
+  const [lastTotal, setLastTotal] = useState<number | null>(null);
+  const gotTotal = preview.data?.totalPaise;
+  useEffect(() => {
+    if (gotTotal !== undefined) setLastTotal(gotTotal);
+  }, [gotTotal]);
+  const totalPaise = wanted === null ? null : (gotTotal ?? lastTotal);
+  const totalCurrent = wanted !== null && settled === JSON.stringify(wanted) && !preview.isFetching && !preview.isError ? gotTotal : undefined;
 
   const patch = (p: Partial<Form>): void => setForm((f) => ({ ...f, ...p }));
   const patchLine = (key: string, p: Partial<LineForm>): void => setForm((f) => ({ ...f, lines: f.lines.map((l) => (l.key === key ? { ...l, ...p } : l)) }));
@@ -166,8 +195,10 @@ function VoucherForm({ kind, today, initialBusinessId }: { kind: VoucherKind; to
         </div>
         <section aria-label="Total" className="flex min-w-[240px] max-w-full flex-col items-end gap-1 rounded-md border border-border bg-surface-sunken p-ds-4 text-right">
           <span className="text-small text-text-muted">Total</span>
-          <span className="text-h1 text-text-muted" aria-hidden="true">—</span>
-          <span className="max-w-[240px] text-small text-text-muted">Book Buddha works out the total when you post, and shows it on the voucher.</span>
+          <span className="text-h1" aria-live="polite" aria-atomic="true" data-testid="voucher-total">
+            {totalPaise === null ? <span className="text-text-muted">—</span> : <MoneyText paise={totalPaise} withSign />}
+          </span>
+          <span className="max-w-[240px] text-small text-text-muted">Worked out by Book Buddha</span>
         </section>
       </div>
 
@@ -247,6 +278,7 @@ function VoucherForm({ kind, today, initialBusinessId }: { kind: VoucherKind; to
           <>
             <p className="m-0">{receipt ? "Into" : "From"}: {accountName}</p>
             <p className="m-0">Dated: {formatDateShort(asking.date)}</p>
+            {totalCurrent !== undefined && <p className="m-0">Total: <MoneyText paise={totalCurrent} withSign /></p>}
             <p className="m-0">{asking.lines.length === 1 ? "1 line" : `${asking.lines.length} lines`}{asking.partyName !== undefined ? ` · ${receipt ? "From" : "To"} ${asking.partyName}` : ""}</p>
           </>
         )}

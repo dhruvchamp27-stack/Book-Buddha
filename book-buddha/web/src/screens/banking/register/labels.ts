@@ -1,9 +1,8 @@
-import type { RegisterRow } from "./api.js";
+import type { RegisterDocument, RegisterRow } from "./api.js";
 
 /**
- * The register reply carries no document number and no party name, only the entry's description,
- * which the server writes in fixed words ("Payment for invoice INV-001", "Receipt voucher RV-0001" ...).
- * These helpers read those words; nothing here touches money.
+ * The plain-words kind of entry. The Type chip still reads the entry's description, which the server writes in
+ * fixed words ("Payment for invoice ...", "Receipt voucher ..."). Nothing here touches money.
  */
 const stripUndo = (d: string): string => d.replace(/^Undo:\s*/, "");
 
@@ -44,44 +43,21 @@ export function typeLabel(row: Pick<RegisterRow, "sourceType" | "description" | 
   return row.isReversal ? `${base} reversal` : base;
 }
 
-const NUMBER_PATTERNS: readonly RegExp[] = [
-  /^Payment for invoice (\S+)/i,
-  /^Cancellation of invoice (\S+)/i,
-  /^Invoice (\S+)/i,
-  /^Refund of credit note (\S+)/i,
-  /^Credit note (\S+)/i,
-  /^Supplier payment for (\S+)/i,
-  /^Purchase bill (\S+)/i,
-  /^Expense (\S+)/i,
-  /^(?:Receipt|Payment) voucher (\S+)/i,
-  /^Internal transfer ([^:\s]+):/i,
-];
-
-/** The document number written into the description, or "" when there is none to read. */
-export function numberOf(description: string): string {
-  const d = stripUndo(description);
-  for (const p of NUMBER_PATTERNS) {
-    const m = p.exec(d);
-    if (m?.[1] !== undefined) return m[1];
-  }
-  return "";
-}
-
-/**
- * Where the source document opens, read-only, when a screen for it exists.
- * Vouchers, transfers, opening balances and stock entries have no screen yet. A supplier payment's source id is a bill
- * OR an expense and the reply does not say which, so it is not linked rather than guessed.
- */
-export function documentPath(row: Pick<RegisterRow, "sourceType" | "sourceId">): string | null {
-  const id = encodeURIComponent(row.sourceId);
-  if (row.sourceId === "") return null;
-  switch (row.sourceType) {
+/** Where the source document opens, read-only. The server names the document; nothing is read from the description. */
+export function documentPath(doc: RegisterDocument | null): string | null {
+  if (doc === null || doc.id === "") return null;
+  const id = encodeURIComponent(doc.id);
+  switch (doc.kind) {
     case "INVOICE":
       return `/invoices/${id}`;
     case "PURCHASE_BILL":
       return `/bills/${id}`;
     case "EXPENSE":
       return `/expenses/${id}`;
+    case "VOUCHER":
+      return `/banking/vouchers/${id}`;
+    case "INTERNAL_TRANSFER":
+      return `/banking/transfers/${id}`;
     default:
       return null;
   }

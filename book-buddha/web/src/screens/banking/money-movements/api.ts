@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { apiGet, apiPost } from "../../../lib/api.js";
 import type { PostingFlags } from "../../../lib/posting.js";
@@ -170,6 +170,27 @@ export function useToday() {
   return useQuery({
     queryKey: ["settings", "today"],
     queryFn: () => apiGet<{ today: string; source: string }>("/settings/today"),
+  });
+}
+
+/** POST /vouchers/preview body: only lines with a usable amount; `account` only when one is chosen. Nothing is saved. */
+export interface VoucherPreviewBody {
+  kind: VoucherKind;
+  businessId: string;
+  moneyAccount?: string;
+  lines: Array<{ account?: string; amountPaise: number }>;
+}
+
+/** The server's total for what is typed so far (already debounced by the caller). Never worked out in the browser. */
+export function useVoucherPreview(body: VoucherPreviewBody | null) {
+  return useQuery({
+    queryKey: ["voucher-preview", body],
+    queryFn: () => apiPost<{ totalPaise: number; lineCount: number }>("/vouchers/preview", body),
+    enabled: body !== null,
+    placeholderData: keepPreviousData,
+    retry: false,
+    staleTime: 0,
+    gcTime: 0,
   });
 }
 

@@ -22,6 +22,42 @@ export interface RegisterRow {
    * reconciliation still in progress, "R" = in a FINISHED reconciliation. Read from 12d's tables.
    */
   readonly reconciliationStatus: "C" | "R" | null;
+  /**
+   * 7.0c: the document behind the entry, for the register's No. and Party columns and its link. Payments,
+   * credit notes and refunds of an invoice point at the invoice; a supplier payment at its bill or expense.
+   * null for entries with no document of their own (opening balances, stock, round-off).
+   */
+  readonly document: RegisterDocument | null;
+}
+
+export interface RegisterDocument {
+  readonly kind: "INVOICE" | "PURCHASE_BILL" | "EXPENSE" | "VOUCHER" | "INTERNAL_TRANSFER";
+  readonly id: string;
+  readonly number: string;
+  readonly partyName: string | null;
+}
+
+/** 7.0c: one lookup per source type; a supplier payment's source is a bill or an expense, so both are tried. */
+function documentOf(db: Database.Database, sourceType: string, sourceId: string): RegisterDocument | null {
+  const one = (kind: RegisterDocument["kind"], sql: string): RegisterDocument | null => {
+    const row = db.prepare(sql).get(sourceId) as { number: string; party: string | null } | undefined;
+    return row === undefined ? null : { kind, id: sourceId, number: row.number, partyName: row.party ?? null };
+  };
+  const invoice = () => one("INVOICE",
+    "SELECT i.number, COALESCE(NULLIF(TRIM(i.buyer_name), ''), c.name) AS party FROM invoices i LEFT JOIN customers c ON c.id = i.customer_id WHERE i.id = ?");
+  const bill = () => one("PURCHASE_BILL",
+    "SELECT p.number, s.name AS party FROM purchase_bills p LEFT JOIN suppliers s ON s.id = p.supplier_id WHERE p.id = ?");
+  const expense = () => one("EXPENSE",
+    "SELECT e.number, s.name AS party FROM expenses e LEFT JOIN suppliers s ON s.id = e.supplier_id WHERE e.id = ?");
+  switch (sourceType) {
+    case "INVOICE": return invoice();
+    case "PURCHASE_BILL": return bill();
+    case "EXPENSE": return expense();
+    case "SUPPLIER_PAYMENT": return bill() ?? expense();
+    case "MONEY_VOUCHER": return one("VOUCHER", "SELECT number, party_name AS party FROM vouchers WHERE id = ?");
+    case "INTERNAL_TRANSFER": return one("INTERNAL_TRANSFER", "SELECT number, NULL AS party FROM internal_transfers WHERE id = ?");
+    default: return null;
+  }
 }
 
 export interface AccountRegister {
@@ -122,6 +158,7 @@ export function getAccountRegister(
       outPaise: l.credit_paise,
       runningBalancePaise: running,
       reconciliationStatus: status.get(l.id) ?? null,
+      document: documentOf(db, l.source_type, l.source_id),
     };
   });
   return { account, openingBalancePaise: opening, rows, closingBalancePaise: running };

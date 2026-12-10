@@ -1,6 +1,14 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { apiGet } from "../../../lib/api.js";
 
+/** The document behind a register row, as the server names it. `number` is the full document number; null for entries with no document. */
+export interface RegisterDocument {
+  kind: "INVOICE" | "PURCHASE_BILL" | "EXPENSE" | "VOUCHER" | "INTERNAL_TRANSFER";
+  id: string;
+  number: string;
+  partyName: string | null;
+}
+
 /** One line of the register, exactly as GET /bank-accounts/:code/register sends it. All money is integer paise. */
 export interface RegisterRow {
   journalLineId: number;
@@ -19,6 +27,8 @@ export interface RegisterRow {
   runningBalancePaise: number;
   /** null = not cleared, "C" = ticked in a reconciliation still open, "R" = in a finished reconciliation. */
   reconciliationStatus: "C" | "R" | null;
+  /** The source document with its number and party; null when the entry has none (opening balance, stock entry ...). */
+  document: RegisterDocument | null;
 }
 
 export interface AccountRegister {

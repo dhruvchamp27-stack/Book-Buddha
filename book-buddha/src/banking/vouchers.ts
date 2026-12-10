@@ -121,6 +121,34 @@ function toVoucher(db: Database.Database, r: Row): Voucher {
   };
 }
 
+/** 7.0c: the body of POST /vouchers/preview. Lines may still be half filled in (no account yet). */
+export interface PreviewVoucherInput {
+  readonly kind: "RECEIPT" | "PAYMENT";
+  readonly businessId: string;
+  readonly moneyAccount?: string | undefined;
+  readonly lines: ReadonlyArray<{ readonly account?: string | undefined; readonly amountPaise: number }>;
+}
+
+/**
+ * 7.0c (P7-Q5): the voucher form's live total, worked out by the server so the screen never adds money up.
+ * Reads only: no number is taken, nothing is posted or written. Checks what it can on a form still being
+ * filled in (business, kind, every amount, any account already chosen); the rest is checked on posting.
+ */
+export function previewVoucher(db: Database.Database, input: PreviewVoucherInput): { totalPaise: number; lineCount: number } {
+  const companyId = companyOfBusiness(db, input.businessId);
+  if (input.kind !== "RECEIPT" && input.kind !== "PAYMENT") {
+    throw new RepositoryValidationError("A voucher is either a RECEIPT or a PAYMENT.");
+  }
+  if (input.moneyAccount !== undefined) assertMoneyAccount(db, input.moneyAccount, companyId);
+  let total = 0;
+  input.lines.forEach((line, i) => {
+    assertPositivePaise(line.amountPaise, `Line ${i + 1} amount`);
+    if (line.account !== undefined) assertVoucherLineAccount(db, line.account, companyId);
+    total += line.amountPaise;
+  });
+  return { totalPaise: total, lineCount: input.lines.length };
+}
+
 export function createVoucher(db: Database.Database, input: CreateVoucherInput): Voucher {
   return db.transaction(() => {
     const companyId = companyOfBusiness(db, input.businessId);

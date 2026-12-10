@@ -30,6 +30,7 @@ let calls: Call[];
 let vouchers: VoucherRecord[];
 let transfers: TransferRecord[];
 let needBackdated: boolean;
+let previewReply: { status: number; body: unknown };
 
 const json = (body: unknown, status = 200): Response => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
@@ -58,6 +59,7 @@ beforeEach(() => {
   vouchers = [];
   transfers = [];
   needBackdated = false;
+  previewReply = { status: 200, body: { totalPaise: 118000, lineCount: 2 } };
   vi.stubGlobal("fetch", vi.fn(async (input: string, init?: RequestInit) => {
     const url = new URL(input, "http://x");
     const path = url.pathname.replace(/^\/api/, "");
@@ -88,6 +90,7 @@ beforeEach(() => {
       if (path === "/internal-transfers") return json(transfers);
       return json({}, 404);
     }
+    if (method === "POST" && path === "/vouchers/preview") return json(previewReply.body, previewReply.status);
     if (method === "POST" && path === "/vouchers") {
       if (needBackdated && body?.["confirmBackdatedMonth"] !== true) {
         return json({ error: "This date is in an earlier month.", code: "CONFIRMATION_REQUIRED", details: { needs: ["BACKDATED_MONTH"] } }, 400);
@@ -132,7 +135,8 @@ function setup(entry: string) {
   return router;
 }
 
-const writes = (): Call[] => calls.filter((c) => c.method !== "GET");
+const writes = (): Call[] => calls.filter((c) => c.method !== "GET" && c.path !== "/vouchers/preview");
+const previews = (): Call[] => calls.filter((c) => c.path === "/vouchers/preview");
 
 async function voucherFormReady(kind = "PAYMENT") {
   setup(`/banking/vouchers/new?kind=${kind}`);
@@ -177,6 +181,42 @@ describe("Payment voucher form", () => {
     ]);
     // The total on the page is the server's.
     expect(await screen.findByText("₹ 1,180.00")).toBeTruthy();
+  });
+
+  it("shows the server's total as the lines are typed, sending only valid lines and adding nothing itself", async () => {
+    const { user } = await voucherFormReady();
+    expect(screen.getByTestId("voucher-total").textContent).toBe("—");
+    await user.selectOptions(screen.getByLabelText("Paid from"), "HDFC");
+    await user.selectOptions(screen.getByLabelText("Line 1 account"), "PRINTING");
+    await user.type(screen.getByLabelText("Line 1 amount"), "1000");
+    await user.click(screen.getByRole("button", { name: "Add line" }));
+    await user.type(screen.getByLabelText("Line 2 amount"), "180");
+    await waitFor(() => expect(screen.getByTestId("voucher-total").textContent).toContain("1,180.00"));
+    const last = previews().at(-1)!;
+    expect(last.body).toEqual({
+      kind: "PAYMENT", businessId: "b1", moneyAccount: "HDFC",
+      lines: [{ account: "PRINTING", amountPaise: 100000 }, { amountPaise: 18000 }],
+    });
+    // Whatever the server says is what shows, even when it is not the sum of the lines.
+    previewReply = { status: 200, body: { totalPaise: 999900, lineCount: 2 } };
+    await user.type(screen.getByLabelText("Line 2 amount"), "1");
+    await waitFor(() => expect(screen.getByTestId("voucher-total").textContent).toContain("9,999.00"));
+  });
+
+  it("keeps the last total when the server refuses a preview, and asks for nothing without a valid amount", async () => {
+    const { user } = await voucherFormReady();
+    await user.type(screen.getByLabelText("Line 1 amount"), "abc");
+    await new Promise((r) => setTimeout(r, 450));
+    expect(previews()).toHaveLength(0);
+    await user.clear(screen.getByLabelText("Line 1 amount"));
+    await user.type(screen.getByLabelText("Line 1 amount"), "1000");
+    await waitFor(() => expect(screen.getByTestId("voucher-total").textContent).toContain("1,180.00"));
+    previewReply = { status: 400, body: { error: "Line 2 amount must be above zero." } };
+    await user.type(screen.getByLabelText("Line 1 amount"), "0");
+    await waitFor(() => expect(previews().length).toBeGreaterThanOrEqual(2));
+    await new Promise((r) => setTimeout(r, 100));
+    expect(screen.getByTestId("voucher-total").textContent).toContain("1,180.00");
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("goes back from the confirm without posting", async () => {

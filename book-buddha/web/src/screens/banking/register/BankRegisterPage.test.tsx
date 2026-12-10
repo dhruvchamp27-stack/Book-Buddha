@@ -18,6 +18,7 @@ function row(over: Partial<RegisterRow> & Pick<RegisterRow, "journalLineId" | "s
     outPaise: 0,
     runningBalancePaise: 0,
     reconciliationStatus: null,
+    document: null,
     ...over,
   };
 }
@@ -28,9 +29,10 @@ const REGISTER: AccountRegister = {
   openingBalancePaise: 0,
   closingBalancePaise: 7196600,
   rows: [
-    row({ journalLineId: 1, sourceType: "INVOICE", sourceId: "inv1", description: "Payment for invoice INV-001", entryDate: "2025-10-01", inPaise: 1000000, runningBalancePaise: 1000000, reconciliationStatus: "R" }),
-    row({ journalLineId: 2, sourceType: "MONEY_VOUCHER", sourceId: "mv1", description: "Receipt voucher RV-0001", entryDate: "2025-10-05", inPaise: 6696600, runningBalancePaise: 7696600 }),
-    row({ journalLineId: 3, sourceType: "PURCHASE_BILL", sourceId: "bill1", description: "Purchase bill PB-001", entryDate: "2025-10-09", outPaise: 500000, runningBalancePaise: 7196600, reconciliationStatus: "C" }),
+    row({ journalLineId: 1, sourceType: "INVOICE", sourceId: "inv-1", description: "Payment for invoice INV-001", entryDate: "2025-10-01", inPaise: 1000000, runningBalancePaise: 1000000, reconciliationStatus: "R", document: { kind: "INVOICE", id: "inv-1", number: "INV-001/25-26", partyName: "Raman Books" } }),
+    row({ journalLineId: 2, sourceType: "MONEY_VOUCHER", sourceId: "mv1", description: "Receipt voucher RV-0001", entryDate: "2025-10-05", inPaise: 6696600, runningBalancePaise: 7696600, document: { kind: "VOUCHER", id: "mv-1", number: "RV-0001/25-26", partyName: null } }),
+    row({ journalLineId: 3, sourceType: "PURCHASE_BILL", sourceId: "bill1", description: "Purchase bill PB-001", entryDate: "2025-10-09", outPaise: 500000, runningBalancePaise: 7196600, reconciliationStatus: "C", document: { kind: "PURCHASE_BILL", id: "bill-1", number: "PB-001/25-26", partyName: "Om Publishers" } }),
+    row({ journalLineId: 4, sourceType: "STOCK_MOVEMENT", sourceId: "", description: "Stock written off", entryDate: "2025-10-10", runningBalancePaise: 7196600 }),
   ],
 };
 
@@ -104,14 +106,19 @@ describe("Bank register: the table", () => {
     renderPage();
     await ready();
     const rows = entryRows();
-    expect(rows).toHaveLength(3);
-    // Date, Type, No., Memo, Money out, Money in, Cleared, Balance
-    const [date, type, no, , out, inn, , balance] = cellsOf(rows[0]!);
-    expect([date, type, no, out, inn, balance]).toEqual(["01/10/25", "Invoice payment", "INV-001", "", "10,000.00", "10,000.00"]);
+    expect(rows).toHaveLength(4);
+    // Date, Type, No., Party, Memo, Money out, Money in, Cleared, Balance
+    const [date, type, no, party, , out, inn, , balance] = cellsOf(rows[0]!);
+    expect([date, type, no, party, out, inn, balance]).toEqual(["01/10/25", "Invoice payment", "INV-001/25-26", "Raman Books", "", "10,000.00", "10,000.00"]);
     const second = cellsOf(rows[1]!);
-    expect([second[1], second[2], second[4], second[5], second[7]]).toEqual(["Receipt voucher", "RV-0001", "", "66,966.00", "76,966.00"]);
+    expect([second[1], second[2], second[3], second[5], second[6], second[8]]).toEqual(["Receipt voucher", "RV-0001/25-26", "—", "", "66,966.00", "76,966.00"]);
     const third = cellsOf(rows[2]!);
-    expect([third[1], third[2], third[4], third[5], third[7]]).toEqual(["Bill", "PB-001", "5,000.00", "", "71,966.00"]);
+    expect([third[1], third[2], third[3], third[5], third[6], third[8]]).toEqual(["Bill", "PB-001/25-26", "Om Publishers", "5,000.00", "", "71,966.00"]);
+    const fourth = cellsOf(rows[3]!);
+    expect([fourth[2], fourth[3]]).toEqual(["—", "—"]);
+    expect(within(rows[3]!).queryByRole("link")).toBeNull();
+    expect(screen.getByRole("columnheader", { name: "Cleared" }).textContent).toBe("Cleared");
+    expect(screen.getByRole("columnheader", { name: "Party" })).toBeTruthy();
     expect(screen.getByRole("columnheader", { name: "Money out (₹)" })).toBeTruthy();
     expect(screen.getByRole("columnheader", { name: "Money in (₹)" })).toBeTruthy();
     expect(screen.getByRole("table").querySelector("caption")?.textContent).toContain("HDFC Bank");
@@ -159,25 +166,36 @@ describe("Bank register: header and links", () => {
     renderPage();
     await ready();
     await user.click(within(entryRows()[0]!).getByText("Invoice payment"));
-    expect(where()).toBe("/invoices/inv1");
+    expect(where()).toBe("/invoices/inv-1");
   });
 
   it("opens the bill from its No. link", async () => {
     const user = userEvent.setup();
     renderPage();
     await ready();
-    await user.click(screen.getByRole("link", { name: "Open Bill PB-001" }));
-    expect(where()).toBe("/bills/bill1");
+    const link = screen.getByRole("link", { name: "Open Bill PB-001/25-26" });
+    expect(link.getAttribute("href")).toBe("/bills/bill-1");
+    await user.click(link);
+    expect(where()).toBe("/bills/bill-1");
   });
 
-  it("shows a voucher's number as plain text and does nothing on click", async () => {
+  it("links the invoice number to the invoice and the voucher number to the voucher", async () => {
     const user = userEvent.setup();
     renderPage();
     await ready();
-    const voucher = entryRows()[1]!;
-    expect(within(voucher).queryByRole("link")).toBeNull();
-    expect(within(voucher).getByText("RV-0001", { selector: "td span" })).toBeTruthy();
+    const inv = within(entryRows()[0]!).getByRole("link", { name: "Open Invoice payment INV-001/25-26" });
+    expect(inv.getAttribute("href")).toBe("/invoices/inv-1");
+    const voucher = within(entryRows()[1]!).getByRole("link", { name: "Open Receipt voucher RV-0001/25-26" });
+    expect(voucher.getAttribute("href")).toBe("/banking/vouchers/mv-1");
     await user.click(voucher);
+    expect(where()).toBe("/banking/vouchers/mv-1");
+  });
+
+  it("does nothing on click for an entry with no document", async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await ready();
+    await user.click(entryRows()[3]!);
     expect(where()).toBe("/banking/HDFC/register");
   });
 

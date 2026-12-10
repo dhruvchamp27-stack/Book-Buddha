@@ -135,4 +135,21 @@ describe("money movement routes (R12c)", () => {
     expect(refusedPayment.statusCode).toBe(400);
     expect(refusedPayment.json<{ error: string }>().error).toBe(backdatedMessage("payment voucher"));
   });
+
+  it("7.0c POST /vouchers/preview gives the server's total, saves nothing and takes no number; 400 on a bad amount", async () => {
+    const preview = await app.inject({
+      method: "POST", url: "/vouchers/preview",
+      payload: { kind: "PAYMENT", businessId, moneyAccount: "HDFC", lines: [{ account: "EXPENSE", amountPaise: 100_000 }, { amountPaise: 18_000 }] },
+    });
+    expect(preview.statusCode).toBe(200);
+    expect(preview.json()).toEqual({ totalPaise: 118_000, lineCount: 2 });
+    expect((await app.inject({ method: "GET", url: `/vouchers?companyId=${companyId}` })).json()).toEqual([]);
+    const bad = await app.inject({ method: "POST", url: "/vouchers/preview", payload: { kind: "PAYMENT", businessId, lines: [{ amountPaise: 0 }] } });
+    expect(bad.statusCode).toBe(400);
+    const first = await app.inject({
+      method: "POST", url: "/vouchers",
+      payload: { kind: "PAYMENT", businessId, date: "2025-10-20", moneyAccount: "HDFC", lines: [{ account: "EXPENSE", amountPaise: 100_000 }] },
+    });
+    expect(first.json<{ number: string }>().number).toBe("PV-001/25-26");
+  });
 });

@@ -4,6 +4,18 @@ import { AccountingRepository, RepositoryValidationError } from "../database/rep
 import { createBankAccount } from "./bank-accounts.js";
 import { applyBankAccountsSchema } from "./bank-accounts-schema.js";
 import { getAccountRegister } from "./register.js";
+import { createVoucher, previewVoucher } from "./vouchers.js";
+import { createInternalTransfer } from "./internal-transfers.js";
+import { todayAt } from "../database/test-clock.js";
+
+/** 7.0c tests post real documents in October 2025, so "today" is pinned to the end of that month. */
+function octoberClock(): void {
+  r.close();
+  r = new AccountingRepository(":memory:", todayAt("2025-10-31"));
+  applyBankAccountsSchema(r.db);
+  companyId = r.createCompany({ name: "Co X", accountingBasis: "ACCRUAL" });
+  businessId = r.createBusiness({ companyId, name: "Biz X" });
+}
 
 let r: AccountingRepository;
 let companyId: string;
@@ -99,5 +111,54 @@ describe("account register", () => {
     post(hdfc, "CAPITAL", 300_000, "2026-10-02", second);
     expect(getAccountRegister(r.db, { companyId, accountCode: hdfc }).closingBalancePaise).toBe(400_000);
     expect(getAccountRegister(r.db, { companyId, accountCode: hdfc, businessId: second }).closingBalancePaise).toBe(300_000);
+  });
+});
+
+describe("7.0c register rows name their document and party (S45)", () => {
+  beforeEach(octoberClock);
+  it("invoice payment, bill payment, voucher and transfer each carry kind, id, number and party; an opening line carries none", () => {
+    const hdfc = createBankAccount(r.db, { companyId, name: "HDFC", kind: "CURRENT" });
+    post(hdfc, "CAPITAL", 5_000_000, "2025-10-01");
+    const customerId = r.createCustomer({ companyId, name: "Raman Books" });
+    r.saveDraft({
+      id: "inv-1", number: "INV-001/25-26", businessId, customerId, invoiceDate: "2025-10-02", status: "DRAFT", paymentAccount: "RECEIVABLES",
+      lines: [{ description: "Books", quantity: 1, unitPricePaise: 1_000_000 }],
+    });
+    r.finalizeInvoice("inv-1");
+    r.recordPayment("inv-1", 1_000_000, "2025-10-15", { moneyAccount: hdfc }, { confirmBackdatedMonth: true });
+    const supplierId = r.createSupplier({ companyId, name: "Om Publishers" });
+    const bill = r.createPurchaseBill({ businessId, supplierId, number: "PB-001", billDate: "2025-10-10", paymentAccount: "PAYABLES", lines: [{ description: "Novels", quantity: 1, unitPricePaise: 1_800_000 }] });
+    r.finalizePurchaseBill(bill.id);
+    r.recordSupplierPayment({ billId: bill.id, amountPaise: 1_800_000, paidOn: "2025-10-16", moneyAccount: hdfc, confirmBackdatedMonth: true });
+    const pv = createVoucher(r.db, { kind: "PAYMENT", businessId, date: "2025-10-20", moneyAccount: hdfc, partyName: "Printing House",
+      lines: [{ account: "EXPENSE", amountPaise: 100_000 }], confirmBackdatedMonth: true });
+    const tr = createInternalTransfer(r.db, { businessId, date: "2025-10-25", fromAccount: hdfc, toAccount: "CASH", amountPaise: 500_000, confirmBackdatedMonth: true });
+
+    const rows = getAccountRegister(r.db, { companyId, accountCode: hdfc }).rows;
+    expect(rows.map((x) => x.document)).toEqual([
+      null,
+      { kind: "INVOICE", id: "inv-1", number: "INV-001/25-26", partyName: "Raman Books" },
+      { kind: "PURCHASE_BILL", id: bill.id, number: bill.number, partyName: "Om Publishers" },
+      { kind: "VOUCHER", id: pv.id, number: pv.number, partyName: "Printing House" },
+      { kind: "INTERNAL_TRANSFER", id: tr.id, number: tr.number, partyName: null },
+    ]);
+  });
+});
+
+describe("7.0c voucher preview: the total from the server, nothing saved (S45)", () => {
+  beforeEach(octoberClock);
+  it("adds the lines, posts nothing, takes no number, and still refuses a bad amount", () => {
+    const hdfc = createBankAccount(r.db, { companyId, name: "HDFC", kind: "CURRENT" });
+    const count = (): number => (r.db.prepare("SELECT COUNT(*) AS n FROM journal_entries").get() as { n: number }).n;
+    const before = count();
+    expect(previewVoucher(r.db, { kind: "PAYMENT", businessId, moneyAccount: hdfc,
+      lines: [{ account: "EXPENSE", amountPaise: 100_000 }, { amountPaise: 18_000 }] })).toEqual({ totalPaise: 118_000, lineCount: 2 });
+    expect(previewVoucher(r.db, { kind: "RECEIPT", businessId, lines: [] })).toEqual({ totalPaise: 0, lineCount: 0 });
+    expect(count()).toBe(before);
+    expect(() => previewVoucher(r.db, { kind: "PAYMENT", businessId, lines: [{ amountPaise: -5 }] })).toThrow(/Line 1 amount/);
+    expect(() => previewVoucher(r.db, { kind: "PAYMENT", businessId: "no-such-biz", lines: [] })).toThrow(RepositoryValidationError);
+    const pv = createVoucher(r.db, { kind: "PAYMENT", businessId, date: "2025-10-20", moneyAccount: hdfc,
+      lines: [{ account: "EXPENSE", amountPaise: 100_000 }], confirmBackdatedMonth: true });
+    expect(pv.number).toBe("PV-001/25-26");
   });
 });
