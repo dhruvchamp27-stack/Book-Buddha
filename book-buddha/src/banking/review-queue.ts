@@ -69,6 +69,15 @@ export interface PreviewResult {
   /** RC-3: true when the line is dated in an earlier month than today; posting it then needs confirmBackdatedMonth. */
   readonly backdated?: boolean;
   readonly message?: string;
+  /**
+   * 7.0b (P7-Q6): Add and Match-to-documents previews carry the money figures, so a screen never adds them up.
+   * `allocatedPaise` = the splits or document amounts sent; `differencePaise` = bank amount − allocated
+   * (above zero: still to split; below zero: too much). `balanced: false` posts nothing and `willPost` is empty.
+   */
+  readonly balanced?: boolean;
+  readonly bankAmountPaise?: number;
+  readonly allocatedPaise?: number;
+  readonly differencePaise?: number;
 }
 export type ReviewResult = ConfirmedResult | PreviewResult;
 
@@ -155,6 +164,26 @@ function backdatedMessage(date: string): string {
 }
 
 /** Thrown on purpose inside a preview to roll the transaction back; carries what would have posted. */
+/**
+ * 7.0b: the splits or documents do not add up to the bank line. Still a refusal (400 VALIDATION, same words) when
+ * posting; a preview turns it into the figures instead.
+ */
+class AmountMismatch extends RepositoryValidationError {
+  public readonly allocatedPaise: number;
+  public readonly bankAmountPaise: number;
+  public constructor(message: string, allocatedPaise: number, bankAmountPaise: number) {
+    super(message);
+    this.allocatedPaise = allocatedPaise;
+    this.bankAmountPaise = bankAmountPaise;
+  }
+}
+
+/** 7.0b: a balanced preview gets the same figures, with a zero difference. */
+function withFigures(result: ReviewResult, bankAmountPaise: number, allocatedPaise: number): ReviewResult {
+  if (result.confirmed || result.balanced === false) return result;
+  return { ...result, balanced: true, bankAmountPaise, allocatedPaise, differencePaise: bankAmountPaise - allocatedPaise };
+}
+
 class PreviewRollback extends Error {
   public readonly willPost: readonly WillPostEntry[];
   public readonly backdatedDate: string | null;
@@ -211,6 +240,13 @@ function execute(db: Database.Database, lineId: string, preview: boolean, work: 
       throw new PreviewRollback(entriesSince(db, before), isBackdatedMonth(db, txnDate) ? txnDate : null);
     })();
   } catch (error) {
+    if (error instanceof AmountMismatch) {
+      return {
+        confirmed: false, willPost: [], message: error.message, balanced: false,
+        bankAmountPaise: error.bankAmountPaise, allocatedPaise: error.allocatedPaise,
+        differencePaise: error.bankAmountPaise - error.allocatedPaise,
+      };
+    }
     if (error instanceof PreviewRollback) {
       if (error.backdatedDate === null) return { confirmed: false, willPost: error.willPost };
       return { confirmed: false, willPost: error.willPost, backdated: true, message: backdatedMessage(error.backdatedDate) };
@@ -361,8 +397,9 @@ function addWork(db: Database.Database, id: string, input: AddLineInput, uncateg
       sum += s.amountPaise;
     }
     if (sum !== target) {
-      throw new RepositoryValidationError(
+      throw new AmountMismatch(
         `The splits add up to ${rupees(sum)} but the bank line is ${rupees(target)}. They must add up to the same amount.`,
+        sum, target,
       );
     }
     let voucher: ReturnType<typeof createVoucher>;
@@ -408,7 +445,8 @@ function addWork(db: Database.Database, id: string, input: AddLineInput, uncateg
  */
 export function addLine(ctx: ReviewContext, id: string, input: AddLineInput): ReviewResult {
   const db = dbOf(ctx);
-  return execute(db, id, input.confirm !== true, addWork(db, id, input, false));
+  const result = execute(db, id, input.confirm !== true, addWork(db, id, input, false));
+  return withFigures(result, Math.abs(getStatementLine(db, id).amountPaise), input.splits.reduce((s, x) => s + x.amountPaise, 0));
 }
 
 /** Add to the Uncategorised account (UNCATEGORIZED for money out, UNCATEGORIZED_INCOME for money in). */
@@ -619,7 +657,9 @@ export function matchLine(ctx: ReviewContext, id: string, input: MatchLineInput)
     return execute(db, id, false, () => matchPostedLines(db, id, input.journalLineIds as readonly number[]));
   }
   const repository = repositoryOf(ctx);
-  return execute(db, id, input.confirm !== true, (forceBackdated) => matchDocuments(repository, id, input.documents as readonly MatchDocumentInput[], input.paymentMode, forceBackdated || input.confirmBackdatedMonth === true));
+  const documents = input.documents as readonly MatchDocumentInput[];
+  const result = execute(db, id, input.confirm !== true, (forceBackdated) => matchDocuments(repository, id, documents, input.paymentMode, forceBackdated || input.confirmBackdatedMonth === true));
+  return withFigures(result, Math.abs(getStatementLine(db, id).amountPaise), documents.reduce((s, d) => s + d.amountPaise, 0));
 }
 
 function matchDocuments(
@@ -666,10 +706,11 @@ function matchDocuments(
   }
   const target = Math.abs(line.amountPaise);
   if (sum !== target) {
-    throw new RepositoryValidationError(
+    throw new AmountMismatch(
       `The documents add up to ${rupees(sum)} but the bank line is ${rupees(target)}. ${sum < target
         ? "Over-payment is not supported: match the line to more documents, or Add the line instead."
         : "Reduce the amounts so they add up to the bank line."}`,
+      sum, target,
     );
   }
   if (businesses.size !== 1) {

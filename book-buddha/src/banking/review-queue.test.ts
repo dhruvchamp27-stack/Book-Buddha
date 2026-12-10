@@ -466,3 +466,51 @@ describe("12f review queue: atomic, audit, queue", () => {
     expect(added[0]!.links).toHaveLength(1);
   });
 });
+
+describe("7.0b preview figures: the server gives the split total and the difference (S45, P7-Q6)", () => {
+  it("1. Add: unbalanced splits preview the figures and write nothing; confirm still refuses", () => {
+    const id = seed({ amount: -RS(1_180) });
+    const before = snapshot(id);
+    const under = preview(addLine(r, id, { splits: [{ accountCode: "OFFICE_EXPENSES", amountPaise: RS(1_000) }, { accountCode: "INPUT_CGST", amountPaise: RS(100) }], confirm: false }));
+    expect(under).toMatchObject({ balanced: false, bankAmountPaise: RS(1_180), allocatedPaise: RS(1_100), differencePaise: RS(80) });
+    expect(under.willPost).toEqual([]);
+    expect(under.message).toContain("Rs 1,100");
+    expect(under.message).toContain("Rs 1,180");
+    const over = preview(addLine(r, id, { splits: [{ accountCode: "OFFICE_EXPENSES", amountPaise: RS(1_000) }, { accountCode: "INPUT_CGST", amountPaise: RS(200) }], confirm: false }));
+    expect(over).toMatchObject({ balanced: false, allocatedPaise: RS(1_200), differencePaise: -RS(20) });
+    expect(snapshot(id)).toEqual(before);
+    expect(refusal(() => addLine(r, id, { splits: [{ accountCode: "OFFICE_EXPENSES", amountPaise: RS(1_000) }], confirm: true }))).toContain("Rs 1,000");
+    expect(count("vouchers")).toBe(0);
+  });
+
+  it("2. Add: a balanced preview carries the same figures with a zero difference", () => {
+    const id = seed({ amount: -RS(1_180) });
+    const p = preview(addLine(r, id, { splits: [{ accountCode: "OFFICE_EXPENSES", amountPaise: RS(1_000) }, { accountCode: "INPUT_CGST", amountPaise: RS(180) }], confirm: false }));
+    expect(p).toMatchObject({ balanced: true, bankAmountPaise: RS(1_180), allocatedPaise: RS(1_180), differencePaise: 0 });
+    expect(p.willPost).toHaveLength(1);
+  });
+
+  it("3. Add: the line must still be open for review and have a business, even when unbalanced", () => {
+    const noBiz = seed({ amount: -RS(500), biz: null });
+    expect(refusal(() => addLine(r, noBiz, { splits: [{ accountCode: "OFFICE_EXPENSES", amountPaise: RS(100) }], confirm: false }))).toBe("Choose a business for this line first.");
+  });
+
+  it("4. Match: documents short of the bank line preview the figures; confirm still refuses", () => {
+    customerInvoice("inv-q6", "INV-Q6", 23_600);
+    const id = seed({ amount: RS(25_000), desc: "NEFT RAMAN" });
+    const before = snapshot(id);
+    const p = preview(matchLine(r, id, { documents: [{ kind: "INVOICE", id: "inv-q6", amountPaise: RS(23_600) }], confirm: false }));
+    expect(p).toMatchObject({ balanced: false, bankAmountPaise: RS(25_000), allocatedPaise: RS(23_600), differencePaise: RS(1_400) });
+    expect(p.willPost).toEqual([]);
+    expect(snapshot(id)).toEqual(before);
+    expect(refusal(() => matchLine(r, id, { documents: [{ kind: "INVOICE", id: "inv-q6", amountPaise: RS(23_600) }], confirm: true }))).toMatch(/Over-payment/);
+  });
+
+  it("5. Match: a balanced preview has a zero difference", () => {
+    customerInvoice("inv-q6b", "INV-Q6B", 23_600);
+    const id = seed({ amount: RS(23_600), desc: "NEFT RAMAN" });
+    const p = preview(matchLine(r, id, { documents: [{ kind: "INVOICE", id: "inv-q6b", amountPaise: RS(23_600) }], confirm: false }));
+    expect(p).toMatchObject({ balanced: true, allocatedPaise: RS(23_600), differencePaise: 0 });
+    expect(p.willPost.length).toBeGreaterThan(0);
+  });
+});
