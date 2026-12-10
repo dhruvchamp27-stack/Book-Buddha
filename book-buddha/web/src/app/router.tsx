@@ -38,6 +38,8 @@ import { SupplierCreditsPanel } from "../screens/supplier-credits/SupplierCredit
 import { BankAccountsHomePage } from "../screens/banking/accounts/BankAccountsHomePage.js";
 import { BankRegisterPage } from "../screens/banking/register/BankRegisterPage.js";
 import { BankReviewPage } from "../screens/banking/review/BankReviewPage.js";
+import { BankReconcilePage } from "../screens/banking/reconcile/BankReconcilePage.js";
+import { ReconcileReportPage } from "../screens/banking/reconcile/ReconcileReportPage.js";
 import { StatementImportPage } from "../screens/banking/import/StatementImportPage.js";
 import { BankRulesPage } from "../screens/banking/rules/BankRulesPage.js";
 import { MoneyMovementsPage } from "../screens/banking/money-movements/MoneyMovementsPage.js";
@@ -142,7 +144,9 @@ export const routes = [
       { path: "banking/:code/register", element: <BankRegisterPage /> },
       { path: "banking/:code/import", element: <StatementImportPage /> },
       { path: "banking/:code/review", element: <BankReviewPage /> },
-      { path: "banking/:code/reconcile", element: <ComingNextPage /> },
+      { path: "banking/:code/reconcile", element: <BankReconcilePage /> },
+      { path: "banking/reconcile", element: <BankReconcilePage /> },
+      { path: "banking/reconciliations/:id", element: <ReconcileReportPage /> },
       { path: "items", element: <ItemListPage /> },
       { path: "items/new", element: <ItemFormPage /> },
       { path: "items/:id", element: <ItemFormPage /> },

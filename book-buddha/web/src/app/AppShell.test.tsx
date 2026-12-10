@@ -181,11 +181,14 @@ describe("AppShell", () => {
       ["/banking/rules", "Bank rules"],
       ["/banking/vouchers/new", "Transfers and vouchers"],
       ["/banking/transfers/t1", "Transfers and vouchers"],
+      ["/banking/reconcile", "Reconcile"],
+      ["/banking/HDFC/reconcile", "Reconcile"],
+      ["/banking/reconciliations/r1", "Reconcile"],
     ];
     for (const [path, expected] of cases) {
       renderShell(path);
       const nav = screen.getByRole("navigation", { name: "Sections" });
-      const lit = ["Bank accounts", "Bank rules", "Transfers and vouchers"].filter((name) =>
+      const lit = ["Bank accounts", "Reconcile", "Bank rules", "Transfers and vouchers"].filter((name) =>
         within(nav).getByRole("link", { name }).className.includes("bg-primary-tint"));
       expect([path, lit]).toEqual([path, [expected]]);
       cleanup();
