@@ -6,10 +6,12 @@ import { formatDateShort } from "../../../lib/date-entry.js";
 import { RetryIcon } from "../../../ui/icons.js";
 import { useBankAccountCards, useLastReconciled, useToReviewCount, type BankAccountCard } from "./api.js";
 
-/** Where the empty state sends the person to add a bank account. The Phase 2 setup is a gate, not a route; the wiring slice (7.9) sets this. */
-export const BANK_SETUP_PATH = "/soon/bank-accounts";
+/** Where "Add bank account" goes: the add form (7.9). */
+export const BANK_SETUP_PATH = "/banking/accounts/new";
 
-const bar = "rounded-sm bg-surface-sunken motion-safe:animate-pulse";
+const editPath = (code: string): string => `/banking/accounts/${encodeURIComponent(code)}/edit`;
+
+const bar ="rounded-sm bg-surface-sunken motion-safe:animate-pulse";
 const ACTION = `inline-flex h-8 items-center rounded-md px-ds-3 text-body-medium text-primary hover:bg-primary-tint ${FOCUS_RING}`;
 
 /** /banking: one card per active bank account, with its books balance, last reconciliation and lines waiting for review. */
@@ -24,6 +26,7 @@ function BankAccountsHome(): ReactElement {
   const businessName = businessId === null ? "All businesses" : (businesses?.find((b) => b.id === businessId)?.name ?? "");
   const accounts = useBankAccountCards(companyId);
   const active = accounts.data?.filter((a) => a.active);
+  const inactive = (accounts.data ?? []).filter((a) => !a.active && !a.isSystem);
 
   let body: ReactElement;
   if (accounts.isPending) {
@@ -66,11 +69,29 @@ function BankAccountsHome(): ReactElement {
 
   return (
     <div className="flex min-w-0 flex-col gap-ds-6">
-      <div className="flex min-w-0 flex-col gap-1">
-        <h1 className="text-h1">Bank accounts</h1>
-        <p className="truncate text-body text-text-muted">{businessName}</p>
+      <div className="flex min-w-0 flex-wrap items-start justify-between gap-ds-3">
+        <div className="flex min-w-0 flex-col gap-1">
+          <h1 className="text-h1">Bank accounts</h1>
+          <p className="truncate text-body text-text-muted">{businessName}</p>
+        </div>
+        <Link to={BANK_SETUP_PATH} className={`inline-flex h-9 shrink-0 items-center rounded-md bg-primary px-ds-4 text-body-medium text-primary-contrast shadow-sm hover:bg-primary-hover ${FOCUS_RING}`}>
+          Add bank account
+        </Link>
       </div>
       <section aria-label="Bank account cards" aria-busy={accounts.isPending}>{body}</section>
+      {inactive.length > 0 && (
+        <details className="rounded-md border border-border bg-surface px-ds-4 py-ds-2">
+          <summary className={`cursor-pointer text-body-medium ${FOCUS_RING}`}>Inactive accounts ({inactive.length})</summary>
+          <ul aria-label="Inactive accounts" className="m-0 mt-ds-2 flex list-none flex-col p-0">
+            {inactive.map((a) => (
+              <li key={a.code} className="flex min-w-0 items-center justify-between gap-ds-3 border-t border-border py-ds-2">
+                <span className="min-w-0 truncate text-body" title={a.name}>{a.name}</span>
+                <Link to={editPath(a.code)} aria-label={`Edit ${a.name}`} className={ACTION}>Edit</Link>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </div>
   );
 }
@@ -124,6 +145,7 @@ function AccountCard({ account, companyId }: { account: BankAccountCard; company
         <Link to={`${base}/review`} className={ACTION}>Review</Link>
         <Link to={`${base}/register`} className={ACTION}>Register</Link>
         <Link to={`${base}/reconcile`} className={ACTION}>Reconcile</Link>
+        {!account.isSystem && <Link to={editPath(account.code)} className={ACTION}>Edit</Link>}
       </nav>
     </article>
   );

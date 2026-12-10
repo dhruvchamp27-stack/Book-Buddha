@@ -73,7 +73,7 @@ const GROUPS: Group[] = [
     title: "Banking",
     items: [
       // "/banking" is a prefix of every bank page: Bank accounts stands for the home and one account's own pages.
-      { label: "Bank accounts", to: "/banking", icon: <BusinessIcon />, activeOn: /^\/banking(\/[^/]+\/(register|import|review))?\/?$/ },
+      { label: "Bank accounts", to: "/banking", icon: <BusinessIcon />, activeOn: /^\/banking(\/[^/]+\/(register|import|review)|\/accounts\/(new|[^/]+\/edit))?\/?$/ },
       { label: "Reconcile", to: "/banking/reconcile", icon: <CheckIcon />, activeOn: /^\/banking\/(reconcile|reconciliations\/[^/]+|[^/]+\/reconcile)\/?$/ },
       { label: "Bank rules", to: "/banking/rules", icon: <SettingsIcon /> },
       { label: "Transfers and vouchers", to: "/banking/movements", icon: <PaymentsIcon />, activeOn: /^\/banking\/(movements|vouchers|transfers)(\/|$)/ },

@@ -1,5 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { apiGet } from "../../../lib/api.js";
+import { apiGet, apiPatch, apiPost } from "../../../lib/api.js";
+
+/** The four kinds the server accepts (`BANK_ACCOUNT_KINDS`). The seeded BANK account has kind null. */
+export type BankKind = "CURRENT" | "SAVINGS" | "OVERDRAFT" | "CASH_CREDIT";
 
 /** One row of GET /bank-accounts. `balancePaise` is the books balance, worked out by the server (integer paise). */
 export interface BankAccountCard {
@@ -8,9 +11,49 @@ export interface BankAccountCard {
   type: string;
   kind: string | null;
   bankName: string | null;
+  branch?: string | null;
+  accountNumberLast4?: string | null;
+  ifsc?: string | null;
+  partOfCashManagement?: boolean;
+  sanctionedLimitPaise?: number | null;
   active: boolean;
   isSystem: boolean;
   balancePaise: number;
+}
+
+/** POST /bank-accounts body. No `code`: the server makes one from the name. */
+export interface CreateBankAccountBody {
+  name: string;
+  kind: BankKind;
+  bankName?: string;
+  branch?: string;
+  accountNumberLast4?: string;
+  ifsc?: string;
+  partOfCashManagement?: boolean;
+  sanctionedLimitPaise?: number;
+}
+
+/** PATCH /bank-accounts/:code body: only what changed; `null` clears an optional field. Kind and code never change. */
+export interface UpdateBankAccountBody {
+  name?: string;
+  bankName?: string | null;
+  branch?: string | null;
+  accountNumberLast4?: string | null;
+  ifsc?: string | null;
+  partOfCashManagement?: boolean;
+  sanctionedLimitPaise?: number | null;
+}
+
+export function createBankAccount(companyId: string, body: CreateBankAccountBody): Promise<unknown> {
+  return apiPost("/bank-accounts", { companyId, ...body });
+}
+
+export function updateBankAccount(companyId: string, code: string, body: UpdateBankAccountBody): Promise<unknown> {
+  return apiPatch(`/bank-accounts/${encodeURIComponent(code)}`, { companyId, ...body });
+}
+
+export function setBankAccountActive(companyId: string, code: string, active: boolean): Promise<unknown> {
+  return apiPost(`/bank-accounts/${encodeURIComponent(code)}/${active ? "reactivate" : "deactivate"}`, { companyId });
 }
 
 /** The header of one reconciliation (GET /reconciliations is a bare array of these, newest first). */

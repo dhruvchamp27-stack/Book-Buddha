@@ -178,6 +178,8 @@ describe("AppShell", () => {
     const cases: Array<[string, string]> = [
       ["/banking", "Bank accounts"],
       ["/banking/HDFC/register", "Bank accounts"],
+      ["/banking/accounts/new", "Bank accounts"],
+      ["/banking/accounts/HDFC/edit", "Bank accounts"],
       ["/banking/rules", "Bank rules"],
       ["/banking/vouchers/new", "Transfers and vouchers"],
       ["/banking/transfers/t1", "Transfers and vouchers"],

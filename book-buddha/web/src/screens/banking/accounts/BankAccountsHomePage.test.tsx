@@ -69,7 +69,24 @@ describe("Bank accounts home", () => {
     expect(await screen.findByText("Main Store")).toBeTruthy();
     expect(screen.getAllByRole("article")).toHaveLength(2);
     expect(screen.getByRole("heading", { name: "SBI Savings" })).toBeTruthy();
-    expect(screen.queryByText("Closed account")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Closed account" })).toBeNull();
+  });
+
+  it("has an Add bank account button and an Edit link on each card", async () => {
+    renderPage();
+    await screen.findByRole("heading", { name: "HDFC Current" });
+    expect(screen.getByRole("link", { name: "Add bank account" }).getAttribute("href")).toBe("/banking/accounts/new");
+    expect(within(card("HDFC Current")).getByRole("link", { name: "Edit" }).getAttribute("href")).toBe("/banking/accounts/HDFC/edit");
+    expect(within(card("SBI Savings")).getByRole("link", { name: "Edit" }).getAttribute("href")).toBe("/banking/accounts/SBI/edit");
+  });
+
+  it("keeps inactive accounts in a collapsed section with an Edit link, and none for a built-in account", async () => {
+    accounts = [acct("BANK", "Bank", 0, { kind: null, isSystem: true }), acct("OLD", "Closed account", 100, { active: false })];
+    renderPage();
+    await screen.findByText("Inactive accounts (1)");
+    const section = screen.getByRole("list", { name: "Inactive accounts", hidden: true });
+    expect(within(section).getByRole("link", { name: "Edit Closed account", hidden: true }).getAttribute("href")).toBe("/banking/accounts/OLD/edit");
+    expect(within(card("Bank")).queryByRole("link", { name: "Edit" })).toBeNull();
   });
 
   it("shows the server's books balance on the card", async () => {
@@ -113,7 +130,7 @@ describe("Bank accounts home", () => {
     renderPage();
     await screen.findByRole("heading", { name: "No bank accounts yet" });
     expect(screen.queryByRole("article")).toBeNull();
-    expect(screen.getByRole("link", { name: "Add a bank account" }).getAttribute("href")).toBe("/soon/bank-accounts");
+    expect(screen.getByRole("link", { name: "Add a bank account" }).getAttribute("href")).toBe("/banking/accounts/new");
   });
 
   it("shows a plain error with a way to try again when the accounts cannot be read", async () => {
