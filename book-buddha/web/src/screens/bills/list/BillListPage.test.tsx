@@ -198,13 +198,15 @@ describe("Bill list: rows", () => {
     expect(within(rowFor("PB-009")).getAllByText("2,950.00", { selector: "td" })).toHaveLength(2); // total and paid
   });
 
-  it("keeps Supplier on a narrow screen: the supplier's invoice no. column only shows from 1100px", async () => {
+  it("keeps Supplier on a narrow screen: the supplier's invoice no. column only shows from 1440px and Paid from 1280px", async () => {
     renderPage();
     await ready();
     const th = screen.getByRole("columnheader", { name: "Supplier's invoice no.", hidden: true });
     expect(th.className).toContain("hidden");
-    expect(th.className).toContain("min-[1100px]:table-cell");
-    expect(screen.getByRole("table", { hidden: true }).className).toContain("min-w-[908px]");
+    expect(th.className).toContain("min-[1440px]:table-cell");
+    expect(screen.getByRole("table", { hidden: true }).className).toContain("min-w-[696px]");
+    const paid = screen.getByRole("columnheader", { name: "Paid (₹)", hidden: true });
+    expect(paid.className).toContain("min-[1280px]:table-cell");
   });
 
   it("shows the server's balance even when it differs from total minus paid", async () => {

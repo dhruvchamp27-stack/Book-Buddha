@@ -21,20 +21,29 @@ const TH = "sticky top-0 z-10 truncate whitespace-nowrap border-b border-border 
 const TD = "h-9 overflow-hidden whitespace-nowrap border-b border-border px-ds-2 text-body";
 const NUM = "text-right [font-variant-numeric:tabular-nums_lining-nums]";
 
-/** The supplier's invoice no. is the first thing to give way on a narrow screen (below 1100px wide) so Supplier keeps room. */
+/**
+ * Lower-value columns give way on narrow windows so the table never scrolls sideways (sidebar is 240px wide):
+ * Paid (₹) hides below 1280px (Total and Balance remain), Supplier's invoice no. hides below 1440px.
+ */
 const INVOICE_COL = "Supplier's invoice no.";
-const WIDE = "hidden min-[1100px]:table-cell";
+const PAID_COL = "Paid (₹)";
+const HIDE_BELOW: Record<string, { cell: string; col: string }> = {
+  [INVOICE_COL]: { cell: "hidden min-[1440px]:table-cell", col: "hidden min-[1440px]:table-column" },
+  [PAID_COL]: { cell: "hidden min-[1280px]:table-cell", col: "hidden min-[1280px]:table-column" },
+};
+const WIDE = HIDE_BELOW[INVOICE_COL]!.cell;
+const PAID_WIDE = HIDE_BELOW[PAID_COL]!.cell;
 const COLUMNS: ReadonlyArray<readonly [string, number | undefined, boolean]> = [
-  ["Date", 88, false],
-  ["Bill no.", 110, false],
+  ["Date", 84, false],
+  ["Bill no.", 96, false],
   [INVOICE_COL, 130, false],
   ["Supplier", undefined, false],
-  ["Due", 100, false],
-  ["Total (₹)", 100, true],
-  ["Paid (₹)", 100, true],
-  ["Balance (₹)", 100, true],
-  ["Status", 100, false],
-  ["Action", 70, true],
+  ["Due", 92, false],
+  ["Total (₹)", 92, true],
+  [PAID_COL, 92, true],
+  ["Balance (₹)", 92, true],
+  ["Status", 96, false],
+  ["Action", 64, true],
 ];
 
 const plural = (n: number): string => `${n} ${n === 1 ? "day" : "days"}`;
@@ -58,17 +67,17 @@ export function BillTable({
 }): ReactElement {
   return (
     <div className="max-h-[560px] overflow-auto">
-      <table className="w-full min-w-[908px] table-fixed border-collapse min-[1100px]:min-w-[1038px]">
+      <table className="w-full min-w-[696px] table-fixed border-collapse min-[1280px]:min-w-[788px] min-[1440px]:min-w-[918px]">
         <caption className="sr-only">Bills</caption>
         <colgroup>
           {COLUMNS.map(([name, width]) => (
-            <col key={name} className={name === INVOICE_COL ? "hidden min-[1100px]:table-column" : undefined} style={width ? { width } : undefined} />
+            <col key={name} className={HIDE_BELOW[name]?.col} style={width ? { width } : undefined} />
           ))}
         </colgroup>
         <thead>
           <tr>
             {COLUMNS.map(([name, , right]) => (
-              <th key={name} scope="col" className={`${TH} ${right ? "text-right" : "text-left"} ${name === INVOICE_COL ? WIDE : ""}`}>
+              <th key={name} scope="col" className={`${TH} ${right ? "text-right" : "text-left"} ${HIDE_BELOW[name]?.cell ?? ""}`}>
                 {name === "Action" ? <span className="sr-only">Action</span> : name}
               </th>
             ))}
@@ -118,7 +127,7 @@ export function BillTable({
                   {late !== null && <span className="text-caption">{` · Overdue ${plural(late)}`}</span>}
                 </td>
                 <td className={`${TD} ${NUM}`}>{formatRupees(bill.totalPaise)}</td>
-                <td className={`${TD} ${NUM}`}>{state === "DRAFT" || cancelled ? "" : formatRupees(billPaid(bill))}</td>
+                <td className={`${TD} ${NUM} ${PAID_WIDE}`}>{state === "DRAFT" || cancelled ? "" : formatRupees(billPaid(bill))}</td>
                 <td className={`${TD} ${NUM}`}>
                   {state === "DRAFT" || cancelled ? null : (
                     <span className={bill.balanceDuePaise > 0 ? "text-text" : "text-text-muted"}>{formatRupees(bill.balanceDuePaise)}</span>
