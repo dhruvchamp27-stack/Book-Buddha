@@ -5,6 +5,7 @@ import path from "node:path";
 import Database from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { applyAttachmentsSchema } from "../database/attachments-schema.js";
+import { applyAttachmentMoneyMovementsSchema } from "../database/attachment-money-movements-schema.js";
 import { AUDIT_NEW_COLUMNS } from "../database/audit-chain-schema.js";
 import { verifyAuditChain } from "../database/audit-log.js";
 import {
@@ -55,6 +56,14 @@ afterEach(() => {
 });
 
 describe("attachments", () => {
+  it("7.8 (v47): a voucher and an internal transfer can each hold a file", () => {
+    applyAttachmentMoneyMovementsSchema(db);
+    const v = storeAttachment(db, root, pdf("Bank charges advice.pdf", { entityType: "VOUCHER", entityId: "mv-1" }));
+    const t = storeAttachment(db, root, pdf("Transfer slip.pdf", { entityType: "INTERNAL_TRANSFER", entityId: "it-1" }));
+    expect(listAttachments(db, "VOUCHER", "mv-1")).toEqual([v]);
+    expect(listAttachments(db, "INTERNAL_TRANSFER", "it-1")).toEqual([t]);
+  });
+
   it("stores, lists, gets, reads back and deletes", () => {
     const saved = storeAttachment(db, root, pdf("Invoice 001.pdf", { createdBy: "dhruv" }));
     expect(saved.originalFilename).toBe("Invoice 001.pdf");

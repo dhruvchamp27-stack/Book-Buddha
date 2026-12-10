@@ -51,8 +51,8 @@ describe("v42 refund cancel schema", () => {
       .toEqual({ amount_paise: 700, cancelled_on: null });
   });
 
-  it("schema version is 42 on a fresh repository", () => {
+  it("v42 is applied on a fresh repository (the latest version is pinned in the newest migration test)", () => {
     runMigrations(db);
-    expect((db.prepare("SELECT MAX(version) AS v FROM schema_migrations").get() as { v: number }).v).toBe(42);
+    expect(db.prepare("SELECT version FROM schema_migrations WHERE version = 42").get()).toEqual({ version: 42 });
   });
 });

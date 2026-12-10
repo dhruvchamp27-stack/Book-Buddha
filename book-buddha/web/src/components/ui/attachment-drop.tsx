@@ -4,7 +4,7 @@ import { ApiError, apiPost } from "../../lib/api.js"
 import { Button } from "./button.js"
 
 /** What a file can be attached to. Matches the server's list (src/attachments/attachments.ts). */
-export type AttachmentEntityType = "INVOICE" | "CREDIT_NOTE" | "PURCHASE_BILL" | "EXPENSE" | "CUSTOMER" | "SUPPLIER" | "FAIR"
+export type AttachmentEntityType = "INVOICE" | "CREDIT_NOTE" | "PURCHASE_BILL" | "EXPENSE" | "CUSTOMER" | "SUPPLIER" | "FAIR" | "VOUCHER" | "INTERNAL_TRANSFER"
 
 /** One row of GET /attachments. */
 export interface AttachmentRow {

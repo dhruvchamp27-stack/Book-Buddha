@@ -12,6 +12,9 @@ export const ATTACHMENT_ENTITY_TYPES = [
   "CUSTOMER",
   "SUPPLIER",
   "FAIR",
+  // v47 (7.8): Receipt/Payment vouchers and internal transfers.
+  "VOUCHER",
+  "INTERNAL_TRANSFER",
 ] as const;
 
 export type AttachmentEntityType = (typeof ATTACHMENT_ENTITY_TYPES)[number];

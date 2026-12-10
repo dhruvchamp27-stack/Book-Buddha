@@ -4,6 +4,7 @@ import { applyPurchasingExpensesSchema } from "./purchasing-schema.js";
 import { applyJournalDimensionsSchema } from "./journal-dimensions-schema.js";
 import { applyProjectDimensionSchema } from "./project-dimension-schema.js";
 import { applyAttachmentsSchema } from "./attachments-schema.js";
+import { applyAttachmentMoneyMovementsSchema } from "./attachment-money-movements-schema.js";
 import { applyAuditChainSchema } from "./audit-chain-schema.js";
 import { applyChartOfAccountsSchema } from "./chart-accounts-schema.js";
 import { applyFinancialYearsSchema } from "./financial-years-schema.js";
@@ -425,6 +426,10 @@ export const migrations: readonly Migration[] = [
   { version: 41, name: "item_barcode", up: applyItemBarcodeSchema },
   // A2-A3 slice 1: cancel a refund / undo a credit-note use - nullable columns on five tables. Additive.
   { version: 42, name: "refund_cancel", up: applyRefundCancelSchema },
+  // Phase 7 slice 7.8 (S45, number chosen by Dhruv): attachments also on VOUCHER and INTERNAL_TRANSFER.
+  // Table rebuild (the type list is a CHECK), rows kept. v43-v46 are reserved elsewhere; the runner applies
+  // missing versions by set, so the gap is safe.
+  { version: 47, name: "attachment_money_movements", up: applyAttachmentMoneyMovementsSchema },
 ];
 
 export function runMigrations(

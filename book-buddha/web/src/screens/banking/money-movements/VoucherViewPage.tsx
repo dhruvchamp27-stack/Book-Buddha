@@ -1,5 +1,7 @@
 import { useState, type ReactElement, type ReactNode } from "react";
 import { Link, useLocation, useParams } from "react-router";
+import { AttachmentDrop } from "@/components/ui/attachment-drop";
+import { AttachmentList } from "@/components/ui/attachment-list";
 import { Button } from "@/components/ui/button";
 import { MoneyText } from "@/components/ui/money-text";
 import { useCurrentBusiness } from "../../../app/BusinessSwitcher.js";
@@ -109,6 +111,13 @@ export function VoucherViewPage(): ReactElement {
 
         {v.narration !== null && v.narration !== "" && <p className="m-0 text-body"><span className="text-caption text-text-muted">Memo: </span>{v.narration}</p>}
       </article>
+
+      <section aria-labelledby="files-heading" className="flex min-w-0 flex-col gap-ds-3 rounded-md border border-border bg-surface p-ds-6 print:hidden">
+        <h2 id="files-heading" className="m-0 text-h3">Files</h2>
+        <p className="m-0 text-small text-text-muted">Keep the receipt, bank advice or bill behind this voucher here. Files are kept even if the voucher is cancelled.</p>
+        <AttachmentDrop entityType="VOUCHER" entityId={v.id} />
+        <AttachmentList entityType="VOUCHER" entityId={v.id} />
+      </section>
 
       <CancelMovementDialog kind="voucher" id={v.id} number={v.number} open={cancelling} onOpenChange={setCancelling} />
     </div>

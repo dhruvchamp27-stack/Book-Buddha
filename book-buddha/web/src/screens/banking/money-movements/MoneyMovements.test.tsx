@@ -88,6 +88,10 @@ beforeEach(() => {
       }
       if (path === "/vouchers") return json(vouchers);
       if (path === "/internal-transfers") return json(transfers);
+      if (path === "/attachments") {
+        const type = url.searchParams.get("entityType");
+        return json(type === "VOUCHER" ? [{ id: "f1", entityType: "VOUCHER", entityId: "v1", originalFilename: "Bank advice.pdf", storedFilename: "f1.pdf", mimeType: "application/pdf", sizeBytes: 2048, sha256: "x", createdBy: null, createdAt: "2025-10-22T05:00:00Z" }] : []);
+      }
       return json({}, 404);
     }
     if (method === "POST" && path === "/vouchers/preview") return json(previewReply.body, previewReply.status);
@@ -320,6 +324,21 @@ describe("Transfer form", () => {
 });
 
 describe("Voucher and transfer views", () => {
+  it("7.8: a voucher and a transfer each have a Files section for their own files", async () => {
+    vouchers = [PAYMENT];
+    setup("/banking/vouchers/v1");
+    await screen.findByRole("heading", { level: 1, name: "PV-001" });
+    expect(screen.getByRole("heading", { level: 2, name: "Files" })).toBeTruthy();
+    expect(await screen.findByText("Bank advice.pdf")).toBeTruthy();
+    expect(calls.some((c) => c.path.startsWith("/attachments?") && c.path.includes("entityType=VOUCHER") && c.path.includes("entityId=v1"))).toBe(true);
+    cleanup();
+    transfers = [TRANSFER];
+    setup(`/banking/transfers/${TRANSFER.id}`);
+    await screen.findByRole("heading", { level: 1, name: TRANSFER.number });
+    expect(screen.getByRole("heading", { level: 2, name: "Files" })).toBeTruthy();
+    await waitFor(() => expect(calls.some((c) => c.path.includes("entityType=INTERNAL_TRANSFER"))).toBe(true));
+  });
+
   it("cancelling a voucher needs a reason, then posts it", async () => {
     vouchers = [PAYMENT];
     setup("/banking/vouchers/v1");
