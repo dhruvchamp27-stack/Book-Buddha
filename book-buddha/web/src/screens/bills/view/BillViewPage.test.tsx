@@ -381,8 +381,8 @@ describe("Bill view: tabs", () => {
     expect(within(table).getByText("CHQ 000451")).toBeTruthy();
     expect(within(table).getByText("Paid")).toBeTruthy();
     expect(within(table).getByText("Cancelled 04/11/25")).toBeTruthy();
-    await user.click(screen.getByRole("tab", { name: /^Returns/ }));
-    const rt = await screen.findByRole("table", { name: "Returns on this bill" });
+    await user.click(screen.getByRole("tab", { name: /^Debit notes/ }));
+    const rt = await screen.findByRole("table", { name: "Debit notes on this bill" });
     expect(within(rt).getByText("PR-001")).toBeTruthy();
     expect(within(rt).getByText("1,500.00")).toBeTruthy();
     expect(within(rt).getByText("Posted")).toBeTruthy();
@@ -393,8 +393,8 @@ describe("Bill view: tabs", () => {
     renderPage();
     await loaded();
     expect(await screen.findByText("No payments made yet.")).toBeTruthy();
-    await user.click(screen.getByRole("tab", { name: /^Returns/ }));
-    expect(await screen.findByText("No returns on this bill.")).toBeTruthy();
+    await user.click(screen.getByRole("tab", { name: /^Debit notes/ }));
+    expect(await screen.findByText("No debit notes on this bill.")).toBeTruthy();
     await user.click(screen.getByRole("tab", { name: /^Attachments/ }));
     expect(await screen.findByText(/PDF, JPG, PNG/)).toBeTruthy();
     expect(calls.some((c) => c.url.startsWith("/api/attachments?") && c.url.includes("entityType=PURCHASE_BILL"))).toBe(true);

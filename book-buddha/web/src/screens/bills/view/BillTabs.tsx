@@ -45,7 +45,7 @@ function whenWords(iso: string): string {
 
 const RETURN_WORDS: Record<BillStatus, string> = { DRAFT: "Draft", FINALIZED: "Posted", CANCELLED: "Cancelled" };
 
-/** Payments, returns, attachments and history of one bill. */
+/** Payments, debit notes, attachments and history of one bill. */
 export function BillTabs(props: {
   billId: string;
   accountWords: (code: string | null | undefined) => string;
@@ -61,7 +61,7 @@ export function BillTabs(props: {
     <Tabs defaultValue="payments" data-print="hide">
       <TabsList aria-label="More about this bill">
         <TabsTrigger value="payments">{withCount("Payments", payments.data?.length)}</TabsTrigger>
-        <TabsTrigger value="returns">{withCount("Returns", returns.data?.length)}</TabsTrigger>
+        <TabsTrigger value="returns">{withCount("Debit notes", returns.data?.length)}</TabsTrigger>
         <TabsTrigger value="attachments">{withCount("Attachments", files.data?.length)}</TabsTrigger>
         <TabsTrigger value="history">History</TabsTrigger>
       </TabsList>
@@ -106,14 +106,14 @@ export function BillTabs(props: {
 
       <TabsContent value="returns">
         {returns.isPending ? (
-          <Loading what="returns" />
+          <Loading what="debit notes" />
         ) : returns.isError ? (
-          <Failed what="the returns" />
+          <Failed what="the debit notes" />
         ) : returns.data.length === 0 ? (
-          <Empty>No returns on this bill.</Empty>
+          <Empty>No debit notes on this bill.</Empty>
         ) : (
           <table className="w-full border-collapse">
-            <caption className="sr-only">Returns on this bill</caption>
+            <caption className="sr-only">Debit notes on this bill</caption>
             <thead>
               <tr>
                 <th scope="col" className={TH}>Number</th>
