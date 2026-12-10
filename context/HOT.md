@@ -4,46 +4,44 @@ FRONTEND and BACKEND FIXES run in PARALLEL as two sessions. HOW to work fast + w
 (near the top) — read it first. **Dhruv alone decides (S28-2)**; never defer to anyone else.
 
 ## Last session
-Session 43 (8 Dec): slice 3 walked through and HELD → revised GST spec (S43-1/3) → slice 3 plan v2 written (waits P1–P8); Phase 6 started (S43-2): 6.0/6.0b + 6.1/6.3/6.4/6.5/6.6/6.8 built, tests green, NOTHING committed.
+Session 45 (10 Dec): QBO banking study → Phase 7 plan approved → Phase 7 Bank BUILT (7.0b/7.0c/7.1–7.9 incl. v47 files on vouchers/transfers); his hand acceptance still open.
 
-## State now — FRONTEND + read routes (this folder, branch `Prototype`, migration v42)
-Phases 1–4 + 5.1–5.5 committed + pushed (8d5600a, cc24595). **Uncommitted S43 work (all checked by me, tests green):**
-- Backend read routes (S43-2a, no migration) in `src/api/document-read-routes.ts` + `document-reads.ts` + new read-only
-  repository helpers + 2 parsers in `server.ts`: bill/expense preview, `/suppliers/:id`, `/suppliers/:id/credits`,
-  `/purchase-bills|expenses/:id/totals` + `/balances`, `/purchase-returns/preview` + `/:id/totals`. 3 new test files `purchase-*-routes.test.ts`. **Backend 1,889 / 159, tsc 0.**
-- New web folders (NOT wired to router/sidebar yet): `screens/bills/` (list + view; editor NOT built), `screens/expenses/`,
-  `screens/supplier-payments/` (pay panel, list, statement), `screens/supplier-returns/`. tsc -p web 0.
-- `plan/Frontend - Phase 6 Buy and pay build plan (8 Dec 2026).md` (S43-2: two bill-number boxes; Save and post only).
-Untracked, NOT ours to stage without asking: `.claude/launch.json`, `.claude/skills/impeccable|unslop/`, `context/design/*`,
-`plan/Architecture review … (5 Dec 2026).md`. **NEVER stage `.claude/settings.local.json`.**
+## State now — FRONTEND (this folder, branch `Prototype`, migration **v47**)
+- Phases 1–6 committed. **Phase 7 Bank built** — plan `plan/Frontend - Phase 7 Bank build plan (10 Dec 2026).md`:
+  bank accounts home + add/edit form, register (party/number/links), statement import, review queue (inline row,
+  Split / Find other matches with the server difference), bank rules, reconcile (equation header, finish at 0, report,
+  undo), transfers + receipt/payment vouchers (live server total), Files on voucher/transfer views.
+- **v47 = attachments on VOUCHER + INTERNAL_TRANSFER** (table rebuild; number chosen by him, S45-5; v43–v46 stay reserved).
+- Gates S45 (me): backend **1,901 / 160**, web **696 / 59**, tsc 0 (root + web), vite OK. Browser 1280 + 1024 checked.
+- **Unpushed:** every commit since 489b228 (S45) — ask before any push.
+Untracked, NOT ours to stage without asking: `.claude/launch.json`, `.claude/skills/*`, `context/design/*` (except
+qbo-review if he OKs), several `plan/*` files, `AGENTS.md` (modified). **NEVER stage `.claude/settings.local.json`.**
 
-## NEXT STEP — resume here (session 44)
-1. **Ask him P1–P8** of `plan/A2-A3 Slice 3 - Party-level notes and discounts build plan (1 Dec 2026).md` (v2, §2; my
-   recs: all yes / P7 (b) / P8 separate branch `slice3-gst`). No slice-3 code before his OK. Spec: `plan/A2-A3 Slice 3 -
-   Revised spec - notes, GST and discounts (8 Dec 2026).md`.
-2. **Commit S43 work** (announce paths per hard rule 4; he did not answer the commit ask): read routes (1 commit), each web
-   folder (1 each), plans + context (1). 6.6 label must change to "Debit note to supplier" (spec R12) — fix before/with commit.
-3. Phase 6 remaining: 6.2 bill editor (uses `/purchase-bills/preview`; boxes "Bill no." + "Supplier's invoice no."),
-   6.7 supplier credits panel, swap list/view balances to the 6.0b `/balances` + `/totals` routes (workers used total−paid),
-   6.9 wire router + sidebar (me), then browser check vs October: PB-001 18,000 · PB-002 2,950 · EXP-001 2,360 · PR-001 1,500.
-4. Later (C1 ruled): add "Settlement discount (GST not changed)" field to Receive payment (5.1) and Pay supplier (6.5).
+## NEXT STEP — resume here (session 46)
+1. **His acceptance walk of Phase 7** on October HDFC data (plan's 7.x "Done when"): NEFT 23,600 matched to its invoice,
+   UPI 1,180 = Printing 1,000 + GST 180 (PV-001), reconcile −354 until the bank charge is posted → 0, November
+   beginning 84,066, register ends 71,966. Needs a fresh scratch DB with a 23,600 invoice (S45 scratch had none).
+2. Ask: push the S45 commits to `origin/Prototype` (only S45's are unpushed: 489b228 onward).
+3. Polish noted, not done: register memo shows ISO date "2025-10-01" from server text; the review queue's post
+   confirm shows Debit/Credit words (ask him).
+4. Then: slice 3 non-GST parts (S44-1/S44-3) or the next roadmap Phase — his call.
 
 ## Waiting on him
-1. P1–P8 (slice 3 plan v2) · S43 commit OK · attachments on supplier returns need a backend allow-list change (not read-only).
-2. S42-3 calls · review A decisions · 4.0 dialog wording (S41-5) · N-4/N-6/N-7 backend · CA sign-off pack (C10) later.
-3. S28 reviews · backend push + hooks fix (other checkout) · flags S26-11/10 · numbering codes ≤ 16 chars · **NO real DB
-   (S11-16)** · **PENDING (S37-2) email OTP over SMTP** · customer/supplier page layout · S40-5.
+1. Phase 7 acceptance · push OK · Debit/Credit wording in the post confirm.
+2. **LATER task (S45-6): Gmail SMTP email module** (his paste, "we'll deal with it later") — do NOT build yet.
+3. S42-3 calls · review A decisions · 4.0 dialog wording (S41-5) · N-4/N-6/N-7 backend · numbering codes ≤ 16 chars ·
+   **NO real DB (S11-16)** · customer/supplier page layout · S40-5 · AppFolio study for report screens (S45-2).
 
 ## Corrections that must not be re-inherited
 `getTrialBalance` = NET (S10-5) · `salesByItem` does NOT spread header discount/GST · a `SALE` stock row is NOT always
-an invoice (S12-6) · cancelled payment = NO statement row · NO restore route until MB-15 · fair invoices → host customer ·
-app numbers every document (S17-4; supplier bills keep the supplier's typed number) · S21-3 on/before opening needs
-`confirmBeforeOpening` · S21-2 NO suggested refund account · a note NEVER moves cash (S25-2) · closing = Receivables −
-Customer Credits · invoice lines have NO line discount · money = integer paise, never computed in the browser.
-**S43:** October INV-002 / CN-001 has NO GST · a buyer's "debit note" is never a GST document · settlement discount STAYS
-(C1) · CBM project for THIS folder = `C-Users-Admin-Desktop-Book-Buddha-Prototype-book-buddha` (the other is a different checkout).
+an invoice (S12-6) · cancelled payment = NO statement row · fair invoices → host customer · app numbers every document
+(S17-4) · S21-3 on/before opening needs `confirmBeforeOpening` · a note NEVER moves cash (S25-2) · money = integer
+paise, never computed in the browser · GST PARKED for MVP (S44-1) · rules never auto-post; reconcile finishes only at 0.
+**S45:** `/bank-accounts` lists only BANK-role accounts (incl. OD/CC) · reconcile Undo marks UNDONE, never reopens ·
+spacing tokens are ds-1/2/3/4/6/8 only (ds-5 silently = no gap) · CBM project = `…-Book-Buddha-Prototype-book-buddha`.
 
 ## Workflow
-Gates (`book-buddha/`): `npx tsc --noEmit -p .` · `-p web` · `npx vitest run --root . --dir src` · `npx vitest run web/src` ·
-`npx vite build`; READ counts. Red ACCEPTANCE = STOP. ONE writer in repository.ts/server.ts. Sonnet workers (S41-2) on
-disjoint files; I verify all myself + browser 1280/1024 (reload signs out). Stage by explicit path.
+Gates (`book-buddha/`): `npx tsc --noEmit -p .` · `-p web` · `npx vitest run --root . --dir src` · `npx vitest run --root
+. web/src` · `npx vite build`; READ counts. Red ACCEPTANCE = STOP. ONE writer in repository.ts/server.ts. Sonnet
+workers on disjoint folders; I verify all myself + browser 1280/1024 (reload signs out; dev seed credential in
+`web/e2e/seed-dev.ts`). Local servers: `.claude/launch.json` bb-api-s45 (needs `npx tsc` to rebuild dist) + bb-web.

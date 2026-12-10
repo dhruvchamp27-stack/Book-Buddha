@@ -265,6 +265,28 @@ auto-reply in thread 56c913b2 claims "version 3" fixed it; NOT verified; he said
   checklist; "Pending notes must not automatically qualify for ITC adjustments" · C8 sales-side debit notes out of V1 ·
   C9 build in this folder · C10 "CA sign-off is mandatory before any GST-related functionality is shipped". Next: revised
   build plan for his approval; no code before it.
+- **S44-1 (9 Dec) — GST PARKED FOR MVP.** His words: "assume that GST is not of that much importance, then getting an MVP
+  ready, so we can skip the GST related things for now which are too statutory in nature … I am a CA myself."
+  Effect: slice 3's statutory GST parts (C3, C4 GSTIN, C6 deadline + rule tables, C7 ITC pending, Task 11 CA pack) are
+  OUT of the MVP; P1, P2, P4, P5, P7 are moot. Today's GST posting on linked returns stays as is (byte-identical).
+  Slice 3 for MVP = non-GST parts only. He is the CA, so C10's sign-off is his.
+- **S44-3 (9 Dec):** P3 "Agreed" — DN- for NEW debit notes only; old PR- numbers never change · P6 "Agreed for now" —
+  ONE series CN- for every customer note in the MVP (C2's CN-/CCN- split returns with the GST work) · P8 "No separate
+  branch, wait for that" — slice 3 (non-GST) builds on `Prototype`; no `slice3-gst` branch.
+- **S44-2 (9 Dec):** "Keep full rename": supplier returns read "Debit note to supplier" on every label (R12), bill
+  button "New debit note". Words "Phase" (this folder) and "Stage" (roadmap) = the same thing; say **Phase**.
+- **S45 (10 Dec) — PHASE 7 BANK, frontend session.**
+  - S45-1 **Fairs = QBO's Projects feature** (his words: "Fairs = QBO Projects feature"): model and screens follow QBO Projects.
+  - S45-2 **Reports: study AppFolio** for report screen presentation and navigation ("their navigation too"); not yet done.
+  - S45-3 **Phase 7 plan approved** ("Approve all six"): P7-Q1 Banking sidebar group · Q2 card figures, no "bank says" ·
+    Q3 QBO's inline review row (changed from side panel) · Q4 one 36 px register row, no in-place edit · Q5 receipt/
+    payment voucher words and layout · Q6 server split/match difference (built as 7.0b). QBO study → lessons 1–14 in the plan.
+  - S45-4 **May check the QBO sample company** before each screen (view and navigation), note it in qbo-review, then build.
+  - S45-5 **Migration v47** = attachments on VOUCHER + INTERNAL_TRANSFER (7.8). He chose v47 ("v47 (Recommended)");
+    v43–v46 stay reserved for the other checkout / slice 3; the runner applies missing versions by set, so gaps are safe.
+  - S45-6 **Gmail SMTP email module: LATER** ("Add this as a task for now and we'll deal with it later!"). Not built.
+  - S45-7 On acceptance status in the S45 walkthrough he said "almost accepted by me!" (no slice named; not a sign-off).
+  - Lesson: design spacing tokens are ds-1/2/3/4/6/8 only; an unknown one (ds-5) silently gives no gap — grep for it.
 
 - **S28-3 (2026-12-02) — FRONTEND SKILLS INSTALLED ("Yes, install all three"), after the repos were read:**
   `ui-ux-pro-max` (nextlevelbuilder, MIT, latest: 141 UX rules) and `impeccable` 4.13.0 (pbakaus, Apache-2.0) copied

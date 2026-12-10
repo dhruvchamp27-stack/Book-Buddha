@@ -2,11 +2,9 @@
 *Whole file ≤ 60 lines (S17-11). Test details → Testing.md; definitions → architecture.md; rules → decisions.md.*
 
 ## Start here next session
-- **Frontend (`Prototype`, v42):** Phases 1–4 + 5.1–5.5 pushed. **Phase 6 half built (S43), UNCOMMITTED** — see HOT
-  NEXT STEP (commit, then 6.2 / 6.7 / balances swap / 6.9 wiring / browser). Plan: `plan/Frontend - Phase 6 Buy and pay
-  build plan (8 Dec 2026).md`. Backend **1,889 / 159** (S43, backend-only run).
-- **Slice 3 (Batch A):** spec revised for GST (S43-3, C1–C10 ruled); plan **v2** written, awaits P1–P8 (HOT). Builds in
-  THIS folder (C9; this folder already has slice 2). Other checkout (`autonomous/book-buddha-finish`) unchanged.
+- **Frontend (`Prototype`, v47):** Phases 1–7 built and committed; **Phase 7 Bank awaits his acceptance walk** (HOT NEXT
+  STEP 1). Plan: `plan/Frontend - Phase 7 Bank build plan (10 Dec 2026).md`. Gates S45: backend 1,901 / 160, web 696 / 59.
+- **Slice 3 (Batch A):** GST parked for MVP (S44-1); non-GST parts build on `Prototype` (S44-3) when he picks it.
 
 ## Development — by slice
 | Slice | What it does | Built | Tests | Accepted by Dhruv |
@@ -36,6 +34,7 @@
 | 7d, 8c | Cash-basis invoice, bill and P&L figures | ✅ | in gate | on trust |
 | Barcode | Barcode on items (ISBN-10 → 13, normalised), scan lookup with stock, warn-and-allow duplicates, import/export column (S23-2, v41) | ✅ (S23) | 21 | TST pending |
 | A2/A3 refunds + notes | S1: refund cancel, credit-use undo, statements option (a) (v42) · S2: paid-at-once notes → Credits, "Return and refund now", cash basis at refund/use | S1 ✅ committed · S2 ✅ uncommitted · S3–4 planned | S1 + S2 hand-check 4/4 + 4/4 | review pending |
+| Phase 7 Bank (S45) | Accounts home + add/edit, register, import, review queue, rules, reconcile, vouchers/transfers, files (v47) | ✅ 7.0b–7.9 | backend 1,901 · web 696 | his walk pending (HOT) |
 | R15 | Bill/expense OCR → checked proposal → draft + attachment; confirm new supplier; Gujarati second read (S24-1/2) | ✅ (1fbddb2, f498a4c) | 113 | ✅ hand-checked S24 (2199 PDF + scan, GST photo) |
 
 ## Known issues / review items
@@ -48,13 +47,11 @@
 - 500-on-bad-input, error format, statement date range, thin audit list → planned as DEF-1..4 (backend plan Part 3).
 
 ## Last 3 sessions
-- **Session 43 (8 Dec):** S43-1..3. Slice 3 held → GST spec + plan v2; Phase 6: read routes 6.0/6.0b, bills list+view,
-  expenses, pay supplier + statement, supplier returns. All tests re-run by me green; nothing committed or wired.
-- **Session 42 (8 Dec, frontend):** S42-1..3. Read routes N-1/B-3/N-3; Phase 4 (4.1–4.7) + 5.1–5.5; browser figures
-  matched. Pushed.
+- **Session 45 (10 Dec):** QBO banking study (qbo-review/06 §7–11) → Phase 7 plan approved (S45-3) → 6.10/6.11, then
+  Phase 7 built: 7.0b/7.0c server previews, 7.1–7.9 screens, v47 files on vouchers/transfers (S45-5). All checked by me.
+- **Session 44 (9 Dec):** GST parked for MVP (S44-1), P3/P6/P8 ruled (S44-3), "Debit note to supplier" (S44-2);
+  Phase 6 finished and wired (6.2, 6.6, 6.7, 6.9, balances).
+- **Session 43 (8 Dec):** slice 3 held → GST spec + plan v2; Phase 6 read routes and first screens.
 <!-- END OF SUMMARY: session-start reads only above this line -->
 ## Working area (live briefs, one or two lines each)
-- **S43 closed:** no live brief. Worker notes for reuse: bills `api.ts` exports `listBills/getBill/finalizeBill/cancelBill`
-  + hooks; pay panel `PaySupplierPanel` + `BillPayRoute`/`ExpensePayRoute`; returns `SupplierReturnEditorPage`
-  (`/bills/:id/return`), `SupplierReturnViewPage` (`/supplier-returns/:returnId`); expenses list/form/view pages.
-- 4.0 pieces (web/src): components/ui posting-confirm (`usePostingConfirm` + lib/posting `confirmNeedsOf`), leave-guard (`useLeaveGuard`), date-input (`DateInput` + lib/date-entry: T, M, DDMM, DDMMYYYY), status-chip (`DocumentStatusChip`, `DueNote`), money-text, checkbox, sticky-action-bar, tabs, dropdown-menu. Slice 3: plan v2 awaits P1–P8 (S43-3).
+- (none open — S45 briefs all closed and committed)
