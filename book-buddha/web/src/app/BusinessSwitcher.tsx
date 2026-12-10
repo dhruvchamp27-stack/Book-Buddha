@@ -182,8 +182,10 @@ export function BusinessSwitcher({ collapsed }: { collapsed: boolean }): ReactEl
               aria-haspopup="listbox"
               aria-expanded={open}
               onClick={() => setOpen((o) => !o)}
-              className={`flex w-full items-center gap-2 rounded-md border bg-bg px-3 py-2 text-left text-text ${FOCUS_RING} ${
-                collapsed ? "h-9 justify-center border-transparent bg-transparent p-0" : "border-border"
+              className={`flex items-center gap-2 rounded-md border text-left text-text ${FOCUS_RING} ${
+                collapsed
+                  ? "size-8 justify-center border-transparent bg-transparent hover:bg-surface-sunken"
+                  : "w-full border-border bg-bg px-3 py-2"
               }`}
             >
               <BusinessIcon size={16} />

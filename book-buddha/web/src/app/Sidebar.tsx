@@ -1,5 +1,5 @@
 import { Fragment, type ReactElement } from "react";
-import { NavLink } from "react-router";
+import { NavLink, useMatch, useResolvedPath } from "react-router";
 import { Tip } from "../components/ui/tooltip.js";
 import { ComingSoon } from "../ui/ComingSoon.js";
 import {
@@ -74,19 +74,22 @@ const FOOTER: Item[] = [
 ];
 
 const itemBase = `flex h-9 items-center gap-3 rounded-md px-3 ${FOCUS_RING}`;
+/** Collapsed icon rail, after shadcn's sidebar in icon mode: 32px square buttons with 16px icons. */
+const railItem = `flex size-8 shrink-0 items-center justify-center rounded-md [&>svg]:size-4 ${FOCUS_RING}`;
 
 function NavItem({ item, collapsed }: { item: Item; collapsed: boolean }): ReactElement {
+  // Active state is worked out here, not through NavLink's className function: in the collapsed rail the
+  // tooltip trigger (asChild) merges className as text, which turned that function into junk and dropped every style.
+  const resolved = useResolvedPath(item.to ?? "");
+  const isActive = useMatch({ path: resolved.pathname, end: false }) !== null;
   if (!item.to) return <ComingSoon label={item.label} icon={item.icon} compact={collapsed} />;
+  const state = isActive ? "bg-primary-tint text-body-medium text-primary" : "text-body text-text hover:bg-surface-sunken";
   return (
     <Tip label={collapsed ? item.label : undefined} side="right">
       <NavLink
         to={item.to}
         aria-label={collapsed ? item.label : undefined}
-        className={({ isActive }) =>
-          `${itemBase} ${collapsed ? "justify-center px-0" : ""} ${
-            isActive ? "bg-primary-tint text-body-medium text-primary" : "text-body text-text hover:bg-surface-sunken"
-          }`
-        }
+        className={`${collapsed ? railItem : itemBase} ${state}`}
       >
         {item.icon}
         {!collapsed && <span className="truncate">{item.label}</span>}
@@ -109,11 +112,13 @@ export function Sidebar({
   return (
     <aside
       aria-label="Main menu"
-      className={`sticky top-0 flex h-screen shrink-0 flex-col gap-1 overflow-y-auto border-r border-border bg-surface px-2 py-4 transition-[width] duration-150 motion-reduce:transition-none ${
-        collapsed ? "w-[60px]" : "w-60"
+      className={`sticky top-0 flex h-screen shrink-0 flex-col gap-1 overflow-y-auto border-r border-border bg-surface px-2 transition-[width] duration-150 motion-reduce:transition-none ${
+        collapsed
+          ? "w-12 items-center py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          : "w-60 py-4"
       }`}
     >
-      <div className={`flex items-center gap-3 px-2 pb-3 pt-1 ${collapsed ? "justify-center" : ""}`}>
+      <div className={`flex items-center gap-3 ${collapsed ? "justify-center pb-1" : "px-2 pb-3 pt-1"}`}>
         <img src="/brand/bookbuddha-lotus.svg" alt={collapsed ? "Book Buddha" : ""} className="size-8 shrink-0" />
         {!collapsed && (
           <Tip whenTruncated label="Book Buddha">
@@ -122,11 +127,14 @@ export function Sidebar({
         )}
       </div>
       <BusinessSwitcher collapsed={collapsed} />
-      <nav aria-label="Sections" className="mt-2 flex flex-1 flex-col gap-0.5">
+      <nav
+        aria-label="Sections"
+        className={`mt-2 flex flex-1 flex-col ${collapsed ? "items-center gap-1" : "gap-0.5"}`}
+      >
         {GROUPS.map((g, gi) => (
           <Fragment key={g.title ?? gi}>
             {g.title && !collapsed && <div className="px-3 pb-1 pt-4 text-caption text-text-muted">{g.title}</div>}
-            {g.title && collapsed && gi > 0 && <div className="mx-2 my-2 border-t border-border" aria-hidden="true" />}
+            {g.title && collapsed && gi > 0 && <div className="my-1 w-6 border-t border-border" aria-hidden="true" />}
             {/* Greyed "not built yet" items are noise as bare icons, so the slim rail leaves them out. */}
             {g.items
               .filter((item) => !collapsed || item.to)
@@ -136,8 +144,8 @@ export function Sidebar({
           </Fragment>
         ))}
       </nav>
-      <div className="flex flex-col gap-0.5 border-t border-border pt-2">
-        <nav aria-label="Settings" className="flex flex-col gap-0.5">
+      <div className={`flex flex-col border-t border-border pt-2 ${collapsed ? "items-center gap-1" : "gap-0.5"}`}>
+        <nav aria-label="Settings" className={`flex flex-col ${collapsed ? "items-center gap-1" : "gap-0.5"}`}>
           {FOOTER.map((item) => (
             <NavItem key={item.label} item={item} collapsed={collapsed} />
           ))}
@@ -148,7 +156,7 @@ export function Sidebar({
               type="button"
               onClick={onToggle}
               aria-label={toggleLabel}
-              className={`${itemBase} text-body w-full text-text-muted hover:bg-surface-sunken ${collapsed ? "justify-center px-0" : ""}`}
+              className={`${collapsed ? railItem : `${itemBase} w-full`} text-body text-text-muted hover:bg-surface-sunken`}
             >
               <SidebarIcon />
               {!collapsed && <span className="truncate">Collapse menu</span>}

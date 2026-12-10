@@ -157,6 +157,22 @@ describe("AppShell", () => {
     expect(screen.getByRole("button", { name: "Collapse menu" })).toBeTruthy();
   });
 
+  it("keeps the icon rail's styles: 32px buttons, current page highlighted (S45 regression)", async () => {
+    const user = userEvent.setup();
+    renderShell();
+    await user.click(screen.getByRole("button", { name: "Collapse menu" }));
+    const nav = screen.getByRole("navigation", { name: "Sections" });
+    const current = within(nav).getByRole("link", { name: "Invoices" });
+    const other = within(nav).getByRole("link", { name: "Customers" });
+    // The tooltip wrapper once turned NavLink's className function into text, dropping every style.
+    for (const link of [current, other]) {
+      expect(link.className).not.toContain("isActive");
+      expect(link.className).toContain("size-8");
+    }
+    expect(current.className).toContain("bg-primary-tint");
+    expect(other.className).not.toContain("bg-primary-tint");
+  });
+
   it("shows the first company by name and lists the businesses in the switcher", async () => {
     const user = userEvent.setup();
     renderShell();
