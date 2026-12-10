@@ -37,6 +37,7 @@ import { SupplierReturnViewPage } from "../screens/supplier-returns/view/Supplie
 import { SupplierCreditsPanel } from "../screens/supplier-credits/SupplierCreditsPanel.js";
 import { BankAccountsHomePage } from "../screens/banking/accounts/BankAccountsHomePage.js";
 import { BankRegisterPage } from "../screens/banking/register/BankRegisterPage.js";
+import { BankReviewPage } from "../screens/banking/review/BankReviewPage.js";
 import { StatementImportPage } from "../screens/banking/import/StatementImportPage.js";
 import { BankRulesPage } from "../screens/banking/rules/BankRulesPage.js";
 import { MoneyMovementsPage } from "../screens/banking/money-movements/MoneyMovementsPage.js";
@@ -140,7 +141,7 @@ export const routes = [
       { path: "banking/transfers/:id", element: <TransferViewPage /> },
       { path: "banking/:code/register", element: <BankRegisterPage /> },
       { path: "banking/:code/import", element: <StatementImportPage /> },
-      { path: "banking/:code/review", element: <ComingNextPage /> },
+      { path: "banking/:code/review", element: <BankReviewPage /> },
       { path: "banking/:code/reconcile", element: <ComingNextPage /> },
       { path: "items", element: <ItemListPage /> },
       { path: "items/new", element: <ItemFormPage /> },
