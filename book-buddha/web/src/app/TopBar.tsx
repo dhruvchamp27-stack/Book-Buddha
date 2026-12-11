@@ -1,8 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ReactElement } from "react";
-import { Tip } from "../components/ui/tooltip.js";
-import { apiGet, apiPost } from "../lib/api.js";
-import { formatDate } from "../lib/format.js";
+import { apiPost } from "../lib/api.js";
 import { endSession } from "../session.js";
 import { HelpIcon, LockIcon, MenuIcon, SearchIcon } from "../ui/icons.js";
 import { FOCUS_RING } from "./BusinessSwitcher.js";
@@ -22,10 +19,6 @@ export function TopBar({ onOpenMenu }: { onOpenMenu?: () => void }): ReactElemen
   const searchRef = useRef<HTMLInputElement>(null);
   const [tip, setTip] = useState(false);
   const [locking, setLocking] = useState(false);
-  const today = useQuery({
-    queryKey: ["settings", "today"],
-    queryFn: () => apiGet<{ today: string; source: string }>("/settings/today"),
-  });
 
   // Ctrl K jumps to the search box.
   useEffect(() => {
@@ -90,25 +83,6 @@ export function TopBar({ onOpenMenu }: { onOpenMenu?: () => void }): ReactElemen
         )}
       </div>
       <div className="ml-auto flex items-center gap-2">
-        {today.isError && (
-          <Tip label="Couldn't load today's date. Click to retry">
-            <button
-              type="button"
-              onClick={() => void today.refetch()}
-              aria-label="Couldn't load today's date. Retry"
-              className={`inline-flex items-center rounded-pill bg-danger-tint px-3 py-0.5 text-caption text-danger ${FOCUS_RING}`}
-            >
-              FY —
-            </button>
-          </Tip>
-        )}
-        {!today.isError && today.data && (
-          <Tip label={today.data.source === "set" ? "Today's date is set by hand in Settings" : undefined}>
-            <span className="inline-flex items-center rounded-pill bg-neutral-tint px-3 py-0.5 text-caption text-neutral">
-              {`${formatDate(today.data.today)} · ${fyLabel(today.data.today)}`}
-            </span>
-          </Tip>
-        )}
         <button type="button" aria-label="Help" className={iconButton}>
           <HelpIcon />
         </button>

@@ -220,26 +220,10 @@ describe("AppShell", () => {
     expect(screen.queryByRole("listbox")).toBeNull();
   });
 
-  it("shows the financial year chip from the today setting", async () => {
+  it("shows no date chip in the top bar (S49: removed, not needed)", async () => {
     renderShell();
-    expect(await screen.findByText("31/03/2026 · FY 2025-26")).toBeTruthy();
-  });
-
-  it("shows today's date beside the financial year, with no tooltip when the date is the PC clock", async () => {
-    renderShell();
-    const chip = await screen.findByText("31/03/2026 · FY 2025-26");
-    expect(chip.getAttribute("title")).toBeNull();
-    expect(chip.getAttribute("data-state")).toBeNull();
-  });
-
-  it("explains a hand-set date with a tooltip", async () => {
-    const user = userEvent.setup();
-    stubApi("2025-10-31", [], "set");
-    renderShell();
-    const chip = await screen.findByText("31/10/2025 · FY 2025-26");
-    expect(chip.getAttribute("title")).toBeNull();
-    await user.hover(chip);
-    expect((await screen.findByRole("tooltip")).textContent).toContain("Today's date is set by hand in Settings");
+    await screen.findByRole("button", { name: "Lock the app" });
+    expect(screen.queryByText(/FY 20/)).toBeNull();
   });
 
   it("says Coming soon when the search box is focused", async () => {
@@ -280,17 +264,6 @@ describe("AppShell", () => {
     await waitFor(() => expect(localStorage.getItem("bb.businessId")).toBeNull());
   });
 
-  it("shows FY — with a retry when today's setting fails, never the system clock", async () => {
-    stubApi("2026-03-31", ["/settings/today"]);
-    const user = userEvent.setup();
-    renderShell();
-    const chip = await screen.findByRole("button", { name: "Couldn't load today's date. Retry" });
-    expect(chip.textContent).toBe("FY —");
-    stubApi("2026-03-31");
-    await user.click(chip);
-    expect(await screen.findByText("31/03/2026 · FY 2025-26")).toBeTruthy();
-  });
-
   it("shows the brand without a company line, plus Retry, when companies fail", async () => {
     stubApi("2026-03-31", ["/companies"]);
     renderShell();
@@ -304,16 +277,6 @@ describe("AppShell", () => {
     const item = screen.getByText("Challans").closest("[aria-disabled]");
     expect(item?.className).not.toMatch(/opacity/);
     expect(item?.className).toContain("text-text-muted");
-  });
-
-  it("shows exactly one FY chip when a refetch fails after a good load", async () => {
-    const client = renderShell();
-    expect(await screen.findByText("31/03/2026 · FY 2025-26")).toBeTruthy();
-    stubApi("2026-03-31", ["/settings/today"]);
-    await client.refetchQueries({ queryKey: ["settings", "today"] });
-    expect(await screen.findByRole("button", { name: "Couldn't load today's date. Retry" })).toBeTruthy();
-    expect(screen.queryByText("FY 2025-26")).toBeNull();
-    expect(screen.getAllByText(/^FY /)).toHaveLength(1);
   });
 
   it("shows one state when the business list refetch fails after a good load", async () => {
