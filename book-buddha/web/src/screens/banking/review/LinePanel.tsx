@@ -17,7 +17,7 @@ import { MatchDialog } from "./MatchDialog.js";
 import { usePostFlow } from "./post-flow.js";
 import { SplitDialog } from "./SplitDialog.js";
 
-type Mode = "categorise" | "match" | "transfer";
+export type Mode = "categorise" | "match" | "transfer";
 export interface MoneyAccountOption { code: string; name: string }
 
 const FIELD = "flex min-w-[200px] flex-1 flex-col gap-1";
@@ -34,6 +34,10 @@ export function LinePanel(props: {
   businesses: Business[];
   categories: ChartAccount[];
   otherAccounts: MoneyAccountOption[];
+  /** Which tab to open on. Default: Transfer when a rule says transfer, else Categorise. */
+  initialMode?: Mode;
+  /** What the person already chose in the table row; starts the category and payee instead of the rule. */
+  draft?: { partyName: string; accountCode: string | null };
   onClose: () => void;
   /** After something posted, matched, transferred or excluded: toast, refresh, close. */
   onChanged: (message: string) => void | Promise<void>;
@@ -45,9 +49,12 @@ export function LinePanel(props: {
   const ref = useRef<HTMLDivElement>(null);
   const refresh = useRefreshAfterChange(props.companyId, props.code);
 
-  const [mode, setMode] = useState<Mode>(suggestion?.action === "TRANSFER" ? "transfer" : "categorise");
-  const [account, setAccount] = useState(suggestion?.action === "ADD" ? suggestion.accountCode : "");
-  const [party, setParty] = useState(suggestion?.partyName ?? "");
+  const draft = props.draft;
+  // In the row, a rule's TRANSFER keeps the other money account in the draft's accountCode; here it belongs to the Transfer tab.
+  const draftIsTransfer = draft !== undefined && suggestion?.action === "TRANSFER" && draft.accountCode === suggestion.accountCode;
+  const [mode, setMode] = useState<Mode>(props.initialMode ?? (suggestion?.action === "TRANSFER" ? "transfer" : "categorise"));
+  const [account, setAccount] = useState(draft !== undefined ? (draftIsTransfer ? "" : (draft.accountCode ?? "")) : suggestion?.action === "ADD" ? suggestion.accountCode : "");
+  const [party, setParty] = useState(draft !== undefined ? draft.partyName : (suggestion?.partyName ?? ""));
   const [memo, setMemo] = useState(suggestion?.memo ?? "");
   const [other, setOther] = useState(suggestion?.action === "TRANSFER" ? suggestion.accountCode : "");
   const [localError, setLocalError] = useState<string | null>(null);

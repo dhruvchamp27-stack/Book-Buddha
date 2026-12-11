@@ -105,6 +105,13 @@ export interface Matches {
   postedLines: PostedMatch[];
 }
 
+/** One pending line's match picture, from GET /bank-feed/match-summary. `exactCount` = documents or posted entries equal to the line amount. */
+export interface MatchSummary {
+  lineId: string;
+  exactCount: number;
+  best: { kind: "DOCUMENT"; document: DocumentMatch } | { kind: "POSTED"; posted: PostedMatch } | null;
+}
+
 export interface Split {
   accountCode: string;
   amountPaise: number;
@@ -120,6 +127,7 @@ export interface MatchDocBody {
 }
 
 const LINES = "bank-feed-lines";
+const MATCH_SUMMARY = "bank-feed-match-summary";
 const LINE_STATUSES: Record<Tab, LineStatus[]> = { review: ["FOR_REVIEW"], posted: ["ADDED", "MATCHED", "TRANSFERRED"], excluded: ["EXCLUDED"] };
 /** The last part of the query key. "FOR_REVIEW" is shared with the bank accounts home (same stored shape). */
 const TAB_KEY: Record<Tab, string> = { review: "FOR_REVIEW", posted: "POSTED", excluded: "EXCLUDED" };
@@ -157,6 +165,17 @@ export function useMatches(lineId: string, enabled: boolean) {
   });
 }
 
+/** Match picture for every pending line of one account, in one call (not one call per line). */
+export function useMatchSummary(companyId: string | null, code: string, enabled = true) {
+  return useQuery({
+    queryKey: [MATCH_SUMMARY, companyId, code],
+    queryFn: () => apiGet<{ lines: MatchSummary[] }>("/bank-feed/match-summary", { companyId: companyId ?? undefined, accountCode: code }),
+    select: (d): MatchSummary[] => (Array.isArray(d?.lines) ? d.lines : []),
+    enabled: enabled && companyId !== null && code !== "",
+    retry: false,
+  });
+}
+
 /** After a post, undo, exclude or business change: the lines, the account cards, the register and reconciliation all refresh. */
 export function useRefreshAfterChange(companyId: string | null, code: string): () => Promise<void> {
   const qc = useQueryClient();
@@ -167,6 +186,7 @@ export function useRefreshAfterChange(companyId: string | null, code: string): (
       qc.invalidateQueries({ queryKey: ["bank-register"] }),
       qc.invalidateQueries({ queryKey: ["reconciliations", companyId, code] }),
       qc.invalidateQueries({ queryKey: ["bank-feed-matches"] }),
+      qc.invalidateQueries({ queryKey: [MATCH_SUMMARY, companyId, code] }),
     ]);
   };
 }
@@ -185,6 +205,25 @@ export const postMatch = (
 ) => apiPost<ReviewReply>(`${lineUrl(id)}/match`, body);
 export const postExclude = (id: string, body: { reason?: string }) => apiPost<ReviewReply>(`${lineUrl(id)}/exclude`, body);
 export const postUndo = (id: string, body: { reason?: string; confirm: boolean }) => apiPost<ReviewReply>(`${lineUrl(id)}/undo`, body);
+
+/** One line of POST /bank-feed/batch. The same shapes the single-line routes take, plus the line's id and kind. */
+export type BatchItem =
+  | { lineId: string; kind: "add"; splits: Split[]; partyName?: string; narration?: string }
+  | { lineId: string; kind: "match"; documents?: { kind: "INVOICE" | "BILL"; id: string; amountPaise: number }[]; journalLineIds?: number[] }
+  | { lineId: string; kind: "transfer"; otherAccountCode: string }
+  | { lineId: string; kind: "exclude"; reason?: string };
+
+export interface BatchPreviewRow {
+  lineId: string;
+  willPost: WillPostEntry[];
+  backdated?: boolean;
+  message?: string;
+}
+export type BatchReply = { confirmed: false; results: BatchPreviewRow[] } | { confirmed: true; lineIds: string[] };
+
+/** Post or exclude several lines in one all-or-nothing call (at most 200). confirm:false only asks what would post. */
+export const postBatch = (body: { items: BatchItem[]; confirm: boolean; confirmBackdatedMonth?: boolean }) =>
+  apiPost<BatchReply>("/bank-feed/batch", body);
 
 /**
  * The server's live figures for a split or a match (POST add / match with confirm:false, after a 300 ms pause in typing).

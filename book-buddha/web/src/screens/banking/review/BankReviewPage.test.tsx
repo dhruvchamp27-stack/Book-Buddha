@@ -124,8 +124,9 @@ function setup() {
 
 const sent = (suffix: string): Call[] => calls.filter((c) => c.method === "POST" && c.path.endsWith(suffix));
 
-async function openRow(user: ReturnType<typeof userEvent.setup>, name: string) {
-  await user.click(await screen.findByRole("button", { name }));
+/** The panel opens when the row is clicked (its bank text); the row's own button now decides the line. */
+async function openRow(user: ReturnType<typeof userEvent.setup>, description: string) {
+  await user.click(await screen.findByRole("button", { name: description }));
   return await screen.findByRole("region", { name: /^Review: / });
 }
 
@@ -149,8 +150,8 @@ describe("BankReviewPage", () => {
     setup();
     const row = (await screen.findByText("UPI-PRINTING HOUSE")).closest("tr") as HTMLElement;
     const cells = within(row).getAllByRole("cell");
-    expect(cells[2]?.textContent).toBe("1,180.00");
-    expect(cells[3]?.textContent).toBe("");
+    expect(cells[5]?.textContent).toBe("1,180.00");
+    expect(cells[6]?.textContent).toBe("");
     expect(screen.queryByText(/-1,180/)).toBeNull();
     await user.type(screen.getByRole("textbox", { name: "Find a bank line" }), "asha");
     expect(screen.queryByText("UPI-PRINTING HOUSE")).toBeNull();
@@ -160,7 +161,7 @@ describe("BankReviewPage", () => {
   it("opens a panel under the row, and Esc closes it and returns focus to the row's button", async () => {
     const user = userEvent.setup();
     setup();
-    const panel = await openRow(user, "Post UPI-PRINTING HOUSE");
+    const panel = await openRow(user, "UPI-PRINTING HOUSE");
     expect(panel.closest("tr")?.previousElementSibling?.textContent).toContain("UPI-PRINTING HOUSE");
     expect(within(panel).getByRole("tab", { name: "Categorise" })).toBeTruthy();
     await waitFor(() => expect(panel.contains(document.activeElement)).toBe(true));
@@ -172,7 +173,7 @@ describe("BankReviewPage", () => {
   it("Categorise then Post: previews with confirm false, shows what will post, then sends confirm true with one split for the full amount", async () => {
     const user = userEvent.setup();
     setup();
-    const panel = await openRow(user, "Post UPI-PRINTING HOUSE");
+    const panel = await openRow(user, "UPI-PRINTING HOUSE");
     expect((within(panel).getByLabelText("Account (category)") as HTMLSelectElement).value).toBe("PRINTING");
     expect(screen.queryByRole("option", { name: "HDFC Current" })).toBeNull();
     expect(screen.queryByRole("option", { name: "Cash in hand" })).toBeNull();
@@ -191,7 +192,7 @@ describe("BankReviewPage", () => {
     const user = userEvent.setup();
     addPreview = () => json({ error: "Choose a business for this line first.", code: "VALIDATION" }, 400);
     setup();
-    const panel = await openRow(user, "Review CHGS INCL GST");
+    const panel = await openRow(user, "CHGS INCL GST");
     await user.selectOptions(within(panel).getByLabelText("Account (category)"), "CHARGES");
     await user.click(within(panel).getByRole("button", { name: "Post" }));
     expect((await within(panel).findByRole("alert")).textContent).toBe("Choose a business for this line first.");
@@ -202,7 +203,7 @@ describe("BankReviewPage", () => {
     const user = userEvent.setup();
     addPreview = () => json({ confirmed: false, willPost: WILL_POST, backdated: true, message: "This bank line is dated 20 October 2025, in a month that has already passed. If that is what you want, confirm and post it again." });
     setup();
-    const panel = await openRow(user, "Post UPI-PRINTING HOUSE");
+    const panel = await openRow(user, "UPI-PRINTING HOUSE");
     await user.click(within(panel).getByRole("button", { name: "Post" }));
     const dialog = await screen.findByRole("dialog", { name: "Post this line?" });
     expect(within(dialog).getByTestId("backdated-question").textContent).toContain("in a month that has already passed");
@@ -216,7 +217,7 @@ describe("BankReviewPage", () => {
     // Not the sum of what is typed: the screen must show these.
     addPreview = () => json({ confirmed: false, willPost: [], message: "The splits add up to Rs 1,000.00 but the bank line is Rs 1,180.00.", balanced: false, bankAmountPaise: 118000, allocatedPaise: 100000, differencePaise: 18000 });
     setup();
-    const panel = await openRow(user, "Post UPI-PRINTING HOUSE");
+    const panel = await openRow(user, "UPI-PRINTING HOUSE");
     await user.click(within(panel).getByRole("button", { name: "Split…" }));
     const dialog = await screen.findByRole("dialog", { name: "Split this bank line" });
     await user.type(within(dialog).getByLabelText("Amount for line 1"), "600");
@@ -239,7 +240,7 @@ describe("BankReviewPage", () => {
     const user = userEvent.setup();
     addPreview = () => json({ confirmed: false, willPost: [], message: "too much", balanced: false, bankAmountPaise: 118000, allocatedPaise: 130000, differencePaise: -12000 });
     setup();
-    const panel = await openRow(user, "Post UPI-PRINTING HOUSE");
+    const panel = await openRow(user, "UPI-PRINTING HOUSE");
     await user.click(within(panel).getByRole("button", { name: "Split…" }));
     const dialog = await screen.findByRole("dialog", { name: "Split this bank line" });
     await user.type(within(dialog).getByLabelText("Amount for line 1"), "1300");
@@ -250,7 +251,7 @@ describe("BankReviewPage", () => {
   it("Match: an invoice for exactly the line amount is matched through documents (preview, confirm, post)", async () => {
     const user = userEvent.setup();
     setup();
-    const panel = await openRow(user, "Review NEFT CR-ASHA SCHOOL");
+    const panel = await openRow(user, "NEFT CR-ASHA SCHOOL");
     await user.click(within(panel).getByRole("tab", { name: "Match" }));
     expect(await within(panel).findByText(/exactly this bank amount/)).toBeTruthy();
     expect((within(panel).getByRole("button", { name: "Match" }) as HTMLButtonElement).disabled).toBe(true);
@@ -267,7 +268,7 @@ describe("BankReviewPage", () => {
   it("Match: an entry already in the books asks first, then sends journalLineIds", async () => {
     const user = userEvent.setup();
     setup();
-    const panel = await openRow(user, "Review NEFT CR-ASHA SCHOOL");
+    const panel = await openRow(user, "NEFT CR-ASHA SCHOOL");
     await user.click(within(panel).getByRole("tab", { name: "Match" }));
     await user.click(await within(panel).findByRole("radio", { name: /Already in your books/ }));
     await user.click(within(panel).getByRole("button", { name: "Match" }));
@@ -292,7 +293,7 @@ describe("BankReviewPage", () => {
       return base(input, init);
     }));
     setup();
-    const panel = await openRow(user, "Review NEFT CR-ASHA SCHOOL");
+    const panel = await openRow(user, "NEFT CR-ASHA SCHOOL");
     await user.click(within(panel).getByRole("tab", { name: "Match" }));
     await within(panel).findByRole("radio", { name: /Invoice INV-001/ });
     await user.click(within(panel).getByRole("button", { name: "Find other matches…" }));
@@ -312,7 +313,7 @@ describe("BankReviewPage", () => {
   it("Transfer previews, confirms and posts to the other money account", async () => {
     const user = userEvent.setup();
     setup();
-    const panel = await openRow(user, "Review NEFT CR-ASHA SCHOOL");
+    const panel = await openRow(user, "NEFT CR-ASHA SCHOOL");
     await user.click(within(panel).getByRole("tab", { name: "Transfer" }));
     const select = within(panel).getByLabelText("Moved from") as HTMLSelectElement;
     expect([...select.options].map((o) => o.text)).toEqual(["Choose an account", "SBI Savings", "Cash in hand"]);
@@ -329,7 +330,7 @@ describe("BankReviewPage", () => {
   it("Exclude asks once, sends the reason and tells the person", async () => {
     const user = userEvent.setup();
     setup();
-    const panel = await openRow(user, "Post UPI-PRINTING HOUSE");
+    const panel = await openRow(user, "UPI-PRINTING HOUSE");
     await user.click(within(panel).getByRole("button", { name: "Exclude" }));
     const dialog = await screen.findByRole("dialog", { name: "Leave this line out?" });
     await user.type(within(dialog).getByLabelText("Reason (optional)"), "duplicate");

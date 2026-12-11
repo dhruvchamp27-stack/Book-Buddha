@@ -315,6 +315,10 @@ auto-reply in thread 56c913b2 claims "version 3" fixed it; NOT verified; he said
   #f5f7f2, a grey-green labelled "cream". Only `--bg` changed; table band / borders warmed by S47-7.
 - **S47-7 (11 Dec) — WARM GREYS APP-WIDE** (his words: "Yes, everywhere in the app!"): surface-sunken #f1ece2,
   border #e5dfd3, border-strong #857c6e (4.1:1 on white), neutral-tint #ede7dc. Text colours and brand green unchanged.
+- **S47-8 (11 Dec) — BANK REVIEW = QBO-STYLE TABLE, A + C; ROW POSTS AT ONCE** (his words: "go with A + C, plan it",
+  "Post at once"): decide in the row (payee, category or match) + tick boxes to post/exclude several (one confirm,
+  all-or-nothing). Row button posts with no dialog; toast "Posted · Undo" 8 s; a back-dated month still asks. Plan:
+  `plan/Frontend - Bank review table QBO-style A+C (11 Dec 2026).md`.
 - **S47-6 (11 Dec) — "TO REVIEW" → "PENDING"** (his words: "Replace this with Pending"): bank review tab, its empty
   state, Undo wording and the account card count ("3 pending", "Nothing pending"). The "Review" verbs stay.
 - **S45 (10 Dec) — PHASE 7 BANK, frontend session.**

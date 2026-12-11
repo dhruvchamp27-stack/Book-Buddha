@@ -57,3 +57,4 @@
 ## Working area (live briefs, one or two lines each)
 - S47 U1+U2 BUILT + checked (uncommitted): styled dropdowns (S47-3; Esc closes list first, window capture) and dot+word
   statuses (S47-2); + reload keeps sign-in (S47-4), cream bg (S47-5), "Pending" (S47-6). Web 718 / 63, tsc 0, vite OK.
+- S47 Bank review table A+C BUILT + checked (B1, B2, W1, W2; uncommitted): row posts at once (S47-8), tick + Post selected (all-or-nothing). His October walk needs a fresh DB with an open 23,600 invoice.

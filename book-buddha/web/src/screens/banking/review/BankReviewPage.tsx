@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactElement } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { Link, useParams } from "react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import { useChart, type ChartAccount } from "../../opening/api.js";
 import { useBankAccountCards } from "../accounts/api.js";
 import { resultsOf, useDocumentNumbers, useRefreshAfterChange, useReviewLines, type QueueEntry, type Tab } from "./api.js";
 import { LinePanel, type MoneyAccountOption } from "./LinePanel.js";
+import { ReviewTable } from "./ReviewTable.js";
 import { UndoDialog } from "./UndoDialog.js";
 
 /** Accounts a bank line may not be posted to: they have their own flows (the server refuses them too). */
@@ -20,12 +21,9 @@ const BLOCKED_ROLES: readonly string[] = ["CASH", "BANK", "RECEIVABLES", "PAYABL
 const BLOCKED_CODES: readonly string[] = ["SUPPLIER_CREDITS", "UNCATEGORIZED", "UNCATEGORIZED_INCOME", "OPENING_BALANCE_EQUITY"];
 
 /**
- * Column widths (px), table-fixed, content area = window - 240 sidebar - 2 x 32 padding = 719 at 1024, 959 at 1280.
- *   Date 72 + Money out 108 + Money in 108 + Action 88 = 376 always.
- *   The third column (Suggestion / What it became / Result) is 160.
- *   Pending: Suggestion shows from 1280 up: 376 + 160 = 536, so Bank text gets 959 - 536 = 423 at 1280.
- *              Below 1280 it is hidden (its words move into the button's tooltip): Bank text gets 719 - 376 = 343 at 1024.
- *   Posted and Excluded keep their third column at both sizes: Bank text gets 719 - 536 = 183 at 1024 (truncated, full text in the tooltip).
+ * Column widths (px) for the Posted and Excluded tables, table-fixed, content area = window - 240 sidebar - 2 x 32 padding = 719 at 1024, 959 at 1280.
+ *   Date 72 + Money out 108 + Money in 108 + third column 160 + Action 88 = 536: Bank text gets 183 at 1024 (truncated, full text in the tooltip).
+ * The Pending tab's table has its own widths, in ReviewTable.tsx.
  * Bank text takes whatever is left (no width on its <col>), so the table is never wider than its box: no sideways scroll.
  */
 const W = { date: 72, money: 108, third: 160, action: 88 } as const;
@@ -74,7 +72,7 @@ function Review({ code }: { code: string }): ReactElement {
           Bank accounts
         </Link>
         <h1 className="truncate text-h1">{name}</h1>
-        <p className="text-body text-text-muted">Bank lines from your statements. Decide each one; nothing is posted until you confirm.</p>
+        <p className="text-body text-text-muted">Bank lines from your statements. Pick a category or accept the match, then press the row's button. Nothing posts by itself.</p>
       </div>
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)}>
@@ -150,10 +148,7 @@ function TabBody(props: { tab: Tab; code: string; find: string; clearFind: () =>
     section.current?.focus();
   };
 
-  const showThird = tab !== "review" || wide;
-  const cols = showThird ? 6 : 5;
-  const thirdHead = tab === "review" ? "Suggestion" : tab === "posted" ? "What it became" : "Result";
-  const verbWord = tab === "posted" ? "Undo" : tab === "excluded" ? "Restore" : null;
+  const thirdHead = tab === "posted" ? "What it became" : "Result";
 
   let body: ReactElement;
   if (query.isPending) {
@@ -203,17 +198,45 @@ function TabBody(props: { tab: Tab; code: string; find: string; clearFind: () =>
         </div>
       );
     } else {
-      body = (
+      body = tab === "review" ? (
+        <ReviewTable
+          entries={shown}
+          companyId={companyId}
+          code={code}
+          wide={wide}
+          businessCount={businesses.length}
+          categories={categories}
+          nameOf={nameOf}
+          openId={openId}
+          onToggle={(id) => (openId === id ? closePanel(id) : setOpenId(id))}
+          afterChange={async () => {
+            await refresh();
+            section.current?.focus();
+          }}
+          renderPanel={(e, opts) => (
+            <LinePanel
+              entry={e}
+              initialMode={opts.initialMode}
+              draft={opts.draft}
+              companyId={companyId}
+              code={code}
+              businesses={businesses}
+              categories={categories}
+              otherAccounts={otherAccounts}
+              onClose={() => closePanel(e.line.id)}
+              onChanged={changed}
+            />
+          )}
+        />
+      ) : (
         <table className="w-full table-fixed border-collapse text-body">
-          <caption className="sr-only">
-            {tab === "review" ? "Bank lines waiting for review" : tab === "posted" ? "Bank lines already posted" : "Bank lines left out"}, oldest first
-          </caption>
+          <caption className="sr-only">{tab === "posted" ? "Bank lines already posted" : "Bank lines left out"}, oldest first</caption>
           <colgroup>
             <col style={{ width: W.date }} />
             <col />
             <col style={{ width: W.money }} />
             <col style={{ width: W.money }} />
-            {showThird && <col style={{ width: W.third }} />}
+            <col style={{ width: W.third }} />
             <col style={{ width: W.action }} />
           </colgroup>
           <thead>
@@ -222,7 +245,7 @@ function TabBody(props: { tab: Tab; code: string; find: string; clearFind: () =>
               <th scope="col" className="px-2 font-normal">Bank text</th>
               <th scope="col" className="px-2 text-right font-normal">Money out</th>
               <th scope="col" className="px-2 text-right font-normal">Money in</th>
-              {showThird && <th scope="col" className="px-2 font-normal">{thirdHead}</th>}
+              <th scope="col" className="px-2 font-normal">{thirdHead}</th>
               <th scope="col" className="px-2 text-right font-normal"><span className="sr-only">Action</span></th>
             </tr>
           </thead>
@@ -230,72 +253,36 @@ function TabBody(props: { tab: Tab; code: string; find: string; clearFind: () =>
             {shown.map((e) => {
               const l = e.line;
               const out = l.amountPaise < 0;
-              const isOpen = tab === "review" && openId === l.id;
-              const sug = e.suggestion;
-              const sugText = sug === null ? null : `Rule: ${sug.ruleName} → ${nameOf(sug.accountCode)}`;
-              const verb = verbWord ?? (sug !== null ? "Post" : "Review");
-              const results = tab === "review" ? [] : resultsOf(e.links, code, numbers);
-              const act = (): void => {
-                if (tab === "review") setOpenId(isOpen ? null : l.id);
-                else setUndoFor(e);
-              };
+              const verb = tab === "posted" ? "Undo" : "Restore";
+              const results = resultsOf(e.links, code, numbers);
               return (
-                <Fragment key={l.id}>
-                  <tr
-                    className={`h-9 border-b border-border ${tab === "review" ? "cursor-pointer hover:bg-surface-sunken" : ""} ${isOpen ? "bg-surface-sunken" : ""}`}
-                    onClick={tab === "review" ? act : undefined}
-                  >
-                    <td className="px-2 tabular-nums">{formatDateShort(l.txnDate)}</td>
-                    <td className="truncate px-2" title={l.description}>{l.description}</td>
-                    <td className="px-2 text-right">{out && <MoneyText paise={Math.abs(l.amountPaise)} />}</td>
-                    <td className="px-2 text-right">{!out && <MoneyText paise={l.amountPaise} />}</td>
-                    {showThird && (
-                      <td className="truncate px-2 text-small text-text-muted" title={tab === "review" ? (sugText ?? "") : results.map((r) => r.label).join(", ")}>
-                        {tab === "review" && (sugText ?? "—")}
-                        {tab === "posted" && (results[0]?.to != null ? (
-                          <>
-                            <Link to={results[0].to} className={`rounded-sm text-primary hover:underline ${FOCUS_RING}`}>{results[0].label}</Link>
-                            {results.length > 1 && ` +${results.length - 1} more`}
-                          </>
-                        ) : (results[0]?.label ?? "—"))}
-                        {tab === "excluded" && "Left out of the books"}
-                      </td>
-                    )}
-                    <td className="px-2 text-right">
-                      <Button
-                        id={`line-verb-${l.id}`}
-                        type="button"
-                        size="sm"
-                        variant={verb === "Post" ? "default" : "outline"}
-                        aria-expanded={tab === "review" ? isOpen : undefined}
-                        aria-label={`${verb} ${l.description}`}
-                        title={!showThird && sugText !== null ? sugText : undefined}
-                        onClick={(ev) => {
-                          ev.stopPropagation();
-                          act();
-                        }}
-                      >
-                        {verb}
-                      </Button>
-                    </td>
-                  </tr>
-                  {isOpen && (
-                    <tr>
-                      <td colSpan={cols} className="p-0">
-                        <LinePanel
-                          entry={e}
-                          companyId={companyId}
-                          code={code}
-                          businesses={businesses}
-                          categories={categories}
-                          otherAccounts={otherAccounts}
-                          onClose={() => closePanel(l.id)}
-                          onChanged={changed}
-                        />
-                      </td>
-                    </tr>
-                  )}
-                </Fragment>
+                <tr key={l.id} className="h-9 border-b border-border">
+                  <td className="px-2 tabular-nums">{formatDateShort(l.txnDate)}</td>
+                  <td className="truncate px-2" title={l.description}>{l.description}</td>
+                  <td className="px-2 text-right">{out && <MoneyText paise={Math.abs(l.amountPaise)} />}</td>
+                  <td className="px-2 text-right">{!out && <MoneyText paise={l.amountPaise} />}</td>
+                  <td className="truncate px-2 text-small text-text-muted" title={results.map((r) => r.label).join(", ")}>
+                    {tab === "posted" && (results[0]?.to != null ? (
+                      <>
+                        <Link to={results[0].to} className={`rounded-sm text-primary hover:underline ${FOCUS_RING}`}>{results[0].label}</Link>
+                        {results.length > 1 && ` +${results.length - 1} more`}
+                      </>
+                    ) : (results[0]?.label ?? "—"))}
+                    {tab === "excluded" && "Left out of the books"}
+                  </td>
+                  <td className="px-2 text-right">
+                    <Button
+                      id={`line-verb-${l.id}`}
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      aria-label={`${verb} ${l.description}`}
+                      onClick={() => setUndoFor(e)}
+                    >
+                      {verb}
+                    </Button>
+                  </td>
+                </tr>
               );
             })}
           </tbody>
