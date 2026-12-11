@@ -20,6 +20,7 @@ import { ProjectPicker } from "./ProjectPicker.js";
 import { blankLine, previewBody, TAX_TYPE_LABELS, dueFor, type Errors, type FormState, type LineState, type TaxType, type TermsKey } from "./form-state.js";
 import { LineItemsGrid } from "./LineItemsGrid.js";
 import { PartyPicker } from "./PartyPicker.js";
+import { projectKeys } from "../../projects/api.js";
 import { PaymentBlock } from "./PaymentBlock.js";
 import { submitDocument, type Outcome, type Target } from "./submit.js";
 import { TermsSelect } from "./TermsSelect.js";
@@ -152,6 +153,7 @@ export function EditorForm(props: {
     setErrors({});
     if (out.kind === "failed") return setTop(out.message);
     setBaseline(JSON.stringify(form));
+    void queryClient.invalidateQueries({ queryKey: projectKeys.all });
     if (out.kind === "issued") return setGoTo({ to: `/invoices/${out.id}`, state: { issued: out.number }, replace: true });
     if (quotation) {
       // The list shows this quotation's new figures; stay here so the person can keep editing or go and convert it.

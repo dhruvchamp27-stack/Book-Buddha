@@ -1,5 +1,6 @@
 import { useQuery, type QueryClient } from "@tanstack/react-query";
 import { apiGet, apiPost } from "../../../lib/api.js";
+import { projectKeys } from "../../projects/api.js";
 import type { PostingFlags } from "../../../lib/posting.js";
 import type { InvoiceRow } from "../../invoices/api.js";
 import { invoiceKey, type InvoiceDetail } from "../../invoices/view/api.js";
@@ -28,6 +29,7 @@ export async function refreshAfterReceipt(client: QueryClient, invoiceId: string
       ["payments"],
       ["receivables"],
       ["customer-statement"],
+      projectKeys.all,
     ].map((queryKey) => client.invalidateQueries({ queryKey })),
   );
 }

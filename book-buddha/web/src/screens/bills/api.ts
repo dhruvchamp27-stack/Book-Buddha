@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { apiGet, apiPost } from "../../lib/api.js";
+import { projectKeys } from "../projects/api.js";
 import type { PostingFlags } from "../../lib/posting.js";
 import { dayDiff } from "../invoices/api.js";
 import { useSuppliers } from "../suppliers/api.js";
@@ -233,6 +234,7 @@ export async function refreshAfterBillChange(client: ReturnType<typeof useQueryC
     client.invalidateQueries({ queryKey: ["audit-events", id] }),
     client.invalidateQueries({ queryKey: ["payables"] }),
     client.invalidateQueries({ queryKey: ["supplier-statement"] }),
+    client.invalidateQueries({ queryKey: projectKeys.all }),
   ]);
 }
 

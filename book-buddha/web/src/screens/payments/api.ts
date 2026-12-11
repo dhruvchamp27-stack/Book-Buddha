@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiPost } from "../../lib/api.js";
+import { projectKeys } from "../projects/api.js";
 
 /** One row of GET /payments?kind=customer. Every figure is the server's. */
 export interface PaymentListRow {
@@ -78,6 +79,7 @@ export function useCancelPayment(documentId: string | undefined) {
         client.invalidateQueries({ queryKey: ["invoice-payments", documentId] }),
         client.invalidateQueries({ queryKey: ["receivables"] }),
         client.invalidateQueries({ queryKey: ["customer-statement"] }),
+        client.invalidateQueries({ queryKey: projectKeys.all }),
       ]);
     },
   });

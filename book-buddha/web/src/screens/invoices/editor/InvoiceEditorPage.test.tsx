@@ -128,6 +128,14 @@ async function fillFirstLine(user: ReturnType<typeof userEvent.setup>, customer 
   await user.type(screen.getByLabelText("Rate, line 1"), "40");
 }
 
+async function setupAndWaitForProject(): Promise<void> {
+  setup("/invoices/new?projectId=f1");
+  await waitFor(() => expect((screen.getByLabelText("Project (optional)") as HTMLSelectElement).value).toBe("f1"));
+  const customer = screen.getByLabelText(/^Customer/) as HTMLSelectElement;
+  await waitFor(() => expect(customer.value).toBe("c2"));
+  expect(customer.disabled).toBe(true);
+}
+
 const writes = (): Call[] => fake.calls.filter((c) => c.method !== "GET" && c.path !== "/invoices/preview");
 
 describe("Invoice editor", () => {
@@ -164,6 +172,10 @@ describe("Invoice editor", () => {
     expect(customer.disabled).toBe(true);
     expect(screen.getByText("Project invoices go to the project's customer")).toBeTruthy();
     expect(screen.getByLabelText("Buyer name")).toBeTruthy();
+  });
+
+  it("opens with the project set and the customer locked when the address has ?projectId=", async () => {
+    await setupAndWaitForProject();
   });
 
   it("picking an item fills the description and price", async () => {

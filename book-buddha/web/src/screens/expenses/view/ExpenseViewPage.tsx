@@ -15,6 +15,7 @@ import { bpToPercent } from "../../invoices/editor/form-state.js";
 import { useProjectNames } from "../../invoices/api.js";
 import { useAuditEvents, useMoneyWords, type AuditRow } from "../../invoices/view/api.js";
 import "../../invoices/view/invoice-print.css";
+import { projectKeys } from "../../projects/api.js";
 import { expenseKey, finalizeExpense, paidOf, stateOf, useCategoryNames, useExpense, useExpensePayments, useSupplierNames, type ExpenseRow } from "../api.js";
 import { ExpenseStatusChip } from "../StatusChip.js";
 import { CancelExpenseDialog } from "./CancelExpenseDialog.js";
@@ -181,6 +182,7 @@ function Rail({ e, onCancel }: { e: ExpenseRow; onCancel: () => void }): ReactEl
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: expenseKey(e.id) }),
           queryClient.invalidateQueries({ queryKey: ["expenses"] }),
+          queryClient.invalidateQueries({ queryKey: projectKeys.all }),
           queryClient.invalidateQueries({ queryKey: ["audit-events", e.id] }),
         ]);
       }

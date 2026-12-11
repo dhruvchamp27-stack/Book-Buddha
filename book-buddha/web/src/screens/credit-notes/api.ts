@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery, type QueryClient } from "@tanstack/react-query";
 import { apiGet, apiPost } from "../../lib/api.js";
+import { projectKeys } from "../projects/api.js";
 import type { PostingFlags } from "../../lib/posting.js";
 
 /** GET /invoices/:id/returnable. [] for an invoice that is not issued. */
@@ -196,6 +197,7 @@ export async function refreshAfterPosting(client: QueryClient, invoiceId: string
     client.invalidateQueries({ queryKey: ["receivables"] }),
     client.invalidateQueries({ queryKey: ["payments"] }),
     client.invalidateQueries({ queryKey: ["customer-statement"] }),
+    client.invalidateQueries({ queryKey: projectKeys.all }),
     ...(noteId === undefined
       ? []
       : [

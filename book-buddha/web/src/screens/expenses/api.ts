@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { apiGet, apiPost } from "../../lib/api.js";
+import { projectKeys } from "../projects/api.js";
 import type { PostingFlags } from "../../lib/posting.js";
 import type { InvoiceTotals } from "../invoices/editor/editor-api.js";
 
@@ -180,6 +181,7 @@ export function useCancelExpense(id: string) {
         client.invalidateQueries({ queryKey: expenseKey(id) }),
         client.invalidateQueries({ queryKey: ["audit-events", id] }),
         client.invalidateQueries({ queryKey: ["payables"] }),
+        client.invalidateQueries({ queryKey: projectKeys.all }),
       ]);
     },
   });

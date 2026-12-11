@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiPost } from "../../../lib/api.js";
+import { projectKeys } from "../../projects/api.js";
 import type { ListStatus } from "../api.js";
 
 export interface TaxGroup {
@@ -169,6 +170,7 @@ export function useCancelInvoice(id: string) {
         client.invalidateQueries({ queryKey: ["audit-events", id] }),
         client.invalidateQueries({ queryKey: ["receivables"] }),
         client.invalidateQueries({ queryKey: ["customer-statement"] }),
+        client.invalidateQueries({ queryKey: projectKeys.all }),
       ]);
     },
   });

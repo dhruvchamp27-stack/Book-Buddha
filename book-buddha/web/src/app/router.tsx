@@ -48,6 +48,8 @@ import { VoucherFormPage } from "../screens/banking/money-movements/VoucherFormP
 import { VoucherViewPage } from "../screens/banking/money-movements/VoucherViewPage.js";
 import { TransferFormPage } from "../screens/banking/money-movements/TransferFormPage.js";
 import { TransferViewPage } from "../screens/banking/money-movements/TransferViewPage.js";
+import { ProjectListPage } from "../screens/projects/list/ProjectListPage.js";
+import { ProjectDetailRoute } from "../screens/projects/ProjectDetailRoute.js";
 import { AppShell } from "./AppShell.js";
 import { Providers } from "./providers.js";
 import { NotFound, RouteError } from "./RouteError.js";
@@ -150,6 +152,8 @@ export const routes = [
       { path: "banking/accounts/new", element: <BankAccountFormPage /> },
       { path: "banking/accounts/:code/edit", element: <BankAccountFormPage /> },
       { path: "banking/reconciliations/:id", element: <ReconcileReportPage /> },
+      { path: "projects", element: <ProjectListPage /> },
+      { path: "projects/:projectId", element: <ProjectDetailRoute /> },
       { path: "items", element: <ItemListPage /> },
       { path: "items/new", element: <ItemFormPage /> },
       { path: "items/:id", element: <ItemFormPage /> },

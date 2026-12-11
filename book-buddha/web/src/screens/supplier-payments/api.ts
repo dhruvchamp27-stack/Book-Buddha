@@ -73,7 +73,7 @@ export function documentPath(billIds: Set<string> | undefined, documentId: strin
   return billIds.has(documentId) ? `/bills/${documentId}` : `/expenses/${documentId}`;
 }
 
-const AFFECTED = /bill|expense|payable|supplier|payment|statement|ageing|aging|dashboard|report/i;
+const AFFECTED = /project|bill|expense|payable|supplier|payment|statement|ageing|aging|dashboard|report/i;
 
 /** Everything a supplier payment (or its cancellation) changes, so every open screen shows the new figures. */
 export async function refreshAfterSupplierPayment(client: QueryClient): Promise<void> {

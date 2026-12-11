@@ -74,7 +74,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function openEditor() {
+async function openEditor(at = "/bills/new") {
   const user = userEvent.setup();
   const router = createMemoryRouter(
     [
@@ -82,7 +82,7 @@ async function openEditor() {
       { path: "/bills/:id", element: <p>Bill page</p> },
       { path: "/bills", element: <p>Bills list</p> },
     ],
-    { initialEntries: ["/bills/new"] },
+    { initialEntries: [at] },
   );
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
@@ -111,6 +111,11 @@ async function fill(user: ReturnType<typeof userEvent.setup>, opts: { supplierIn
 }
 
 describe("Bill editor", () => {
+  it("opens with the project already chosen when the address has ?projectId=", async () => {
+    await openEditor("/bills/new?projectId=f1");
+    await waitFor(() => expect((screen.getByLabelText(/^Project/) as HTMLSelectElement).value).toBe("f1"));
+  });
+
   it("has two number boxes and one button, and shows the totals the server sent", async () => {
     const { user } = await openEditor();
     expect(screen.getByLabelText(/^Bill no\./)).toBeTruthy();

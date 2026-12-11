@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AmountBox } from "@/components/ui/amount-box";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
@@ -12,6 +12,7 @@ import { StickyActionBar } from "@/components/ui/sticky-action-bar";
 import { useBusinessesQuery, useCurrentBusiness } from "../../../app/BusinessSwitcher.js";
 import { ApiError, apiGet } from "../../../lib/api.js";
 import { useBankAccounts, useDebounced, useProjects, usePaymentModes, type InvoiceTotals } from "../../invoices/editor/editor-api.js";
+import { projectKeys } from "../../projects/api.js";
 import { createExpense, finalizeExpense, useExpenseCategories, useExpensePreview, useSuppliers } from "../api.js";
 import { ProjectPicker } from "../../invoices/editor/ProjectPicker.js";
 import { TAX_TYPE_LABELS, type TaxType } from "../../invoices/editor/form-state.js";
@@ -47,6 +48,7 @@ export function ExpenseFormPage(): ReactElement {
 
 function ExpenseForm_({ today, initialBusinessId }: { today: string; initialBusinessId: string }): ReactElement {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [params] = useSearchParams();
   const { companyId, businessId: currentBusiness } = useCurrentBusiness();
   const [form, setForm] = useState<ExpenseForm>(() => ({
@@ -136,6 +138,7 @@ function ExpenseForm_({ today, initialBusinessId }: { today: string; initialBusi
         return;
       }
       postedRef.current = true;
+      void queryClient.invalidateQueries({ queryKey: projectKeys.all });
       setGoTo({ to: `/expenses/${id}`, state: { posted: number } });
     } finally {
       busyRef.current = false;

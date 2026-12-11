@@ -129,6 +129,14 @@ describe("AppShell", () => {
     }
   });
 
+  it("points Projects at its real screen and marks it current on a project page", () => {
+    renderShell("/projects/p1");
+    const nav = screen.getByRole("navigation", { name: "Sections" });
+    const link = within(nav).getByRole("link", { name: "Projects" });
+    expect(link.getAttribute("href")).toBe("/projects");
+    expect(link.getAttribute("aria-current")).toBe("page");
+  });
+
   it("greys out Challans with a Coming soon tag", () => {
     renderShell();
     const item = screen.getByText("Challans").closest("[aria-disabled]");
