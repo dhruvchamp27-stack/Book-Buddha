@@ -2,8 +2,8 @@
 *Whole file ≤ 60 lines (S17-11). Test details → Testing.md; definitions → architecture.md; rules → decisions.md.*
 
 ## Start here next session
-- **Frontend (`Prototype`):** Phases 1–7 + rename (v48) + S47 bank table and icons committed AND pushed (HEAD 8fcd8ca).
-  Next: **Phase 8 Projects** (8.R3 docs → 8.0b → 8.1–8.6; HOT NEXT STEP). Gates S47: backend 1,918 / 161, web 769 / 66.
+- **Frontend (`Prototype`):** Phases 1–8 + 10 committed (S49, unpushed). Bank party picker built + checked, uncommitted.
+  Next: HOT NEXT STEP (commit, line-grid questions). Phase 9 on hold (S48-1). Gates S49: 1,972 / 168, 857 / 82.
 - **Slice 3 (Batch A):** GST parked for MVP (S44-1); non-GST parts build on `Prototype` (S44-3) when he picks it.
 
 ## Development — by slice
@@ -35,6 +35,9 @@
 | Barcode | Barcode on items (ISBN-10 → 13, normalised), scan lookup with stock, warn-and-allow duplicates, import/export column (S23-2, v41) | ✅ (S23) | 21 | TST pending |
 | A2/A3 refunds + notes | S1: refund cancel, credit-use undo, statements option (a) (v42) · S2: paid-at-once notes → Credits, "Return and refund now", cash basis at refund/use | S1 ✅ committed · S2 ✅ uncommitted · S3–4 planned | S1 + S2 hand-check 4/4 + 4/4 | review pending |
 | Phase 7 Bank (S45) | Accounts home + add/edit, register, import, review queue, rules, reconcile, vouchers/transfers, files (v47) | ✅ 7.0b–7.9 | backend 1,901 · web 696 | his walk pending (HOT) |
+| Phase 8 Projects (S48) | v49 status/notes, summary, projectId filters; list, panel, project page 4 tabs, Add to project | ✅ 36790cf, 7cb40b5 | backend 1,951 · web 831 | figures ✅ (S48-3); walk pending |
+| Phase 10 Control (S48–49) | v50 address; audit timeline, books check, business edit; Settings 10 sections, tamper banner | ✅ 53ffd56, fa8721e | 1,972 · 857 | walked S49 at 1280 (1024 partly) |
+| Bank party picker (S49-4) | One "Supplier/Customer" picker; pays open invoices/bills oldest first; over-payment refused; QBO grid | ✅ uncommitted | +10 server, +8 web | walk pending |
 | R15 | Bill/expense OCR → checked proposal → draft + attachment; confirm new supplier; Gujarati second read (S24-1/2) | ✅ (1fbddb2, f498a4c) | 113 | ✅ hand-checked S24 (2199 PDF + scan, GST photo) |
 
 ## Known issues / review items
@@ -43,18 +46,15 @@
   Purchase lines keep no MRP/discount % (net price is booked) — a possible small extra if he wants it.
 - PDF fonts live in `book-buddha/assets/fonts`: ship that folder next to `dist` (written into SETUP.md, S23).
 - Push: 39 unpushed; origin's 4 S18 commits superseded; `merge -s ours` would drop c730051 hooks fix — re-apply on his yes.
-- `run-agent-pair.ps1` not on this PC (PS 5.1 quote split); parked until he finds it. · No real DB (S11-16).
 - 500-on-bad-input, error format, statement date range, thin audit list → planned as DEF-1..4 (backend plan Part 3).
 
 ## Last 3 sessions
+- **Session 49 (11 Dec):** Phase 10 walked + fixed, theme/hover, line errors, 4 commits → bank party picker (2 workers,
+  checked) + QBO grid + date pill removed, uncommitted. Plans: line grid (5 questions open), bank picker.
+- **Session 48 (11 Dec):** Phase 8 built by 4 workers + checked (Pune figures = his) and committed → Phase 9 held, Phase 10
+  planned/approved and built (7 workers), gates green, uncommitted → Phase 13 polish phase added (demo shown, S48-5).
 - **Session 47 (11 Dec):** rename committed (S47-1) → UI polish U1/U2, reload sign-in, cream theme, "Pending" →
   bank review table A+C (B1/B2/W1/W2, S47-8) → Lucide icons + hover motion (S47-9). All committed and pushed.
-- **Session 46 (10 Dec):** QBO Projects study (qbo-review/08) → Phase 8 plan, rulings S46-1..4 (full rename now) →
-  8.R1 v48 + backend and 8.R2 screens renamed by 2 Sonnet workers; all checked by me + advisor review. Committed S47 (066b2ad).
-- **Session 45 (10 Dec):** QBO banking study (qbo-review/06 §7–11) → Phase 7 plan approved (S45-3) → 6.10/6.11, then
-  Phase 7 built: 7.0b/7.0c server previews, 7.1–7.9 screens, v47 files on vouchers/transfers (S45-5). All checked by me.
 <!-- END OF SUMMARY: session-start reads only above this line -->
 ## Working area (live briefs, one or two lines each)
-- S47 U1/U2, reload sign-in, bank table A+C: committed + pushed (8e5a008, 863e5f7, a0fed9e, a3371dd). October walk still needs a fresh DB with an open 23,600 invoice.
-- S47 ICONS BUILT + checked (S47-9; 8fcd8ca, pushed): lucide-react 1.90.0; ui/icons.tsx, ui/icon-motion.css, icons.test.tsx,
-  Sidebar, ComingSoon, Bills filter, app.css, package files. Web 769 / 66, tsc 0, vite OK; all 22 hovers fire in Chrome.
+- S49 closed, no live briefs (picker workers A server / B screens done and checked).

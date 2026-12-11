@@ -324,8 +324,51 @@ auto-reply in thread 56c913b2 claims "version 3" fixed it; NOT verified; he said
   (only the line moves); Bank rules `workflow`; `list-filter` = app-wide filter icon; custom motions for quote (pen
   writes), book (opens), transfer (two rays), lorry (drives in + speed lines). Hover/focus only, plays once, off under
   reduced motion; greyed "Coming soon" items animate too. Picks: `context/design/Book Buddha icon library references.md`.
+- **S48-1 (11 Dec) — PHASE 9 REPORTS WAITS; PHASE 10 CONTROL NEXT** (his words: "I can only provide a screenshot for
+  now or we'll tackle this phase later, start with phase 10 if possible"). AppFolio reports sit behind a login; he may
+  send screenshots later. Phase 10 gets its own plan, confirmed by him before code.
+- **S48-2 (11 Dec) — COMMIT CHECKED SLICES** ("Yes, commit checked slices"): one local commit per slice once gates are
+  green and it is seen in the browser, message announced in chat. Push still needs his yes each time.
+- **S48-3 (11 Dec) — P8-Q7 PUNE FIGURES CONFIRMED** ("Yes, they match"): accrual 12,000 − 8,650 = 3,350 (27.9 %),
+  cash 7,000 − 5,750 = 1,250 are his hand figures for 8.3.
+- **S48-4 (11 Dec) — PHASE 10 PLAN APPROVED** (`plan/Frontend - Phase 10 Control build plan (11 Dec 2026).md`):
+  Q1 widen the audit list — "show changes based on timeline, i.e. time to time! Just like QBO" · Q2 Books check yes ·
+  Q3 business name + address edit yes · Q4 restore waits · Q5 one Settings place · Q6 start-up tamper banner.
+- **S48-5 (11 Dec) — PHASE 13 POLISH AND FRONTEND CHECK added at the end** (his ask): loaders A–D (skeleton rows, busy
+  button, thin top bar, start-up lotus), logo set E (simplified small mark), motions F–I (row posted + Undo, side
+  panel/tab glide, changed figure glows once, tick for big moments; never count money up), the 9 frontend checks, and
+  his calm walk. He also wants MORE polish and look ideas researched ("use LLM council … sub agents for research") —
+  **only after Phases 8 and 10 are built and committed**; presented with where/how/demo, added only as approved.
 - **S47-6 (11 Dec) — "TO REVIEW" → "PENDING"** (his words: "Replace this with Pending"): bank review tab, its empty
   state, Undo wording and the account card count ("3 pending", "Nothing pending"). The "Review" verbs stay.
+- **S49-1 (11 Dec) — GREY-GREEN BACK; GREEN HOVER ON ALL MENUS** (shown live A/B; he picked "B: grey-green page" and
+  "All menus"): REVERSES S47-5 and S47-7. `--bg` #f5f7f2, sunken #eceee7, border #dce1d6, border-strong #7c8476,
+  neutral-tint #e8ebe3; cards/forms stay white. New `--hover-tint` = brand green 8% (`hover:bg-hover-tint`) on the
+  sidebar, Settings menu, business switcher, top-bar icons and every dropdown item; table-row hovers stay grey.
+- **S49-2 (11 Dec) — UNSTAMPED AUDIT EVENTS READ AS THE ONE COMPANY — MY FIX, AWAITING HIS CONFIRMATION**: most
+  writers store `company_id` NULL and the stamp is inside the hash, so it is never back-filled. The timeline's company
+  filter reads NULL as "this company" (only for a company that exists). Found in the Phase 10 walk: 85 of 109 entries
+  were hidden from the Audit log. Leans on Decision 6 (one company per install), whose guard is NOT built yet.
+- **S49-3 (11 Dec) — INDIAN-STYLE LINE GRID + CUSTOM FIELDS, his answers**: grid = # | Particulars | Qty | Rate |
+  Total (qty×rate) | [Discount] | [GST] | Net total; Particulars = item OR free text in one box. Discount per line,
+  typed as % or ₹ (switch); Discount, GST and custom columns switched on per invoice via a "Columns" button (GST
+  shows once a GST type is picked). Custom fields BOTH invoice-level (gear) AND as line columns; first slice =
+  invoices + bills; all five types; columns drag-resizable, width remembered on this PC, double-click resets.
+  Plan before code: `plan/Frontend - Line grid, line discount and custom fields (11 Dec 2026).md`.
+- **S49-4 (11 Dec) — BANK REVIEW: ONE PICKER FOR CUSTOMER, SUPPLIER OR ACCOUNT** (his words: "Replace this
+  vendor/customer name or accounts"): a customer/supplier pick pays their open invoices/bills **oldest first** (same
+  business); money **more than they owe is refused for now** ("Why not to keep it like QBO exact? Refuse for now":
+  QBO keeps it as an unapplied credit, which needs an advances slice); **Payee column removed**. Plan:
+  `plan/Frontend - Bank review party picker (11 Dec 2026).md`.
+- **S49-5 (11 Dec) — FOUR COMMITS APPROVED** ("Yes, commit all four"): c6e96a5 theme, 53ffd56 backend 10.0c + audit
+  fix, fa8721e Phase 10 screens, f8a27c7 line-grid errors. Not pushed.
+- **S49-6 (11 Dec) — PICKER BUILT ("Approve, build it"); HIS LOOK FIXES:** column named **"Supplier/Customer"** (his
+  words: "Name it Supplier/Customer"); table "tabular, like QBO with alternative row colors" = line between columns +
+  every second row shaded (`bg-bg`); server errors never shown raw (plain message, 2 lines max). My calls, taken at the
+  plan's recommendation: I wrote the small read-only server route; customers only on money in, suppliers only on money
+  out; a rule pre-filling a customer is LATER (rules store an account only).
+- **S49-7 (11 Dec) — TOP-BAR DATE PILL REMOVED** ("Remove this, not needed"): "31/10/2025 · FY 2025-26" chip gone from
+  the top bar; today's date stays in Settings → Today's date. `fyLabel` kept (tested, reusable).
 - **S45 (10 Dec) — PHASE 7 BANK, frontend session.**
   - S45-1 **Fairs = QBO's Projects feature** (his words: "Fairs = QBO Projects feature"): model and screens follow QBO Projects.
   - S45-2 **Reports: study AppFolio** for report screen presentation and navigation ("their navigation too"); not yet done.
