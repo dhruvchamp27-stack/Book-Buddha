@@ -40,6 +40,8 @@ import { applyRefundCancelSchema } from "./refund-cancel-schema.js";
 import { applyMasterStatusSchema } from "./master-status-schema.js";
 import { applyAppSettingsSchema } from "./app-settings-schema.js";
 import { applyProjectRenameSchema } from "./project-rename-schema.js";
+import { applyProjectStatusSchema } from "./project-status-schema.js";
+import { applyBusinessAddressSchema } from "./business-address-schema.js";
 
 export interface Migration {
   version: number;
@@ -434,6 +436,10 @@ export const migrations: readonly Migration[] = [
   // Slice 8.R1 (S46-3/S46-4): fair -> project everywhere - the fairs table and fair_id columns, the FAIR attachment
   // type, the INTER_FAIR_CLEARING account. Guarded and idempotent; v1-v47 are unchanged and still replay with the old names.
   { version: 48, name: "project_rename", up: applyProjectRenameSchema },
+  // Slice 8.0b (P8-Q2): projects.status (four values, default IN_PROGRESS) + projects.notes; inactive rows become COMPLETED; `active` stays in step.
+  { version: 49, name: "project_status", up: applyProjectStatusSchema },
+  // Slice 10.0b (P10-Q3): businesses.address (free text, nullable) for Settings > Business details. Additive.
+  { version: 50, name: "business_address", up: applyBusinessAddressSchema },
 ];
 
 export function runMigrations(

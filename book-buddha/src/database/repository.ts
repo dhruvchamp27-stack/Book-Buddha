@@ -60,9 +60,11 @@ import { runMigrations } from "./migrations.js";
 import { RepositoryNotFoundError, RepositoryValidationError } from "./errors.js";
 import { normaliseBarcode } from "./barcode.js";
 import { assertPeriodOpen, postJournalEntry } from "./ledger.js";
+import { listAuditTimeline, type AuditTimelinePage, type AuditTimelineQuery } from "./audit-timeline.js";
+import { runBooksCheck, type BooksCheckReport } from "./books-check.js";
 import { appendAuditEvent, UNAUTHENTICATED_ACTOR, verifyAuditChain, type AuditChainReport, type AuditEventInput } from "./audit-log.js";
 import {
-  assertMasterActive as assertMasterActiveRow, projectEndDateReason, projectOpenReasons, inactivationRefusal, readMaster,
+  assertMasterActive as assertMasterActiveRow, projectOpenReasons, inactivationRefusal, readMaster,
   MASTER_LABEL, type MasterKind,
 } from "./master-status.js";
 import { formatRupees } from "../accounting/format-rupees.js";
@@ -88,6 +90,7 @@ import {
 export type * from "./reports-sales.js";
 export type * from "./reports-transactions.js";
 import { ACCOUNT_TYPES, SETTLEMENT_ROLES, type AccountRole, type AccountType } from "./chart-accounts-schema.js";
+import { PROJECT_STATUSES, type ProjectStatus } from "./project-status-schema.js";
 import { OPENING_BALANCE_EQUITY_CODE, OPENING_CONTROL_ROLES } from "./opening-balances-schema.js";
 import type {
   ExpenseCategoryRecord,
@@ -399,6 +402,9 @@ export interface ProjectInput {
   readonly name: string;
   readonly startsAt?: string;
   readonly endsAt?: string;
+  /** Default IN_PROGRESS. */
+  readonly status?: ProjectStatus;
+  readonly notes?: string | null;
 }
 
 export interface ProjectRecord {
@@ -410,6 +416,18 @@ export interface ProjectRecord {
   readonly endsAt: string | null;
   /** R14: Active / Inactive. Inactive is hidden and frozen; a project is made inactive only after it has ended. */
   readonly active: boolean;
+  /** P8-Q2. `active` is true exactly when the status is NOT_STARTED or IN_PROGRESS. */
+  readonly status: ProjectStatus;
+  readonly notes: string | null;
+}
+
+export interface ProjectSummaryRow {
+  readonly projectId: string;
+  readonly incomePaise: number;
+  readonly costsPaise: number;
+  readonly profitPaise: number;
+  /** Profit as basis points of income (2790 = 27.9 %), rounded; null when income is 0. */
+  readonly marginBasisPoints: number | null;
 }
 
 export interface CreditNoteSummary {
@@ -939,6 +957,7 @@ export interface BusinessRecord {
   readonly id: string;
   readonly companyId: string;
   readonly name: string;
+  readonly address: string | null;
 }
 
 export interface CustomerRecord {
@@ -1269,9 +1288,8 @@ export class AccountingRepository {
       const recurring = n("SELECT COUNT(DISTINCT l.template_id) AS n FROM recurring_invoice_template_lines l JOIN recurring_invoice_templates t ON t.id = l.template_id WHERE l.item_id = ? AND t.active = 1", id);
       if (recurring > 0) reasons.push(plural(recurring, "active recurring template names it", "active recurring templates name it"));
     } else if (kind === "project") {
-      const project = this.db.prepare("SELECT ends_at FROM projects WHERE id = ?").get(id) as { ends_at: string | null };
-      const ended = projectEndDateReason(project.ends_at, this.today());
-      if (ended !== undefined) reasons.push(ended);
+      // P8-Q2: no "only after the end date" rule; an open-ended project can be closed. Open drafts and active
+      // recurring templates still stop it.
       reasons.push(...projectOpenReasons(this.db, id));
     } else {
       const account = this.db.prepare("SELECT type, role FROM chart_accounts WHERE code = ?").get(id) as { type: string; role: string | null };
@@ -1293,6 +1311,8 @@ export class AccountingRepository {
    * real change writes an audit event (the signed-in user is the actor; `reason` is optional).
    */
   public setMasterActive(kind: MasterKind, id: string, active: boolean, options: { readonly reason?: string | undefined } = {}): void {
+    // A project's switch is its status (P8-Q2): inactive = COMPLETED, active = IN_PROGRESS.
+    if (kind === "project") return this.setProjectStatus(id, active ? "IN_PROGRESS" : "COMPLETED", options);
     const master = readMaster(this.db, kind, id);
     if (master === undefined) throw new RepositoryValidationError(`${MASTER_LABEL[kind]} ${id} was not found.`);
     if (kind === "account" && !active) {
@@ -1337,8 +1357,38 @@ export class AccountingRepository {
     })();
   }
 
+  /** Thin alias kept for the old switch: inactive = COMPLETED, active = IN_PROGRESS. */
   public setProjectActive(projectId: string, active: boolean, options: { readonly reason?: string | undefined } = {}): void {
-    this.setMasterActive("project", projectId, active, options);
+    this.setProjectStatus(projectId, active ? "IN_PROGRESS" : "COMPLETED", options);
+  }
+
+  /**
+   * P8-Q2. Move a project to one of its four statuses and keep `active` in step (active = NOT_STARTED or
+   * IN_PROGRESS). Reopening is always allowed. Going from open to COMPLETED / CANCELED is refused while a
+   * draft, quotation or active recurring template names the project (no end-date rule). Each real change
+   * writes an audit event with before and after.
+   */
+  public setProjectStatus(projectId: string, status: ProjectStatus, options: { readonly reason?: string | undefined } = {}): void {
+    if (!(PROJECT_STATUSES as readonly string[]).includes(status)) {
+      throw new RepositoryValidationError("Status must be NOT_STARTED, IN_PROGRESS, COMPLETED or CANCELED.");
+    }
+    const project = this.getProject(projectId);
+    if (project.status === status) return;
+    const active = status === "NOT_STARTED" || status === "IN_PROGRESS";
+    if (project.active && !active) {
+      const reasons = this.masterOpenReasons("project", projectId);
+      if (reasons.length > 0) throw inactivationRefusal("project", project.name, reasons);
+    }
+    const reason = options.reason?.trim() === "" ? undefined : options.reason?.trim();
+    this.db.transaction(() => {
+      this.db.prepare("UPDATE projects SET status = ?, active = ? WHERE id = ?").run(status, active ? 1 : 0, projectId);
+      this.insertAuditEvent({
+        action: "project.status_changed", entityId: projectId, entityType: "project", companyId: project.companyId,
+        occurredAt: new Date().toISOString(), ...(reason === undefined ? {} : { reason }),
+        beforeValues: { status: project.status, active: project.active },
+        afterValues: { status, active },
+      });
+    })();
   }
 
   public getCustomer(customerId: string): CustomerRecord {
@@ -1367,15 +1417,25 @@ export class AccountingRepository {
   }
 
   /**
-   * N5. Edit a project's name, dates or customer. Refused when the project is inactive, when the new customer is
-   * inactive or from another company, and when the end falls before the start. A null date clears it.
+   * N5 / P8-Q2. Edit a project's name, dates, customer, status or notes. A COMPLETED or CANCELED project may
+   * change only its status and notes: any other change is refused until it is reopened (a patch that reopens it
+   * and edits it at once is fine). Also refused: a new customer that is inactive or from another company, and an
+   * end before the start. A null date clears it. Status changes follow `setProjectStatus`.
    */
   public updateProject(
     projectId: string,
-    patch: { readonly name?: string; readonly customerId?: string; readonly startsAt?: string | null; readonly endsAt?: string | null },
+    patch: {
+      readonly name?: string; readonly customerId?: string; readonly startsAt?: string | null; readonly endsAt?: string | null;
+      readonly status?: ProjectStatus; readonly notes?: string | null;
+    },
   ): void {
     const project = this.getProject(projectId);
-    this.assertMasterActive("project", projectId, "edit it");
+    if (patch.status !== undefined && !(PROJECT_STATUSES as readonly string[]).includes(patch.status)) {
+      throw new RepositoryValidationError("Status must be NOT_STARTED, IN_PROGRESS, COMPLETED or CANCELED.");
+    }
+    const reopens = patch.status === "NOT_STARTED" || patch.status === "IN_PROGRESS";
+    const editsFields = patch.name !== undefined || patch.customerId !== undefined || patch.startsAt !== undefined || patch.endsAt !== undefined;
+    if (!project.active && !reopens && editsFields) throw new RepositoryValidationError("Reopen the project to change it.");
     if (patch.name !== undefined && patch.name.trim() === "") throw new RepositoryValidationError("Project name cannot be empty.");
     const startsAt = patch.startsAt === undefined ? project.startsAt : patch.startsAt;
     const endsAt = patch.endsAt === undefined ? project.endsAt : patch.endsAt;
@@ -1388,19 +1448,24 @@ export class AccountingRepository {
       if (customer.company_id !== project.companyId) throw new RepositoryValidationError("Project's customer must belong to the project's company.");
       this.assertMasterActive("customer", patch.customerId, "be the customer of a project");
     }
+    const notes = patch.notes === undefined ? undefined : (patch.notes === null || patch.notes.trim() === "" ? null : patch.notes.trim());
     const columns: Array<[string, string | null | undefined]> = [
-      ["name", patch.name], ["customer_id", patch.customerId], ["starts_at", patch.startsAt], ["ends_at", patch.endsAt],
+      ["name", patch.name], ["customer_id", patch.customerId], ["starts_at", patch.startsAt], ["ends_at", patch.endsAt], ["notes", notes],
     ];
     const changed = columns.filter(([, value]) => value !== undefined);
-    if (changed.length === 0) return;
     this.db.transaction(() => {
-      this.db.prepare(`UPDATE projects SET ${changed.map(([column]) => `${column} = ?`).join(", ")} WHERE id = ?`)
-        .run(...changed.map(([, value]) => value as string | null), projectId);
-      this.insertAuditEvent({
-        action: "project.updated", entityId: projectId, entityType: "project", companyId: project.companyId, occurredAt: new Date().toISOString(),
-        beforeValues: { name: project.name, customerId: project.customerId, startsAt: project.startsAt, endsAt: project.endsAt },
-        afterValues: { name: patch.name ?? project.name, customerId: patch.customerId ?? project.customerId, startsAt, endsAt },
-      });
+      // Reopen first so the edit below sees an open project; close last so the edit lands before the freeze.
+      if (patch.status !== undefined && reopens) this.setProjectStatus(projectId, patch.status);
+      if (changed.length > 0) {
+        this.db.prepare(`UPDATE projects SET ${changed.map(([column]) => `${column} = ?`).join(", ")} WHERE id = ?`)
+          .run(...changed.map(([, value]) => value as string | null), projectId);
+        this.insertAuditEvent({
+          action: "project.updated", entityId: projectId, entityType: "project", companyId: project.companyId, occurredAt: new Date().toISOString(),
+          beforeValues: { name: project.name, customerId: project.customerId, startsAt: project.startsAt, endsAt: project.endsAt, notes: project.notes },
+          afterValues: { name: patch.name ?? project.name, customerId: patch.customerId ?? project.customerId, startsAt, endsAt, notes: notes === undefined ? project.notes : notes },
+        });
+      }
+      if (patch.status !== undefined && !reopens) this.setProjectStatus(projectId, patch.status);
     })();
   }
 
@@ -1453,6 +1518,33 @@ export class AccountingRepository {
     // Newest first across both sources; Array.prototype.sort is stable, so each source keeps its own order on a tie.
     return [...documents.map(toRow("DOCUMENT")), ...openings.map(toRow("OPENING_BALANCE"))]
       .sort((a, b) => (a.paidAt.slice(0, 10) < b.paidAt.slice(0, 10) ? 1 : a.paidAt.slice(0, 10) > b.paidAt.slice(0, 10) ? -1 : 0));
+  }
+
+  /**
+   * P8-Q3. One income / costs / profit / margin row per project of a company (every status), or just the one
+   * asked. Each row IS `getProfitAndLoss({ projectId, basis })`, so the list can never disagree with the report.
+   * Margin = profit / income in whole basis points (rounded); null when income is 0.
+   */
+  public getProjectSummaries(companyId: string, basis: AccountingBasis, projectId?: string): ReadonlyArray<ProjectSummaryRow> {
+    this.requireCompany(companyId);
+    let projects = this.listProjects(companyId);
+    if (projectId !== undefined) {
+      const one = projects.find((p) => p.id === projectId);
+      if (one === undefined) throw new RepositoryValidationError(`Project ${projectId} was not found.`);
+      projects = [one];
+    }
+    return projects.map((project) => {
+      const report = this.getProfitAndLoss({ projectId: project.id, basis });
+      const incomePaise = report.totalIncomePaise;
+      const profitPaise = report.netProfitPaise;
+      return {
+        projectId: project.id,
+        incomePaise,
+        costsPaise: report.totalExpensesPaise,
+        profitPaise,
+        marginBasisPoints: incomePaise === 0 ? null : Math.round((profitPaise * 10000) / incomePaise),
+      };
+    });
   }
 
   public getProject(projectId: string): ProjectRecord {
@@ -1826,9 +1918,15 @@ export class AccountingRepository {
     }
     this.assertMasterActive("customer", input.customerId, "create a project for it");
     const id = input.id ?? randomUUID();
+    const status = input.status ?? "IN_PROGRESS";
+    if (!(PROJECT_STATUSES as readonly string[]).includes(status)) {
+      throw new RepositoryValidationError("Status must be NOT_STARTED, IN_PROGRESS, COMPLETED or CANCELED.");
+    }
+    const notes = input.notes === undefined || input.notes === null || input.notes.trim() === "" ? null : input.notes.trim();
     this.db.prepare(
-      "INSERT INTO projects (id, company_id, customer_id, name, starts_at, ends_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-    ).run(id, input.companyId, input.customerId, input.name, input.startsAt ?? null, input.endsAt ?? null, new Date().toISOString());
+      "INSERT INTO projects (id, company_id, customer_id, name, starts_at, ends_at, created_at, status, active, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    ).run(id, input.companyId, input.customerId, input.name, input.startsAt ?? null, input.endsAt ?? null, new Date().toISOString(),
+      status, status === "NOT_STARTED" || status === "IN_PROGRESS" ? 1 : 0, notes);
     return id;
   }
 
@@ -1838,13 +1936,14 @@ export class AccountingRepository {
     if (companyId !== undefined) { conditions.push("company_id = ?"); params.push(companyId); }
     if (options.activeOnly === true) conditions.push("active = 1");
     const rows = this.db.prepare(
-      `SELECT id, company_id, customer_id, name, starts_at, ends_at, active FROM projects${conditions.length === 0 ? "" : ` WHERE ${conditions.join(" AND ")}`} ORDER BY name, id`,
+      `SELECT id, company_id, customer_id, name, starts_at, ends_at, active, status, notes FROM projects${conditions.length === 0 ? "" : ` WHERE ${conditions.join(" AND ")}`} ORDER BY name, id`,
     ).all(...params) as Array<{
-      id: string; company_id: string; customer_id: string; name: string; starts_at: string | null; ends_at: string | null; active: number;
+      id: string; company_id: string; customer_id: string; name: string; starts_at: string | null; ends_at: string | null; active: number; status: ProjectStatus; notes: string | null;
     }>;
     return rows.map((row) => ({
       id: row.id, companyId: row.company_id, customerId: row.customer_id,
       name: row.name, startsAt: row.starts_at, endsAt: row.ends_at, active: row.active === 1,
+      status: row.status, notes: row.notes,
     }));
   }
 
@@ -2457,14 +2556,57 @@ export class AccountingRepository {
 
   public listBusinesses(companyId?: string): readonly BusinessRecord[] {
     const statement = companyId === undefined
-      ? this.db.prepare("SELECT id, company_id, name FROM businesses ORDER BY name, id")
-      : this.db.prepare("SELECT id, company_id, name FROM businesses WHERE company_id = ? ORDER BY name, id");
+      ? this.db.prepare("SELECT id, company_id, name, address FROM businesses ORDER BY name, id")
+      : this.db.prepare("SELECT id, company_id, name, address FROM businesses WHERE company_id = ? ORDER BY name, id");
     const rows = (companyId === undefined ? statement.all() : statement.all(companyId)) as Array<{
       id: string;
       company_id: string;
       name: string;
+      address: string | null;
     }>;
-    return rows.map((row) => ({ id: row.id, companyId: row.company_id, name: row.name }));
+    return rows.map((row) => ({ id: row.id, companyId: row.company_id, name: row.name, address: row.address }));
+  }
+
+  /** P10-Q3. Edit a business's name and address. Audited (`business.updated`, before and after). */
+  public updateBusiness(businessId: string, patch: { readonly name?: string; readonly address?: string | null }): void {
+    const business = this.db
+      .prepare("SELECT id, company_id, name, address FROM businesses WHERE id = ?")
+      .get(businessId) as { id: string; company_id: string; name: string; address: string | null } | undefined;
+    if (business === undefined) throw new RepositoryValidationError(`Business ${businessId} was not found.`);
+    if (patch.name === undefined && patch.address === undefined) throw new RepositoryValidationError("Nothing to change: give a name or an address.");
+    const name = patch.name === undefined ? business.name : patch.name.trim();
+    if (name === "") throw new RepositoryValidationError("Business name cannot be empty.");
+    const address = patch.address === undefined ? business.address : (patch.address === null || patch.address.trim() === "" ? null : patch.address.trim());
+    if (name === business.name && address === business.address) return;
+    const clash = this.db
+      .prepare("SELECT 1 FROM businesses WHERE company_id = ? AND name = ? AND id <> ?")
+      .get(business.company_id, name, businessId);
+    if (clash !== undefined) throw new RepositoryValidationError(`Another business in this company is already called "${name}".`);
+    this.db.transaction(() => {
+      this.db.prepare("UPDATE businesses SET name = ?, address = ? WHERE id = ?").run(name, address, businessId);
+      this.insertAuditEvent({
+        action: "business.updated", entityId: businessId, entityType: "business", companyId: business.company_id,
+        occurredAt: new Date().toISOString(),
+        beforeValues: { name: business.name, address: business.address },
+        afterValues: { name, address },
+      });
+    })();
+  }
+
+  /** P10-Q1. The audit timeline: filtered, newest first, paged, with who / why / before / after and a plain sentence. */
+  public listAuditTimeline(query: AuditTimelineQuery): AuditTimelinePage {
+    return listAuditTimeline(this.db, query);
+  }
+
+  /** P10-Q2. "Do the books tie?" Read-only; writes nothing. */
+  public runBooksCheck(filter: { companyId: string; businessId?: string }): BooksCheckReport {
+    this.requireCompany(filter.companyId);
+    const businesses = this.listBusinesses(filter.companyId);
+    if (filter.businessId !== undefined && !businesses.some((business) => business.id === filter.businessId)) {
+      throw new RepositoryValidationError(`Business ${filter.businessId} was not found in this company.`);
+    }
+    const businessIds = filter.businessId === undefined ? businesses.map((business) => business.id) : [filter.businessId];
+    return runBooksCheck(this, { companyId: filter.companyId, businessIds });
   }
 
   public listCustomers(companyId?: string, options: { activeOnly?: boolean } = {}): readonly CustomerRecord[] {
@@ -3640,12 +3782,14 @@ export class AccountingRepository {
     })();
   }
 
-  public listCreditNotes(filter: { invoiceId?: string; status?: CreditNote["status"]; customerId?: string; businessId?: string } = {}): readonly CreditNoteSummary[] {
+  public listCreditNotes(filter: { invoiceId?: string; status?: CreditNote["status"]; customerId?: string; businessId?: string; projectId?: string } = {}): readonly CreditNoteSummary[] {
     const conditions: string[] = [];
     const params: string[] = [];
     if (filter.invoiceId !== undefined) { conditions.push("cn.invoice_id = ?"); params.push(filter.invoiceId); }
     if (filter.customerId !== undefined) { conditions.push("i.customer_id = ?"); params.push(filter.customerId); }
     if (filter.businessId !== undefined) { conditions.push("i.business_id = ?"); params.push(filter.businessId); }
+    // A credit note belongs to the project of the invoice it is linked to.
+    if (filter.projectId !== undefined) { conditions.push("i.project_id = ?"); params.push(filter.projectId); }
     if (filter.status !== undefined) { conditions.push("cn.status = ?"); params.push(filter.status); }
     const where = conditions.length === 0 ? "" : `WHERE ${conditions.join(" AND ")}`;
     const rows = this.db.prepare(
@@ -7008,11 +7152,12 @@ export class AccountingRepository {
     };
   }
 
-  public listPurchaseBills(filter: { businessId?: string; supplierId?: string; status?: PurchaseDocumentStatus } = {}): ReadonlyArray<PurchaseBillRecord & MoneyFields> {
+  public listPurchaseBills(filter: { businessId?: string; supplierId?: string; projectId?: string; status?: PurchaseDocumentStatus } = {}): ReadonlyArray<PurchaseBillRecord & MoneyFields> {
     const conditions: string[] = [];
     const params: string[] = [];
     if (filter.businessId !== undefined) { conditions.push("business_id = ?"); params.push(filter.businessId); }
     if (filter.supplierId !== undefined) { conditions.push("supplier_id = ?"); params.push(filter.supplierId); }
+    if (filter.projectId !== undefined) { conditions.push("project_id = ?"); params.push(filter.projectId); }
     if (filter.status !== undefined) { conditions.push("status = ?"); params.push(filter.status); }
     const ids = this.db
       .prepare(`SELECT id FROM purchase_bills ${conditions.length === 0 ? "" : `WHERE ${conditions.join(" AND ")}`} ORDER BY created_at, rowid`)
@@ -8229,11 +8374,12 @@ export class AccountingRepository {
     };
   }
 
-  public listExpenses(filter: { businessId?: string; supplierId?: string; status?: PurchaseDocumentStatus } = {}): ReadonlyArray<ExpenseRecord & MoneyFields> {
+  public listExpenses(filter: { businessId?: string; supplierId?: string; projectId?: string; status?: PurchaseDocumentStatus } = {}): ReadonlyArray<ExpenseRecord & MoneyFields> {
     const conditions: string[] = [];
     const params: string[] = [];
     if (filter.businessId !== undefined) { conditions.push("business_id = ?"); params.push(filter.businessId); }
     if (filter.supplierId !== undefined) { conditions.push("supplier_id = ?"); params.push(filter.supplierId); }
+    if (filter.projectId !== undefined) { conditions.push("project_id = ?"); params.push(filter.projectId); }
     if (filter.status !== undefined) { conditions.push("status = ?"); params.push(filter.status); }
     const ids = this.db
       .prepare(`SELECT id FROM expenses ${conditions.length === 0 ? "" : `WHERE ${conditions.join(" AND ")}`} ORDER BY created_at, rowid`)

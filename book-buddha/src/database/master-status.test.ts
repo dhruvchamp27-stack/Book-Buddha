@@ -52,13 +52,15 @@ describe("inactivating a master is refused while anything is open on it", () => 
     }
   });
 
-  it("project: needs a passed end date; customer hosting an active project cannot go inactive", () => {
+  it("project: no end-date rule (P8-Q2); open drafts refuse; customer hosting an active project cannot go inactive", () => {
     const { repository, companyId, customerId } = setup();
     try {
       const noEnd = repository.createProject({ companyId, customerId: customerId, name: "No end" });
-      expect(() => repository.setProjectActive(noEnd, false)).toThrow("no end date");
+      repository.setProjectActive(noEnd, false); // open-ended projects can be closed
+      repository.setProjectActive(noEnd, true);
       const future = repository.createProject({ companyId, customerId: customerId, name: "Future", endsAt: "2027-01-01" });
-      expect(() => repository.setProjectActive(future, false)).toThrow("has not ended yet");
+      repository.setProjectActive(future, false); // and before the end date
+      repository.setProjectActive(future, true);
       const over = repository.createProject({ companyId, customerId: customerId, name: "Over", endsAt: "2025-01-01" });
       expect(() => repository.setCustomerActive(customerId, false)).toThrow("cannot be made inactive yet");
       repository.setProjectActive(over, false);

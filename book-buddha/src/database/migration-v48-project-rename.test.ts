@@ -95,7 +95,7 @@ describe("v48 over a populated v47 database", () => {
     const accountRow = db.prepare("SELECT * FROM chart_accounts WHERE code = 'INTER_FAIR_CLEARING'").get() as Record<string, unknown>;
     const auditBefore = db.prepare("SELECT * FROM audit_events ORDER BY id").all();
 
-    expect(runMigrations(db)).toEqual([48]);
+    expect(runMigrations(db)).toEqual([48, 49, 50]);
 
     expect(db.prepare("SELECT id, company_id, customer_id, name, active FROM projects").all()).toEqual([
       { id: "f1", company_id: "co", customer_id: "cu", name: "Pune Book Fair", active: 1 },

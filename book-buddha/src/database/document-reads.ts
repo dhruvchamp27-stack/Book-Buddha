@@ -138,7 +138,7 @@ type InvoiceStatusFilter = (typeof INVOICE_STATUSES)[number];
 
 export function listInvoiceRows(
   repository: AccountingRepository,
-  filter: { businessId?: string | undefined; customerId?: string | undefined; status?: string | undefined },
+  filter: { businessId?: string | undefined; customerId?: string | undefined; projectId?: string | undefined; status?: string | undefined },
 ) {
   if (filter.status !== undefined && !(INVOICE_STATUSES as readonly string[]).includes(filter.status)) {
     throw new RepositoryValidationError("status must be DRAFT, FINALIZED, CANCELLED or QUOTATION.");
@@ -147,6 +147,7 @@ export function listInvoiceRows(
   return repository.listInvoices(filter.businessId)
     .filter((row) => filter.status === undefined || row.status === (filter.status as InvoiceStatusFilter))
     .filter((row) => filter.customerId === undefined || row.customerId === filter.customerId)
+    .filter((row) => filter.projectId === undefined || row.projectId === filter.projectId)
     .map((row) => {
       const invoice = repository.getInvoice(row.id);
       const money = invoiceMoney(repository, invoice);

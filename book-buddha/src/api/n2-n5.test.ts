@@ -196,7 +196,7 @@ describe("N2-N5 backend additions", () => {
       repo.setProjectActive(projectId, false);
       const frozen = await call("PATCH", `/projects/${projectId}`, { name: "Nope" });
       expect(frozen.status).toBe(400);
-      expect(frozen.body.error).toMatch(/inactive/);
+      expect(frozen.body.error).toBe("Reopen the project to change it.");
       expect((await call("GET", `/projects/${projectId}`)).body.name).toBe("Project 2");
     });
 

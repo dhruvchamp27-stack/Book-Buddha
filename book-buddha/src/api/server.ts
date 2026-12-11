@@ -35,6 +35,7 @@ import {
 
 const id = z.string().trim().min(1);
 const name = z.string().trim().min(1);
+const isoDateParam = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date written as YYYY-MM-DD.");
 // The 0-100% range of a rate and the under-Rs-1 size of a round-off are checked in the repository, which owns
 // the plain-English messages and answers 400 { error } through the same path as every other refusal.
 /** I-Q1: a line's own GST rate in basis points (1800 = 18%); null / absent = the document's rate applies. */
@@ -62,6 +63,20 @@ const companyInput = z.object({
   accountingBasis: z.enum(["CASH", "ACCRUAL"]).default("ACCRUAL"),
 });
 const businessInput = z.object({ companyId: id, name });
+const businessPatchInput = z.object({ name: name.optional(), address: z.string().nullable().optional() }).strict();
+/** P10-Q1. Any of these switches /audit-events to the timeline shape (newest first, paged). */
+const auditTimelineQuery = z.object({
+  fromDate: isoDateParam.optional(),
+  toDate: isoDateParam.optional(),
+  action: id.optional(),
+  entityType: id.optional(),
+  entityId: id.optional(),
+  companyId: id.optional(),
+  order: z.enum(["asc", "desc"]).optional(),
+  limit: z.coerce.number().int().min(1).max(200).optional(),
+  before: z.coerce.number().int().min(1).optional(),
+}).strict().transform((value) => definedOnly(value));
+const booksCheckQuery = z.object({ companyId: id, businessId: id.optional() }).strict();
 const optionalText = z.string().trim().min(1);
 /**
  * R12b. WHERE money went (any CASH/BANK-role account, default CASH), HOW (a payment_modes code) and
@@ -342,18 +357,29 @@ const paymentInput = z.object({
   confirmBackdatedMonth: z.boolean().optional(),
   ...moneyFields,
 });
+const projectStatus = z.enum(["NOT_STARTED", "IN_PROGRESS", "COMPLETED", "CANCELED"]);
 const projectInput = z.object({
   companyId: id,
   customerId: id,
   name,
   startsAt: z.string().date().optional(),
   endsAt: z.string().date().optional(),
+  status: projectStatus.optional(),
+  notes: z.string().nullable().optional(),
 });
 const projectPatchInput = z.object({
   name: name.optional(),
   customerId: id.optional(),
   startsAt: z.string().date().nullable().optional(),
   endsAt: z.string().date().nullable().optional(),
+  status: projectStatus.optional(),
+  notes: z.string().nullable().optional(),
+}).strict();
+/** P8-Q3: companyId required, basis defaults to ACCRUAL, projectId narrows to one project. */
+const projectSummaryQuery = z.object({
+  companyId: id,
+  basis: z.enum(["CASH", "ACCRUAL"]).default("ACCRUAL"),
+  projectId: id.optional(),
 }).strict();
 /** N2: `today: null` clears the stored date and goes back to the system date. */
 const todaySettingInput = z.object({ today: isoDate.nullable(), reason: z.string().trim().min(1).optional() }).strict();
@@ -929,6 +955,12 @@ export function buildApi(
       repository.listProjects(request.query.companyId, { activeOnly: activeOnlyQuery(request.query.activeOnly) }),
   );
 
+  // Registered before "/projects/:id" on purpose, so "summary" is never read as a project id.
+  app.get("/projects/summary", async (request) => {
+    const query = parseBody(projectSummaryQuery, request.query);
+    return repository.getProjectSummaries(query.companyId, query.basis, query.projectId);
+  });
+
   app.get<{ Params: { id: string } }>("/projects/:id", async (request) => repository.getProject(request.params.id));
 
   app.patch<{ Params: { id: string } }>("/projects/:id", async (request) => {
@@ -1002,6 +1034,12 @@ export function buildApi(
     const input = parseBody(businessInput, request.body);
     const businessId = repository.createBusiness(input);
     return reply.code(201).send({ id: businessId });
+  });
+
+  app.patch<{ Params: { id: string } }>("/businesses/:id", async (request) => {
+    const patch = parseBody(businessPatchInput, request.body);
+    repository.updateBusiness(request.params.id, definedOnly(patch));
+    return { ok: true };
   });
 
   app.post("/customers", async (request, reply) => {
@@ -1321,6 +1359,8 @@ export function buildApi(
       name: input.name,
       ...(input.startsAt === undefined ? {} : { startsAt: input.startsAt }),
       ...(input.endsAt === undefined ? {} : { endsAt: input.endsAt }),
+      ...(input.status === undefined ? {} : { status: input.status }),
+      ...(input.notes === undefined ? {} : { notes: input.notes }),
     });
 
     return reply.code(201).send({ id: projectId });
@@ -1470,8 +1510,8 @@ export function buildApi(
     return reply.code(201).send({ ...result, balance: repository.getCreditNoteBalance(creditNoteId) });
   });
 
-  app.get<{ Querystring: { invoiceId?: string; status?: string; customerId?: string } }>("/credit-notes", async (request) => {
-    const { invoiceId, status, customerId } = request.query;
+  app.get<{ Querystring: { invoiceId?: string; status?: string; customerId?: string; projectId?: string } }>("/credit-notes", async (request) => {
+    const { invoiceId, status, customerId, projectId } = request.query;
     if (status !== undefined && status !== "DRAFT" && status !== "FINALIZED" && status !== "CANCELLED") {
       throw new RepositoryValidationError("status must be DRAFT, FINALIZED or CANCELLED.");
     }
@@ -1479,6 +1519,7 @@ export function buildApi(
       ...(invoiceId === undefined ? {} : { invoiceId }),
       ...(status === undefined ? {} : { status }),
       ...(customerId === undefined ? {} : { customerId }),
+      ...(projectId === undefined ? {} : { projectId }),
     });
   });
 
@@ -1594,7 +1635,7 @@ export function buildApi(
   });
 
   // Rows carry their amounts and list status (document-reads.ts); optional ?status= and ?customerId= filters.
-  app.get<{ Querystring: { businessId?: string; customerId?: string; status?: string } }>(
+  app.get<{ Querystring: { businessId?: string; customerId?: string; projectId?: string; status?: string } }>(
     "/invoices",
     async (request) => listInvoiceRows(repository, request.query),
   );
@@ -1911,11 +1952,12 @@ export function buildApi(
     return { reversalEntry: repository.cancelSupplierRefund(request.params.id, input.reason) };
   });
 
-  app.get<{ Querystring: { businessId?: string; supplierId?: string; status?: string } }>("/purchase-bills", async (request) => {
+  app.get<{ Querystring: { businessId?: string; supplierId?: string; projectId?: string; status?: string } }>("/purchase-bills", async (request) => {
     const status = documentStatus(request.query.status);
     return repository.listPurchaseBills({
       ...(request.query.businessId === undefined ? {} : { businessId: request.query.businessId }),
       ...(request.query.supplierId === undefined ? {} : { supplierId: request.query.supplierId }),
+      ...(request.query.projectId === undefined ? {} : { projectId: request.query.projectId }),
       ...(status === undefined ? {} : { status }),
     });
   });
@@ -1945,11 +1987,12 @@ export function buildApi(
   };
   app.post("/expenses", async (request, reply) => reply.code(201).send(createExpenseFromBody(request.body)));
 
-  app.get<{ Querystring: { businessId?: string; supplierId?: string; status?: string } }>("/expenses", async (request) => {
+  app.get<{ Querystring: { businessId?: string; supplierId?: string; projectId?: string; status?: string } }>("/expenses", async (request) => {
     const status = documentStatus(request.query.status);
     return repository.listExpenses({
       ...(request.query.businessId === undefined ? {} : { businessId: request.query.businessId }),
       ...(request.query.supplierId === undefined ? {} : { supplierId: request.query.supplierId }),
+      ...(request.query.projectId === undefined ? {} : { projectId: request.query.projectId }),
       ...(status === undefined ? {} : { status }),
     });
   });
@@ -2026,10 +2069,23 @@ export function buildApi(
     return withPaymentModes(repository, repository.listAllPayments(companyId, kind));
   });
 
-  app.get<{ Querystring: { entityId?: string } }>(
-    "/audit-events",
-    async (request) => repository.listAuditEvents(request.query.entityId),
-  );
+  // P10-Q1. With nothing but ?entityId= (or no query) this is the old flat, oldest-first list that the
+  // document history reads. Any other parameter gives the timeline: newest first, paged, who / why / before / after.
+  app.get("/audit-events", async (request) => {
+    const raw = (request.query ?? {}) as Record<string, unknown>;
+    const keys = Object.keys(raw);
+    if (keys.every((key) => key === "entityId")) {
+      const entityId = raw["entityId"];
+      return repository.listAuditEvents(typeof entityId === "string" ? entityId : undefined);
+    }
+    return repository.listAuditTimeline(parseBody(auditTimelineQuery, raw));
+  });
+
+  /** P10-Q2. "Do the books tie?" Read-only. */
+  app.get("/integrity-check", async (request) => {
+    const q = parseBody(booksCheckQuery, request.query);
+    return repository.runBooksCheck({ companyId: q.companyId, ...(q.businessId === undefined ? {} : { businessId: q.businessId }) });
+  });
 
   app.get("/journal-entries", async () => repository.listJournalEntries());
 
