@@ -3,6 +3,7 @@ import { Outlet, useLocation } from "react-router";
 import { Sheet, SheetContent, SheetTitle } from "../components/ui/sheet.js";
 import { BusinessProvider } from "./BusinessSwitcher.js";
 import { Sidebar } from "./Sidebar.js";
+import { TamperBanner } from "./TamperBanner.js";
 import { TopBar } from "./TopBar.js";
 
 const COLLAPSED_KEY = "bb.navCollapsed";
@@ -76,6 +77,7 @@ export function AppShell(): ReactElement {
           </Sheet>
         )}
         <div className="flex min-w-0 flex-1 flex-col">
+          <TamperBanner />
           <TopBar onOpenMenu={tiny ? () => setMenuOpen(true) : undefined} />
           <main className="flex min-w-0 flex-1 flex-col gap-ds-6 px-ds-4 pb-ds-8 pt-ds-6 md:px-ds-6 xl:px-ds-8">
             <Outlet />
@@ -85,3 +87,4 @@ export function AppShell(): ReactElement {
     </BusinessProvider>
   );
 }
+

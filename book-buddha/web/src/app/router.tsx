@@ -50,6 +50,17 @@ import { TransferFormPage } from "../screens/banking/money-movements/TransferFor
 import { TransferViewPage } from "../screens/banking/money-movements/TransferViewPage.js";
 import { ProjectListPage } from "../screens/projects/list/ProjectListPage.js";
 import { ProjectDetailRoute } from "../screens/projects/ProjectDetailRoute.js";
+import { AccountsSection } from "../screens/settings/accounts/AccountsSection.js";
+import { AuditSection } from "../screens/settings/audit/AuditSection.js";
+import { BackupsSection } from "../screens/settings/backups/BackupsSection.js";
+import { BusinessSection } from "../screens/settings/business/BusinessSection.js";
+import { BooksCheckSection } from "../screens/settings/check/BooksCheckSection.js";
+import { ExportSection } from "../screens/settings/export/ExportSection.js";
+import { ImportSection } from "../screens/settings/import/ImportSection.js";
+import { SecuritySection } from "../screens/settings/security/SecuritySection.js";
+import { SettingsShell } from "../screens/settings/shell/SettingsShell.js";
+import { TodaySection } from "../screens/settings/today/TodaySection.js";
+import { YearsSection } from "../screens/settings/years/YearsSection.js";
 import { AppShell } from "./AppShell.js";
 import { Providers } from "./providers.js";
 import { NotFound, RouteError } from "./RouteError.js";
@@ -158,6 +169,23 @@ export const routes = [
       { path: "items/new", element: <ItemFormPage /> },
       { path: "items/:id", element: <ItemFormPage /> },
       { path: "opening-balances", element: <OpeningBalancesPage /> },
+      {
+        path: "settings",
+        element: <SettingsShell />,
+        children: [
+          { index: true, element: <Navigate to="/settings/business" replace /> },
+          { path: "business", element: <BusinessSection /> },
+          { path: "today", element: <TodaySection /> },
+          { path: "accounts", element: <AccountsSection /> },
+          { path: "years", element: <YearsSection /> },
+          { path: "security", element: <SecuritySection /> },
+          { path: "import", element: <ImportSection /> },
+          { path: "export", element: <ExportSection /> },
+          { path: "backups", element: <BackupsSection /> },
+          { path: "audit", element: <AuditSection /> },
+          { path: "check", element: <BooksCheckSection /> },
+        ],
+      },
       { path: "soon/:slug", element: <ComingNextPage /> },
       {
         path: "legacy",
@@ -179,3 +207,4 @@ export function AppRouter(): ReactElement {
   const [router] = useState(() => createBrowserRouter(routes));
   return <RouterProvider router={router} />;
 }
+

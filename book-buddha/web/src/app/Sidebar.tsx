@@ -90,7 +90,7 @@ const GROUPS: Group[] = [
 
 const FOOTER: Item[] = [
   { label: "Opening balances", to: "/opening-balances", icon: <OpeningBalancesIcon motion="book" /> },
-  { label: "Settings", to: soon("settings"), icon: <SettingsIcon motion="turn" /> },
+  { label: "Settings", to: "/settings", icon: <SettingsIcon motion="turn" /> },
 ];
 
 const itemBase = `flex h-9 items-center gap-3 rounded-md px-3 ${FOCUS_RING}`;
@@ -105,7 +105,7 @@ function NavItem({ item, collapsed }: { item: Item; collapsed: boolean }): React
   const { pathname } = useLocation();
   const isActive = item.activeOn ? item.activeOn.test(pathname) : prefixMatch;
   if (!item.to) return <ComingSoon label={item.label} icon={item.icon} compact={collapsed} />;
-  const state = isActive ? "bg-primary-tint text-body-medium text-primary" : "text-body text-text hover:bg-surface-sunken";
+  const state = isActive ? "bg-primary-tint text-body-medium text-primary" : "text-body text-text hover:bg-hover-tint";
   return (
     <Tip label={collapsed ? item.label : undefined} side="right">
       <NavLink
@@ -179,7 +179,7 @@ export function Sidebar({
               type="button"
               onClick={onToggle}
               aria-label={toggleLabel}
-              className={`${collapsed ? railItem : `${itemBase} w-full`} text-body text-text-muted hover:bg-surface-sunken`}
+              className={`${collapsed ? railItem : `${itemBase} w-full`} text-body text-text-muted hover:bg-hover-tint`}
             >
               <SidebarIcon />
               {!collapsed && <span className="truncate">Collapse menu</span>}
@@ -190,3 +190,4 @@ export function Sidebar({
     </aside>
   );
 }
+
