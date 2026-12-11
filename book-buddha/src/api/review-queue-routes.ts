@@ -4,7 +4,8 @@
  *   GET   /bank-feed/lines?companyId=&accountCode=&status=      lines + links + bank-rule suggestion (default FOR_REVIEW)
  *   PATCH /bank-feed/lines/:id                                  { businessId?, projectId? }   (null clears)
  *   GET   /bank-feed/lines/:id/matches                          open documents + posted lines this line could match
- *   POST  /bank-feed/lines/:id/add          { splits: [{ accountCode, amountPaise, description? }], partyName?, narration?, paymentMode?, confirm }
+ *   GET   /bank-feed/lines/:id/party-split?kind=CUSTOMER|SUPPLIER&partyId=   oldest-first split of the line over one party's open invoices/bills (reads only; post it via /match)
+ *   POST  /bank-feed/lines/:id/add        { splits: [{ accountCode, amountPaise, description? }], partyName?, narration?, paymentMode?, confirm }
  *   POST  /bank-feed/lines/:id/uncategorise { confirm }
  *   POST  /bank-feed/lines/:id/transfer     { otherAccountCode, paymentMode?, confirm }
  *   POST  /bank-feed/lines/:id/match        { documents?: [{ kind, id, amountPaise }], journalLineIds?, paymentMode?, confirm? }
@@ -25,7 +26,7 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import {
-  addLine, batchReview, excludeLine, findMatches, listReviewQueue, matchLine, matchSummary, transferLine, uncategoriseLine, undoLine, updateLine,
+  addLine, batchReview, excludeLine, findMatches, listReviewQueue, matchLine, matchSummary, partySplit, transferLine, uncategoriseLine, undoLine, updateLine,
 } from "../banking/review-queue.js";
 import { getStatementLine, type LineSuggestion, type StatementLine } from "../banking/statement-lines.js";
 import { RepositoryValidationError, type AccountingRepository } from "../database/repository.js";
@@ -61,6 +62,7 @@ const matchBody = z.object({
   confirm: z.boolean().optional(),
 });
 const summaryQuery = z.object({ companyId: text, accountCode: text });
+const partySplitQuery = z.object({ kind: z.enum(["CUSTOMER", "SUPPLIER"]), partyId: text });
 const batchItem = z.discriminatedUnion("kind", [
   z.object({ lineId: text, kind: z.literal("add"), splits: addBody.shape.splits, partyName: z.string().optional(), narration: z.string().optional() }),
   z.object({ lineId: text, kind: z.literal("match"), documents: matchBody.shape.documents, journalLineIds: matchBody.shape.journalLineIds }),
@@ -103,6 +105,11 @@ export function registerReviewQueueRoutes(app: FastifyInstance, context: ReviewQ
   app.get<{ Params: { id: string } }>("/bank-feed/lines/:id/matches", async (request) => {
     getStatementLine(db, request.params.id);
     return findMatches(repository, request.params.id);
+  });
+
+  app.get<{ Params: { id: string } }>("/bank-feed/lines/:id/party-split", async (request) => {
+    const q = parse(partySplitQuery, request.query, "query");
+    return partySplit(repository, request.params.id, q.kind, q.partyId);
   });
 
   app.post<{ Params: { id: string } }>("/bank-feed/lines/:id/add", async (request) =>

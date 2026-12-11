@@ -29,6 +29,7 @@ let summaries: unknown[];
 let needBackdatedConfirm: boolean;
 let batchBackdated: boolean;
 let batchRefusal: string | null;
+let partySplit: unknown;
 
 const json = (body: unknown, status = 200): Response => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 const line = (id: string, description: string, amountPaise: number, over: Record<string, unknown> = {}) => ({
@@ -60,6 +61,7 @@ beforeEach(() => {
   needBackdatedConfirm = false;
   batchBackdated = false;
   batchRefusal = null;
+  partySplit = { ok: true, partyName: "Raman Books", owedPaise: 2360000, documents: [{ kind: "INVOICE", id: "inv1", number: "INV-001", date: "2026-11-30", amountPaise: 1360000, outstandingPaise: 1360000 }, { kind: "INVOICE", id: "inv4", number: "INV-004", date: "2026-12-01", amountPaise: 1000000, outstandingPaise: 1000000 }] };
   vi.stubGlobal("fetch", vi.fn(async (input: string, init?: RequestInit) => {
     const url = new URL(input, "http://x");
     const path = url.pathname.replace(/^\/api/, "");
@@ -82,6 +84,7 @@ beforeEach(() => {
       ]);
       if (path === "/customers") return json([{ id: "cu1", name: "Raman Books", active: true }]);
       if (path === "/suppliers") return json([{ id: "su1", name: "Printing House", active: true }]);
+      if (/^\/bank-feed\/lines\/[^/]+\/party-split$/.test(path)) return json(partySplit);
       if (path === "/bank-feed/match-summary") return json({ lines: summaries });
       if (path === "/bank-feed/lines") return json({ lines: url.searchParams.get("status") === "FOR_REVIEW" ? pending : [] });
       return json({}, 404);
@@ -134,13 +137,13 @@ const rowOf = async (description: string): Promise<HTMLElement> => (await screen
 const posting = (): Call[] => calls.filter((c) => c.method === "POST");
 
 describe("ReviewTable (Pending tab)", () => {
-  it("shows the columns in order: tick, Date, Bank text, Payee, Category or match, Money out, Money in, Action", async () => {
+  it("shows the columns in order: tick, Date, Bank text, Customer supplier or account, Money out, Money in, Action (no Payee column)", async () => {
     setup();
     await rowOf("CHGS INCL GST");
     const heads = screen.getAllByRole("columnheader").map((h) => h.textContent);
-    expect(heads).toEqual(["Select", "Date", "Bank text", "Payee", "Category or match", "Money out", "Money in", "Action"]);
+    expect(heads).toEqual(["Select", "Date", "Bank text", "Supplier/Customer", "Money out", "Money in", "Action"]);
     const cols = [...document.querySelectorAll("col")].map((c) => (c as HTMLElement).style.width);
-    expect(cols).toEqual(["36px", "72px", "", "150px", "186px", "100px", "100px", "128px"]);
+    expect(cols).toEqual(["36px", "72px", "", "220px", "100px", "100px", "128px"]);
   });
 
   it("asks the server once for all match summaries of this account", async () => {
@@ -174,19 +177,18 @@ describe("ReviewTable (Pending tab)", () => {
     expect(sent("/match")[0]?.body).toEqual({ journalLineIds: [77], confirm: true });
   });
 
-  it("picking a category enables Post; Post sends confirm true at once with one split of |amount| and the payee, then Undo calls the undo route", async () => {
+  it("picking a category enables Post; Post sends confirm true at once with one split of |amount|, then Undo calls the undo route", async () => {
     const user = userEvent.setup();
     setup();
     const row = await rowOf("CHGS INCL GST");
     const post = within(row).getByRole("button", { name: "Post CHGS INCL GST" }) as HTMLButtonElement;
     expect(post.disabled).toBe(true);
-    await user.selectOptions(within(row).getByLabelText("Category for CHGS INCL GST"), "CHARGES");
-    await user.type(within(row).getByLabelText("Payee for CHGS INCL GST"), "HDFC Bank");
+    await user.selectOptions(within(row).getByLabelText("Supplier/Customer for CHGS INCL GST"), "acct:CHARGES");
     expect(post.disabled).toBe(false);
     await user.click(post);
     await waitFor(() => expect(sent("/add")).toHaveLength(1));
     expect(sent("/add")[0]?.path).toBe("/bank-feed/lines/c1/add");
-    expect(sent("/add")[0]?.body).toEqual({ splits: [{ accountCode: "CHARGES", amountPaise: 35400 }], partyName: "HDFC Bank", confirm: true });
+    expect(sent("/add")[0]?.body).toEqual({ splits: [{ accountCode: "CHARGES", amountPaise: 35400 }], confirm: true });
     expect(screen.queryByRole("dialog")).toBeNull();
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Posted", expect.objectContaining({ duration: 8000 })));
     await waitFor(() => expect(screen.queryByRole("button", { name: "CHGS INCL GST" })).toBeNull());
@@ -200,22 +202,16 @@ describe("ReviewTable (Pending tab)", () => {
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Line back in Pending"));
   });
 
-  it("a rule fills the category and payee, shows 'Rule: name' under it, and the button posts it", async () => {
+  it("a rule fills the account (and keeps its payee for the post), shows 'Rule: name' under it, and the button posts it", async () => {
     const user = userEvent.setup();
     setup();
     const row = await rowOf("UPI-PRINTING HOUSE");
-    expect((within(row).getByLabelText("Category for UPI-PRINTING HOUSE") as HTMLSelectElement).value).toBe("PRINTING");
-    expect((within(row).getByLabelText("Payee for UPI-PRINTING HOUSE") as HTMLInputElement).value).toBe("Printing House");
+    expect((within(row).getByLabelText("Supplier/Customer for UPI-PRINTING HOUSE") as HTMLSelectElement).value).toBe("acct:PRINTING");
+    expect(within(row).queryByLabelText("Payee for UPI-PRINTING HOUSE")).toBeNull();
     expect(within(row).getByText("Rule: UPI printing")).toBeTruthy();
     await user.click(within(row).getByRole("button", { name: "Post UPI-PRINTING HOUSE" }));
     await waitFor(() => expect(sent("/add")).toHaveLength(1));
     expect(sent("/add")[0]?.body).toEqual({ splits: [{ accountCode: "PRINTING", amountPaise: 118000 }], partyName: "Printing House", confirm: true });
-  });
-
-  it("Payee suggests customers, suppliers and earlier payees from rules", async () => {
-    setup();
-    await rowOf("CHGS INCL GST");
-    await waitFor(() => expect([...document.querySelectorAll("#review-payee-names option")].map((o) => (o as HTMLOptionElement).value)).toEqual(["Printing House", "Raman Books"]));
   });
 
   it("'Categorise instead' switches a matched row to categorise and 'Use match' switches back", async () => {
@@ -223,7 +219,7 @@ describe("ReviewTable (Pending tab)", () => {
     setup();
     const row = await rowOf("NEFT CR-RAMAN BOOKS");
     await user.click(await within(row).findByRole("button", { name: "Categorise instead" }));
-    expect(within(row).getByLabelText("Category for NEFT CR-RAMAN BOOKS")).toBeTruthy();
+    expect(within(row).getByLabelText("Supplier/Customer for NEFT CR-RAMAN BOOKS")).toBeTruthy();
     const post = within(row).getByRole("button", { name: "Post NEFT CR-RAMAN BOOKS" }) as HTMLButtonElement;
     expect(post.disabled).toBe(true);
     await user.click(within(row).getByRole("button", { name: "Use match" }));
@@ -270,8 +266,8 @@ describe("ReviewTable (Pending tab)", () => {
     const user = userEvent.setup();
     setup();
     const row = await rowOf("CHGS INCL GST");
-    await user.selectOptions(within(row).getByLabelText("Category for CHGS INCL GST"), "CHARGES");
-    await user.click(within(row).getByLabelText("Payee for CHGS INCL GST"));
+    await user.selectOptions(within(row).getByLabelText("Supplier/Customer for CHGS INCL GST"), "acct:CHARGES");
+    await user.click(within(row).getByLabelText("Supplier/Customer for CHGS INCL GST"));
     expect(screen.queryByRole("region", { name: /^Review: / })).toBeNull();
     await user.click(within(row).getByText("05/12/26"));
     expect(await screen.findByRole("region", { name: "Review: CHGS INCL GST" })).toBeTruthy();
@@ -284,25 +280,21 @@ describe("ReviewTable (Pending tab)", () => {
     const user = userEvent.setup();
     setup();
     const chgs = await rowOf("CHGS INCL GST");
-    await user.selectOptions(within(chgs).getByLabelText("Category for CHGS INCL GST"), "CHARGES");
+    await user.selectOptions(within(chgs).getByLabelText("Supplier/Customer for CHGS INCL GST"), "acct:CHARGES");
     const upi = await rowOf("UPI-PRINTING HOUSE");
-    const payee = within(upi).getByLabelText("Payee for UPI-PRINTING HOUSE");
-    await user.clear(payee);
-    await user.type(payee, "Other Press");
+    await user.selectOptions(within(upi).getByLabelText("Supplier/Customer for UPI-PRINTING HOUSE"), "acct:CHARGES");
     await user.click(within(chgs).getByRole("button", { name: "Post CHGS INCL GST" }));
     await waitFor(() => expect(screen.queryByRole("button", { name: "CHGS INCL GST" })).toBeNull());
-    expect((screen.getByLabelText("Payee for UPI-PRINTING HOUSE") as HTMLInputElement).value).toBe("Other Press");
+    expect((screen.getByLabelText("Supplier/Customer for UPI-PRINTING HOUSE") as HTMLSelectElement).value).toBe("acct:CHARGES");
     expect(await screen.findByRole("tab", { name: "Pending (2)" })).toBeTruthy();
   });
 
-  it("Tab moves Payee, then Category, then the row's button", async () => {
+  it("Tab moves from the picker to the row's button", async () => {
     const user = userEvent.setup();
     setup();
     const row = await rowOf("CHGS INCL GST");
-    await user.click(within(row).getByLabelText("Payee for CHGS INCL GST"));
-    await user.tab();
-    expect(document.activeElement).toBe(within(row).getByLabelText("Category for CHGS INCL GST"));
-    await user.selectOptions(within(row).getByLabelText("Category for CHGS INCL GST"), "CHARGES");
+    within(row).getByLabelText("Supplier/Customer for CHGS INCL GST").focus();
+    await user.selectOptions(within(row).getByLabelText("Supplier/Customer for CHGS INCL GST"), "acct:CHARGES");
     await user.tab();
     expect(document.activeElement).toBe(within(row).getByRole("button", { name: "Post CHGS INCL GST" }));
   });
@@ -350,12 +342,11 @@ describe("ReviewTable (Pending tab)", () => {
     expect(screen.getByRole("button", { name: "UPI-PRINTING HOUSE" })).toBeTruthy();
   });
 
-  it("below 1280 px the Payee column is hidden", async () => {
+  it("below 1280 px the picker column is narrower and there is still no Payee column", async () => {
     vi.stubGlobal("matchMedia", (q: string) => ({ matches: false, media: q, addEventListener: () => undefined, removeEventListener: () => undefined }));
     setup();
     await rowOf("CHGS INCL GST");
     expect(screen.queryByRole("columnheader", { name: "Payee" })).toBeNull();
-    expect(screen.queryByLabelText("Payee for CHGS INCL GST")).toBeNull();
     expect([...document.querySelectorAll("col")].map((c) => (c as HTMLElement).style.width)).toEqual(["36px", "72px", "", "176px", "100px", "100px", "128px"]);
     vi.unstubAllGlobals();
   });
@@ -375,16 +366,16 @@ describe("ReviewTable (Pending tab)", () => {
 
   it("category choices are grouped by account type: money out lists Expenses first, money in lists Income first", async () => {
     setup();
-    const out = within(await rowOf("CHGS INCL GST")).getByLabelText("Category for CHGS INCL GST");
-    expect([...out.querySelectorAll("optgroup")].map((g) => g.getAttribute("label"))).toEqual(["Expenses", "Income", "Equity"]);
-    expect([...out.querySelectorAll("optgroup")[0]?.querySelectorAll("option") ?? []].map((o) => o.value)).toEqual(["PRINTING", "CHARGES"]);
+    const out = within(await rowOf("CHGS INCL GST")).getByLabelText("Supplier/Customer for CHGS INCL GST");
+    expect([...out.querySelectorAll("optgroup")].map((g) => g.getAttribute("label"))).toEqual(["Suppliers", "Expenses", "Income", "Equity"]);
+    expect([...out.querySelectorAll("optgroup")[1]?.querySelectorAll("option") ?? []].map((o) => o.value)).toEqual(["acct:PRINTING", "acct:CHARGES"]);
     expect(out.querySelector('option[value="HDFC"]')).toBeNull(); // blocked accounts stay out
-    const inn = within(await rowOf("NEFT CR-RAMAN BOOKS")).queryByLabelText("Category for NEFT CR-RAMAN BOOKS");
+    const inn = within(await rowOf("NEFT CR-RAMAN BOOKS")).queryByLabelText("Supplier/Customer for NEFT CR-RAMAN BOOKS");
     expect(inn).toBeNull(); // matched row shows the match, not the select
     const user = userEvent.setup();
     await user.click(within(await rowOf("NEFT CR-RAMAN BOOKS")).getByRole("button", { name: "Categorise instead" }));
-    const moneyIn = within(await rowOf("NEFT CR-RAMAN BOOKS")).getByLabelText("Category for NEFT CR-RAMAN BOOKS");
-    expect([...moneyIn.querySelectorAll("optgroup")].map((g) => g.getAttribute("label"))).toEqual(["Income", "Expenses", "Equity"]);
+    const moneyIn = within(await rowOf("NEFT CR-RAMAN BOOKS")).getByLabelText("Supplier/Customer for NEFT CR-RAMAN BOOKS");
+    expect([...moneyIn.querySelectorAll("optgroup")].map((g) => g.getAttribute("label"))).toEqual(["Customers", "Income", "Expenses", "Equity"]);
   });
 
   it("ticking shows the bar with the count, Post selected, Exclude selected and Clear; Clear empties it", async () => {
@@ -439,7 +430,7 @@ describe("ReviewTable (Pending tab)", () => {
     const row = await rowOf("UPI-PRINTING HOUSE");
     await user.click(screen.getByRole("checkbox", { name: "Select UPI-PRINTING HOUSE" }));
     expect(screen.getByRole("region", { name: "Selected lines" })).toBeTruthy();
-    await user.selectOptions(within(row).getByLabelText("Category for UPI-PRINTING HOUSE"), "");
+    await user.selectOptions(within(row).getByLabelText("Supplier/Customer for UPI-PRINTING HOUSE"), "");
     expect(screen.queryByRole("region", { name: "Selected lines" })).toBeNull();
     expect((screen.getByRole("checkbox", { name: "Select UPI-PRINTING HOUSE" }) as HTMLButtonElement).disabled).toBe(true);
   });
@@ -536,16 +527,101 @@ describe("ReviewTable (Pending tab)", () => {
     expect(within(panel).getByRole("tab", { name: "Match" }).getAttribute("data-state")).toBe("active");
   });
 
-  it("the panel starts from the row's draft: the category and payee chosen in the row", async () => {
+  it("the panel starts from the row's draft: the account chosen in the row and a rule's payee", async () => {
     const user = userEvent.setup();
     setup();
     const row = await rowOf("CHGS INCL GST");
-    await user.selectOptions(within(row).getByLabelText("Category for CHGS INCL GST"), "CHARGES");
-    await user.type(within(row).getByLabelText("Payee for CHGS INCL GST"), "HDFC Bank");
+    await user.selectOptions(within(row).getByLabelText("Supplier/Customer for CHGS INCL GST"), "acct:CHARGES");
     await user.click(within(row).getByText("05/12/26"));
     const panel = await screen.findByRole("region", { name: "Review: CHGS INCL GST" });
     expect(within(panel).getByRole("tab", { name: "Categorise" }).getAttribute("data-state")).toBe("active");
     expect((within(panel).getByLabelText("Account (category)") as HTMLSelectElement).value).toBe("CHARGES");
-    expect((within(panel).getByLabelText("Paid to (optional)") as HTMLInputElement).value).toBe("HDFC Bank");
+    expect((within(panel).getByLabelText("Paid to (optional)") as HTMLInputElement).value).toBe("");
+  });
+
+  it("a rule's payee still reaches the panel", async () => {
+    const user = userEvent.setup();
+    setup();
+    const row = await rowOf("UPI-PRINTING HOUSE");
+    await user.click(within(row).getByText("05/12/26"));
+    const panel = await screen.findByRole("region", { name: "Review: UPI-PRINTING HOUSE" });
+    expect((within(panel).getByLabelText("Paid to (optional)") as HTMLInputElement).value).toBe("Printing House");
+  });
+
+  it("lists customers only on money in and suppliers only on money out", async () => {
+    const user = userEvent.setup();
+    setup();
+    const out = within(await rowOf("CHGS INCL GST")).getByLabelText("Supplier/Customer for CHGS INCL GST");
+    expect(out.querySelector('optgroup[label="Suppliers"] option[value="supp:su1"]')).not.toBeNull();
+    expect(out.querySelector('optgroup[label="Customers"]')).toBeNull();
+    expect(out.querySelector('option[value="cust:cu1"]')).toBeNull();
+    await user.click(within(await rowOf("NEFT CR-RAMAN BOOKS")).getByRole("button", { name: "Categorise instead" }));
+    const inn = within(await rowOf("NEFT CR-RAMAN BOOKS")).getByLabelText("Supplier/Customer for NEFT CR-RAMAN BOOKS");
+    expect(inn.querySelector('optgroup[label="Customers"] option[value="cust:cu1"]')).not.toBeNull();
+    expect(inn.querySelector('option[value="supp:su1"]')).toBeNull();
+    expect((inn.querySelector("option") as HTMLOptionElement).textContent).toBe("Choose…");
+  });
+
+  async function pickCustomer(user: ReturnType<typeof userEvent.setup>): Promise<HTMLElement> {
+    const row = await rowOf("NEFT CR-RAMAN BOOKS");
+    await user.click(within(row).getByRole("button", { name: "Categorise instead" }));
+    await user.selectOptions(within(row).getByLabelText("Supplier/Customer for NEFT CR-RAMAN BOOKS"), "cust:cu1");
+    return row;
+  }
+
+  it("picking a customer asks the server for the split and shows 'Pays ...'", async () => {
+    const user = userEvent.setup();
+    setup();
+    const row = await pickCustomer(user);
+    expect(await within(row).findByText("Pays INV-001 (13,600.00), INV-004 (10,000.00)")).toBeTruthy();
+    expect(calls.some((c) => c.method === "GET" && c.path === "/bank-feed/lines/n1/party-split?kind=CUSTOMER&partyId=cu1")).toBe(true);
+  });
+
+  it("the row button sends the server's documents to /match exactly", async () => {
+    const user = userEvent.setup();
+    setup();
+    const row = await pickCustomer(user);
+    await within(row).findByText(/^Pays INV-001/);
+    await user.click(within(row).getByRole("button", { name: "Post NEFT CR-RAMAN BOOKS" }));
+    await waitFor(() => expect(sent("/match")).toHaveLength(1));
+    expect(sent("/match")[0]?.path).toBe("/bank-feed/lines/n1/match");
+    expect(sent("/match")[0]?.body).toEqual({ documents: [{ kind: "INVOICE", id: "inv1", amountPaise: 1360000 }, { kind: "INVOICE", id: "inv4", amountPaise: 1000000 }], confirm: true });
+  });
+
+  it("Post selected sends the same documents in the batch", async () => {
+    const user = userEvent.setup();
+    setup();
+    const row = await pickCustomer(user);
+    await within(row).findByText(/^Pays INV-001/);
+    await user.click(screen.getByRole("checkbox", { name: "Select NEFT CR-RAMAN BOOKS" }));
+    await user.click(screen.getByRole("button", { name: "Post selected" }));
+    await screen.findByRole("dialog", { name: "Post these lines?" });
+    const first = calls.find((c) => c.path === "/bank-feed/batch");
+    expect(first?.body).toEqual({ confirm: false, items: [{ lineId: "n1", kind: "match", documents: [{ kind: "INVOICE", id: "inv1", amountPaise: 1360000 }, { kind: "INVOICE", id: "inv4", amountPaise: 1000000 }] }] });
+  });
+
+  it("a split the server refuses shows its message, disables the button and the tick", async () => {
+    const user = userEvent.setup();
+    partySplit = { ok: false, reason: "OVER_PAYMENT", partyName: "Raman Books", owedPaise: 100000, message: "This is more than Raman Books owes." };
+    setup();
+    const row = await pickCustomer(user);
+    expect(await within(row).findByText("This is more than Raman Books owes.")).toBeTruthy();
+    expect((within(row).getByRole("button", { name: "Post NEFT CR-RAMAN BOOKS" }) as HTMLButtonElement).disabled).toBe(true);
+    const tick = screen.getByRole("checkbox", { name: "Select NEFT CR-RAMAN BOOKS" }) as HTMLButtonElement;
+    expect(tick.disabled).toBe(true);
+    expect(tick.getAttribute("title")).toBe("This is more than Raman Books owes.");
+    expect(posting()).toHaveLength(0);
+  });
+
+  it("picking an account still posts kind add", async () => {
+    const user = userEvent.setup();
+    setup();
+    const row = await rowOf("CHGS INCL GST");
+    await user.selectOptions(within(row).getByLabelText("Supplier/Customer for CHGS INCL GST"), "supp:su1");
+    await user.selectOptions(within(row).getByLabelText("Supplier/Customer for CHGS INCL GST"), "acct:CHARGES");
+    await user.click(within(row).getByRole("button", { name: "Post CHGS INCL GST" }));
+    await waitFor(() => expect(sent("/add")).toHaveLength(1));
+    expect(sent("/add")[0]?.body).toEqual({ splits: [{ accountCode: "CHARGES", amountPaise: 35400 }], confirm: true });
+    expect(sent("/match")).toHaveLength(0);
   });
 });

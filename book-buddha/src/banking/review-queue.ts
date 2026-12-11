@@ -640,6 +640,96 @@ export function findMatches(ctx: ReviewContext, id: string): Matches {
   return { documents, postedLines };
 }
 
+export interface PartySplitDocument {
+  readonly kind: "INVOICE" | "BILL";
+  readonly id: string;
+  readonly number: string;
+  readonly date: string;
+  readonly amountPaise: number;
+  readonly outstandingPaise: number;
+}
+export type PartySplit =
+  | { readonly ok: true; readonly partyName: string; readonly owedPaise: number; readonly documents: PartySplitDocument[] }
+  | {
+    readonly ok: false;
+    readonly reason: "OVER_PAYMENT" | "NOTHING_OWED" | "WRONG_DIRECTION" | "CHOOSE_BUSINESS";
+    readonly partyName: string; readonly owedPaise: number; readonly message: string;
+  };
+
+/** "13,600.00": Indian grouping, always two decimals (for the party-split messages). */
+function groupedRupees(paise: number): string {
+  const whole = String(Math.floor(paise / 100));
+  const last3 = whole.slice(-3);
+  const rest = whole.slice(0, -3);
+  const grouped = rest === "" ? last3 : `${rest.replace(/\B(?=(\d{2})+(?!\d))/g, ",")},${last3}`;
+  return `${grouped}.${String(paise % 100).padStart(2, "0")}`;
+}
+
+/**
+ * Proposal (reads only, writes nothing) of how a FOR_REVIEW line pays one customer's open invoices (money in)
+ * or one supplier's open bills (money out), OLDEST FIRST (document date, then number). Each document takes its
+ * outstanding in full until the last, which takes the remainder (a part payment). The figures come from
+ * `openDocuments` (receivables / payables), so they cannot disagree with `matchLine`.
+ */
+export function partySplit(ctx: ReviewContext, id: string, kind: "CUSTOMER" | "SUPPLIER", partyId: string): PartySplit {
+  const repository = repositoryOf(ctx);
+  const db = repository.db;
+  const line = getStatementLine(db, id);
+  requireForReview(line);
+  const party = (kind === "CUSTOMER"
+    ? db.prepare("SELECT name, company_id FROM customers WHERE id = ?").get(partyId)
+    : db.prepare("SELECT name, company_id FROM suppliers WHERE id = ?").get(partyId)) as { name: string; company_id: string } | undefined;
+  if (party === undefined) {
+    throw new RepositoryValidationError(`${kind === "CUSTOMER" ? "Customer" : "Supplier"} ${partyId} was not found.`);
+  }
+  if (party.company_id !== line.companyId) {
+    throw new RepositoryValidationError(`${kind === "CUSTOMER" ? "Customer" : "Supplier"} ${partyId} belongs to another company.`);
+  }
+  const name = party.name;
+  const moneyIn = line.amountPaise > 0;
+  const refuse = (reason: "OVER_PAYMENT" | "NOTHING_OWED" | "WRONG_DIRECTION" | "CHOOSE_BUSINESS", owedPaise: number, message: string): PartySplit =>
+    ({ ok: false, reason, partyName: name, owedPaise, message });
+  if (kind === "CUSTOMER" && !moneyIn) {
+    return refuse("WRONG_DIRECTION", 0, "A customer pays money in; pick an account for money going out.");
+  }
+  if (kind === "SUPPLIER" && moneyIn) {
+    return refuse("WRONG_DIRECTION", 0, "A supplier is paid with money going out; pick an account for money coming in.");
+  }
+  let scope = line.businessId;
+  if (scope === null) {
+    const bizIds = db.prepare("SELECT id FROM businesses WHERE company_id = ?").all(line.companyId) as Array<{ id: string }>;
+    if (bizIds.length > 1) return refuse("CHOOSE_BUSINESS", 0, "Choose a business for this line first.");
+    scope = bizIds[0]?.id ?? null;
+  }
+  const ownIds = new Set((kind === "CUSTOMER"
+    ? db.prepare("SELECT id FROM invoices WHERE customer_id = ?").all(partyId)
+    : db.prepare("SELECT id FROM purchase_bills WHERE supplier_id = ?").all(partyId)).map((r) => (r as { id: string }).id));
+  const open = openDocuments(repository, line)
+    .filter((d) => d.businessId === scope && ownIds.has(d.id))
+    .sort((a, b) => a.paiseDate.localeCompare(b.paiseDate) || a.number.localeCompare(b.number));
+  const owed = open.reduce((s, d) => s + d.outstandingPaise, 0);
+  const target = Math.abs(line.amountPaise);
+  if (owed === 0) {
+    return refuse("NOTHING_OWED", 0, kind === "CUSTOMER"
+      ? `${name} owes nothing right now. Pick an account instead.`
+      : `Nothing is owed to ${name} right now. Pick an account instead.`);
+  }
+  if (target > owed) {
+    return refuse("OVER_PAYMENT", owed, kind === "CUSTOMER"
+      ? `More than ${name} owes (₹${groupedRupees(owed)}). Pick an account instead.`
+      : `More than you owe ${name} (₹${groupedRupees(owed)}). Pick an account instead.`);
+  }
+  const documents: PartySplitDocument[] = [];
+  let left = target;
+  for (const d of open) {
+    if (left <= 0) break;
+    const take = Math.min(left, d.outstandingPaise);
+    documents.push({ kind: d.kind, id: d.id, number: d.number, date: d.date, amountPaise: take, outstandingPaise: d.outstandingPaise });
+    left -= take;
+  }
+  return { ok: true, partyName: name, owedPaise: owed, documents };
+}
+
 /** B1: per pending line, how many candidates match it to the paisa and the first of them. */
 export interface MatchSummary {
   readonly lineId: string;

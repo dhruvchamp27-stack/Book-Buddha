@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { DocumentMatch, MatchSummary, QueueEntry, Suggestion } from "./api.js";
-import { groupByType, initialDraft, matchLabel, rowAction, rowItem, tickBlockedReason } from "./row-draft.js";
+import type { PartySplit } from "./api.js";
+import { groupByType, paysText, initialDraft, matchLabel, rowAction, rowItem, tickBlockedReason } from "./row-draft.js";
 
 const entry = (over: { businessId?: string | null; suggestion?: Suggestion | null; amountPaise?: number } = {}): QueueEntry => ({
   line: {
@@ -46,7 +47,7 @@ describe("row draft", () => {
   it("a rule's ADD suggestion starts in categorise mode with account and payee filled, button Post", () => {
     const e = entry({ suggestion: ADD_RULE, amountPaise: -35400 });
     const d = initialDraft(e, NONE);
-    expect(d).toEqual({ mode: "categorise", partyName: "HDFC Bank", accountCode: "CHARGES" });
+    expect(d).toEqual({ mode: "categorise", partyName: "HDFC Bank", accountCode: "CHARGES", party: null });
     expect(rowAction(e, NONE, d, 2)).toBe("POST");
   });
 
@@ -65,7 +66,7 @@ describe("row draft", () => {
   it("nothing known gives PICK_CATEGORY until a category is chosen, then POST", () => {
     const e = entry({ amountPaise: -118000 });
     const d = initialDraft(e, NONE);
-    expect(d).toEqual({ mode: "categorise", partyName: "", accountCode: null });
+    expect(d).toEqual({ mode: "categorise", partyName: "", accountCode: null, party: null });
     expect(rowAction(e, NONE, d, 2)).toBe("PICK_CATEGORY");
     expect(rowAction(e, NONE, { ...d, accountCode: "PRINTING" }, 2)).toBe("POST");
   });
@@ -107,6 +108,23 @@ describe("batch helpers", () => {
     expect(tickBlockedReason("PICK_CATEGORY")).toBe("Pick a category first");
     expect(tickBlockedReason("OPEN_MATCHES")).toBe("Pick one of the matches first");
     for (const a of ["MATCH", "POST", "TRANSFER"] as const) expect(tickBlockedReason(a)).toBeNull();
+  });
+
+  it("a chosen customer or supplier gives PAY_PARTY; ready only with an ok split, sent exactly as the server gave it", () => {
+    const e = entry();
+    const draft = { ...initialDraft(e, NONE), party: { kind: "CUSTOMER" as const, id: "cu1" } };
+    expect(rowAction(e, NONE, draft, 2)).toBe("PAY_PARTY");
+    const ok: PartySplit = { ok: true, partyName: "Raman", owedPaise: 2360000, documents: [{ kind: "INVOICE", id: "i1", number: "INV-001", date: "2025-09-30", amountPaise: 1360000, outstandingPaise: 1360000 }] };
+    const no: PartySplit = { ok: false, reason: "NOTHING_OWED", partyName: "Raman", owedPaise: 0, message: "Nothing is owed." };
+    expect(rowItem(e, NONE, draft, "PAY_PARTY", ok)).toEqual({ lineId: "l1", kind: "match", documents: [{ kind: "INVOICE", id: "i1", amountPaise: 1360000 }] });
+    expect(rowItem(e, NONE, draft, "PAY_PARTY", no)).toBeNull();
+    expect(rowItem(e, NONE, draft, "PAY_PARTY", "loading")).toBeNull();
+    expect(rowItem(e, NONE, draft, "PAY_PARTY")).toBeNull();
+    expect(tickBlockedReason("PAY_PARTY", ok)).toBeNull();
+    expect(tickBlockedReason("PAY_PARTY", no)).toBe("Nothing is owed.");
+    expect(tickBlockedReason("PAY_PARTY", "loading")).toBe("Working out the invoices…");
+    expect(paysText(ok)).toBe("Pays INV-001 (13,600.00)");
+    expect(paysText(no)).toBe("");
   });
 
   it("matchLabel reads like the cell", () => {

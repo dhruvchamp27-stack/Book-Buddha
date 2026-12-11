@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiPatch, apiPost } from "../../../lib/api.js";
 import { useDebounced } from "../../invoices/editor/editor-api.js";
 
@@ -176,6 +176,42 @@ export function useMatchSummary(companyId: string | null, code: string, enabled 
   });
 }
 
+export type PartyKind = "CUSTOMER" | "SUPPLIER";
+export interface PartyChoice { kind: PartyKind; id: string }
+export interface PartySplitDocument { kind: "INVOICE" | "BILL"; id: string; number: string; date: string; amountPaise: number; outstandingPaise: number }
+/** GET /bank-feed/lines/:id/party-split. ok = the server worked out which documents this bank line pays; not ok = why it cannot. */
+export type PartySplit =
+  | { ok: true; partyName: string; owedPaise: number; documents: PartySplitDocument[] }
+  | { ok: false; reason: "OVER_PAYMENT" | "NOTHING_OWED" | "WRONG_DIRECTION" | "CHOOSE_BUSINESS"; partyName: string; owedPaise: number; message: string };
+/** What a row knows about its chosen customer or supplier: still loading, or the server's answer. */
+export type PartySplitView = "loading" | PartySplit;
+
+const PARTY_SPLIT = "bank-feed-party-split";
+
+/** One party-split query per row that has a customer or supplier chosen, keyed on line + kind + party. The server does all the maths. */
+export function usePartySplits(rows: { lineId: string; party: PartyChoice }[]): Map<string, PartySplitView> {
+  const results = useQueries({
+    queries: rows.map((r) => ({
+      queryKey: [PARTY_SPLIT, r.lineId, r.party.kind, r.party.id],
+      queryFn: async (): Promise<PartySplit> => {
+        try {
+          return await apiGet<PartySplit>(`/bank-feed/lines/${encodeURIComponent(r.lineId)}/party-split`, { kind: r.party.kind, partyId: r.party.id });
+        } catch {
+          return { ok: false, reason: "NOTHING_OWED", partyName: "", owedPaise: 0, message: "Could not work out the invoices just now. Try again, or pick an account." };
+        }
+      },
+      retry: false,
+      gcTime: 0,
+    })),
+  });
+  const map = new Map<string, PartySplitView>();
+  rows.forEach((r, i) => {
+    const data = results[i]?.data;
+    map.set(r.lineId, data === undefined ? "loading" : data);
+  });
+  return map;
+}
+
 /** After a post, undo, exclude or business change: the lines, the account cards, the register and reconciliation all refresh. */
 export function useRefreshAfterChange(companyId: string | null, code: string): () => Promise<void> {
   const qc = useQueryClient();
@@ -187,6 +223,8 @@ export function useRefreshAfterChange(companyId: string | null, code: string): (
       qc.invalidateQueries({ queryKey: ["reconciliations", companyId, code] }),
       qc.invalidateQueries({ queryKey: ["bank-feed-matches"] }),
       qc.invalidateQueries({ queryKey: [MATCH_SUMMARY, companyId, code] }),
+      // Another row's "Pays …" proposal depends on what is still owed, which this change may have moved.
+      qc.invalidateQueries({ queryKey: [PARTY_SPLIT] }),
     ]);
   };
 }

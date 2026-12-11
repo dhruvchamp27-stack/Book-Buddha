@@ -1,17 +1,21 @@
-import type { BatchItem, MatchSummary, QueueEntry } from "./api.js";
+import { formatRupees } from "../../../lib/format.js";
+import type { BatchItem, MatchSummary, PartyChoice, PartySplitView, QueueEntry } from "./api.js";
 
-/** What the one button in a Pending row does. */
-export type RowAction = "CHOOSE_BUSINESS" | "MATCH" | "OPEN_MATCHES" | "POST" | "TRANSFER" | "PICK_CATEGORY";
+/** What the one button in a Pending row does. PAY_PARTY = pay the chosen customer's invoices or supplier's bills (the server picks which). */
+export type RowAction = "CHOOSE_BUSINESS" | "MATCH" | "OPEN_MATCHES" | "POST" | "TRANSFER" | "PICK_CATEGORY" | "PAY_PARTY";
 
 /**
  * What the person has decided on one row so far. Lives in page state until the row is posted.
  * `accountCode` holds the category (or, for a rule's TRANSFER, the other money account); it is kept while the row is in
  * match mode so "Categorise instead" and "Use match" can be flipped back and forth without losing either.
+ * `party` is a customer or supplier picked in the same picker; it and `accountCode` are never both set. `partyName` is the
+ * optional free-text payee for an account posting (a rule fills it; the row panel edits it).
  */
 export interface RowDraft {
   mode: "match" | "categorise";
   partyName: string;
   accountCode: string | null;
+  party: PartyChoice | null;
 }
 
 /**
@@ -25,6 +29,7 @@ export function initialDraft(entry: QueueEntry, summary: MatchSummary | undefine
     mode: hasMatch ? "match" : "categorise",
     partyName: rule?.partyName ?? "",
     accountCode: rule === null ? null : rule.accountCode,
+    party: null,
   };
 }
 
@@ -35,6 +40,7 @@ export function rowAction(entry: QueueEntry, summary: MatchSummary | undefined, 
     if (summary.exactCount > 1) return "OPEN_MATCHES";
     if (summary.exactCount === 1) return "MATCH";
   }
+  if (draft.party !== null) return "PAY_PARTY";
   const rule = entry.suggestion;
   if (rule !== null && rule.action === "TRANSFER" && draft.accountCode === rule.accountCode) return "TRANSFER";
   return draft.accountCode === null || draft.accountCode === "" ? "PICK_CATEGORY" : "POST";
@@ -43,10 +49,15 @@ export function rowAction(entry: QueueEntry, summary: MatchSummary | undefined, 
 /**
  * The request a ready row (action MATCH, POST or TRANSFER) sends, as a batch item. The row button and "Post selected" both
  * build their call from this, so they can never disagree. Null when the row is not ready. Only |amount| is taken here.
+ * PAY_PARTY is ready only once the server's party split is ok; its documents and amounts are sent exactly as the server gave them.
  */
-export function rowItem(entry: QueueEntry, summary: MatchSummary | undefined, draft: RowDraft, action: RowAction): BatchItem | null {
+export function rowItem(entry: QueueEntry, summary: MatchSummary | undefined, draft: RowDraft, action: RowAction, split?: PartySplitView): BatchItem | null {
   const lineId = entry.line.id;
   const best = summary?.best ?? null;
+  if (action === "PAY_PARTY") {
+    if (split === undefined || split === "loading" || !split.ok) return null;
+    return { lineId, kind: "match", documents: split.documents.map((d) => ({ kind: d.kind, id: d.id, amountPaise: d.amountPaise })) };
+  }
   if (action === "MATCH" && best !== null) {
     return best.kind === "DOCUMENT"
       ? { lineId, kind: "match", documents: [{ kind: best.document.kind, id: best.document.id, amountPaise: best.document.outstandingPaise }] }
@@ -60,14 +71,23 @@ export function rowItem(entry: QueueEntry, summary: MatchSummary | undefined, dr
   return null;
 }
 
-/** Why a row cannot be ticked into a batch (null = it can: MATCH, POST or TRANSFER). */
-export function tickBlockedReason(action: RowAction): string | null {
+/** Why a row cannot be ticked into a batch (null = it can: MATCH, POST, TRANSFER, or PAY_PARTY with an ok split). */
+export function tickBlockedReason(action: RowAction, split?: PartySplitView): string | null {
   switch (action) {
+    case "PAY_PARTY":
+      if (split === undefined || split === "loading") return "Working out the invoices…";
+      return split.ok ? null : split.message;
     case "CHOOSE_BUSINESS": return "Choose a business first";
     case "PICK_CATEGORY": return "Pick a category first";
     case "OPEN_MATCHES": return "Pick one of the matches first";
     default: return null;
   }
+}
+
+/** "Pays INV-001 (13,600.00), INV-004 (10,000.00)": the server's documents and amounts, only formatted here. "" until the split is ok. */
+export function paysText(split: PartySplitView | undefined): string {
+  if (split === undefined || split === "loading" || !split.ok) return "";
+  return `Pays ${split.documents.map((d) => `${d.number} (${formatRupees(d.amountPaise)})`).join(", ")}`;
 }
 
 /** "Match · INV-001 · Raman Books" for a document, "Match · Already in your books" for a posted entry; "" when nothing was found. */

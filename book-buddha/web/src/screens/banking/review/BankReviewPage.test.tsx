@@ -150,8 +150,8 @@ describe("BankReviewPage", () => {
     setup();
     const row = (await screen.findByText("UPI-PRINTING HOUSE")).closest("tr") as HTMLElement;
     const cells = within(row).getAllByRole("cell");
-    expect(cells[5]?.textContent).toBe("1,180.00");
-    expect(cells[6]?.textContent).toBe("");
+    expect(cells[4]?.textContent).toBe("1,180.00");
+    expect(cells[5]?.textContent).toBe("");
     expect(screen.queryByText(/-1,180/)).toBeNull();
     await user.type(screen.getByRole("textbox", { name: "Find a bank line" }), "asha");
     expect(screen.queryByText("UPI-PRINTING HOUSE")).toBeNull();

@@ -2,7 +2,6 @@ import { Fragment, useMemo, useRef, useState, type MouseEvent, type ReactElement
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
 import { MoneyText } from "@/components/ui/money-text";
 import { usePostingConfirm } from "@/components/ui/posting-confirm";
 import { Select } from "@/components/ui/select";
@@ -12,23 +11,25 @@ import type { PostingFlags } from "../../../lib/posting.js";
 import type { ChartAccount } from "../../opening/api.js";
 import { useCustomers } from "../../customers/api.js";
 import { useSuppliers } from "../../suppliers/api.js";
-import { errorText, postAdd, postBatch, postMatch, postTransfer, postUndo, useMatchSummary, type BatchItem, type BatchPreviewRow, type MatchSummary, type QueueEntry } from "./api.js";
+import { errorText, postAdd, postBatch, postMatch, postTransfer, postUndo, useMatchSummary, usePartySplits, type BatchItem, type BatchPreviewRow, type MatchSummary, type QueueEntry } from "./api.js";
 import { BatchBar } from "./BatchBar.js";
 import { BatchConfirmDialog, ExcludeConfirmDialog, type BatchLineView } from "./BatchConfirmDialog.js";
-import { groupByType, initialDraft, matchLabel, rowAction, rowItem, tickBlockedReason, type RowAction, type RowDraft } from "./row-draft.js";
+import { groupByType, initialDraft, matchLabel, paysText, rowAction, rowItem, tickBlockedReason, type RowAction, type RowDraft } from "./row-draft.js";
 
 /**
  * Column widths (px), table-fixed. Content area = window - 240 sidebar - 2 x 32 padding = 719 at 1024, 959 at 1280.
  *   Tick 36 + Date 72 + Money out 100 + Money in 100 + Action 128 = 436 always.
- *   1280 and up: Payee 150 + Category 186 -> 772, Bank text gets 959 - 772 = 187.
- *   Below 1280: Payee column hidden (Payee is edited in the row panel), Category 176 -> 612, Bank text gets 719 - 612 = 107.
+ *   1280 and up: Picker (customer, supplier or account) 220 -> 656, Bank text gets 959 - 656 = 303.
+ *   Below 1280: Picker 176 -> 612, Bank text gets 719 - 612 = 107.
+ * There is no Payee column: the picker names the customer or supplier, and a free-text payee for an account is typed in the row panel.
  * Bank text takes whatever is left (no width on its <col>), so the table is never wider than its box: no sideways scroll.
  */
-const W = { tick: 36, date: 72, money: 100, action: 128, payee: 150, categoryWide: 186, categoryNarrow: 176 } as const;
+const W = { tick: 36, date: 72, money: 100, action: 128, pickerWide: 220, pickerNarrow: 176 } as const;
+/** QBO-style grid: a thin line between columns (the last column has none). */
+const CELL_LINE = "border-r border-border";
 
 const UNDO_REASON = "Undone right after posting";
 const TOAST_MS = 8000;
-const PAYEE_LIST = "review-payee-names";
 const LINK = `rounded-sm text-small text-primary hover:underline ${FOCUS_RING}`;
 
 const WORD: Record<RowAction, (s: MatchSummary | undefined) => string> = {
@@ -38,6 +39,7 @@ const WORD: Record<RowAction, (s: MatchSummary | undefined) => string> = {
   POST: () => "Post",
   TRANSFER: () => "Transfer",
   PICK_CATEGORY: () => "Post",
+  PAY_PARTY: () => "Post",
 };
 
 /** Do not treat a click on a control inside the row as a click on the row. */
@@ -83,15 +85,23 @@ export function ReviewTable(props: {
   const [barError, setBarError] = useState<string | null>(null);
 
   const byLine = useMemo(() => new Map((summaries ?? []).map((s) => [s.lineId, s])), [summaries]);
-  const payeeNames = useMemo(() => {
-    const names = new Set<string>();
-    for (const c of Array.isArray(customers) ? customers : []) if (c.active) names.add(c.name);
-    for (const s of Array.isArray(suppliers) ? suppliers : []) if (s.active) names.add(s.name);
-    for (const e of entries) if (e.suggestion?.partyName) names.add(e.suggestion.partyName);
-    return [...names].sort((a, b) => a.localeCompare(b));
-  }, [customers, suppliers, entries]);
+  const customerOptions = useMemo(
+    () => (Array.isArray(customers) ? customers : []).filter((c) => c.active).sort((a, b) => a.name.localeCompare(b.name)),
+    [customers],
+  );
+  const supplierOptions = useMemo(
+    () => (Array.isArray(suppliers) ? suppliers : []).filter((s) => s.active).sort((a, b) => a.name.localeCompare(b.name)),
+    [suppliers],
+  );
 
   const draftOf = (e: QueueEntry): RowDraft => ({ ...initialDraft(e, byLine.get(e.line.id)), ...edits[e.line.id] });
+  // One server question per row that has a customer or supplier chosen: which documents does this bank line pay?
+  const splits = usePartySplits(
+    entries.flatMap((e) => {
+      const party = draftOf(e).party;
+      return party === null ? [] : [{ lineId: e.line.id, party }];
+    }),
+  );
   const edit = (id: string, patch: Partial<RowDraft>): void => setEdits((prev) => ({ ...prev, [id]: { ...prev[id], ...patch } }));
   const setError = (id: string, message: string | null): void =>
     setErrors((prev) => {
@@ -118,7 +128,7 @@ export function ReviewTable(props: {
       return;
     }
     if (inFlight.current.has(id)) return;
-    const item = rowItem(e, byLine.get(id), draftOf(e), action);
+    const item = rowItem(e, byLine.get(id), draftOf(e), action, splits.get(id));
     if (item === null) return;
     const backdated = (f: PostingFlags): { confirmBackdatedMonth?: boolean } => (f.confirmBackdatedMonth === true ? { confirmBackdatedMonth: true } : {});
     const send = (f: PostingFlags): Promise<unknown> => {
@@ -159,7 +169,7 @@ export function ReviewTable(props: {
   // A row is READY (can be ticked into a batch) when its button would Match, Post or Transfer. A row that stops being ready drops out.
   const ready = new Map<string, BatchItem>();
   for (const e of entries) {
-    const item = rowItem(e, byLine.get(e.line.id), draftOf(e), rowAction(e, byLine.get(e.line.id), draftOf(e), props.businessCount));
+    const item = rowItem(e, byLine.get(e.line.id), draftOf(e), rowAction(e, byLine.get(e.line.id), draftOf(e), props.businessCount), splits.get(e.line.id));
     if (item !== null) ready.set(e.line.id, item);
   }
   const selected = entries.filter((e) => ticked.has(e.line.id) && ready.has(e.line.id));
@@ -176,6 +186,7 @@ export function ReviewTable(props: {
   const becomes = (e: QueueEntry, item: BatchItem): string => {
     if (item.kind === "add") return props.nameOf(item.splits[0]?.accountCode ?? "");
     if (item.kind === "transfer") return `Transfer to ${props.nameOf(item.otherAccountCode)}`;
+    if (item.kind === "match" && draftOf(e).party !== null) return paysText(splits.get(e.line.id));
     return item.kind === "match" ? matchLabel(byLine.get(e.line.id)) : "Exclude";
   };
 
@@ -245,8 +256,8 @@ export function ReviewTable(props: {
     }
   };
 
-  const categoryW = wide ? W.categoryWide : W.categoryNarrow;
-  const cols = wide ? 8 : 7;
+  const pickerW = wide ? W.pickerWide : W.pickerNarrow;
+  const cols = 7;
 
   return (
     <>
@@ -266,15 +277,14 @@ export function ReviewTable(props: {
           <col style={{ width: W.tick }} />
           <col style={{ width: W.date }} />
           <col />
-          {wide && <col style={{ width: W.payee }} />}
-          <col style={{ width: categoryW }} />
+          <col style={{ width: pickerW }} />
           <col style={{ width: W.money }} />
           <col style={{ width: W.money }} />
           <col style={{ width: W.action }} />
         </colgroup>
         <thead>
           <tr className="h-9 border-b border-border bg-surface-sunken text-left text-small text-text-muted">
-            <th scope="col" className="px-ds-2 font-normal">
+            <th scope="col" className={`px-ds-2 font-normal ${CELL_LINE}`}>
               <span className="sr-only">Select</span>
               <Checkbox
                 aria-label="Select all ready lines"
@@ -284,17 +294,16 @@ export function ReviewTable(props: {
                 onCheckedChange={(on) => setTicked(on === true ? new Set(ready.keys()) : new Set())}
               />
             </th>
-            <th scope="col" className="px-ds-2 font-normal">Date</th>
-            <th scope="col" className="px-ds-2 font-normal">Bank text</th>
-            {wide && <th scope="col" className="px-ds-2 font-normal">Payee</th>}
-            <th scope="col" className="px-ds-2 font-normal">Category or match</th>
-            <th scope="col" className="px-ds-2 text-right font-normal">Money out</th>
-            <th scope="col" className="px-ds-2 text-right font-normal">Money in</th>
+            <th scope="col" className={`px-ds-2 font-normal ${CELL_LINE}`}>Date</th>
+            <th scope="col" className={`px-ds-2 font-normal ${CELL_LINE}`}>Bank text</th>
+            <th scope="col" className={`px-ds-2 font-normal ${CELL_LINE}`}>Supplier/Customer</th>
+            <th scope="col" className={`px-ds-2 text-right font-normal ${CELL_LINE}`}>Money out</th>
+            <th scope="col" className={`px-ds-2 text-right font-normal ${CELL_LINE}`}>Money in</th>
             <th scope="col" className="px-ds-2 text-right font-normal"><span className="sr-only">Action</span></th>
           </tr>
         </thead>
         <tbody>
-          {entries.map((e) => {
+          {entries.map((e, rowIndex) => {
             const l = e.line;
             const out = l.amountPaise < 0;
             const isOpen = props.openId === l.id;
@@ -309,7 +318,19 @@ export function ReviewTable(props: {
             const error = errors[l.id];
             const matchMode = draft.mode === "match" && best !== null && (summary?.exactCount ?? 0) > 0;
             const matchText = (summary?.exactCount ?? 0) > 1 ? `${summary?.exactCount} matches` : matchLabel(summary);
-            const matchParty = best !== null && best.kind === "DOCUMENT" ? best.document.partyName : "";
+            const split = splits.get(l.id);
+            const partyValue = draft.party === null ? "" : `${draft.party.kind === "CUSTOMER" ? "cust" : "supp"}:${draft.party.id}`;
+            const pickerValue = draft.party !== null ? partyValue : draft.accountCode !== null ? `acct:${draft.accountCode}` : "";
+            const partyList = out ? supplierOptions : customerOptions;
+            const partyPrefix = out ? "supp" : "cust";
+            const onPick = (value: string): void => {
+              const colon = value.indexOf(":");
+              const tag = value.slice(0, colon);
+              const rest = value.slice(colon + 1);
+              if (value === "") edit(l.id, { accountCode: null, party: null });
+              else if (tag === "acct") edit(l.id, { accountCode: rest, party: null });
+              else edit(l.id, { accountCode: null, party: { kind: tag === "cust" ? "CUSTOMER" : "SUPPLIER", id: rest } });
+            };
             const transferRule = action === "TRANSFER" && rule !== null;
             // A draft account that is not an allowed category (e.g. a rule's blocked account) still shows, above the groups.
             const extra: { code: string; name: string }[] = [];
@@ -320,22 +341,22 @@ export function ReviewTable(props: {
             return (
               <Fragment key={l.id}>
                 <tr
-                  className={`border-b border-border hover:bg-surface-sunken ${isOpen ? "bg-surface-sunken" : "cursor-pointer"}`}
+                  className={`border-b border-border hover:bg-surface-sunken ${isOpen ? "bg-surface-sunken" : `cursor-pointer ${rowIndex % 2 === 1 ? "bg-bg" : "bg-surface"}`}`}
                   onClick={(ev) => {
                     if (!onControl(ev)) props.onToggle(l.id);
                   }}
                 >
-                  <td className="px-ds-2 py-ds-1">
+                  <td className={`px-ds-2 py-ds-1 ${CELL_LINE}`}>
                     <Checkbox
                       aria-label={`Select ${l.description}`}
-                      title={tickBlockedReason(action) ?? undefined}
+                      title={tickBlockedReason(action, split) ?? undefined}
                       disabled={!ready.has(l.id)}
                       checked={ready.has(l.id) && ticked.has(l.id)}
                       onCheckedChange={(on) => toggleTick(l.id, on === true)}
                     />
                   </td>
-                  <td className="px-ds-2 py-ds-1 tabular-nums">{formatDateShort(l.txnDate)}</td>
-                  <td className="px-ds-2 py-ds-1">
+                  <td className={`px-ds-2 py-ds-1 tabular-nums ${CELL_LINE}`}>{formatDateShort(l.txnDate)}</td>
+                  <td className={`px-ds-2 py-ds-1 ${CELL_LINE}`}>
                     <button
                       type="button"
                       aria-expanded={isOpen}
@@ -346,23 +367,7 @@ export function ReviewTable(props: {
                       {l.description}
                     </button>
                   </td>
-                  {wide && (
-                    <td className="px-ds-2 py-ds-1">
-                      {matchMode ? (
-                        <span className="block truncate text-small text-text-muted" title={matchParty}>{matchParty === "" ? "—" : matchParty}</span>
-                      ) : (
-                        <Input
-                          aria-label={`Payee for ${l.description}`}
-                          list={PAYEE_LIST}
-                          value={draft.partyName}
-                          onChange={(ev) => edit(l.id, { partyName: ev.target.value })}
-                          placeholder={out ? "Paid to" : "Received from"}
-                          className="h-8 px-ds-2! text-small!"
-                        />
-                      )}
-                    </td>
-                  )}
-                  <td className="px-ds-2 py-ds-1">
+                  <td className={`px-ds-2 py-ds-1 ${CELL_LINE}`}>
                     {matchMode ? (
                       <div className="flex min-w-0 flex-col">
                         <span className="truncate text-small" title={matchText}>{matchText}</span>
@@ -381,19 +386,33 @@ export function ReviewTable(props: {
                     ) : (
                       <div className="flex min-w-0 flex-col gap-ds-1">
                         <Select
-                          aria-label={`Category for ${l.description}`}
-                          value={draft.accountCode ?? ""}
-                          onChange={(ev) => edit(l.id, { accountCode: ev.target.value === "" ? null : ev.target.value })}
+                          aria-label={`Supplier/Customer for ${l.description}`}
+                          value={pickerValue}
+                          onChange={(ev) => onPick(ev.target.value)}
                           className="h-8 px-ds-2! text-small!"
                         >
-                          <option value="">Choose a category</option>
-                          {extra.map((o) => <option key={o.code} value={o.code}>{o.name}</option>)}
+                          <option value="">Choose…</option>
+                          {partyList.length > 0 && (
+                            <optgroup label={out ? "Suppliers" : "Customers"}>
+                              {partyList.map((p) => <option key={p.id} value={`${partyPrefix}:${p.id}`}>{p.name}</option>)}
+                            </optgroup>
+                          )}
+                          {extra.map((o) => <option key={o.code} value={`acct:${o.code}`}>{o.name}</option>)}
                           {groupByType(categories, out).map((g) => (
                             <optgroup key={g.label} label={g.label}>
-                              {g.items.map((a) => <option key={a.code} value={a.code}>{a.name}</option>)}
+                              {g.items.map((a) => <option key={a.code} value={`acct:${a.code}`}>{a.name}</option>)}
                             </optgroup>
                           ))}
                         </Select>
+                        {draft.party !== null && (
+                          split === undefined || split === "loading" ? (
+                            <span className="text-small text-text-muted">Working out…</span>
+                          ) : split.ok ? (
+                            <span className="truncate text-small text-text-muted" title={paysText(split)}>{paysText(split)}</span>
+                          ) : (
+                            <span className="line-clamp-2 text-small text-danger" title={split.message}>{split.message}</span>
+                          )
+                        )}
                         {ruleFilled && rule !== null && <span className="truncate text-small text-text-muted">Rule: {rule.ruleName}</span>}
                         {rule !== null && rule.action === "TRANSFER" && draft.accountCode !== rule.accountCode && (
                           <button type="button" className={`w-max ${LINK}`} onClick={() => edit(l.id, { accountCode: rule.accountCode })}>
@@ -408,15 +427,15 @@ export function ReviewTable(props: {
                       </div>
                     )}
                   </td>
-                  <td className="px-ds-2 py-ds-1 text-right">{out && <MoneyText paise={Math.abs(l.amountPaise)} />}</td>
-                  <td className="px-ds-2 py-ds-1 text-right">{!out && <MoneyText paise={l.amountPaise} />}</td>
+                  <td className={`px-ds-2 py-ds-1 text-right ${CELL_LINE}`}>{out && <MoneyText paise={Math.abs(l.amountPaise)} />}</td>
+                  <td className={`px-ds-2 py-ds-1 text-right ${CELL_LINE}`}>{!out && <MoneyText paise={l.amountPaise} />}</td>
                   <td className="px-ds-1 py-ds-1">
                     <Button
                       id={`line-verb-${l.id}`}
                       type="button"
                       size="sm"
                       variant={action === "CHOOSE_BUSINESS" || action === "OPEN_MATCHES" ? "outline" : "default"}
-                      disabled={action === "PICK_CATEGORY" || rowBusy}
+                      disabled={action === "PICK_CATEGORY" || (action === "PAY_PARTY" && !ready.has(l.id)) || rowBusy}
                       aria-label={`${word} ${l.description}`}
                       title={rule !== null && action === "POST" ? `Rule: ${rule.ruleName} → ${props.nameOf(rule.accountCode)}` : undefined}
                       className="w-full px-ds-1! text-small!"
@@ -443,9 +462,6 @@ export function ReviewTable(props: {
           })}
         </tbody>
       </table>
-      <datalist id={PAYEE_LIST}>
-        {payeeNames.map((n) => <option key={n} value={n} />)}
-      </datalist>
       <BatchConfirmDialog
         open={batch !== null}
         lines={batch?.lines ?? []}
