@@ -43,7 +43,7 @@ function DropdownMenuItem({
       data-variant={destructive ? "destructive" : "default"}
       className={cn(
         "relative flex cursor-default items-center gap-2 rounded-sm px-ds-2 py-ds-2 text-body outline-none select-none",
-        "data-[highlighted]:bg-surface-sunken data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+        "data-[highlighted]:bg-hover-tint data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
         "data-[variant=destructive]:text-danger data-[variant=destructive]:data-[highlighted]:bg-danger-tint",
         className
       )}

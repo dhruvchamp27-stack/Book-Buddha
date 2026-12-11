@@ -166,7 +166,7 @@ export function BusinessSwitcher({ collapsed }: { collapsed: boolean }): ReactEl
     close(true);
   };
 
-  const optionClass = `flex min-h-9 w-full items-center gap-2 rounded-md px-3 text-left text-body hover:bg-surface-sunken ${FOCUS_RING}`;
+  const optionClass = `flex min-h-9 w-full items-center gap-2 rounded-md px-3 text-left text-body hover:bg-hover-tint ${FOCUS_RING}`;
 
   const triggerLabel = collapsed ? `${company?.name ?? "Business"}: ${currentName}` : undefined;
 
@@ -184,7 +184,7 @@ export function BusinessSwitcher({ collapsed }: { collapsed: boolean }): ReactEl
               onClick={() => setOpen((o) => !o)}
               className={`flex items-center gap-2 rounded-md border text-left text-text ${FOCUS_RING} ${
                 collapsed
-                  ? "size-8 justify-center border-transparent bg-transparent hover:bg-surface-sunken"
+                  ? "size-8 justify-center border-transparent bg-transparent hover:bg-hover-tint"
                   : "w-full border-border bg-bg px-3 py-2"
               }`}
             >
@@ -213,7 +213,7 @@ export function BusinessSwitcher({ collapsed }: { collapsed: boolean }): ReactEl
               type="button"
               onClick={retry}
               aria-label="Retry loading businesses"
-              className={`mt-1 w-full rounded-md px-3 text-left text-small text-danger underline hover:bg-surface-sunken ${FOCUS_RING}`}
+              className={`mt-1 w-full rounded-md px-3 text-left text-small text-danger underline hover:bg-hover-tint ${FOCUS_RING}`}
             >
               {collapsed ? "Retry" : "Couldn't load businesses. Retry"}
             </button>

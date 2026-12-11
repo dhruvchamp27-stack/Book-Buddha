@@ -16,7 +16,7 @@ export function fyLabel(isoDate: string): string {
   return `FY ${start}-${String(start + 1).slice(-2)}`;
 }
 
-const iconButton = `inline-flex size-9 items-center justify-center rounded-md text-text-muted hover:bg-surface-sunken hover:text-text ${FOCUS_RING}`;
+const iconButton = `inline-flex size-9 items-center justify-center rounded-md text-text-muted hover:bg-hover-tint hover:text-text ${FOCUS_RING}`;
 
 export function TopBar({ onOpenMenu }: { onOpenMenu?: () => void }): ReactElement {
   const searchRef = useRef<HTMLInputElement>(null);

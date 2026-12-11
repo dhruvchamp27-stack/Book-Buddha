@@ -19,6 +19,7 @@
   --color-primary-hover: var(--primary-hover);
   --color-primary-contrast: var(--primary-contrast);
   --color-primary-tint: var(--primary-tint);
+  --color-hover-tint: var(--hover-tint);
   --color-lotus: var(--lotus);
   --color-lotus-tint: var(--lotus-tint);
   --color-lotus-strong: var(--lotus-strong);
@@ -123,7 +124,7 @@
 
   select[data-slot="select"] option:hover,
   select[data-slot="select"] option:focus-visible {
-    background: var(--surface-sunken);
+    background: var(--hover-tint); /* S49-1: green hover on every menu, dropdown lists included */
     outline: none;
   }
 

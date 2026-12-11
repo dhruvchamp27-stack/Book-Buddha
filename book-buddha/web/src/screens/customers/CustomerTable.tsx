@@ -15,7 +15,7 @@ export function CustomerStatusChip({ active }: { active: boolean }): ReactElemen
 
 const itemClass =
   "flex min-h-9 cursor-pointer select-none items-center gap-2 rounded-sm px-3 text-body outline-none " +
-  "data-[highlighted]:bg-surface-sunken data-[highlighted]:outline-2 data-[highlighted]:-outline-offset-2 data-[highlighted]:outline-primary";
+  "data-[highlighted]:bg-hover-tint data-[highlighted]:outline-2 data-[highlighted]:-outline-offset-2 data-[highlighted]:outline-primary";
 
 function RowMenu({
   row,

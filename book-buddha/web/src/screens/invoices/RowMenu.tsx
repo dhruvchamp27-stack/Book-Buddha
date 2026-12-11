@@ -60,7 +60,7 @@ export function menuFor(status: ListStatus): Item[][] {
 
 const itemClass =
   "flex min-h-9 cursor-pointer select-none items-center gap-2 rounded-sm px-3 text-body outline-none " +
-  "data-[highlighted]:bg-surface-sunken data-[highlighted]:outline-2 data-[highlighted]:-outline-offset-2 data-[highlighted]:outline-primary " +
+  "data-[highlighted]:bg-hover-tint data-[highlighted]:outline-2 data-[highlighted]:-outline-offset-2 data-[highlighted]:outline-primary " +
   "data-[disabled]:cursor-not-allowed data-[disabled]:text-text-muted";
 
 export function RowMenu({
