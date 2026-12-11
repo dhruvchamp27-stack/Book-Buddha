@@ -61,10 +61,10 @@ Top level: `src/` (accounting/types.ts, accounting/engine.ts, database/schema.ts
 database/repository.ts, api/server.ts, api/main.ts), `web/` (App.tsx), config files,
 README/REQUIREMENTS/SETUP/CLAUDE_FINISHING_PLAN/IMPLEMENTATION_PROGRESS.
 - **Reported done:** SQLite schema + repository + migrations + audit events;
-  companies/businesses/customers/items/fairs; cash/accrual per company;
+  companies/businesses/customers/items/projects; cash/accrual per company;
   draft/finalised/cancelled/quotation invoices; multi-line invoices; GST
   CGST/SGST/IGST at invoice level; payments + ageing; FIFO + COGS; Trial Balance,
-  P&L, Balance Sheet, GL, fair & stock reports; quote→draft; credit notes + returns
+  P&L, Balance Sheet, GL, project & stock reports; quote→draft; credit notes + returns
   (API). Claims 19 passing tests + successful builds (NOT run/verified here).
 - **Reported not done:** recurring invoices, print/PDF, suppliers, purchase
   bills/returns, expenses, supplier payments, bank accounts & reconciliation, Cash
@@ -173,7 +173,7 @@ prototype's own next steps — read it before acting on the prototype.*
 | 1 | Customer statement | open-items query (incl. settled), own payments, applied credits, opening receipts; credit notes from journal | closing = customer's outstanding (hand example Rs 15,000 = getReceivables) | show cash invoices, take cash basis, net unapplied credit |
 | 2 | Customer Balance Detail | same open-items query; subtotal per customer | total = getReceivables, same filter | net unapplied credit, roll back settlements for an as-at date |
 | 3 | Collections | Balance Detail rows past due date (no due date → invoice date, row says so), oldest first | strict subset of Balance Detail | rebuild a historical balance |
-| 4 | Stock ageing | FIFO layers by bill/journal/credit-note entry date; bands 0–30, 31–60, 61–90, over 90; undated layers counted and shown | buckets sum to Inventory Valuation | filter by business/fair (stock has none) |
+| 4 | Stock ageing | FIFO layers by bill/journal/credit-note entry date; bands 0–30, 31–60, 61–90, over 90; undated layers counted and shown | buckets sum to Inventory Valuation | filter by business/project (stock has none) |
 | 5 | Inventory Valuation Detail | each remaining lot: item, received date + basis, qty, unit cost, value, source | = getInventoryValuation by item | re-sort FIFO (stays `occurred_at, rowid`) |
 | 6 | Item profitability | revenue from Sales by Item; COGS from the same sales' stock rows by source date | COGS = COGS account (no date filter); revenue = Sales by Item | spread discount/GST across lines, cash basis, store a margin % |
 

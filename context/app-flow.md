@@ -12,11 +12,11 @@
 
 **First run:** Google sign-in → Create company → Create business(es) → Pick/build chart of accounts → Set financial year → Set numbering → Opening balances (import or type) → Set app password → Dashboard.
 
-**Daily use:** App-password login → Dashboard → (Customers / Items / Invoices / Documents / Payments / Fairs / Reports / Settings) → work → Save → back to list.
+**Daily use:** App-password login → Dashboard → (Customers / Items / Invoices / Documents / Payments / Projects / Reports / Settings) → work → Save → back to list.
 
 **Make an invoice:** Dashboard → Invoices → New → pick customer → add lines → set Deliver now / over time → Save (posts) → Receive payment (optional) → Issued.
 
-**Run a fair:** Fairs → New fair → link host customer → fair invoicing (Save & New) → End of fair → enter incentive expense → view fair P&L.
+**Run a fair:** Projects → New project → link host customer → project invoicing (Save & New) → End of fair → enter incentive expense → view project P&L.
 
 **Subscription cycle:** Customer (Subscription flag) → advance invoice (Deliver over time → Unearned Revenue) → each delivery = linked challan → finalise challan (recognises revenue + COGS) → period end → variance/settlement statement → refund / carry-forward / balance-due invoice.
 
@@ -169,7 +169,7 @@
 
 **4.3 Stock-in / purchase / adjustment**
 - Purpose: Increase or correct stock for tracked items (buy → qty up, cost sits in Inventory asset; FIFO lots per lot keep supplier + cost).
-- Required: item, quantity, cost. Optional: supplier, fair tag (stock movement taggable to a fair).
+- Required: item, quantity, cost. Optional: supplier, project tag (stock movement taggable to a project).
 - Primary: "Save". Secondary: Cancel.
 - Loading: "Saving…". Error: negative result blocked; incomplete row blocks save.
 
@@ -193,7 +193,7 @@
 **5.2 Create / edit invoice**
 - Purpose: Raise an invoice.
 - Required: customer; at least one line with a quantity.
-- Content: invoice date (today default); due date (30 days default, changeable/clearable); terms/notes (printed) + internal notes; PO number (warns on reuse); custom fields (gear icon); project (fair); tags; **Deliver now / Deliver over time** switch (pre-filled by customer Subscription flag); lines = item + qty (price fills, editable), line discount, document lump-sum discount, extra charges (name+amount), optional per-line tax, date tokens in line text, MRP shown; totals round to the nearest whole rupee (≥50 paise up, <50 down; show amount-before-rounding, round-off adjustment and final total; receipts keep paise), grouping per Settings. Inline math + fast date entry on fields.
+- Content: invoice date (today default); due date (30 days default, changeable/clearable); terms/notes (printed) + internal notes; PO number (warns on reuse); custom fields (gear icon); project; tags; **Deliver now / Deliver over time** switch (pre-filled by customer Subscription flag); lines = item + qty (price fills, editable), line discount, document lump-sum discount, extra charges (name+amount), optional per-line tax, date tokens in line text, MRP shown; totals round to the nearest whole rupee (≥50 paise up, <50 down; show amount-before-rounding, round-off adjustment and final total; receipts keep paise), grouping per Settings. Inline math + fast date entry on fields.
 - Primary: "Save" (posts). Secondary: "Save & New", "Save as draft", Cancel.
 - Loading: "Saving…". Empty: blank form; next number shown on open. Error: incomplete rows **block save** (no silent drop); short stock **blocked** with "Add stock"; all-or-nothing.
 - → branches: Deliver now → posts sale (+stock/COGS for tracked direct); Deliver over time → posts to Unearned Revenue (Section 9/11).
@@ -272,25 +272,25 @@
 
 ---
 
-### SECTION 8 — Projects (Fairs)
+### SECTION 8 — Projects
 
-**8.1 Fair list**
-- Purpose: Browse fairs (projects).
-- Primary: "New fair". Secondary: filter. Empty: "No fairs yet".
+**8.1 Project list**
+- Purpose: Browse projects.
+- Primary: "New project". Secondary: filter. Empty: "No projects yet".
 
-**8.2 Create / edit fair**
+**8.2 Create / edit project**
 - Purpose: Create a project tied to ONE host customer.
-- Required: fair name; one host customer (ordinary customer). 
+- Required: project name; one host customer (ordinary customer). 
 - Primary: "Save". Secondary: Cancel. Error: missing name/host blocked. (Host school is just an ordinary customer — no special field.)
 
-**8.3 Fair detail / P&L**
-- Purpose: View one fair's own P&L, invoices, costs, stock/COGS (tagged movements; one shared stock pool). No per-fair Balance Sheet.
-- Primary: "New fair invoice". Secondary: view reports fair-by-fair.
-- Loading: "Loading fair…". Empty: "No activity yet". Error: load failure → retry.
+**8.3 Project detail / P&L**
+- Purpose: View one project's own P&L, invoices, costs, stock/COGS (tagged movements; one shared stock pool). No per-project Balance Sheet.
+- Primary: "New project invoice". Secondary: view reports project-by-project.
+- Loading: "Loading project…". Empty: "No activity yet". Error: load failure → retry.
 
-**8.4 Fair invoicing**
+**8.4 Project invoicing**
 - Purpose: Fast at-fair billing.
-- Content: each invoice belongs to one fair; **Save & New**; buyers pay instantly by UPI/Cash (mode recorded); buyer name + one contact (email/WhatsApp) **optional, stored on the invoice only**, used to send PDF/future offers.
+- Content: each invoice belongs to one project; **Save & New**; buyers pay instantly by UPI/Cash (mode recorded); buyer name + one contact (email/WhatsApp) **optional, stored on the invoice only**, used to send PDF/future offers.
 - Primary: "Save & New". Secondary: "Save". Error: short stock blocked with "Add stock".
 - ⚠ **GAP:** buyer personal data handling is a legal open item (DPDP, Section 20).
 
@@ -333,12 +333,12 @@
 - Primary: open a report. Secondary: report builder. Empty: n/a. 
 
 **10.2 Report viewer**
-- Purpose: Show on screen (never export-only); per business / combined / **fair-by-fair** (every report except Balance Sheet); cash/accrual where relevant.
+- Purpose: Show on screen (never export-only); per business / combined / **project-by-project** (every report except Balance Sheet); cash/accrual where relevant.
 - Primary: "Customize". Secondary: Export PDF/Excel; **Refresh** (re-runs against latest data).
 - Loading: "Running report…". Empty: "No data for this period". Error: run failure → retry.
 
 **10.3 Customize panel**
-- Content: General (method/period/number format) · Rows/Columns · Filter (customer/account/vendor/product/**fair**/tags/business) · Header/Footer; Save a customization + re-run; group with subtotals; schedule by email (needs internet); export. Date filters use fast date entry.
+- Content: General (method/period/number format) · Rows/Columns · Filter (customer/account/vendor/product/**project**/tags/business) · Header/Footer; Save a customization + re-run; group with subtotals; schedule by email (needs internet); export. Date filters use fast date entry.
 - Primary: "Run". Secondary: "Save customization".
 
 **10.4 Simple report builder (v1)**

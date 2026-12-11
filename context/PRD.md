@@ -11,7 +11,7 @@ A general-purpose, double-entry accounting app run as a local web app on one PC 
 - Interface: English only; INR; India-adapted defaults.
 
 ## 3. Scope
-**In scope (v1, Phase 1):** company → businesses → shared chart of accounts (tagged by business); accounting engine (double-entry, posting, FY lock, opening balances); customers; items & basic inventory (per-item stock, duplicate-check key, MRP, per-supplier pricing); documents (invoices, quotations, credit notes, challans, recurring invoices, bills/expenses, POs); payments & money (methods, split allocation, overpayment/credit, refunds, returns, write-off); Projects/Fairs; subscriptions & deferred revenue (advance invoicing, delivery-driven recognition via challans, period-end variance/settlement); reports (fixed set + simple builder); tax (optional, India-adapted), date tokens, custom fields, tags, notes; data-entry accelerators; import/export/backup; bill/expense OCR → pre-filled draft bill for review (R15, offline); login, audit log + technical error log, Settings.
+**In scope (v1, Phase 1):** company → businesses → shared chart of accounts (tagged by business); accounting engine (double-entry, posting, FY lock, opening balances); customers; items & basic inventory (per-item stock, duplicate-check key, MRP, per-supplier pricing); documents (invoices, quotations, credit notes, challans, recurring invoices, bills/expenses, POs); payments & money (methods, split allocation, overpayment/credit, refunds, returns, write-off); Projects; subscriptions & deferred revenue (advance invoicing, delivery-driven recognition via challans, period-end variance/settlement); reports (fixed set + simple builder); tax (optional, India-adapted), date tokens, custom fields, tags, notes; data-entry accelerators; import/export/backup; bill/expense OCR → pre-filled draft bill for review (R15, offline); login, audit log + technical error log, Settings.
 
 **Out of scope / deferred (v2):** invoicing-only users & tablet-at-fair (Phase 2); more than one company per install; online/multi-customer SaaS; gateways, live bank feeds, portal, e-invoicing; archive as a third record state; full pivot/group-by-3/custom-field report builder; shared book catalogue across businesses; bank transactions via PDF import + OCR. *(Bill/expense OCR moved into v1 — approved S11-15 with Feature Design §E; slice R15; engine picked by a trial on real bills, S22-C.)*
 
@@ -32,7 +32,7 @@ A general-purpose, double-entry accounting app run as a local web app on one PC 
 ### 5.2 Accounting engine
 - Automatic balanced journal entry behind every action; users never type debits/credits.
 - **Draft posts nothing** (only reserves stock); finalising/issuing posts (invoice → sale; bill → purchase; payment → receipt; subscription-linked challan → delivery recognition + COGS; standalone challan → nothing). Posting is all-or-nothing.
-- Single **general ledger** every report reads from, stamped with date, business, project (fair), accounts, amounts, tags, source document — business and project carried on the whole entry, so every report (P&L included) can be sliced fair-by-fair and a Balance Sheet by business.
+- Single **general ledger** every report reads from, stamped with date, business, project, accounts, amounts, tags, source document — business and project carried on the whole entry, so every report (P&L included) can be sliced project-by-project and a Balance Sheet by business.
 - Cancel posts the exact reverse (+ returns stock); edit of a finalised document keeps the prior version in history; no hard delete of posted records.
 - **Accrual** basis engine; reports show cash or accrual (cash derives from actual payment allocations).
 - Financial year configurable per business; numbering resets each FY; **FY lock** (only Admin corrects into a locked period).
@@ -57,10 +57,10 @@ A general-purpose, double-entry accounting app run as a local web app on one PC 
 - Duplicate-check key: warn and suggest, allow override.
 - Pricing: MRP/cost/selling price are item fields with price history by date; per-supplier default purchase price alongside FIFO lots.
 - Low-stock threshold per item with a business-level fallback.
-- **Project (fair) stock tagging:** one shared stock pool; each stock movement (purchase/sale/return) taggable to a fair so stock and COGS report fair-by-fair while quantity-on-hand stays a single figure.
+- **Project stock tagging:** one shared stock pool; each stock movement (purchase/sale/return) taggable to a project so stock and COGS report project-by-project while quantity-on-hand stays a single figure.
 
 ### 5.5 Invoices
-- Required: customer + at least one line with a quantity. Fields: invoice date (today default); due date (30 days default, changeable/clearable); printed terms/notes + internal notes; PO number (warns on reuse); custom fields; project (fair); tags; **Deliver now / Deliver over time** switch (pre-filled by the customer Subscription flag).
+- Required: customer + at least one line with a quantity. Fields: invoice date (today default); due date (30 days default, changeable/clearable); printed terms/notes + internal notes; PO number (warns on reuse); custom fields; project; tags; **Deliver now / Deliver over time** switch (pre-filled by the customer Subscription flag).
 - Numbering `INV-001/26-27` per-business, resets each FY; next number shown on open, used up on first save (even as a draft).
 - Autosave on; leaving an unfinalised autosaved draft warns every time.
 - Lines: item + qty (price fills, editable); line discount + document lump-sum discount; extra charges (name + amount, e.g. postage/freight); optional per-line tax; date tokens in line text; MRP shown. **Invoice/quotation totals round to the nearest whole rupee** (≥50 paise up, <50 down); the document shows amount-before-rounding, the round-off adjustment and the final total; **actual receipts keep paise**. **Exception (S20-1):** a total below Rs 0.50 is kept exact (not rounded). Round-off shows on the P&L but is excluded from sales reports. Amount grouping per Settings. Incomplete rows block the save.
@@ -85,11 +85,11 @@ A general-purpose, double-entry accounting app run as a local web app on one PC 
 - Refund (restores balance, reopens debt); sales return (records goods against the supply; paid return may create credit; a cash refund needs its own entry); bad-debt write-off (preserves history; later recovery links back).
 - Deleting a payment rolls back every balance it touched (archive, not force-delete). Numbering `PMT-001/26-27`.
 
-### 5.8 Projects (Fairs)
-- A Project is first-class, QBO-style: tied to one host customer (an ordinary customer — a host school is not a special field), with its own P&L; invoices and costs belong to it; the whole books can be sliced fair-by-fair. On screen it is called a **Fair**. (No per-fair Balance Sheet.)
-- Fair invoicing: each invoice belongs to one fair; **Save & New** for speed; fair buyers pay instantly by UPI/Cash (mode recorded).
+### 5.8 Projects
+- A Project is first-class, QBO-style: tied to one host customer (an ordinary customer — a host school is not a special field), with its own P&L; invoices and costs belong to it; the whole books can be sliced project-by-project. On screen it is called a **Project**. (No per-project Balance Sheet.)
+- Project invoicing: each invoice belongs to one project; **Save & New** for speed; fair buyers pay instantly by UPI/Cash (mode recorded).
 - Buyer details: name + one contact (email/WhatsApp) optional, stored on the invoice only, used to send the PDF / future offers *(personal-data → §9 legal)*.
-- Fair stock & costs: one shared pool; movements + COGS tagged to the fair.
+- Project stock & costs: one shared pool; movements + COGS tagged to the project.
 - End of fair: the school incentive is entered as an ordinary expense (+ a stock adjustment if books are handed over) — not an automatic rule.
 
 ### 5.9 Subscriptions / magazine handling *(folded from Magazine PRD v4)*
@@ -106,8 +106,8 @@ Delivered as **generic, configurable** deferred-revenue behaviour — not a hard
 - **Rate/cost history & audit:** magazine purchase cost tracked with effective-dated history; rate changes and applied rates auditable per challan.
 
 ### 5.10 Reports
-- Fixed set (per business and combined; every report except Balance Sheet also fair-by-fair; cash/accrual where relevant; all shown on screen): P&L, Balance Sheet, A/R aging, A/P aging, Inventory Valuation Summary, Sales by item, General Ledger, Trial Balance, Cash Flow, Customer Balance Detail, Open Invoices, Collections, Sales by Customer, Transaction Detail by Account, Transaction List by Date, Inventory Valuation Detail, stock/qty-on-hand.
-- Customize panel per report: General (method/period/number format), Rows/Columns, Filter (customer/account/vendor/product/fair/tags/business), Header/Footer; save a customization; group with subtotals; schedule by email (needs internet); export PDF/Excel; Refresh; fast date entry on date filters.
+- Fixed set (per business and combined; every report except Balance Sheet also project-by-project; cash/accrual where relevant; all shown on screen): P&L, Balance Sheet, A/R aging, A/P aging, Inventory Valuation Summary, Sales by item, General Ledger, Trial Balance, Cash Flow, Customer Balance Detail, Open Invoices, Collections, Sales by Customer, Transaction Detail by Account, Transaction List by Date, Inventory Valuation Detail, stock/qty-on-hand.
+- Customize panel per report: General (method/period/number format), Rows/Columns, Filter (customer/account/vendor/product/project/tags/business), Header/Footer; save a customization; group with subtotals; schedule by email (needs internet); export PDF/Excel; Refresh; fast date entry on date filters.
 - Simple report builder (v1): pick entity → columns → filter → group with subtotals → export. Full pivot/group-by-3/custom-field builder is v2.
 
 ### 5.11 Tax, custom fields, tags, notes
@@ -143,7 +143,7 @@ Numbering patterns per document type per business (prefix + FY + counter, paddin
 Pre-save checks (block incomplete rows/zero qty, plain messages); all-or-nothing saves; app-given numbers with collision-retry + atomic save lock (a double-click never makes two invoices); login lockout; import pre-check; backup/restore with warnings; session-expiry prompt preserving typed work; form state surviving an API/network error; negative stock blocked; stock concurrency guard; separate technical error log.
 
 ## 8. Testing / acceptance
-Books always balance (Trial Balance matches); known-answer test (your hand-worked figures are the acceptance, not a passing technical test); cancel test; subscription test; variance/settlement test (incl. mid-period rate change); project (fair) test; audit test (hash chain intact); import test; backup/restore test; FY-lock test; duplicate/merge test. Phase 2 (later): role test + two-device test.
+Books always balance (Trial Balance matches); known-answer test (your hand-worked figures are the acceptance, not a passing technical test); cancel test; subscription test; variance/settlement test (incl. mid-period rate change); project test; audit test (hash chain intact); import test; backup/restore test; FY-lock test; duplicate/merge test. Phase 2 (later): role test + two-device test.
 
 ## 9. Open items & reconciliation notes
 **CA:** principal vs agent (full sale value vs margin) and GST classification/timing for the magazine resale. **Lawyer:** buyers' personal data (India DPDP Rules 2025, staged start); and before giving away or selling the app. **GST:** magazine scope recorded as "Exempt" — unconfirmed.

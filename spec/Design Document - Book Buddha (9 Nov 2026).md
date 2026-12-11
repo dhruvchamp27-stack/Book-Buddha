@@ -4,7 +4,7 @@
 
 > **Status note.** Sections 1–5 were written and **approved** in the 9 Nov (session 3) chat. Sections 6–20 are **first drafts for your review** — read them and bring back changes, queries, or approval next session. All five previously-OPEN items are now closed (stock tracking, subscription/M4, date tokens, archive, report builder); only CA/legal items remain (Section 20).
 >
-> **12 Nov 2026 update (reconciled into the body, not appended):** Section 5 (Customers) written; the **Fair → Project** model reconciled through §1–§13; fair-tagged stock (decision 1A) folded into §6/§10; the **7 accepted settings** added to §17; **bank-import + OCR** placed in the v2 list (§1.5); data-entry accelerators in §7.8; no per-fair Balance Sheet (§12.1); the earlier QBO-mapping appendix **dissolved into the relevant sections**.
+> **12 Nov 2026 update (reconciled into the body, not appended):** Section 5 (Customers) written; the **Fair → Project** model reconciled through §1–§13; project-tagged stock (decision 1A) folded into §6/§10; the **7 accepted settings** added to §17; **bank-import + OCR** placed in the v2 list (§1.5); data-entry accelerators in §7.8; no per-project Balance Sheet (§12.1); the earlier QBO-mapping appendix **dissolved into the relevant sections**.
 
 ---
 
@@ -19,9 +19,9 @@ A general-purpose, **double-entry** accounting app, run as a **local web app on 
 - Customers, items & basic inventory — with per-item stock tracking (Track stock Yes/No), a duplicate-check key (e.g. ISBN), MRP, and per-supplier purchase pricing
 - Documents: invoices, quotations, credit notes, challans, recurring invoices, bills/expenses, POs
 - Payments & money: methods, split allocation, overpayment/credit, refunds, returns, write-off
-- **Projects / Fairs** (first-class, customer-linked; create, host customer, fair invoicing, buyer details)
+- **Projects** (first-class, customer-linked; create, host customer, project invoicing, buyer details)
 - Subscriptions & deferred revenue: advance invoicing, delivery-driven revenue recognition via challans, and a period-end variance / settlement engine
-- Reports: the fixed set (per business, combined, project/fair by fair) plus a simple report builder
+- Reports: the fixed set (per business, combined, project by project) plus a simple report builder
 - Tax (optional, India-adapted), line-item date tokens, custom fields, tags, notes
 - Data-entry accelerators: inline math in amount/qty fields, fast date entry, keyboard shortcuts, transaction attachments (Section 7.8)
 - Import (.xlsx, CSV) / export (Excel, CSV, PDF) / backup
@@ -60,7 +60,7 @@ Not a hosted SaaS; QBO and Invoice Ninja are **references only**. English only �
 
 ### 2.3 Phase 1 — build first (Admin only)
 - One full-access role: **Admin**. Only Admin can delete (and only where no accounting is affected).
-- Everything in Section 1.4 — engine, all documents, payments, projects/fairs, subscriptions, reports, import/export/backup, tax, settings, audit log.
+- Everything in Section 1.4 — engine, all documents, payments, projects, subscriptions, reports, import/export/backup, tax, settings, audit log.
 - Single user, one PC.
 
 ### 2.4 Phase 2 — in detail (begins once the Phase 1 Admin app is a working, accepted MVP)
@@ -69,9 +69,9 @@ Not a hosted SaaS; QBO and Invoice Ninja are **references only**. English only �
 **Decided for Phase 2:**
 - A second role, **Invoicing-only user**, each with their own login.
 - They can **create** invoices and **cancel** them (cancelling reverses the sale and returns stock, as always); they can **never delete** anything.
-- They see **only fairs and invoicing** — not the chart of accounts, reports, settings, other businesses' books, or money screens beyond what invoicing needs.
+- They see **only projects and invoicing** — not the chart of accounts, reports, settings, other businesses' books, or money screens beyond what invoicing needs.
 - They work from **other devices on the same local network**, including a **tablet at the fair**; the device opens the PC's address in its own browser.
-- Access is enforced at the **data level**, not just hidden on screen — their queries are scoped so they can only ever reach their permitted fairs and invoices ("view assigned only").
+- Access is enforced at the **data level**, not just hidden on screen — their queries are scoped so they can only ever reach their permitted projects and invoices ("view assigned only").
 - The **audit log** already attributes every action from Phase 1, so each invoicing-only user's actions are tracked with no rework.
 - **Acceptance tests:** a **role test** (cannot open the books, see other businesses, or delete anything) and a **two-device test** (PC and a second device on the same data without clashes or lost invoices).
 
@@ -79,7 +79,7 @@ Not a hosted SaaS; QBO and Invoice Ninja are **references only**. English only �
 
 ---
 
-## Section 3 — Company → businesses → Projects (Fairs) → chart of accounts
+## Section 3 — Company → businesses → Projects → chart of accounts
 
 ### 3.1 Company (the top container)
 - **One company per install** in v1. The company holds the chart of accounts, all its businesses, the audit log and the backup.
@@ -91,10 +91,10 @@ Not a hosted SaaS; QBO and Invoice Ninja are **references only**. English only �
 - Businesses **share the company's one chart of accounts**, but each keeps its **own document numbering sequences and prefixes** (e.g. `INV-001/26-27`, `MAG-001/26-27`).
 - Reports run for **one business**, or **combined** across all businesses.
 
-### 3.3 Projects (Fairs) and tags — two different things
-- A **Project** is a **first-class dimension**, QBO-style: it is **tied to one customer**, invoices and costs **belong to it**, and it carries **its own P&L**. The whole books can be viewed **project by project** (fair by fair). A **Book Fair** is the primary **type of project** (full detail in Section 10); the app stays generic, so a project can be any job or event. On screen it is called a **Fair**.
+### 3.3 Projects and tags — two different things
+- A **Project** is a **first-class dimension**, QBO-style: it is **tied to one customer**, invoices and costs **belong to it**, and it carries **its own P&L**. The whole books can be viewed **project by project**. A **Book Fair** is the primary **type of project** (full detail in Section 10); the app stays generic, so a project can be any job or event. On screen it is called a **Project**.
 - **Tags** are a separate, **lighter** system: free labels you create (name + colour, shown as pills), attachable to **any entry in any business** and filterable across the app — for cross-cutting slices that are *not* a project (e.g. a campaign, a season). A Book Fair is a **project**, not a tag.
-- A record carries **one business**, optionally **one project (fair)**, and **any number of tags**.
+- A record carries **one business**, optionally **one project**, and **any number of tags**.
 
 ### 3.4 Chart of accounts
 - **One chart of accounts, shared** by all businesses in the company.
@@ -103,7 +103,7 @@ Not a hosted SaaS; QBO and Invoice Ninja are **references only**. English only �
 - A **shared pool**: an account can be used by every business or just one. Combined company reports add up cleanly; the business tag keeps each business separable.
 
 ### 3.5 How it fits together
-Every entry carries its **business**, its **accounts** (via automatic double-entry), optionally its **project (fair)**, and any **tags**. Any report can be sliced by business, by project (fair), by tag, or combined (Section 12).
+Every entry carries its **business**, its **accounts** (via automatic double-entry), optionally its **project**, and any **tags**. Any report can be sliced by business, by project, by tag, or combined (Section 12).
 
 ---
 
@@ -118,8 +118,8 @@ Behind every action the app writes a **balanced journal entry** (debits = credit
 - Posting is **all-or-nothing**.
 
 ### 4.3 The general ledger — the single source every report reads
-- Every posting lands in the **general ledger** stamped with date, **business**, **project (fair)**, accounts, amounts, any **tags**, and the source document — the business and project are carried on the **whole entry** (header and detail).
-- **All reports** read from these same postings, so every report agrees and traces back to a document. Because each posting carries its business and project on the whole entry, **every report (P&L included) can be sliced project by project (fair by fair)**, and a Balance Sheet can be sliced by business — without QBO's header/detail limitation.
+- Every posting lands in the **general ledger** stamped with date, **business**, **project**, accounts, amounts, any **tags**, and the source document — the business and project are carried on the **whole entry** (header and detail).
+- **All reports** read from these same postings, so every report agrees and traces back to a document. Because each posting carries its business and project on the whole entry, **every report (P&L included) can be sliced project by project**, and a Balance Sheet can be sliced by business — without QBO's header/detail limitation.
 
 ### 4.4 Cancel & edit
 - **Cancel:** posts the **exact reverse** (and returns stock), marks the document **Cancelled**, keeps it visible; number never reused.
@@ -208,15 +208,15 @@ Any custom field can be marked a **unique / duplicate-check key** (e.g. ISBN): o
 ### 6.8 Low-stock alert
 A **low-stock threshold per item**, with a **business-level fallback** (Q10) — useful before a fair.
 
-### 6.9 Project (fair) stock tagging (decision 1A)
-There is **one stock pool** — not a separate bucket per fair. Each **stock movement** (purchase, sale, return) can be **tagged to a project (fair)**, so stock and COGS can be **reported fair by fair** while quantity-on-hand stays a single shared figure. (Used by Section 10.)
+### 6.9 Project stock tagging (decision 1A)
+There is **one stock pool** — not a separate bucket per project. Each **stock movement** (purchase, sale, return) can be **tagged to a project**, so stock and COGS can be **reported project by project** while quantity-on-hand stays a single shared figure. (Used by Section 10.)
 
 ---
 
 ## Section 7 — Invoices
 
 ### 7.1 Fields
-Customer (required) + at least one line with a quantity; invoice date (today by default); **due date** (30 days by default, changeable or clearable); **terms/notes** (printed) and **internal staff-only notes**; **PO number** (warns on reuse); custom fields; its **project (fair)** and any **tags**; **Deliver now / Deliver over time** switch (pre-filled by the customer's Subscription flag).
+Customer (required) + at least one line with a quantity; invoice date (today by default); **due date** (30 days by default, changeable or clearable); **terms/notes** (printed) and **internal staff-only notes**; **PO number** (warns on reuse); custom fields; its **project** and any **tags**; **Deliver now / Deliver over time** switch (pre-filled by the customer's Subscription flag).
 
 ### 7.2 Numbering
 `INV-001/26-27` — **per-business sequence and prefix**, **resets each financial year**. The next number **appears when the screen opens** and is **used up when saved, even as a draft** (a deleted draft leaves a gap; with autosave, the number is used at the first autosave).
@@ -302,21 +302,21 @@ Payments use `PMT-001/26-27`, their own sequence per financial year.
 
 ---
 
-## Section 10 — Projects (Fairs)
+## Section 10 — Projects
 
-*A **Project** is the app's first-class, QBO-style grouping: tied to one customer, with its own P&L, invoices and costs belonging to it. A **Book Fair** is the primary project type; the concept stays generic so a project can be any job or event. On screen it is called a **Fair**.*
+*A **Project** is the app's first-class, QBO-style grouping: tied to one customer, with its own P&L, invoices and costs belonging to it. A **Book Fair** is the primary project type; the concept stays generic so a project can be any job or event. On screen it is called a **Project**.*
 
-### 10.1 Creating a project (fair)
-You **create a fair**, give it a name, and **link it to one host customer** (an ordinary customer — §5). The fair is a **first-class dimension**, not a tag: every entry made in it carries it, so the whole books can be sliced **fair by fair** (P&L and other income/cost views — not a separate Balance Sheet, §12.1).
+### 10.1 Creating a project
+You **create a project**, give it a name, and **link it to one host customer** (an ordinary customer — §5). The project is a **first-class dimension**, not a tag: every entry made in it carries it, so the whole books can be sliced **project by project** (P&L and other income/cost views — not a separate Balance Sheet, §12.1).
 
-### 10.2 Fair invoicing
-Each fair invoice **belongs to one fair** and is part of the overall books, viewable **fair by fair**. **Save & New** supports fast fair invoicing. Fair buyers pay **instantly by UPI or Cash**; the invoice records the mode.
+### 10.2 Project invoicing
+Each project invoice **belongs to one project** and is part of the overall books, viewable **project by project**. **Save & New** supports fast project invoicing. Fair buyers pay **instantly by UPI or Cash**; the invoice records the mode.
 
 ### 10.3 Buyer details
 A buyer's **name and one contact** (email or WhatsApp number) are **optional**, stored **on that invoice only** (not as customers), and used to send the invoice PDF and for future offers. *(Personal-data rules → Section 20.)*
 
-### 10.4 Project (fair) stock & costs (decision 1A)
-Stock is **one shared pool** (§6.9) — no separate per-fair bucket. Stock movements (purchase, sale, return) and their COGS are **tagged to the fair**, so a fair's **stock and profit** report correctly without splitting quantity-on-hand.
+### 10.4 Project stock & costs (decision 1A)
+Stock is **one shared pool** (§6.9) — no separate per-project bucket. Stock movements (purchase, sale, return) and their COGS are **tagged to the project**, so a project's **stock and profit** report correctly without splitting quantity-on-hand.
 
 ### 10.5 End of fair — the school incentive
 The school incentive is **entered by you** as an ordinary **expense** (plus a **stock adjustment** if books are handed over) — it is **not** an automatic rule.
@@ -363,10 +363,10 @@ Principal vs agent (full sale value vs only your margin) and GST classification/
 ## Section 12 — Reports
 
 ### 12.1 Fixed reports (v1)
-Profit & Loss · Balance Sheet · A/R aging · A/P aging · Inventory Valuation Summary · Sales by item · General Ledger · Trial Balance · Cash Flow — **plus the accepted additions**: Customer Balance Detail, Open Invoices, Collections, Sales by Customer, Transaction Detail by Account, Transaction List by Date, Inventory Valuation Detail, and a stock / quantity-on-hand report. Each is viewable **per business and combined**; every report **except the Balance Sheet** is also viewable **fair by fair** (decided 12 Nov 2026 — no per-fair Balance Sheet; fair-level reporting stops at P&L, A/R and other income/cost views). A **cash/accrual** choice applies where relevant, and all are **shown on screen** (not export-only).
+Profit & Loss · Balance Sheet · A/R aging · A/P aging · Inventory Valuation Summary · Sales by item · General Ledger · Trial Balance · Cash Flow — **plus the accepted additions**: Customer Balance Detail, Open Invoices, Collections, Sales by Customer, Transaction Detail by Account, Transaction List by Date, Inventory Valuation Detail, and a stock / quantity-on-hand report. Each is viewable **per business and combined**; every report **except the Balance Sheet** is also viewable **project by project** (decided 12 Nov 2026 — no per-project Balance Sheet; project-level reporting stops at P&L, A/R and other income/cost views). A **cash/accrual** choice applies where relevant, and all are **shown on screen** (not export-only).
 
 ### 12.2 The Customize panel (every report)
-**General** (accounting method, period, number format) · **Rows/Columns** · **Filter** (customer, account, vendor, product/service, **project (fair)**, tags, business) · **Header/Footer**. **Save** a customization and re-run; **group** with subtotals; **schedule by email** (needs internet); **export** to PDF and Excel. A **Refresh** button re-runs the open report against the latest data, and date filters use the **fast date entry** of Section 7.8 (type a compact date — e.g. `121126` → 12/11/2026 — and Enter to re-run the report for that date).
+**General** (accounting method, period, number format) · **Rows/Columns** · **Filter** (customer, account, vendor, product/service, **project**, tags, business) · **Header/Footer**. **Save** a customization and re-run; **group** with subtotals; **schedule by email** (needs internet); **export** to PDF and Excel. A **Refresh** button re-runs the open report against the latest data, and date filters use the **fast date entry** of Section 7.8 (type a compact date — e.g. `121126` → 12/11/2026 — and Enter to re-run the report for that date).
 
 ### 12.3 Simple report builder (v1 — Q4 = B)
 Pick an **entity**, pick **columns**, **filter**, **group with subtotals**, **export**.
@@ -472,7 +472,7 @@ Pre-save checks (block incomplete rows and zero quantities, plain messages); **a
 - **Cancel test** — after cancelling, sales, payment and stock return exactly to where they were.
 - **Subscription test** — advance invoice sits in Unearned Revenue; each finalised challan recognises the right portion; delivered-vs-pending is correct.
 - **Variance/settlement test** — period-end statement matches hand-worked prepaid-vs-delivered figures, including a mid-period rate change.
-- **Project (fair) test** — invoices, stock and COGS tagged to a fair report correctly fair by fair, and the overall books still tie out.
+- **Project test** — invoices, stock and COGS tagged to a project report correctly project by project, and the overall books still tie out.
 - **Audit test** — every action is logged and the hash chain is intact.
 - **Import test** — a copy of your real Excel data imports and totals match.
 - **Backup/restore test** — restored books show the same numbers.
