@@ -3,7 +3,7 @@ import type { Invoice } from "../accounting/types.js";
 import { verifyAuditChain } from "../database/audit-log.js";
 import { AccountingRepository } from "../database/repository.js";
 import {
-  addLine, excludeLine, findMatches, listReviewQueue, matchLine, transferLine, uncategoriseLine, undoLine, updateLine,
+  addLine, batchReview, excludeLine, findMatches, listReviewQueue, matchLine, matchSummary, transferLine, uncategoriseLine, undoLine, updateLine,
   type ConfirmedResult, type PreviewResult, type ReviewResult,
 } from "./review-queue.js";
 import { createInternalTransfer } from "./internal-transfers.js";
@@ -512,5 +512,136 @@ describe("7.0b preview figures: the server gives the split total and the differe
     const p = preview(matchLine(r, id, { documents: [{ kind: "INVOICE", id: "inv-q6b", amountPaise: RS(23_600) }], confirm: false }));
     expect(p).toMatchObject({ balanced: true, allocatedPaise: RS(23_600), differencePaise: 0 });
     expect(p.willPost.length).toBeGreaterThan(0);
+  });
+});
+
+describe("B1 match summary: one exact-match count and best candidate per pending line", () => {
+  it("(a) one open invoice with outstanding equal to the line: exactCount 1, best DOCUMENT", () => {
+    customerInvoice("inv-a", "INV-001", 500);
+    const id = seed({ amount: RS(500), date: "2025-10-08" });
+    const rows = matchSummary(r, companyX, "HDFC");
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ lineId: id, exactCount: 1, best: { kind: "DOCUMENT", document: { id: "inv-a", outstandingPaise: RS(500) } } });
+  });
+
+  it("(b) two equal invoices: exactCount 2, best is the first findMatches returns", () => {
+    customerInvoice("inv-a", "INV-001", 500);
+    customerInvoice("inv-b", "INV-002", 500);
+    const id = seed({ amount: RS(500), date: "2025-10-08" });
+    const row = matchSummary(r, companyX, "HDFC")[0]!;
+    expect(row.exactCount).toBe(2);
+    expect(row.best).toMatchObject({ kind: "DOCUMENT", document: { id: findMatches(r, id).documents[0]!.id } });
+  });
+
+  it("(c) no document equal to the line: exactCount 0, best null", () => {
+    customerInvoice("inv-a", "INV-001", 700);
+    seed({ amount: RS(500), date: "2025-10-08" });
+    expect(matchSummary(r, companyX, "HDFC")[0]).toMatchObject({ exactCount: 0, best: null });
+  });
+
+  it("(d) a posted journal line of the same signed amount counts as a POSTED match", () => {
+    customerInvoice("inv-b", "INV-002", 5_900, bizX, companyX, "2025-10-25");
+    const payment = r.recordPayment("inv-b", RS(5_900), "2025-10-28", { moneyAccount: "HDFC" });
+    const jl = (db().prepare("SELECT id FROM journal_lines WHERE journal_entry_id = ? AND account = 'HDFC'").get(`je-payment-${payment.id}`) as { id: number }).id;
+    seed({ amount: RS(5_900), date: "2025-11-02" });
+    const row = matchSummary(r, companyX, "HDFC")[0]!;
+    expect(row.exactCount).toBe(1);
+    expect(row.best).toMatchObject({ kind: "POSTED", posted: { journalLineId: jl, amountPaise: RS(5_900) } });
+  });
+
+  it("(e) only FOR_REVIEW lines of that account appear", () => {
+    const open = seed({ amount: -RS(10) });
+    const done = seed({ amount: -RS(20) });
+    excludeLine(r, done);
+    seed({ amount: -RS(30), account: "SBI" });
+    seed({ amount: -RS(40), company: companyY, biz: bizY });
+    expect(matchSummary(r, companyX, "HDFC").map((x) => x.lineId)).toEqual([open]);
+  });
+});
+
+describe("B2 batch review: many lines, one transaction", () => {
+  const split = (rupees: number) => [{ accountCode: "OFFICE_EXPENSES", amountPaise: RS(rupees) }];
+
+  function three(): { a: string; b: string; m: string; items: Parameters<typeof batchReview>[1]["items"] } {
+    customerInvoice("inv-a", "INV-001", 100);
+    const a = seed({ amount: -RS(10), desc: "A" });
+    const b = seed({ amount: -RS(20), desc: "B" });
+    const m = seed({ amount: RS(100), date: "2025-10-08", desc: "M" });
+    return {
+      a, b, m, items: [
+        { lineId: a, kind: "add", splits: split(10) },
+        { lineId: b, kind: "add", splits: split(20), partyName: "Office Mart" },
+        { lineId: m, kind: "match", documents: [{ kind: "INVOICE", id: "inv-a", amountPaise: RS(100) }] },
+      ],
+    };
+  }
+  const statuses = (...ids: string[]): string[] => ids.map((i) => getStatementLine(db(), i).status);
+
+  it("(a) preview of 2 adds + 1 match returns 3 results and posts nothing", () => {
+    const { a, b, m, items } = three();
+    const before = { j: count("journal_entries"), v: count("vouchers"), p: count("payments"), au: count("audit_events"), l: count("bank_statement_line_links") };
+    const reply = batchReview(r, { items, confirm: false });
+    expect(reply.confirmed).toBe(false);
+    if (reply.confirmed) throw new Error("preview expected");
+    expect(reply.results.map((x) => x.lineId)).toEqual([a, b, m]);
+    expect(reply.results.every((x) => x.willPost.length > 0)).toBe(true);
+    expect({ j: count("journal_entries"), v: count("vouchers"), p: count("payments"), au: count("audit_events"), l: count("bank_statement_line_links") }).toEqual(before);
+    expect(statuses(a, b, m)).toEqual(["FOR_REVIEW", "FOR_REVIEW", "FOR_REVIEW"]);
+  });
+
+  it("(b) confirm posts all 3; each line leaves FOR_REVIEW and has its audit row", () => {
+    const { a, b, m, items } = three();
+    const reply = batchReview(r, { items, confirm: true });
+    expect(reply).toEqual({ confirmed: true, lineIds: [a, b, m] });
+    expect(statuses(a, b, m)).toEqual(["ADDED", "ADDED", "MATCHED"]);
+    const audited = (db().prepare("SELECT entity_id FROM audit_events WHERE entity_type = 'bank_statement_line'").all() as Array<{ entity_id: string }>).map((x) => x.entity_id);
+    expect(audited.sort()).toEqual([a, b, m].sort());
+    expect(verifyAuditChain(db()).ok).toBe(true);
+  });
+
+  it("(b2) transfer and exclude items work, and an exclude preview posts nothing", () => {
+    const t = seed({ amount: -RS(500), desc: "T" });
+    const x = seed({ amount: -RS(5), desc: "X" });
+    const items = [{ lineId: t, kind: "transfer" as const, otherAccountCode: "CASH" }, { lineId: x, kind: "exclude" as const, reason: "dup" }];
+    batchReview(r, { items, confirm: false });
+    expect(statuses(t, x)).toEqual(["FOR_REVIEW", "FOR_REVIEW"]);
+    batchReview(r, { items, confirm: true });
+    expect(statuses(t, x)).toEqual(["TRANSFERRED", "EXCLUDED"]);
+  });
+
+  it("(c) one line with no business: refusal starts with its date and bank text; nothing posts", () => {
+    const a = seed({ amount: -RS(10), desc: "FIRST" });
+    const bad = seed({ amount: -RS(1_180), date: "2025-10-31", desc: "CHGS INCL GST", biz: null });
+    const items = [{ lineId: a, kind: "add" as const, splits: split(10) }, { lineId: bad, kind: "add" as const, splits: split(1_180) }];
+    const before = { j: count("journal_entries"), v: count("vouchers"), au: count("audit_events"), l: count("bank_statement_line_links") };
+    for (const confirm of [true, false]) {
+      const message = refusal(() => batchReview(r, { items, confirm }));
+      expect(message.startsWith("31/10/25 CHGS INCL GST: ")).toBe(true);
+      expect(message).toContain("Choose a business");
+    }
+    expect({ j: count("journal_entries"), v: count("vouchers"), au: count("audit_events"), l: count("bank_statement_line_links") }).toEqual(before);
+    expect(statuses(a, bad)).toEqual(["FOR_REVIEW", "FOR_REVIEW"]);
+  });
+
+  it("(d) 201 items are refused; (e) the same lineId twice is refused", () => {
+    const id = seed({ amount: -RS(10) });
+    const many = Array.from({ length: 201 }, () => ({ lineId: id, kind: "exclude" as const }));
+    expect(refusal(() => batchReview(r, { items: many, confirm: false }))).toBe("At most 200 lines at once.");
+    const twice = [{ lineId: id, kind: "exclude" as const }, { lineId: id, kind: "exclude" as const }];
+    expect(refusal(() => batchReview(r, { items: twice, confirm: true }))).toContain("twice");
+    expect(statuses(id)).toEqual(["FOR_REVIEW"]);
+  });
+
+  it("(f) a back-dated line: preview flags backdated; confirm refuses without confirmBackdatedMonth, posts with it", () => {
+    const id = seed({ amount: -RS(10), date: "2025-03-10", desc: "OLD" });
+    const items = [{ lineId: id, kind: "add" as const, splits: split(10) }];
+    const p = batchReview(r, { items, confirm: false });
+    if (p.confirmed) throw new Error("preview expected");
+    expect(p.results[0]).toMatchObject({ lineId: id, backdated: true });
+    const message = refusal(() => batchReview(r, { items, confirm: true }));
+    expect(message.startsWith("10/03/25 OLD: ")).toBe(true);
+    expect(statuses(id)).toEqual(["FOR_REVIEW"]);
+    expect(batchReview(r, { items, confirm: true, confirmBackdatedMonth: true })).toEqual({ confirmed: true, lineIds: [id] });
+    expect(statuses(id)).toEqual(["ADDED"]);
   });
 });

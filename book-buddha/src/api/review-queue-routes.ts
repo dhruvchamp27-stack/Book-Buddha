@@ -10,6 +10,8 @@
  *   POST  /bank-feed/lines/:id/match        { documents?: [{ kind, id, amountPaise }], journalLineIds?, paymentMode?, confirm? }
  *   POST  /bank-feed/lines/:id/exclude      { reason? }
  *   POST  /bank-feed/lines/:id/undo         { reason?, confirm? }
+ *   GET   /bank-feed/match-summary?companyId=&accountCode=      { lines: MatchSummary[] }  exact-match count + best candidate per pending line (B1)
+ *   POST  /bank-feed/batch   { items: [{ lineId, kind: add|match|transfer|exclude, ... }], confirm, confirmBackdatedMonth? }  all-or-nothing (B2)
  *
  * Every posting action also takes confirmBackdatedMonth (Q12): a bank line dated in an earlier month than today is refused without it.
  * confirm: false (or missing, where an action posts) answers { confirmed: false, willPost: [...] } and
@@ -23,7 +25,7 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import {
-  addLine, excludeLine, findMatches, listReviewQueue, matchLine, transferLine, uncategoriseLine, undoLine, updateLine,
+  addLine, batchReview, excludeLine, findMatches, listReviewQueue, matchLine, matchSummary, transferLine, uncategoriseLine, undoLine, updateLine,
 } from "../banking/review-queue.js";
 import { getStatementLine, type LineSuggestion, type StatementLine } from "../banking/statement-lines.js";
 import { RepositoryValidationError, type AccountingRepository } from "../database/repository.js";
@@ -58,6 +60,14 @@ const matchBody = z.object({
   confirmBackdatedMonth: z.boolean().optional(),
   confirm: z.boolean().optional(),
 });
+const summaryQuery = z.object({ companyId: text, accountCode: text });
+const batchItem = z.discriminatedUnion("kind", [
+  z.object({ lineId: text, kind: z.literal("add"), splits: addBody.shape.splits, partyName: z.string().optional(), narration: z.string().optional() }),
+  z.object({ lineId: text, kind: z.literal("match"), documents: matchBody.shape.documents, journalLineIds: matchBody.shape.journalLineIds }),
+  z.object({ lineId: text, kind: z.literal("transfer"), otherAccountCode: text }),
+  z.object({ lineId: text, kind: z.literal("exclude"), reason: z.string().optional() }),
+]);
+const batchBody = z.object({ items: z.array(batchItem), confirm: z.boolean(), confirmBackdatedMonth: z.boolean().optional() });
 const excludeBody = z.object({ reason: z.string().optional() });
 const undoBody = z.object({ reason: z.string().optional(), confirm: z.boolean().optional() });
 
@@ -77,6 +87,13 @@ export function registerReviewQueueRoutes(app: FastifyInstance, context: ReviewQ
     const q = parse(listQuery, request.query, "query");
     return { lines: listReviewQueue(repository, q, suggest) };
   });
+
+  app.get("/bank-feed/match-summary", async (request) => {
+    const q = parse(summaryQuery, request.query, "query");
+    return { lines: matchSummary(repository, q.companyId, q.accountCode) };
+  });
+
+  app.post("/bank-feed/batch", async (request) => batchReview(repository, parse(batchBody, request.body, "body")));
 
   app.patch<{ Params: { id: string } }>("/bank-feed/lines/:id", async (request) => {
     const body = parse(patchBody, request.body, "body");

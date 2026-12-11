@@ -146,4 +146,29 @@ describe("review queue routes", () => {
     expect(count("payments")).toBe(1);
     expect((await post(`/bank-feed/lines/${id}/match`, { documents, confirm: true })).statusCode).toBe(400); // already MATCHED
   });
+
+  it("B1/B2 routes: match-summary and batch, 200 and 400", async () => {
+    await build();
+    const a = seed(-RS(10));
+    const b = seed(-RS(20));
+    const summary = await app.inject({ method: "GET", url: `/bank-feed/match-summary?companyId=${companyId}&accountCode=HDFC` });
+    expect(summary.statusCode).toBe(200);
+    expect(summary.json<{ lines: Array<{ lineId: string; exactCount: number; best: unknown }> }>().lines.map((l) => [l.lineId, l.exactCount, l.best])).toEqual([[a, 0, null], [b, 0, null]]);
+    expect((await app.inject({ method: "GET", url: `/bank-feed/match-summary?accountCode=HDFC` })).statusCode).toBe(400);
+
+    const items = [
+      { lineId: a, kind: "add", splits: [{ accountCode: "OFFICE_EXPENSES", amountPaise: RS(10) }] },
+      { lineId: b, kind: "exclude" },
+    ];
+    const previewRes = await post("/bank-feed/batch", { items, confirm: false });
+    expect(previewRes.statusCode).toBe(200);
+    expect(previewRes.json<{ confirmed: boolean; results: unknown[] }>()).toMatchObject({ confirmed: false, results: [{ lineId: a }, { lineId: b }] });
+    expect(count("vouchers")).toBe(0);
+    expect((await post("/bank-feed/batch", { items: [{ lineId: a, kind: "bogus" }], confirm: true })).statusCode).toBe(400);
+    expect((await post("/bank-feed/batch", { items, confirm: true })).json()).toEqual({ confirmed: true, lineIds: [a, b] });
+    expect(count("vouchers")).toBe(1);
+    const again = await post("/bank-feed/batch", { items, confirm: true });
+    expect(again.statusCode).toBe(400);
+    expect(again.json<{ error: string }>().error).toContain("UPI-OFFICE");
+  });
 });

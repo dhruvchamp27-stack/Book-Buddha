@@ -640,6 +640,33 @@ export function findMatches(ctx: ReviewContext, id: string): Matches {
   return { documents, postedLines };
 }
 
+/** B1: per pending line, how many candidates match it to the paisa and the first of them. */
+export interface MatchSummary {
+  readonly lineId: string;
+  readonly exactCount: number;
+  readonly best: { readonly kind: "DOCUMENT"; readonly document: DocumentMatch } | { readonly kind: "POSTED"; readonly posted: PostedLineMatch } | null;
+}
+
+/**
+ * B1: for every FOR_REVIEW line of the account, reuse `findMatches` and count the exact ones: a document whose
+ * outstanding equals the line's amount, or a posted line of the same signed amount. `best` is the first exact one
+ * in findMatches' order (documents, then posted lines). Reads only.
+ */
+export function matchSummary(ctx: ReviewContext, companyId: string, accountCode: string): MatchSummary[] {
+  const db = dbOf(ctx);
+  return listStatementLines(db, { companyId, accountCode, status: "FOR_REVIEW" }).map((line): MatchSummary => {
+    const found = findMatches(ctx, line.id);
+    const documents = found.documents.filter((d) => d.outstandingPaise === Math.abs(line.amountPaise));
+    const posted = found.postedLines.filter((p) => p.amountPaise === line.amountPaise);
+    const first = documents[0];
+    const firstPosted = posted[0];
+    const best: MatchSummary["best"] = first !== undefined
+      ? { kind: "DOCUMENT", document: first }
+      : firstPosted !== undefined ? { kind: "POSTED", posted: firstPosted } : null;
+    return { lineId: line.id, exactCount: documents.length + posted.length, best };
+  });
+}
+
 // ---- match ----------------------------------------------------------------------------------------------
 
 /**
@@ -889,4 +916,127 @@ export function listReviewQueue(
   const db = dbOf(ctx);
   return listStatementLines(db, { companyId: filter.companyId, accountCode: filter.accountCode, status: filter.status ?? "FOR_REVIEW" })
     .map((line) => ({ line, links: linksOfLine(db, line.id), suggestion: suggest === undefined ? null : suggest(line) }));
+}
+
+// ---- batch (B2) --------------------------------------------------------------------------------------------
+
+export type BatchItem =
+  | { readonly lineId: string; readonly kind: "add"; readonly splits: readonly SplitInput[]; readonly partyName?: string | undefined; readonly narration?: string | undefined }
+  | { readonly lineId: string; readonly kind: "match"; readonly documents?: readonly MatchDocumentInput[] | undefined; readonly journalLineIds?: readonly number[] | undefined }
+  | { readonly lineId: string; readonly kind: "transfer"; readonly otherAccountCode: string }
+  | { readonly lineId: string; readonly kind: "exclude"; readonly reason?: string | undefined };
+
+export interface BatchInput {
+  readonly items: readonly BatchItem[];
+  readonly confirm: boolean;
+  readonly confirmBackdatedMonth?: boolean | undefined;
+}
+
+export interface BatchPreviewRow {
+  readonly lineId: string;
+  /** What the line would post (empty for Exclude or a link-only Match). */
+  readonly willPost: readonly WillPostEntry[];
+  readonly backdated?: boolean;
+  readonly message?: string;
+}
+export type BatchReply =
+  | { readonly confirmed: false; readonly results: readonly BatchPreviewRow[] }
+  | { readonly confirmed: true; readonly lineIds: readonly string[] };
+
+export const BATCH_MAX = 200;
+
+class BatchProbeRollback extends Error {}
+
+/** Runs `work` and always rolls it back (for the two actions that have no preview mode of their own). */
+function probe(db: Database.Database, work: () => void): void {
+  try {
+    db.transaction(() => {
+      work();
+      throw new BatchProbeRollback("probe");
+    })();
+  } catch (error) {
+    if (!(error instanceof BatchProbeRollback)) throw error;
+  }
+}
+
+function lineLabel(db: Database.Database, lineId: string): string {
+  const line = getStatementLine(db, lineId);
+  const [y = "", m = "", d = ""] = line.txnDate.split("-");
+  return `${d}/${m}/${y.slice(2)} ${line.description}`;
+}
+
+/** Keeps the original error (class, so the HTTP status) and puts the line's date and bank text in front of its message. */
+function withLineLabel(db: Database.Database, lineId: string, error: unknown): unknown {
+  if (!(error instanceof Error)) return error;
+  let label = lineId;
+  try {
+    label = lineLabel(db, lineId);
+  } catch {
+    // unknown line id: the original message already says so
+  }
+  error.message = `${label}: ${error.message}`;
+  return error;
+}
+
+function runBatchItem(ctx: ReviewContext, item: BatchItem, confirm: boolean, backdated: boolean | undefined): ReviewResult {
+  const db = dbOf(ctx);
+  switch (item.kind) {
+    case "add":
+      return addLine(ctx, item.lineId, { splits: item.splits, partyName: item.partyName, narration: item.narration, confirm, confirmBackdatedMonth: backdated });
+    case "transfer":
+      return transferLine(ctx, item.lineId, { otherAccountCode: item.otherAccountCode, confirm, confirmBackdatedMonth: backdated });
+    case "match": {
+      const hasLines = item.journalLineIds !== undefined && item.journalLineIds.length > 0;
+      const run = (): ReviewResult => matchLine(ctx, item.lineId, { documents: item.documents, journalLineIds: item.journalLineIds, confirm, confirmBackdatedMonth: backdated });
+      if (confirm || !hasLines) return run();
+      // matching to posted lines has no preview mode of its own (it only links): check it and roll back.
+      probe(db, () => { run(); });
+      return { confirmed: false, willPost: [] };
+    }
+    case "exclude":
+      if (confirm) { excludeLine(ctx, item.lineId, item.reason); return { confirmed: true, line: getStatementLine(db, item.lineId), links: [] }; }
+      probe(db, () => { excludeLine(ctx, item.lineId, item.reason); });
+      return { confirmed: false, willPost: [] };
+  }
+}
+
+/**
+ * B2: post / match / transfer / exclude many lines at once. Preview: each item runs through its own single-line
+ * preview (each rolls back on its own). Confirm: ONE outer transaction around the existing single-line actions
+ * (their own transactions become savepoints), so one refusal rolls back every line. A refusal's message starts with
+ * the line's date and bank text and keeps its original HTTP status.
+ */
+export function batchReview(ctx: ReviewContext, input: BatchInput): BatchReply {
+  const db = dbOf(ctx);
+  if (input.items.length === 0) throw new RepositoryValidationError("Choose at least one line.");
+  if (input.items.length > BATCH_MAX) throw new RepositoryValidationError(`At most ${BATCH_MAX} lines at once.`);
+  const seen = new Set<string>();
+  for (const item of input.items) {
+    if (seen.has(item.lineId)) throw new RepositoryValidationError(`The same bank line (${item.lineId}) appears twice in this batch.`);
+    seen.add(item.lineId);
+  }
+  const backdated = input.confirmBackdatedMonth === true ? true : undefined;
+  const step = (item: BatchItem, confirm: boolean): ReviewResult => {
+    try {
+      return runBatchItem(ctx, item, confirm, backdated);
+    } catch (error) {
+      throw withLineLabel(db, item.lineId, error);
+    }
+  };
+  if (input.confirm !== true) {
+    const results = input.items.map((item): BatchPreviewRow => {
+      const result = step(item, false);
+      if (result.confirmed) return { lineId: item.lineId, willPost: [] };
+      return {
+        lineId: item.lineId, willPost: result.willPost,
+        ...(result.backdated === true ? { backdated: true } : {}),
+        ...(result.message === undefined ? {} : { message: result.message }),
+      };
+    });
+    return { confirmed: false, results };
+  }
+  db.transaction(() => {
+    for (const item of input.items) step(item, true);
+  })();
+  return { confirmed: true, lineIds: input.items.map((i) => i.lineId) };
 }
