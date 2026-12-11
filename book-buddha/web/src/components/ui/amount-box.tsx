@@ -56,8 +56,11 @@ export function AmountBox(props: {
         />
       </div>
       {props.error !== undefined && (
-        // May be wider than the box; the box's own width stays fixed.
-        <p id={errorId} className="w-max max-w-[320px] text-small text-danger">
+        // On a form it may be wider than the box; in a grid row (hideLabel) it wraps inside its own column.
+        <p
+          id={errorId}
+          className={props.hideLabel === true ? "break-words text-caption leading-snug text-danger" : "w-max max-w-[320px] text-small text-danger"}
+        >
           {props.error}
         </p>
       )}

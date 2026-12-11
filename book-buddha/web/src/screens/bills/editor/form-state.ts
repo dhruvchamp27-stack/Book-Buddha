@@ -147,12 +147,12 @@ export function validate(f: BillForm): { body: BillBody } | { errors: Errors } {
   for (const l of f.lines) {
     const id = `line-${l.key}`;
     if (l.description.trim() === "") errors[`${id}-description`] = "Enter a description.";
-    if (!WHOLE.test(l.quantity.trim()) || Number(l.quantity) < 1) errors[`${id}-quantity`] = "Enter a whole quantity, 1 or more.";
-    if (parseRupees(l.rate) === null) errors[`${id}-rate`] = "Enter the price in rupees, like 250 or 250.50.";
+    if (!WHOLE.test(l.quantity.trim()) || Number(l.quantity) < 1) errors[`${id}-quantity`] = "Enter 1 or more.";
+    if (parseRupees(l.rate) === null) errors[`${id}-rate`] = "Enter a price, like 250.";
     if (l.gst.trim() !== "") {
       const bp = percentToBp(l.gst);
-      if (bp === null) errors[`${id}-gst`] = "Enter a GST rate between 0 and 100.";
-      else if (bp > 0 && f.taxType === "NONE") errors[`${id}-gst`] = "Choose a GST type above, or clear this GST %.";
+      if (bp === null) errors[`${id}-gst`] = "Enter 0 to 100.";
+      else if (bp > 0 && f.taxType === "NONE") errors[`${id}-gst`] = "Pick a GST type above.";
     }
     const lb = lineBody(l);
     if (lb !== null) lines.push(lb);

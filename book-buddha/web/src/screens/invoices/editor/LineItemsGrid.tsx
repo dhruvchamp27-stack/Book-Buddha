@@ -13,7 +13,8 @@ const TD = "px-ds-1 py-1 align-top";
 
 function Err({ id, text }: { id: string; text: string | undefined }): ReactElement | null {
   return text === undefined ? null : (
-    <p id={id} className="mt-1 w-max max-w-[260px] text-small text-danger">
+    // Stays inside its own column (S49): a short message, wrapped, never spilling over the next field.
+    <p id={id} className="mt-1 break-words text-caption leading-snug text-danger">
       {text}
     </p>
   );
@@ -63,7 +64,9 @@ export function LineItemsGrid(props: {
 
   return (
     <div className="flex flex-col gap-ds-2">
-      <table className="w-full table-fixed border-collapse">
+      {/* Fixed columns add up to 660px; the floor keeps Description at 200px or more, and a narrow window scrolls the grid sideways instead of crushing it (S49). */}
+      <div className="overflow-x-auto">
+      <table className="w-full min-w-[860px] table-fixed border-collapse">
         <caption className="sr-only">{props.caption ?? "Invoice lines"}</caption>
         <thead>
           <tr className="border-b border-border">
@@ -188,6 +191,7 @@ export function LineItemsGrid(props: {
           })}
         </tbody>
       </table>
+      </div>
       <div>
         <Button type="button" variant="outline" size="sm" onClick={props.onAdd}>
           + Add line
