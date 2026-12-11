@@ -2,8 +2,8 @@
 *Whole file ≤ 60 lines (S17-11). Test details → Testing.md; definitions → architecture.md; rules → decisions.md.*
 
 ## Start here next session
-- **Frontend (`Prototype`):** Phases 1–7 committed (v47). **S46: fair→project rename (v48) built + checked, UNCOMMITTED**,
-  waiting on his clearing-lines call (HOT NEXT STEP 0); then Phase 8 slices. Gates S46: backend 1,906 / 161, web 696 / 59.
+- **Frontend (`Prototype`):** Phases 1–7 + rename (v48) + S47 bank table and icons committed AND pushed (HEAD 8fcd8ca).
+  Next: **Phase 8 Projects** (8.R3 docs → 8.0b → 8.1–8.6; HOT NEXT STEP). Gates S47: backend 1,918 / 161, web 769 / 66.
 - **Slice 3 (Batch A):** GST parked for MVP (S44-1); non-GST parts build on `Prototype` (S44-3) when he picks it.
 
 ## Development — by slice
@@ -47,14 +47,14 @@
 - 500-on-bad-input, error format, statement date range, thin audit list → planned as DEF-1..4 (backend plan Part 3).
 
 ## Last 3 sessions
+- **Session 47 (11 Dec):** rename committed (S47-1) → UI polish U1/U2, reload sign-in, cream theme, "Pending" →
+  bank review table A+C (B1/B2/W1/W2, S47-8) → Lucide icons + hover motion (S47-9). All committed and pushed.
 - **Session 46 (10 Dec):** QBO Projects study (qbo-review/08) → Phase 8 plan, rulings S46-1..4 (full rename now) →
-  8.R1 v48 + backend and 8.R2 screens renamed by 2 Sonnet workers; all checked by me + advisor review. Not committed.
+  8.R1 v48 + backend and 8.R2 screens renamed by 2 Sonnet workers; all checked by me + advisor review. Committed S47 (066b2ad).
 - **Session 45 (10 Dec):** QBO banking study (qbo-review/06 §7–11) → Phase 7 plan approved (S45-3) → 6.10/6.11, then
   Phase 7 built: 7.0b/7.0c server previews, 7.1–7.9 screens, v47 files on vouchers/transfers (S45-5). All checked by me.
-- **Session 44 (9 Dec):** GST parked for MVP (S44-1), P3/P6/P8 ruled (S44-3), "Debit note to supplier" (S44-2);
-  Phase 6 finished and wired (6.2, 6.6, 6.7, 6.9, balances).
 <!-- END OF SUMMARY: session-start reads only above this line -->
 ## Working area (live briefs, one or two lines each)
 - S47 U1/U2, reload sign-in, bank table A+C: committed + pushed (8e5a008, 863e5f7, a0fed9e, a3371dd). October walk still needs a fresh DB with an open 23,600 invoice.
-- S47 ICONS BUILT + checked (S47-9; uncommitted): lucide-react 1.90.0; ui/icons.tsx, ui/icon-motion.css, icons.test.tsx,
+- S47 ICONS BUILT + checked (S47-9; 8fcd8ca, pushed): lucide-react 1.90.0; ui/icons.tsx, ui/icon-motion.css, icons.test.tsx,
   Sidebar, ComingSoon, Bills filter, app.css, package files. Web 769 / 66, tsc 0, vite OK; all 22 hovers fire in Chrome.

@@ -4,44 +4,46 @@ FRONTEND and BACKEND FIXES run in PARALLEL as two sessions. HOW to work fast + w
 (near the top) — read it first. **Dhruv alone decides (S28-2)**; never defer to anyone else.
 
 ## Last session
-Session 45 (10 Dec): QBO banking study → Phase 7 plan approved → Phase 7 Bank BUILT (7.0b/7.0c/7.1–7.9 incl. v47 files on vouchers/transfers); his hand acceptance still open.
+Session 47 (11 Dec): rename committed (S47-1) → UI polish, reload keeps sign-in, cream theme, "Pending" → QBO-style bank review table (A+C, row posts at once) → Lucide icons, one per area, with hover motion (S47-9); all committed AND pushed (HEAD 8fcd8ca = origin).
 
-## State now — FRONTEND (this folder, branch `Prototype`, migration **v47**)
-- Phases 1–6 committed. **Phase 7 Bank built** — plan `plan/Frontend - Phase 7 Bank build plan (10 Dec 2026).md`:
-  bank accounts home + add/edit form, register (party/number/links), statement import, review queue (inline row,
-  Split / Find other matches with the server difference), bank rules, reconcile (equation header, finish at 0, report,
-  undo), transfers + receipt/payment vouchers (live server total), Files on voucher/transfer views.
-- **v47 = attachments on VOUCHER + INTERNAL_TRANSFER** (table rebuild; number chosen by him, S45-5; v43–v46 stay reserved).
-- Gates S45 (me): backend **1,901 / 160**, web **696 / 59**, tsc 0 (root + web), vite OK. Browser 1280 + 1024 checked.
-- **Unpushed:** every commit since 489b228 (S45) — ask before any push.
-Untracked, NOT ours to stage without asking: `.claude/launch.json`, `.claude/skills/*`, `context/design/*` (except
-qbo-review if he OKs), several `plan/*` files, `AGENTS.md` (modified). **NEVER stage `.claude/settings.local.json`.**
+## State now — FRONTEND (this folder, branch `Prototype`, migration **v48**, GitHub matches the PC)
+- Phases 1–7 + S46 rename (v48) committed; S47: 066b2ad · 8e5a008 · 863e5f7 · a0fed9e/a3371dd (S47-8) · 8fcd8ca (S47-9).
+- Gates last run (S47): backend **1,918 / 161** (bank work), web **769 / 66**, tsc 0 (root + web), vite OK.
+- Icons: `lucide-react` 1.90.0 only in `web/src/ui/icons.tsx`; motion `web/src/ui/icon-motion.css` (reduced motion not
+  emulated). Picks: `context/design/Book Buddha icon library references.md` (untracked).
+- Untracked, NOT ours to stage without asking: `.claude/launch.json`, `.claude/skills/*`, `context/design/*`, several
+  `plan/*` files, `AGENTS.md` (modified), `CLAUDE.local.md`, `orca.yaml`, `tools/`, `.agents/`. **NEVER stage
+  `.claude/settings.local.json`.** A hook blocks commit+push chained in one command and `rm` — run them separately.
 
-## NEXT STEP — resume here (session 46)
-1. **His acceptance walk of Phase 7** on October HDFC data (plan's 7.x "Done when"): NEFT 23,600 matched to its invoice,
-   UPI 1,180 = Printing 1,000 + GST 180 (PV-001), reconcile −354 until the bank charge is posted → 0, November
-   beginning 84,066, register ends 71,966. Needs a fresh scratch DB with a 23,600 invoice (S45 scratch had none).
-2. Ask: push the S45 commits to `origin/Prototype` (only S45's are unpushed: 489b228 onward).
-3. Polish noted, not done: register memo shows ISO date "2025-10-01" from server text; the review queue's post
-   confirm shows Debit/Credit words (ask him).
-4. Then: slice 3 non-GST parts (S44-1/S44-3) or the next roadmap Phase — his call.
+## NEXT STEP — resume here (session 48): PHASE 8 PROJECTS
+Plan: `plan/Frontend - Phase 8 Projects build plan (10 Dec 2026).md` — P8-Q1..Q7 all answered (S46-2/3/4). Order:
+1. **8.R3 docs pass** (Haiku): no "fair" meaning the feature left in PRD, app-flow, Design Doc, architecture, database,
+   CLAUDE.md. 2. **8.0b backend** (one writer): v49 status + notes, `PATCH /projects/:id` status rules,
+   `GET /projects/summary`, `projectId` filter on invoices/bills/expenses lists. 3. **8.1–8.6 screens**: list, new/edit
+   panel, project page Overview, Transactions + "Add to project ▾", Details + Files, wiring (sidebar "Projects" is
+   still `/soon/projects`). 4. **P8-Q7:** he confirms Pune Book Fair figures by hand (accrual 12,000 − 8,650 = 3,350)
+   before 8.3 is accepted.
 
 ## Waiting on him
-1. Phase 7 acceptance · push OK · Debit/Credit wording in the post confirm.
-2. **LATER task (S45-6): Gmail SMTP email module** (his paste, "we'll deal with it later") — do NOT build yet.
-3. S42-3 calls · review A decisions · 4.0 dialog wording (S41-5) · N-4/N-6/N-7 backend · numbering codes ≤ 16 chars ·
-   **NO real DB (S11-16)** · customer/supplier page layout · S40-5 · AppFolio study for report screens (S45-2).
+1. **Phase 7 + bank table acceptance walk** on October HDFC data: NEFT 23,600 matched, UPI 1,180 = 1,000 + 180,
+   bank charge 354, reconcile → 0, register ends 71,966. Needs a fresh scratch DB with an OPEN 23,600 invoice
+   (current scratch: Raman Books INV-001 has only 13,600 outstanding).
+2. Polish: register memo ISO date; post confirm says Debit/Credit; "Receipt voucher reversal" wording; combobox for
+   long lists; Q-U1 date pill. 3. **LATER (S45-6): Gmail SMTP email module** — do NOT build yet.
+4. Other session's servers (ports 3000/5173) run an old API → restart them. 4 stray gitignored `.xlsx` in
+   `acceptance/results/files/` — delete only on his OK. **NO real DB (S11-16).**
 
 ## Corrections that must not be re-inherited
 `getTrialBalance` = NET (S10-5) · `salesByItem` does NOT spread header discount/GST · a `SALE` stock row is NOT always
-an invoice (S12-6) · cancelled payment = NO statement row · fair invoices → host customer · app numbers every document
-(S17-4) · S21-3 on/before opening needs `confirmBeforeOpening` · a note NEVER moves cash (S25-2) · money = integer
-paise, never computed in the browser · GST PARKED for MVP (S44-1) · rules never auto-post; reconcile finishes only at 0.
-**S45:** `/bank-accounts` lists only BANK-role accounts (incl. OD/CC) · reconcile Undo marks UNDONE, never reopens ·
-spacing tokens are ds-1/2/3/4/6/8 only (ds-5 silently = no gap) · CBM project = `…-Book-Buddha-Prototype-book-buddha`.
+an invoice (S12-6) · cancelled payment = NO statement row · project invoices → project's customer · app numbers every
+document (S17-4) · S21-3 on/before opening needs `confirmBeforeOpening` · a note NEVER moves cash (S25-2) · money =
+integer paise, never computed in the browser · GST PARKED for MVP (S44-1) · rules never auto-post; reconcile finishes
+only at 0 · `/bank-accounts` lists only BANK-role accounts · reconcile Undo marks UNDONE, never reopens · spacing
+tokens ds-1/2/3/4/6/8 only · CBM project = `…-Book-Buddha-Prototype-book-buddha`.
 
 ## Workflow
 Gates (`book-buddha/`): `npx tsc --noEmit -p .` · `-p web` · `npx vitest run --root . --dir src` · `npx vitest run --root
 . web/src` · `npx vite build`; READ counts. Red ACCEPTANCE = STOP. ONE writer in repository.ts/server.ts. Sonnet
-workers on disjoint folders; I verify all myself + browser 1280/1024 (reload signs out; dev seed credential in
-`web/e2e/seed-dev.ts`). Local servers: `.claude/launch.json` bb-api-s45 (needs `npx tsc` to rebuild dist) + bb-web.
+workers on disjoint folders; I verify all myself + browser 1280/1024 (dev seed credential in `web/e2e/seed-dev.ts`;
+sign in again if the session timed out). Servers: `.claude/launch.json` bb-api-s46 (:3001, scratch v48 DB; `npx tsc`
+rebuilds dist, then restart) + bb-web-s46 (:5174).
