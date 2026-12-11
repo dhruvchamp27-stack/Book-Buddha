@@ -60,6 +60,7 @@ import { runMigrations } from "./migrations.js";
 import { RepositoryNotFoundError, RepositoryValidationError } from "./errors.js";
 import { normaliseBarcode } from "./barcode.js";
 import { assertPeriodOpen, postJournalEntry } from "./ledger.js";
+import { listAuditTypes, type AuditTypeOption } from "./audit-summaries.js";
 import { listAuditTimeline, type AuditTimelinePage, type AuditTimelineQuery } from "./audit-timeline.js";
 import { runBooksCheck, type BooksCheckReport } from "./books-check.js";
 import { appendAuditEvent, UNAUTHENTICATED_ACTOR, verifyAuditChain, type AuditChainReport, type AuditEventInput } from "./audit-log.js";
@@ -1159,12 +1160,23 @@ export class AccountingRepository {
   }
 
   /** N2: today as the app sees it, and whether a stored override is in force ("set") or it is the system date. */
-  public getTodaySetting(): { today: string; source: "system" | "set" } {
-    return { today: this.today(), source: this.storedToday() === undefined ? "system" : "set" };
+  public getTodaySetting(): { today: string; source: "system" | "set"; setAt: string | null } {
+    const stored = this.storedToday();
+    return { today: this.today(), source: stored === undefined ? "system" : "set", setAt: stored === undefined ? null : this.storedTodaySetAt() };
+  }
+
+  /** When the stored "today" override was last written (ISO time, from app_settings.updated_at), or null. */
+  private storedTodaySetAt(): string | null {
+    try {
+      const row = this.db.prepare("SELECT updated_at FROM app_settings WHERE key = 'today_override'").get() as { updated_at: string | null } | undefined;
+      return row?.updated_at ?? null;
+    } catch {
+      return null;
+    }
   }
 
   /** N2: store (or clear with null) the settable "today". Audit-logged; survives restart. */
-  public setTodaySetting(value: string | null, options: { readonly reason?: string | undefined; readonly actor?: string | undefined } = {}): { today: string; source: "system" | "set" } {
+  public setTodaySetting(value: string | null, options: { readonly reason?: string | undefined; readonly actor?: string | undefined } = {}): { today: string; source: "system" | "set"; setAt: string | null } {
     if (value !== null) {
       const valid = /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00Z`))
         && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
@@ -2594,6 +2606,10 @@ export class AccountingRepository {
   }
 
   /** P10-Q1. The audit timeline: filtered, newest first, paged, with who / why / before / after and a plain sentence. */
+  public listAuditTypes(): { entityTypes: AuditTypeOption[]; actions: AuditTypeOption[] } {
+    return listAuditTypes(this.db);
+  }
+
   public listAuditTimeline(query: AuditTimelineQuery): AuditTimelinePage {
     return listAuditTimeline(this.db, query);
   }
@@ -10788,6 +10804,14 @@ export class AccountingRepository {
       active: row.active === 1,
       system: row.company_id === null,
     }));
+  }
+
+  /** P10-Q4: the stored cash-flow section per account code (accounts with none are absent). Read-only. */
+  public accountCashFlowSections(): ReadonlyMap<string, "OPERATING" | "INVESTING" | "FINANCING"> {
+    const rows = this.db
+      .prepare("SELECT code, cash_flow_section FROM chart_accounts WHERE cash_flow_section IS NOT NULL")
+      .all() as Array<{ code: string; cash_flow_section: "OPERATING" | "INVESTING" | "FINANCING" }>;
+    return new Map(rows.map((row) => [row.code, row.cash_flow_section]));
   }
 
   public getAccount(code: string): ChartAccount {

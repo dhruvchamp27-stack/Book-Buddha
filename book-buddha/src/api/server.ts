@@ -1287,10 +1287,13 @@ export function buildApi(
 
   app.get<{ Querystring: { companyId?: string; includeInactive?: string } }>("/accounts", async (request) => {
     const { companyId, includeInactive } = request.query;
-    return repository.listAccounts({
+    const accounts = repository.listAccounts({
       ...(companyId === undefined ? {} : { companyId }),
       ...(activeOnlyQuery(includeInactive) ? { includeInactive: true } : {}),
     });
+    // P10-Q4: what PUT /chart-accounts/:code/cash-flow-section stored (null = derived). One read for the page.
+    const sections = repository.accountCashFlowSections();
+    return accounts.map((account) => ({ ...account, cashFlowSection: sections.get(account.code) ?? null }));
   });
 
   app.post("/accounts", async (request, reply) => {
@@ -2079,6 +2082,12 @@ export function buildApi(
       return repository.listAuditEvents(typeof entityId === "string" ? entityId : undefined);
     }
     return repository.listAuditTimeline(parseBody(auditTimelineQuery, raw));
+  });
+
+  /** 10.0c. The entity types and actions that exist in this database, with plain labels, for the "What" filter lists. */
+  app.get("/audit-events/types", async (request) => {
+    parseBody(z.object({}).strict(), request.query ?? {});
+    return repository.listAuditTypes();
   });
 
   /** P10-Q2. "Do the books tie?" Read-only. */

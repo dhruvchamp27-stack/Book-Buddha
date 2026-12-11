@@ -1,4 +1,8 @@
 import type Database from "better-sqlite3";
+import {
+  loadAuditLabels, normaliseEntityType, pairsForEntityType, planSummary, renderSummary,
+  type AuditEv, type Ref,
+} from "./audit-summaries.js";
 
 /**
  * P10-Q1. The audit TIMELINE: a read-only, filtered, paged view of `audit_events` with who / why /
@@ -26,7 +30,8 @@ export interface AuditTimelineEvent {
   readonly id: number;
   readonly occurredAt: string;
   readonly action: string;
-  readonly entityType: string | null;
+  /** Normalised lower_snake_case type, derived from the action when none is stored. Never empty. */
+  readonly entityType: string;
   readonly entityId: string;
   readonly actorId: string | null;
   readonly actorName?: string;
@@ -56,82 +61,6 @@ interface Row {
 export const DEFAULT_TIMELINE_LIMIT = 50;
 export const MAX_TIMELINE_LIMIT = 200;
 
-/** What each kind of record is called, and where its number or name lives (one lookup per kind per page). */
-const KINDS: Record<string, { label: string; table: string; column: string | readonly string[] }> = {
-  invoice: { label: "Invoice", table: "invoices", column: "number" },
-  purchase_bill: { label: "Bill", table: "purchase_bills", column: "number" },
-  credit_note: { label: "Credit note", table: "credit_notes", column: "number" },
-  expense: { label: "Expense", table: "expenses", column: "number" },
-  purchase_return: { label: "Purchase return", table: "purchase_returns", column: "number" },
-  customer: { label: "Customer", table: "customers", column: "name" },
-  supplier: { label: "Supplier", table: "suppliers", column: "name" },
-  item: { label: "Item", table: "items", column: "name" },
-  project: { label: "Project", table: "projects", column: "name" },
-  business: { label: "Business", table: "businesses", column: "name" },
-  financial_year: { label: "Financial year", table: "financial_years", column: ["starts_on", "ends_on"] },
-  // Kinds with no handy number or name: the label alone reads fine ("Voucher posted").
-  voucher: { label: "Voucher", table: "", column: "" },
-  internal_transfer: { label: "Transfer", table: "", column: "" },
-  quotation: { label: "Quotation", table: "", column: "" },
-  recurring_template: { label: "Recurring template", table: "", column: "" },
-  payment_mode: { label: "Payment mode", table: "", column: "" },
-  bank_account: { label: "Bank account", table: "", column: "" },
-  bank_rule: { label: "Bank rule", table: "", column: "" },
-  bank_statement: { label: "Bank statement", table: "", column: "" },
-  reconciliation: { label: "Reconciliation", table: "", column: "" },
-  attachment: { label: "Attachment", table: "", column: "" },
-  expense_category: { label: "Expense category", table: "", column: "" },
-  account: { label: "Account", table: "", column: "" },
-  backup: { label: "Backup", table: "", column: "" },
-  import: { label: "Import", table: "", column: "" },
-  stock: { label: "Stock", table: "", column: "" },
-  auth: { label: "Sign-in", table: "", column: "" },
-};
-
-/** entity_type values that differ from the kind key above. */
-const ENTITY_TYPE_ALIASES: Record<string, string> = { fair: "project", chart_account: "account", bank_reconciliation: "reconciliation" };
-
-/** Words in an action that read better another way. Anything not listed is just spaced out. */
-const VERB_WORDS: Record<string, string> = {
-  finalized: "posted",
-  finalised: "posted",
-  cancelled: "cancelled",
-  draft_updated: "draft edited",
-  payment_received: "payment received",
-  payment_cancelled: "payment cancelled",
-  payment_made: "payment made",
-  returned_and_refunded: "returned and refunded",
-  login_succeeded: "signed in",
-  login_failed: "sign-in failed",
-  login_blocked_locked: "sign-in blocked (account locked)",
-  logout: "signed out",
-  password_changed: "password changed",
-  password_recovered: "password recovered",
-  recovery_code_issued: "recovery code issued",
-  account_locked: "account locked",
-  admin_created: "administrator created",
-};
-
-const KIND_KEYS = Object.keys(KINDS).sort((a, b) => b.length - a.length);
-const normalise = (action: string): string => action.toLowerCase().replace(/\./g, "_");
-
-function kindOf(action: string, entityType: string | null): { kind: string; verb: string } | null {
-  const a = normalise(action);
-  for (const key of KIND_KEYS) {
-    if (a === key) return { kind: key, verb: "" };
-    if (a.startsWith(`${key}_`)) return { kind: key, verb: a.slice(key.length + 1) };
-  }
-  // "FAIR_CREATED" and friends are the old name of a project.
-  if (a.startsWith("fair_")) return { kind: "project", verb: a.slice(5) };
-  const viaType = entityType === null ? undefined : (ENTITY_TYPE_ALIASES[entityType] ?? entityType);
-  if (viaType !== undefined && KINDS[viaType] !== undefined) return { kind: viaType, verb: a };
-  return null;
-}
-
-const sentence = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
-const spaced = (text: string): string => text.replace(/_/g, " ").trim();
-const titled = (value: unknown): string => (typeof value === "string" ? sentence(spaced(value).toLowerCase()) : "");
-
 function parseObject(text: string | null): Record<string, unknown> | null {
   if (text === null) return null;
   try {
@@ -140,61 +69,6 @@ function parseObject(text: string | null): Record<string, unknown> | null {
   } catch {
     return null;
   }
-}
-
-function yearLabel(startsOn: string, endsOn: string): string {
-  const startYear = Number(startsOn.slice(0, 4));
-  const endYear = Number(endsOn.slice(0, 4));
-  if (endYear === startYear + 1 && startsOn.slice(5) !== "01-01") return `${startYear}-${String(endYear).slice(2)}`;
-  if (endYear === startYear) return startYear.toString();
-  return `${startsOn} to ${endsOn}`;
-}
-
-/** One query per kind present on the page. A missing table or column just means no label. */
-function loadLabels(db: Database.Database, wanted: Map<string, Set<string>>): Map<string, string> {
-  const labels = new Map<string, string>();
-  for (const [kind, ids] of wanted) {
-    const spec = KINDS[kind];
-    if (spec === undefined || spec.table === "" || ids.size === 0) continue;
-    const columns = typeof spec.column === "string" ? [spec.column] : [...spec.column];
-    const idList = [...ids];
-    try {
-      const rows = db
-        .prepare(`SELECT id, ${columns.join(", ")} FROM ${spec.table} WHERE id IN (${idList.map(() => "?").join(",")})`)
-        .all(...idList) as Array<Record<string, unknown>>;
-      for (const row of rows) {
-        const text = kind === "financial_year"
-          ? yearLabel(String(row["starts_on"]), String(row["ends_on"]))
-          : String(row[columns[0] as string] ?? "");
-        if (text !== "") labels.set(`${kind}:${String(row["id"])}`, text);
-      }
-    } catch {
-      // table or column absent on this database: no label, the sentence still reads.
-    }
-  }
-  return labels;
-}
-
-function summarise(
-  row: Row,
-  after: Record<string, unknown> | null,
-  labels: ReadonlyMap<string, string>,
-): string {
-  const found = kindOf(row.action, row.entity_type);
-  if (found === null) return `${spaced(row.entity_type ?? "Record")} ${row.entity_id} — ${row.action}`;
-  const { kind, verb } = found;
-  if (kind === "auth") return sentence(VERB_WORDS[verb] ?? spaced(verb));
-  if (kind === "backup" || kind === "import") return `${KINDS[kind]?.label} ${spaced(verb)}`.trim().replace(/^./, (c) => c.toUpperCase());
-  const spec = KINDS[kind] as { label: string };
-  const name = labels.get(`${kind}:${row.entity_id}`);
-  const subject = name === undefined ? spec.label : `${spec.label} ${name}`;
-  if (kind === "project" && verb === "status_changed") {
-    const status = titled(after?.["status"]);
-    return status === "" ? `${subject} status changed` : `${subject} status changed to ${status}`;
-  }
-  if (verb === "") return `${subject} changed`;
-  const phrase = VERB_WORDS[verb] ?? spaced(verb);
-  return `${subject} ${phrase}`;
 }
 
 export function listAuditTimeline(db: Database.Database, query: AuditTimelineQuery): AuditTimelinePage {
@@ -206,9 +80,24 @@ export function listAuditTimeline(db: Database.Database, query: AuditTimelineQue
   if (query.fromDate !== undefined) { where.push("date(occurred_at, '+330 minutes') >= ?"); params.push(query.fromDate); }
   if (query.toDate !== undefined) { where.push("date(occurred_at, '+330 minutes') <= ?"); params.push(query.toDate); }
   if (query.action !== undefined) { where.push("action = ?"); params.push(query.action); }
-  if (query.entityType !== undefined) { where.push("entity_type = ?"); params.push(query.entityType); }
+  if (query.entityType !== undefined) {
+    // The SAME normalised value the rows carry, case-insensitive, including events stored with no type.
+    const wanted = normaliseEntityType("", query.entityType);
+    const pairs = pairsForEntityType(db, wanted);
+    if (pairs.length === 0) where.push("0 = 1");
+    else {
+      where.push(`(${pairs.map(() => "(action = ? AND COALESCE(entity_type, '') = ?)").join(" OR ")})`);
+      for (const pair of pairs) params.push(pair.action, pair.storedType);
+    }
+  }
   if (query.entityId !== undefined) { where.push("entity_id = ?"); params.push(query.entityId); }
-  if (query.companyId !== undefined) { where.push("company_id = ?"); params.push(query.companyId); }
+  if (query.companyId !== undefined) {
+    // One company per install (Decision 6, 5 Dec): most writers stamp no company, and the stamp is sealed
+    // into the hash chain, so it is never back-filled. An unstamped event belongs to the install's
+    // company, but only a company that exists sees it, so an unknown id still gets an empty list.
+    where.push("(company_id = ? OR (company_id IS NULL AND EXISTS (SELECT 1 FROM companies WHERE id = ?)))");
+    params.push(query.companyId, query.companyId);
+  }
   if (query.before !== undefined) { where.push(ascending ? "id > ?" : "id < ?"); params.push(query.before); }
 
   const rows = db
@@ -223,15 +112,26 @@ export function listAuditTimeline(db: Database.Database, query: AuditTimelineQue
   const page = hasMore ? rows.slice(0, limit) : rows;
 
   // Names: one lookup per kind of record, one for the people, for the whole page.
+  const plans = page.map((row) => {
+    const ev: AuditEv = {
+      action: row.action,
+      entityId: row.entity_id,
+      entityType: normaliseEntityType(row.action, row.entity_type),
+      before: parseObject(row.before_values),
+      after: parseObject(row.after_values),
+      reason: row.reason,
+    };
+    return { ev, plan: planSummary(ev) };
+  });
   const wanted = new Map<string, Set<string>>();
-  for (const row of page) {
-    const found = kindOf(row.action, row.entity_type);
-    if (found === null) continue;
-    const ids = wanted.get(found.kind) ?? new Set<string>();
-    ids.add(row.entity_id);
-    wanted.set(found.kind, ids);
+  for (const { plan } of plans) {
+    for (const ref of plan.refs as readonly Ref[]) {
+      const ids = wanted.get(ref.source) ?? new Set<string>();
+      ids.add(ref.id);
+      wanted.set(ref.source, ids);
+    }
   }
-  const labels = loadLabels(db, wanted);
+  const labels = loadAuditLabels(db, wanted);
   const actorIds = [...new Set(page.map((row) => row.actor_id).filter((value): value is string => value !== null))];
   const actorNames = new Map<string, string>();
   if (actorIds.length > 0) {
@@ -245,21 +145,21 @@ export function listAuditTimeline(db: Database.Database, query: AuditTimelineQue
     }
   }
 
-  const events = page.map((row): AuditTimelineEvent => {
-    const after = parseObject(row.after_values);
+  const events = page.map((row, index): AuditTimelineEvent => {
+    const { ev, plan } = plans[index] as (typeof plans)[number];
     const actorName = row.actor_id === null ? undefined : actorNames.get(row.actor_id);
     return {
       id: row.id,
       occurredAt: row.occurred_at,
       action: row.action,
-      entityType: row.entity_type,
+      entityType: ev.entityType,
       entityId: row.entity_id,
       actorId: row.actor_id,
       ...(actorName === undefined ? {} : { actorName }),
       reason: row.reason,
-      before: parseObject(row.before_values),
-      after,
-      summary: summarise(row, after, labels),
+      before: ev.before,
+      after: ev.after,
+      summary: renderSummary(plan, labels),
     };
   });
   const last = events[events.length - 1];

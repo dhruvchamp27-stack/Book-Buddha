@@ -50,11 +50,11 @@ describe("N2-N5 backend additions", () => {
       expect((await call("GET", "/settings/today")).body.source).toBe("system");
       const set = await call("PUT", "/settings/today", { today: "2025-10-15", reason: "catch-up" });
       expect(set.status).toBe(200);
-      expect(set.body).toEqual({ today: "2025-10-15", source: "set" });
+      expect(set.body).toEqual({ today: "2025-10-15", source: "set", setAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/) });
       await app.close();
       repo.close();
       await open(new AccountingRepository(file)); // simulates a restart
-      expect((await call("GET", "/settings/today")).body).toEqual({ today: "2025-10-15", source: "set" });
+      expect((await call("GET", "/settings/today")).body).toEqual({ today: "2025-10-15", source: "set", setAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/) });
       expect(repo.today()).toBe("2025-10-15");
       const cleared = await call("PUT", "/settings/today", { today: null });
       expect(cleared.body.source).toBe("system");
@@ -80,7 +80,7 @@ describe("N2-N5 backend additions", () => {
       const back = await call("PUT", "/settings/today", { today: "2025-10-15" });
       expect(back.status).toBe(400);
       expect(back.body.error ?? back.body.message ?? JSON.stringify(back.body)).toContain("Give a reason");
-      expect((await call("GET", "/settings/today")).body).toEqual({ today: system, source: "system" });
+      expect((await call("GET", "/settings/today")).body).toEqual({ today: system, source: "system", setAt: null });
       expect((await call("PUT", "/settings/today", { today: "2025-10-15", reason: "   " })).status).toBe(400); // blank is no reason
       expect((await call("PUT", "/settings/today", { today: "2025-10-15", reason: "Oct catch-up" })).status).toBe(200);
       expect((await call("PUT", "/settings/today", { today: "2025-10-20" })).status).toBe(200); // forwards: no reason needed
@@ -92,7 +92,7 @@ describe("N2-N5 backend additions", () => {
     it("RC-8: clearing a FUTURE today moves it backwards, so it needs a reason too", async () => {
       expect((await call("PUT", "/settings/today", { today: "2099-01-01" })).status).toBe(200);
       expect((await call("PUT", "/settings/today", { today: null })).status).toBe(400);
-      expect((await call("GET", "/settings/today")).body).toEqual({ today: "2099-01-01", source: "set" });
+      expect((await call("GET", "/settings/today")).body).toEqual({ today: "2099-01-01", source: "set", setAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/) });
       expect((await call("PUT", "/settings/today", { today: null, reason: "set by mistake" })).body.source).toBe("system");
     });
 

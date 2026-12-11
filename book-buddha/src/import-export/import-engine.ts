@@ -302,6 +302,7 @@ export function runImport(input: RunImportInput): ImportResult {
       const n = result.backdatedRows;
       throw new RepositoryValidationError(
         `${n} row${n === 1 ? " is" : "s are"} dated in a month already reported, so importing ${n === 1 ? "it" : "them"} changes figures you have already reported. Nothing was imported. Confirm to import ${n === 1 ? "it" : "them"}.`,
+        { code: "CONFIRMATION_REQUIRED", details: { needs: ["BACKDATED_MONTH"] } },
       );
     }
     return result;

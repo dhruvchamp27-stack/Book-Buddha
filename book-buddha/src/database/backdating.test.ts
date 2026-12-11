@@ -660,6 +660,8 @@ describe("imports", () => {
       const refused = await app.inject({ method: "POST", url: "/imports/commit", payload: body });
       expect(refused.statusCode).toBe(400);
       expect(refused.json<{ error: string }>().error).toMatch(/1 row is dated in a month already reported.*Nothing was imported/);
+      // 10.0c: the same refusal also says, in the shape the posting routes use, that a confirmation is what is missing
+      expect(refused.json()).toMatchObject({ code: "CONFIRMATION_REQUIRED", details: { needs: ["BACKDATED_MONTH"] } });
       expect(w.repository.listInvoices(w.businessId)).toHaveLength(0);
       const commit = await app.inject({ method: "POST", url: "/imports/commit", payload: { ...body, confirmBackdatedMonth: true } });
       expect(commit.statusCode).toBe(200);

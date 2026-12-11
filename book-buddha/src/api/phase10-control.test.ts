@@ -82,6 +82,12 @@ describe("Phase 10 control backend", () => {
       expect((await call("GET", `/audit-events?entityId=${invoiceId}&order=desc`)).body.events.every((e: any) => e.entityId === invoiceId)).toBe(true);
       expect((await call("GET", `/audit-events?entityType=business&companyId=${w.companyId}`)).body.events.every((e: any) => e.entityType === "business")).toBe(true);
       expect((await call("GET", "/audit-events?companyId=nope")).body.events).toEqual([]);
+      // Events written with no company stamp (customer, invoice) still belong to the one company.
+      const companyAll = (await call("GET", `/audit-events?companyId=${w.companyId}&limit=200`)).body.events;
+      expect(companyAll.map((e: any) => e.id)).toEqual(all.events.map((e: any) => e.id));
+      const customers = (await call("GET", `/audit-events?entityType=customer&companyId=${w.companyId}`)).body.events;
+      expect(customers.map((e: any) => e.entityId)).toContain(w.customerId);
+      expect((await call("GET", `/audit-events?entityId=${invoiceId}&companyId=${w.companyId}`)).body.events.length).toBeGreaterThan(0);
 
       const today = new Date().toISOString().slice(0, 10);
       const tomorrow = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
@@ -155,11 +161,11 @@ describe("Phase 10 control backend", () => {
       expect(summaries).toContain("Project Pune Book Fair status changed to Completed");
     });
 
-    it("falls back to the entity type, id and action for an action it does not know", async () => {
+    it("falls back to a plain sentence (entity type and action in words, no id) for an action it does not know", async () => {
       await world();
       appendAuditEvent(repo.db, { action: "gizmo.frobbed", entityId: "g-1", entityType: "gizmo", occurredAt: new Date().toISOString() });
       const hit = (await call("GET", "/audit-events?action=gizmo.frobbed")).body.events[0];
-      expect(hit.summary).toBe("gizmo g-1 — gizmo.frobbed");
+      expect(hit.summary).toBe("Gizmo changed (gizmo frobbed)");
     });
 
     it("returns the actor and, when it is a known user, a readable name", async () => {
