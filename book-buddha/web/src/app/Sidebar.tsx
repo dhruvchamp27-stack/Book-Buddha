@@ -3,23 +3,29 @@ import { NavLink, useLocation, useMatch, useResolvedPath } from "react-router";
 import { Tip } from "../components/ui/tooltip.js";
 import { ComingSoon } from "../ui/ComingSoon.js";
 import {
+  BankAccountsIcon,
+  BankRulesIcon,
   BillsIcon,
-  BusinessIcon,
   ChallansIcon,
-  CheckIcon,
   CreditNotesIcon,
   CustomersIcon,
-  ProjectsIcon,
+  ExpensesIcon,
   HomeIcon,
   InvoicesIcon,
+  OpeningBalancesIcon,
   PaymentsIcon,
+  ProjectsIcon,
   PurchaseOrdersIcon,
   QuotationsIcon,
+  ReconcileIcon,
   RecurringIcon,
   ReportsIcon,
   SettingsIcon,
   SidebarIcon,
   StockIcon,
+  SuppliersIcon,
+  SupplierPaymentsIcon,
+  TransfersIcon,
 } from "../ui/icons.js";
 import { BusinessSwitcher, FOCUS_RING } from "./BusinessSwitcher.js";
 
@@ -39,52 +45,52 @@ interface Group {
 const soon = (slug: string): string => `/soon/${slug}`;
 
 const GROUPS: Group[] = [
-  { items: [{ label: "Home", to: soon("home"), icon: <HomeIcon /> }] },
+  { items: [{ label: "Home", to: soon("home"), icon: <HomeIcon motion="lift" /> }] },
   {
     title: "Sales",
     items: [
-      { label: "Customers", to: "/customers", icon: <CustomersIcon /> },
-      { label: "Invoices", to: "/invoices", icon: <InvoicesIcon /> },
-      { label: "Quotations", to: "/quotations", icon: <QuotationsIcon /> },
-      { label: "Credit notes", to: "/credit-notes", icon: <CreditNotesIcon /> },
-      { label: "Challans", icon: <ChallansIcon /> },
-      { label: "Recurring", to: "/recurring", icon: <RecurringIcon /> },
-      { label: "Payments", to: "/payments", icon: <PaymentsIcon /> },
+      { label: "Customers", to: "/customers", icon: <CustomersIcon motion="lift" /> },
+      { label: "Invoices", to: "/invoices", icon: <InvoicesIcon motion="draw" /> },
+      { label: "Quotations", to: "/quotations", icon: <QuotationsIcon motion="quote" /> },
+      { label: "Credit notes", to: "/credit-notes", icon: <CreditNotesIcon motion="draw" /> },
+      { label: "Challans", icon: <ChallansIcon motion="lorry" /> },
+      { label: "Recurring", to: "/recurring", icon: <RecurringIcon motion="turn" /> },
+      { label: "Payments", to: "/payments", icon: <PaymentsIcon motion="lift" /> },
     ],
   },
   {
     title: "Stock",
     items: [
-      { label: "Items & stock", to: "/items", icon: <StockIcon /> },
-      { label: "Projects", to: soon("projects"), icon: <ProjectsIcon /> },
+      { label: "Items & stock", to: "/items", icon: <StockIcon motion="lift" /> },
+      { label: "Projects", to: soon("projects"), icon: <ProjectsIcon motion="lift" /> },
     ],
   },
   {
     title: "Purchases",
     items: [
-      { label: "Suppliers", to: "/suppliers", icon: <CustomersIcon /> },
-      { label: "Bills", to: "/bills", icon: <BillsIcon /> },
-      { label: "Expenses", to: "/expenses", icon: <BillsIcon /> },
-      { label: "Supplier payments", to: "/supplier-payments", icon: <PaymentsIcon /> },
-      { label: "Purchase orders", icon: <PurchaseOrdersIcon /> },
+      { label: "Suppliers", to: "/suppliers", icon: <SuppliersIcon motion="lift" /> },
+      { label: "Bills", to: "/bills", icon: <BillsIcon motion="draw" /> },
+      { label: "Expenses", to: "/expenses", icon: <ExpensesIcon motion="rock" /> },
+      { label: "Supplier payments", to: "/supplier-payments", icon: <SupplierPaymentsIcon motion="lift" /> },
+      { label: "Purchase orders", icon: <PurchaseOrdersIcon motion="draw" /> },
     ],
   },
   {
     title: "Banking",
     items: [
       // "/banking" is a prefix of every bank page: Bank accounts stands for the home and one account's own pages.
-      { label: "Bank accounts", to: "/banking", icon: <BusinessIcon />, activeOn: /^\/banking(\/[^/]+\/(register|import|review)|\/accounts\/(new|[^/]+\/edit))?\/?$/ },
-      { label: "Reconcile", to: "/banking/reconcile", icon: <CheckIcon />, activeOn: /^\/banking\/(reconcile|reconciliations\/[^/]+|[^/]+\/reconcile)\/?$/ },
-      { label: "Bank rules", to: "/banking/rules", icon: <SettingsIcon /> },
-      { label: "Transfers and vouchers", to: "/banking/movements", icon: <PaymentsIcon />, activeOn: /^\/banking\/(movements|vouchers|transfers)(\/|$)/ },
+      { label: "Bank accounts", to: "/banking", icon: <BankAccountsIcon motion="lift" />, activeOn: /^\/banking(\/[^/]+\/(register|import|review)|\/accounts\/(new|[^/]+\/edit))?\/?$/ },
+      { label: "Reconcile", to: "/banking/reconcile", icon: <ReconcileIcon motion="rock" />, activeOn: /^\/banking\/(reconcile|reconciliations\/[^/]+|[^/]+\/reconcile)\/?$/ },
+      { label: "Bank rules", to: "/banking/rules", icon: <BankRulesIcon motion="bankrules" /> },
+      { label: "Transfers and vouchers", to: "/banking/movements", icon: <TransfersIcon motion="transfer" />, activeOn: /^\/banking\/(movements|vouchers|transfers)(\/|$)/ },
     ],
   },
-  { title: "Insights", items: [{ label: "Reports", to: soon("reports"), icon: <ReportsIcon /> }] },
+  { title: "Insights", items: [{ label: "Reports", to: soon("reports"), icon: <ReportsIcon motion="reports" /> }] },
 ];
 
 const FOOTER: Item[] = [
-  { label: "Opening balances", to: "/opening-balances", icon: <BillsIcon /> },
-  { label: "Settings", to: soon("settings"), icon: <SettingsIcon /> },
+  { label: "Opening balances", to: "/opening-balances", icon: <OpeningBalancesIcon motion="book" /> },
+  { label: "Settings", to: soon("settings"), icon: <SettingsIcon motion="turn" /> },
 ];
 
 const itemBase = `flex h-9 items-center gap-3 rounded-md px-3 ${FOCUS_RING}`;
@@ -104,6 +110,7 @@ function NavItem({ item, collapsed }: { item: Item; collapsed: boolean }): React
     <Tip label={collapsed ? item.label : undefined} side="right">
       <NavLink
         to={item.to}
+        data-icon-host
         aria-label={collapsed ? item.label : undefined}
         className={`${collapsed ? railItem : itemBase} ${state}`}
       >

@@ -55,6 +55,6 @@
   Phase 6 finished and wired (6.2, 6.6, 6.7, 6.9, balances).
 <!-- END OF SUMMARY: session-start reads only above this line -->
 ## Working area (live briefs, one or two lines each)
-- S47 U1+U2 BUILT + checked (uncommitted): styled dropdowns (S47-3; Esc closes list first, window capture) and dot+word
-  statuses (S47-2); + reload keeps sign-in (S47-4), cream bg (S47-5), "Pending" (S47-6). Web 718 / 63, tsc 0, vite OK.
-- S47 Bank review table A+C BUILT + checked (B1, B2, W1, W2; uncommitted): row posts at once (S47-8), tick + Post selected (all-or-nothing). His October walk needs a fresh DB with an open 23,600 invoice.
+- S47 U1/U2, reload sign-in, bank table A+C: committed + pushed (8e5a008, 863e5f7, a0fed9e, a3371dd). October walk still needs a fresh DB with an open 23,600 invoice.
+- S47 ICONS BUILT + checked (S47-9; uncommitted): lucide-react 1.90.0; ui/icons.tsx, ui/icon-motion.css, icons.test.tsx,
+  Sidebar, ComingSoon, Bills filter, app.css, package files. Web 769 / 66, tsc 0, vite OK; all 22 hovers fire in Chrome.

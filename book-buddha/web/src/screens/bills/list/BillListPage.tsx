@@ -7,7 +7,7 @@ import { usePostingConfirm } from "@/components/ui/posting-confirm";
 import { Tip } from "@/components/ui/tooltip";
 import { FOCUS_RING, useBusinesses, useCurrentBusiness } from "../../../app/BusinessSwitcher.js";
 import { ApiError } from "../../../lib/api.js";
-import { PlusIcon, SearchIcon } from "../../../ui/icons.js";
+import { FilterIcon, PlusIcon, SearchIcon } from "../../../ui/icons.js";
 import { useAppToday } from "../../invoices/api.js";
 import { Pager } from "../../invoices/InvoiceTable.js";
 import {
@@ -152,6 +152,7 @@ function BillList(): ReactElement {
                 className="min-w-0 flex-1 bg-transparent text-body text-text outline-none placeholder:text-text-muted"
               />
             </label>
+            <FilterIcon size={16} className="text-text-muted" />
             <Select
               aria-label="Filter by supplier"
               value={supplierId}

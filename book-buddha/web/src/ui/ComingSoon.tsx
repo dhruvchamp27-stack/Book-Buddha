@@ -19,7 +19,9 @@ export function ComingSoon({
 }): ReactElement {
   return (
     <Tip label={`${label} (Coming soon)`} side={compact ? "right" : "top"}>
+      {/* data-icon-host: the icon still plays its hover motion (Dhruv asked to see the Challans lorry drive). */}
       <span
+        data-icon-host=""
         aria-disabled="true"
         className={`flex h-9 cursor-not-allowed items-center gap-3 rounded-md px-3 text-body text-text-muted ${compact ? "justify-center px-0" : ""} ${className}`}
       >

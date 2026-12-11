@@ -1,0 +1,163 @@
+/*
+ * Sidebar icon hover motion. Each icon carries data-motion; the hovered or keyboard-focused
+ * element marked data-icon-host plays it once and ends at rest. Nothing moves for reduced-motion users.
+ */
+
+/* Lorry speed lines are hidden at rest. */
+svg[data-motion="lorry"] [data-part="speed"] {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* lift */
+  [data-icon-host]:is(:hover, :focus-visible) svg[data-motion="lift"] {
+    animation: icon-lift 0.4s ease both;
+  }
+  @keyframes icon-lift {
+    50% { transform: translateY(-2px); }
+  }
+
+  /* draw */
+  [data-icon-host]:is(:hover, :focus-visible) svg[data-motion="draw"] > * {
+    stroke-dasharray: 150;
+    animation: icon-draw 0.5s ease-out both;
+  }
+  @keyframes icon-draw {
+    from { stroke-dasharray: 150; stroke-dashoffset: 150; }
+    to { stroke-dasharray: 150; stroke-dashoffset: 0; }
+  }
+
+  /* rock */
+  [data-icon-host]:is(:hover, :focus-visible) svg[data-motion="rock"] {
+    animation: icon-rock 0.45s ease both;
+  }
+  @keyframes icon-rock {
+    25% { transform: rotate(-8deg); }
+    75% { transform: rotate(8deg); }
+  }
+
+  /* turn */
+  [data-icon-host]:is(:hover, :focus-visible) svg[data-motion="turn"] {
+    animation: icon-turn 0.5s ease both;
+  }
+  @keyframes icon-turn {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(180deg); }
+  }
+
+  /* reports: only the line draws */
+  [data-icon-host]:is(:hover, :focus-visible) svg[data-motion="reports"] [data-part="line"] {
+    stroke-dasharray: 1;
+    animation: icon-line-draw 0.5s ease-out both;
+  }
+  @keyframes icon-line-draw {
+    from { stroke-dasharray: 1; stroke-dashoffset: 1; }
+    to { stroke-dasharray: 1; stroke-dashoffset: 0; }
+  }
+
+  /* bank rules: connector draws, then the second box pops in */
+  [data-icon-host]:is(:hover, :focus-visible) svg[data-motion="bankrules"] [data-part="link"] {
+    stroke-dasharray: 1;
+    animation: icon-line-draw 0.45s ease-out both;
+  }
+  [data-icon-host]:is(:hover, :focus-visible) svg[data-motion="bankrules"] [data-part="box2"] {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: icon-pop 0.3s ease-out 0.35s both;
+  }
+  @keyframes icon-pop {
+    from { opacity: 0; transform: scale(0.6); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  /* filter: the lower bars settle in from wider */
+  [data-icon-host]:is(:hover, :focus-visible) svg[data-motion="filter"] [data-part="mid"],
+  [data-icon-host]:is(:hover, :focus-visible) svg[data-motion="filter"] [data-part="low"] {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: icon-bar-settle 0.45s ease both;
+  }
+  [data-icon-host]:is(:hover, :focus-visible) svg[data-motion="filter"] [data-part="low"] {
+    animation-delay: 0.1s;
+  }
+  @keyframes icon-bar-settle {
+    from { transform: scaleX(1.6); }
+    to { transform: scaleX(1); }
+  }
+
+  /* book: both halves open out from the spine */
+  [data-icon-host]:is(:hover, :focus-visible) svg[data-motion="book"] :is([data-part="left"], [data-part="right"]) {
+    transform-box: view-box;
+    transform-origin: 12px 12px;
+    animation: icon-book-open 0.55s ease-out both;
+  }
+  @keyframes icon-book-open {
+    from { transform: scaleX(0.05); }
+    to { transform: scaleX(1); }
+  }
+
+  /* transfer: top ray travels right to left, bottom left to right */
+  [data-icon-host]:is(:hover, :focus-visible) svg[data-motion="transfer"] [data-part="shaft"] {
+    stroke-dasharray: 1;
+    animation: icon-line-draw 0.4s ease-out both;
+  }
+  [data-icon-host]:is(:hover, :focus-visible) svg[data-motion="transfer"] [data-part="ray-top"] [data-part="head"] {
+    animation: icon-head-from-right 0.4s ease-out both;
+  }
+  [data-icon-host]:is(:hover, :focus-visible) svg[data-motion="transfer"] [data-part="ray-bottom"] :is([data-part="shaft"], [data-part="head"]) {
+    animation-delay: 0.15s;
+  }
+  [data-icon-host]:is(:hover, :focus-visible) svg[data-motion="transfer"] [data-part="ray-bottom"] [data-part="head"] {
+    animation-name: icon-head-from-left;
+  }
+  @keyframes icon-head-from-right {
+    from { transform: translateX(16px); opacity: 0; }
+    to { transform: none; opacity: 1; }
+  }
+  @keyframes icon-head-from-left {
+    from { transform: translateX(-16px); opacity: 0; }
+    to { transform: none; opacity: 1; }
+  }
+
+  /* quote: the pen writes, the ink line follows */
+  [data-icon-host]:is(:hover, :focus-visible) svg[data-motion="quote"] [data-part="pen"] {
+    animation: icon-pen-write 0.9s ease-in-out both;
+  }
+  [data-icon-host]:is(:hover, :focus-visible) svg[data-motion="quote"] [data-part="ink"] {
+    stroke-dasharray: 1;
+    animation: icon-line-draw 0.9s ease-in-out both;
+  }
+  @keyframes icon-pen-write {
+    0% { transform: translate(-6px, 0); }
+    20% { transform: translate(-5px, -1px); }
+    40% { transform: translate(-3.5px, 0.5px); }
+    60% { transform: translate(-2px, -1px); }
+    80% { transform: translate(-1px, 0.5px); }
+    100% { transform: translate(0, 0); }
+  }
+
+  /* lorry: the truck rolls in, speed lines streak past */
+  [data-icon-host]:is(:hover, :focus-visible) svg[data-motion="lorry"] [data-part="truck"] {
+    animation: icon-lorry-roll 0.7s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  }
+  [data-icon-host]:is(:hover, :focus-visible) svg[data-motion="lorry"] [data-part="speed"] {
+    animation: icon-lorry-speed 0.7s ease-out both;
+  }
+  [data-icon-host]:is(:hover, :focus-visible) svg[data-motion="lorry"] [data-part="speed"]:nth-of-type(2) {
+    animation-delay: 0.05s;
+  }
+  [data-icon-host]:is(:hover, :focus-visible) svg[data-motion="lorry"] [data-part="speed"]:nth-of-type(3) {
+    animation-delay: 0.1s;
+  }
+  @keyframes icon-lorry-roll {
+    0% { transform: translateX(-10px); }
+    70% { transform: translateX(1px); }
+    100% { transform: translateX(0); }
+  }
+  @keyframes icon-lorry-speed {
+    0% { opacity: 0; transform: translateX(-8px); }
+    25% { opacity: 1; }
+    70% { opacity: 0.8; transform: translateX(0); }
+    100% { opacity: 0; transform: translateX(2px); }
+  }
+}

@@ -319,6 +319,11 @@ auto-reply in thread 56c913b2 claims "version 3" fixed it; NOT verified; he said
   "Post at once"): decide in the row (payee, category or match) + tick boxes to post/exclude several (one confirm,
   all-or-nothing). Row button posts with no dialog; toast "Posted · Undo" 8 s; a back-dated month still asks. Plan:
   `plan/Frontend - Bank review table QBO-style A+C (11 Dec 2026).md`.
+- **S47-9 (11 Dec) — ICONS = LUCIDE, ONE PER AREA, HOVER MOTION** (his words: "Yes, build it", "animation on all icons"):
+  `lucide-react` 1.90.0 (ISC; Iconoir dropped, no rupee icon). Customers and Suppliers both `users`; Reports `chart-line`
+  (only the line moves); Bank rules `workflow`; `list-filter` = app-wide filter icon; custom motions for quote (pen
+  writes), book (opens), transfer (two rays), lorry (drives in + speed lines). Hover/focus only, plays once, off under
+  reduced motion; greyed "Coming soon" items animate too. Picks: `context/design/Book Buddha icon library references.md`.
 - **S47-6 (11 Dec) — "TO REVIEW" → "PENDING"** (his words: "Replace this with Pending"): bank review tab, its empty
   state, Undo wording and the account card count ("3 pending", "Nothing pending"). The "Review" verbs stay.
 - **S45 (10 Dec) — PHASE 7 BANK, frontend session.**

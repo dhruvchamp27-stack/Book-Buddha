@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./tokens.css";
+@import "../ui/icon-motion.css";
 
 /* No dark theme yet: shadcn parts carry dark: classes, so dark applies only under a .dark parent,
    never from the PC's own dark setting. */
