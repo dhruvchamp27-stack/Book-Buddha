@@ -231,6 +231,7 @@ describe("Bank register: filters", () => {
     renderPage();
     await ready();
     await screen.findByRole("option", { name: "Book Fair" });
+    expect(screen.getByLabelText("Business").getAttribute("data-slot")).toBe("select");
     await user.selectOptions(screen.getByLabelText("Business"), "b2");
     await waitFor(() => expect(registerCalls().some((u) => u.includes("businessId=b2"))).toBe(true));
   });

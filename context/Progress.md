@@ -2,8 +2,8 @@
 *Whole file ≤ 60 lines (S17-11). Test details → Testing.md; definitions → architecture.md; rules → decisions.md.*
 
 ## Start here next session
-- **Frontend (`Prototype`, v47):** Phases 1–7 built and committed; **Phase 7 Bank awaits his acceptance walk** (HOT NEXT
-  STEP 1). Plan: `plan/Frontend - Phase 7 Bank build plan (10 Dec 2026).md`. Gates S45: backend 1,901 / 160, web 696 / 59.
+- **Frontend (`Prototype`):** Phases 1–7 committed (v47). **S46: fair→project rename (v48) built + checked, UNCOMMITTED**,
+  waiting on his clearing-lines call (HOT NEXT STEP 0); then Phase 8 slices. Gates S46: backend 1,906 / 161, web 696 / 59.
 - **Slice 3 (Batch A):** GST parked for MVP (S44-1); non-GST parts build on `Prototype` (S44-3) when he picks it.
 
 ## Development — by slice
@@ -47,11 +47,13 @@
 - 500-on-bad-input, error format, statement date range, thin audit list → planned as DEF-1..4 (backend plan Part 3).
 
 ## Last 3 sessions
+- **Session 46 (10 Dec):** QBO Projects study (qbo-review/08) → Phase 8 plan, rulings S46-1..4 (full rename now) →
+  8.R1 v48 + backend and 8.R2 screens renamed by 2 Sonnet workers; all checked by me + advisor review. Not committed.
 - **Session 45 (10 Dec):** QBO banking study (qbo-review/06 §7–11) → Phase 7 plan approved (S45-3) → 6.10/6.11, then
   Phase 7 built: 7.0b/7.0c server previews, 7.1–7.9 screens, v47 files on vouchers/transfers (S45-5). All checked by me.
 - **Session 44 (9 Dec):** GST parked for MVP (S44-1), P3/P6/P8 ruled (S44-3), "Debit note to supplier" (S44-2);
   Phase 6 finished and wired (6.2, 6.6, 6.7, 6.9, balances).
-- **Session 43 (8 Dec):** slice 3 held → GST spec + plan v2; Phase 6 read routes and first screens.
 <!-- END OF SUMMARY: session-start reads only above this line -->
 ## Working area (live briefs, one or two lines each)
-- (none open — S45 briefs all closed and committed)
+- S47 U1+U2 BUILT + checked (uncommitted): styled dropdowns (S47-3; Esc closes list first, window capture) and dot+word
+  statuses (S47-2); + reload keeps sign-in (S47-4), cream bg (S47-5), "Pending" (S47-6). Web 718 / 63, tsc 0, vite OK.

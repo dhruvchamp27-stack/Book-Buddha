@@ -1,28 +1,20 @@
 import type { ReactElement } from "react";
+import { StatusDot, type StatusTone } from "./status-dot.js";
 
 export type DocumentStatus = "DRAFT" | "ISSUED" | "PARTLY_PAID" | "PAID" | "CANCELLED";
 
-// Same words and tone tokens as screens/invoices/StatusChip.tsx.
-const CHIPS: Record<DocumentStatus, { word: string; tone: string; hollow?: boolean }> = {
-  DRAFT: { word: "Draft", tone: "bg-neutral-tint text-neutral", hollow: true },
-  ISSUED: { word: "Issued", tone: "bg-info-tint text-info" },
-  PARTLY_PAID: { word: "Partly paid", tone: "bg-warning-tint text-warning" },
-  PAID: { word: "Paid", tone: "bg-success-tint text-success" },
-  CANCELLED: { word: "Cancelled", tone: "bg-neutral-tint text-neutral" },
+const CHIPS: Record<DocumentStatus, { word: string; tone: StatusTone; hollow?: boolean }> = {
+  DRAFT: { word: "Draft", tone: "neutral", hollow: true },
+  ISSUED: { word: "Issued", tone: "info" },
+  PARTLY_PAID: { word: "Partly paid", tone: "warning" },
+  PAID: { word: "Paid", tone: "success" },
+  CANCELLED: { word: "Cancelled", tone: "neutral" },
 };
 
-/** The document's status as a word in a pill; the dot is decoration, the word is the meaning. */
+/** The document's status as a dot and a word; the dot is decoration, the word is the meaning. */
 export function DocumentStatusChip({ status }: { status: DocumentStatus }): ReactElement {
   const chip = CHIPS[status];
-  return (
-    <span
-      data-slot="status-chip"
-      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-pill px-2 py-0.5 text-caption shadow-sm ${chip.tone}`}
-    >
-      <span aria-hidden="true" className={`size-1.5 rounded-full ${chip.hollow === true ? "border-[1.5px] border-current" : "bg-current"}`} />
-      {chip.word}
-    </span>
-  );
+  return <StatusDot tone={chip.tone} hollow={chip.hollow}>{chip.word}</StatusDot>;
 }
 
 /** Whole days from ISO date a to ISO date b (b - a), by calendar day number; no time zones. */

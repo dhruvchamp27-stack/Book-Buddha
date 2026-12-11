@@ -133,7 +133,7 @@ describe("BankReviewPage", () => {
   it("loads the right status for each tab and counts the lines to review", async () => {
     const user = userEvent.setup();
     setup();
-    expect(await screen.findByRole("tab", { name: "To review (3)" })).toBeTruthy();
+    expect(await screen.findByRole("tab", { name: "Pending (3)" })).toBeTruthy();
     expect(calls.some((c) => c.path.includes("status=FOR_REVIEW"))).toBe(true);
     await user.click(screen.getByRole("tab", { name: "Posted" }));
     await screen.findByRole("button", { name: "Undo CASH DEPOSIT-PROJECT" });
@@ -345,13 +345,13 @@ describe("BankReviewPage", () => {
     await user.click(await screen.findByRole("tab", { name: /Posted/ }));
     await user.click(await screen.findByRole("button", { name: "Undo CASH DEPOSIT-PROJECT" }));
     const dialog = await screen.findByRole("dialog", { name: "Undo this line?" });
-    expect(within(dialog).getByText(/This cancels Voucher RV-001 by posting a reversal\. The line goes back to To review\./)).toBeTruthy();
+    expect(within(dialog).getByText(/This cancels Voucher RV-001 by posting a reversal\. The line goes back to Pending\./)).toBeTruthy();
     await waitFor(() => expect(within(dialog).getByText(/Reversal of RV-001/)).toBeTruthy());
     expect(sent("/undo")[0]?.body).toMatchObject({ confirm: false });
     await user.click(within(dialog).getByRole("button", { name: "Undo line" }));
     await waitFor(() => expect(sent("/undo")).toHaveLength(2));
     expect(sent("/undo")[1]?.body).toMatchObject({ confirm: true });
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Line back in To review"));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Line back in Pending"));
   });
 
   it("Restore on an excluded line asks first and then sends undo", async () => {
@@ -366,10 +366,10 @@ describe("BankReviewPage", () => {
     expect(sent("/undo")[0]?.body).toEqual({ confirm: true });
   });
 
-  it("says what will arrive when To review is empty, with a link to the import", async () => {
+  it("says what will arrive when Pending is empty, with a link to the import", async () => {
     lineData = { ...lineData, FOR_REVIEW: [] };
     setup();
-    expect(await screen.findByText("Nothing to review. Import a statement to bring lines in.")).toBeTruthy();
+    expect(await screen.findByText("Nothing pending. Import a statement to bring lines in.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Import a statement" }).getAttribute("href")).toBe("/banking/HDFC/import");
   });
 });

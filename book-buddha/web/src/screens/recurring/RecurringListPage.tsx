@@ -1,6 +1,7 @@
 import { useState, type ReactElement } from "react";
 import { Link, useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
+import { StatusDot, type StatusTone } from "@/components/ui/status-dot";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useCurrentBusiness } from "../../app/BusinessSwitcher.js";
 import { ApiError } from "../../lib/api.js";
@@ -15,20 +16,15 @@ import {
 const TH = "px-ds-3 py-ds-2 text-left text-small font-medium text-text-muted";
 const TD = "h-9 px-ds-3 align-middle text-body";
 
-const CHIP: Record<TemplateStatus, { word: string; tone: string }> = {
-  ACTIVE: { word: "Active", tone: "bg-success-tint text-success" },
-  PAUSED: { word: "Paused", tone: "bg-warning-tint text-warning" },
-  ENDED: { word: "Ended", tone: "bg-neutral-tint text-neutral" },
+const CHIP: Record<TemplateStatus, { word: string; tone: StatusTone }> = {
+  ACTIVE: { word: "Active", tone: "success" },
+  PAUSED: { word: "Paused", tone: "warning" },
+  ENDED: { word: "Ended", tone: "neutral" },
 };
 
 export function TemplateStatusChip({ status }: { status: TemplateStatus }): ReactElement {
   const c = CHIP[status];
-  return (
-    <span data-slot="status-chip" className={`inline-flex items-center gap-1 whitespace-nowrap rounded-pill px-2 py-0.5 text-caption shadow-sm ${c.tone}`}>
-      <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
-      {c.word}
-    </span>
-  );
+  return <StatusDot tone={c.tone}>{c.word}</StatusDot>;
 }
 
 export function messageOf(e: unknown): string {

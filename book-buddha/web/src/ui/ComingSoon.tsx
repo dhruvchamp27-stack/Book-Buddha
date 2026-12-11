@@ -28,7 +28,7 @@ export function ComingSoon({
         {compact && <span className="sr-only">Coming soon</span>}
         {/* The visible tag always says "Coming soon" (Dhruv, 5 Dec); a long label truncates and keeps its tooltip. */}
         {!compact && (
-          <span aria-hidden="true" className="shrink-0 rounded-pill bg-neutral-tint px-2 text-caption text-neutral">
+          <span aria-hidden="true" className="shrink-0 text-caption text-text-muted">
             Coming soon
           </span>
         )}

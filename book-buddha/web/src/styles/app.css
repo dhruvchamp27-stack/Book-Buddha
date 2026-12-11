@@ -77,3 +77,67 @@
 @utility text-body-strong { font: var(--text-body-strong); }
 @utility text-small { font: var(--text-small); }
 @utility text-caption { font: var(--text-caption); }
+
+/* Dropdowns: the native <select> (data-slot="select") opens in the app's own style where the browser
+   supports customizable selects (Chrome 135+). Elsewhere it stays a normal native select. */
+@supports (appearance: base-select) {
+  select[data-slot="select"],
+  select[data-slot="select"]::picker(select) {
+    appearance: base-select;
+  }
+
+  select[data-slot="select"] {
+    display: flex;
+    align-items: center;
+  }
+
+  select[data-slot="select"]::picker-icon {
+    color: var(--neutral);
+    transition: rotate 150ms ease;
+  }
+
+  select[data-slot="select"]:open::picker-icon {
+    rotate: 180deg;
+  }
+
+  select[data-slot="select"]::picker(select) {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px;
+    margin-top: 4px;
+    background: var(--surface);
+    box-shadow: 0 8px 24px rgb(31 42 36 / 12%), 0 2px 6px rgb(31 42 36 / 8%);
+    min-width: anchor-size(width);
+    max-height: 320px;
+    overflow: auto;
+  }
+
+  select[data-slot="select"] option {
+    display: flex;
+    align-items: center;
+    padding: 7px 10px;
+    border-radius: 6px;
+    font-size: 14px;
+  }
+
+  select[data-slot="select"] option:hover,
+  select[data-slot="select"] option:focus-visible {
+    background: var(--surface-sunken);
+    outline: none;
+  }
+
+  select[data-slot="select"] option:checked {
+    font-weight: 600;
+  }
+
+  select[data-slot="select"] option::checkmark {
+    order: 1;
+    margin-left: auto;
+    padding-left: 12px;
+    color: var(--primary);
+  }
+
+  select[data-slot="select"] option:disabled {
+    color: var(--text-muted);
+  }
+}

@@ -302,6 +302,21 @@ auto-reply in thread 56c913b2 claims "version 3" fixed it; NOT verified; he said
 - **S47-1 (11 Dec) — RELABEL OLD CLEARING LINES** (his words: "Relabel old entries"): v48 stays as built — inside the
   migration only, the 2 guard triggers are dropped, posted lines move to `INTER_PROJECT_CLEARING`, triggers restored
   byte-identical. No retired account left behind. Unblocks the rename commit.
+- **S47-2 (11 Dec) — NO COLOURED LABEL BOXES** (his words: "do not separate this info with another color … do it all
+  over the app"; picked "A and dots"): type labels = plain text; statuses = coloured dot + plain word, no fill. Filter
+  tabs stay. Plan `plan/Frontend - UI polish U1-U2 dropdowns and labels (11 Dec 2026).md` (U2).
+- **S47-3 (11 Dec) — DROPDOWNS STYLED IN PLACE, CHROME** (app runs in Chrome): the native select is styled with
+  `appearance: base-select` (U1), not swapped for Radix Select; other browsers fall back to the plain list.
+  Searchable Combobox for customer/item/account = a later, separate offer.
+- **S47-4 (11 Dec) — SIGN-IN SURVIVES A RELOAD** (his words: "yes, fix the reload sign-out after U1/U2"). Replaces
+  S6-2's "not persisted": the token goes to **sessionStorage** (kept on reload, gone when the browser closes, never
+  localStorage); the lock button, a 401 and the server's expiry still end it. Built after U1/U2, in `web/src/session.ts`.
+- **S47-5 (11 Dec) — APP BACKGROUND CREAM #faf7f0** (his words: "Can we replace with cream #faf7f0"): `--bg` was
+  #f5f7f2, a grey-green labelled "cream". Only `--bg` changed; table band / borders warmed by S47-7.
+- **S47-7 (11 Dec) — WARM GREYS APP-WIDE** (his words: "Yes, everywhere in the app!"): surface-sunken #f1ece2,
+  border #e5dfd3, border-strong #857c6e (4.1:1 on white), neutral-tint #ede7dc. Text colours and brand green unchanged.
+- **S47-6 (11 Dec) — "TO REVIEW" → "PENDING"** (his words: "Replace this with Pending"): bank review tab, its empty
+  state, Undo wording and the account card count ("3 pending", "Nothing pending"). The "Review" verbs stay.
 - **S45 (10 Dec) — PHASE 7 BANK, frontend session.**
   - S45-1 **Fairs = QBO's Projects feature** (his words: "Fairs = QBO Projects feature"): model and screens follow QBO Projects.
   - S45-2 **Reports: study AppFolio** for report screen presentation and navigation ("their navigation too"); not yet done.

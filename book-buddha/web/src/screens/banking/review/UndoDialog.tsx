@@ -47,7 +47,7 @@ export function UndoDialog(props: {
     setError(null);
     try {
       await postUndo(entry.line.id, posted ? { reason: reason.trim() === "" ? DEFAULT_REASON : reason.trim(), confirm: true } : { confirm: true });
-      await props.onDone("Line back in To review");
+      await props.onDone("Line back in Pending");
     } catch (e) {
       setError(errorText(e));
     } finally {
@@ -58,11 +58,11 @@ export function UndoDialog(props: {
   const labels = resultsOf(entry.links.filter((l) => l.postedByFeed), props.code, props.numbers).map((r) => r.label);
   let sentence: string;
   if (posted) {
-    sentence = `This cancels ${labels.length > 0 ? labels.join(" and ") : "what was posted"} by posting a reversal. The line goes back to To review.`;
+    sentence = `This cancels ${labels.length > 0 ? labels.join(" and ") : "what was posted"} by posting a reversal. The line goes back to Pending.`;
   } else if (props.restore) {
-    sentence = "The line goes back to To review. Nothing was posted for it, so nothing in your books changes.";
+    sentence = "The line goes back to Pending. Nothing was posted for it, so nothing in your books changes.";
   } else {
-    sentence = "This unlinks the line from the entry it was matched to. Nothing in your books changes. The line goes back to To review.";
+    sentence = "This unlinks the line from the entry it was matched to. Nothing in your books changes. The line goes back to Pending.";
   }
 
   return (

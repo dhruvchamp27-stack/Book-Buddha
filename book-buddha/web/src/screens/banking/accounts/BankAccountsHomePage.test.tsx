@@ -111,8 +111,8 @@ describe("Bank accounts home", () => {
   it("counts the lines waiting for review", async () => {
     renderPage();
     const c = await screen.findByRole("article", { name: "HDFC Current" });
-    expect(await within(c).findByText("3 to review")).toBeTruthy();
-    expect(await within(card("SBI Savings")).findByText("Nothing to review")).toBeTruthy();
+    expect(await within(c).findByText("3 pending")).toBeTruthy();
+    expect(await within(card("SBI Savings")).findByText("Nothing pending")).toBeTruthy();
   });
 
   it("links the four actions to the account's pages", async () => {

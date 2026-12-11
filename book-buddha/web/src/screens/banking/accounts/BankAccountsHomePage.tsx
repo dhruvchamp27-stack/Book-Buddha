@@ -112,9 +112,9 @@ function AccountCard({ account, companyId }: { account: BankAccountCard; company
         {review.isPending ? (
           <span aria-hidden="true" className={`h-6 w-[80px] shrink-0 ${bar}`} />
         ) : toReview !== undefined && toReview > 0 ? (
-          <span className="inline-flex h-6 shrink-0 items-center rounded-pill bg-primary-tint px-ds-2 text-caption font-semibold text-primary">{toReview} to review</span>
+          <span className="inline-flex h-6 shrink-0 items-center text-caption font-semibold text-primary">{toReview} pending</span>
         ) : toReview === 0 ? (
-          <span className="inline-flex h-6 shrink-0 items-center text-caption text-text-muted">Nothing to review</span>
+          <span className="inline-flex h-6 shrink-0 items-center text-caption text-text-muted">Nothing pending</span>
         ) : (
           <span className="shrink-0 text-caption text-text-muted">Review count unavailable</span>
         )}

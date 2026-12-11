@@ -6,6 +6,7 @@ import { DateInput } from "@/components/ui/date-input";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { MoneyText } from "@/components/ui/money-text";
+import { StatusDot } from "@/components/ui/status-dot";
 import { Select } from "@/components/ui/select";
 import { FOCUS_RING, useCurrentBusiness } from "../../app/BusinessSwitcher.js";
 import { apiGet } from "../../lib/api.js";
@@ -27,15 +28,7 @@ function useCustomerChoices(companyId: string | null) {
 }
 
 function PaymentStatus({ cancelled }: { cancelled: boolean }): ReactElement {
-  return (
-    <span
-      data-slot="status-chip"
-      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-pill px-2 py-0.5 text-caption shadow-sm ${cancelled ? "bg-neutral-tint text-neutral" : "bg-success-tint text-success"}`}
-    >
-      <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
-      {cancelled ? "Cancelled" : "Received"}
-    </span>
-  );
+  return cancelled ? <StatusDot tone="neutral">Cancelled</StatusDot> : <StatusDot tone="success">Received</StatusDot>;
 }
 
 /** Payments received: every customer receipt, newest first. Cancelled ones stay, greyed, with their amount. */
@@ -114,7 +107,7 @@ export function PaymentListPage(): ReactElement {
               <td className="px-ds-3 whitespace-nowrap">{formatDateShort(r.paidAt)}</td>
               <td className="px-ds-3 truncate">
                 {r.source === "OPENING_BALANCE" ? (
-                  <span className="rounded-pill bg-neutral-tint px-2 py-0.5 text-caption text-neutral">Opening balance</span>
+                  <span className="text-text-muted">Opening balance</span>
                 ) : (
                   <Link className="text-primary underline" to={`/invoices/${r.documentId}`}>{r.documentNumber}</Link>
                 )}

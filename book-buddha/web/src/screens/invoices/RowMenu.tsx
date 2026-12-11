@@ -92,7 +92,7 @@ export function RowMenu({
                 item.kind === "soon" ? (
                   <DropdownMenu.Item key={item.label} disabled className={`${itemClass} ${item.danger ? "text-danger" : ""}`}>
                     <span className="flex-1">{item.label}</span>
-                    <span className="rounded-pill bg-neutral-tint px-2 text-caption text-neutral">Coming soon</span>
+                    <span className="text-caption text-text-muted">Coming soon</span>
                   </DropdownMenu.Item>
                 ) : (
                   <DropdownMenu.Item key={item.label} className={`${itemClass} ${item.danger ? "text-danger" : ""}`} onSelect={() => onAction(item.label, row)}>

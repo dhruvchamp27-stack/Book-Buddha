@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
 import { MoneyText } from "@/components/ui/money-text";
+import { Select } from "@/components/ui/select";
 import { FOCUS_RING, useBusinesses, useCurrentBusiness } from "../../../app/BusinessSwitcher.js";
 import { ChevronLeftIcon, RetryIcon, WarningIcon } from "../../../ui/icons.js";
 import { useAppToday } from "../../invoices/api.js";
@@ -121,11 +122,11 @@ function Register({ code }: { code: string }): ReactElement {
             <label htmlFor="register-business" className="text-small text-text-muted">
               Business
             </label>
-            <select
+            <Select
               id="register-business"
               value={filter.businessId}
               onChange={(e) => setFilter((f) => ({ ...f, businessId: e.target.value }))}
-              className={`h-9 max-w-[260px] rounded-md border border-border-strong bg-surface px-3 text-body shadow-sm ${FOCUS_RING}`}
+              className="max-w-[260px]"
             >
               <option value="">All businesses</option>
               {(businesses ?? []).map((b) => (
@@ -133,7 +134,7 @@ function Register({ code }: { code: string }): ReactElement {
                   {b.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         </div>
         {body}

@@ -1,6 +1,7 @@
 import { DropdownMenu } from "radix-ui";
 import type { KeyboardEvent, MouseEvent, ReactElement } from "react";
 import { Link, useNavigate } from "react-router";
+import { StatusDot } from "@/components/ui/status-dot";
 import { Tip } from "@/components/ui/tooltip";
 import { FOCUS_RING } from "../../app/BusinessSwitcher.js";
 import { MoreIcon } from "../../ui/icons.js";
@@ -9,16 +10,7 @@ import type { CustomerRow } from "./api.js";
 const dash = "—";
 
 export function CustomerStatusChip({ active }: { active: boolean }): ReactElement {
-  return (
-    <span
-      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-pill px-2 py-0.5 text-caption shadow-sm ${
-        active ? "bg-success-tint text-success" : "bg-neutral-tint text-neutral"
-      }`}
-    >
-      <span aria-hidden="true" className={`size-1.5 rounded-full ${active ? "bg-current" : "border-[1.5px] border-current"}`} />
-      {active ? "Active" : "Inactive"}
-    </span>
-  );
+  return active ? <StatusDot tone="success">Active</StatusDot> : <StatusDot tone="neutral" hollow>Inactive</StatusDot>;
 }
 
 const itemClass =

@@ -2,8 +2,36 @@ import * as React from "react"
 import { cn } from "cn"
 
 /**
+ * True when this element is (or sits inside) a select whose picker list is open. With customizable selects
+ * the list lives in the page, so Escape reaches dialogs too; they use this to let Escape close only the list.
+ * While the list is open Chrome focuses the highlighted <option>, not the <select>, hence `closest`.
+ * `:open` throws in jsdom and older browsers, which means "not open".
+ */
+function isOpenSelect(el: Element | null): boolean {
+  const select = el?.closest("select") ?? null
+  if (select === null) return false
+  try {
+    return select.matches(":open")
+  } catch {
+    return false
+  }
+}
+
+/**
+ * While a select's list is open, Escape belongs to the list. Radix dialogs and drawers listen for Escape on the
+ * document, so this stops the key on the window first (capture phase). It does NOT preventDefault: Chrome must
+ * still close the list. Checked live in Chrome (S47): 1st Escape closes the list, 2nd closes the drawer.
+ */
+function stopEscapeForOpenSelect(event: KeyboardEvent): void {
+  if (event.key === "Escape" && isOpenSelect(document.activeElement)) event.stopPropagation()
+}
+
+if (typeof window !== "undefined") window.addEventListener("keydown", stopEscapeForOpenSelect, { capture: true })
+
+/**
  * A plain (native) select in the shadcn input style. Native on purpose: it works with the keyboard,
  * screen readers and on every browser without extra code. The first option is usually a blank "Select…".
+ * In Chrome 135+ it opens in the app's own style (`appearance: base-select`, styles/app.css; S47-3).
  */
 function Select({ className, ...props }: React.ComponentProps<"select">) {
   return (
@@ -21,4 +49,4 @@ function Select({ className, ...props }: React.ComponentProps<"select">) {
   )
 }
 
-export { Select }
+export { Select, isOpenSelect, stopEscapeForOpenSelect }

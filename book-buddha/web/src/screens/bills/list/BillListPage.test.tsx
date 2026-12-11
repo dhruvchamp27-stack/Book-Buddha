@@ -161,6 +161,7 @@ describe("Bill list: tabs and counts", () => {
     await user.type(screen.getByRole("searchbox", { name: "Search bills" }), "om-77");
     expect(tab("All").textContent).toBe("All1");
     await user.clear(screen.getByRole("searchbox", { name: "Search bills" }));
+    expect(screen.getByRole("combobox", { name: "Filter by supplier" }).getAttribute("data-slot")).toBe("select");
     await user.selectOptions(screen.getByRole("combobox", { name: "Filter by supplier" }), "s2");
     expect(tab("All").textContent).toBe("All2"); // PB-002 and PB-004
     await user.type(screen.getByRole("searchbox", { name: "Search bills" }), "zzz");
@@ -176,14 +177,14 @@ describe("Bill list: rows", () => {
     await ready();
     const pb1 = within(rowFor("PB-001"));
     expect(pb1.getAllByText("18,000.00", { selector: "td" })).toHaveLength(2); // total and paid
-    expect(pb1.getByText("Paid", { selector: "[data-slot=status-chip]" })).toBeTruthy();
+    expect(pb1.getByText("Paid", { selector: "[data-slot=status]" })).toBeTruthy();
     expect(pb1.getByText("0.00")).toBeTruthy();
     expect(pb1.getByText("OM-77")).toBeTruthy();
     expect(pb1.getByText("Om Publishers")).toBeTruthy();
     expect(pb1.getByText("10/10/25")).toBeTruthy();
     const pb2 = within(rowFor("PB-002"));
     expect(pb2.getAllByText("2,950.00")).toHaveLength(2); // total and paid
-    expect(pb2.getByText("Paid", { selector: "[data-slot=status-chip]" })).toBeTruthy();
+    expect(pb2.getByText("Paid", { selector: "[data-slot=status]" })).toBeTruthy();
     const pb4 = within(rowFor("PB-004"));
     expect(pb4.getByText("1,000.00")).toBeTruthy(); // 1,200 - 200
     expect(pb4.getByText("Partly paid")).toBeTruthy();

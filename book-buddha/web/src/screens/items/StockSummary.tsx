@@ -1,17 +1,13 @@
 import type { ReactElement, ReactNode } from "react";
+import { StatusDot, type StatusTone } from "@/components/ui/status-dot";
 import { formatRupees } from "../../lib/format.js";
 import { useLowStock, useStock, type ItemRow } from "./api.js";
 
 export const PANEL = "rounded-md border border-border bg-surface p-ds-6 shadow-md";
 const bar = "rounded-sm bg-surface-sunken motion-safe:animate-pulse";
 
-export function Chip({ tone, hollow, children }: { tone: string; hollow?: boolean; children: ReactNode }): ReactElement {
-  return (
-    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-pill px-2 py-0.5 text-caption shadow-sm ${tone}`}>
-      <span aria-hidden="true" className={`size-1.5 rounded-full ${hollow === true ? "border-[1.5px] border-current" : "bg-current"}`} />
-      {children}
-    </span>
-  );
+export function Chip({ tone, hollow, children }: { tone: StatusTone; hollow?: boolean; children: ReactNode }): ReactElement {
+  return <StatusDot tone={tone} hollow={hollow}>{children}</StatusDot>;
 }
 
 function Figure({ label, children }: { label: string; children: ReactNode }): ReactElement {
@@ -74,7 +70,7 @@ export function StockSummary({ item }: { item: ItemRow }): ReactElement {
           </Figure>
           {isLow && (
             <div className="pt-ds-3">
-              <Chip tone="bg-warning-tint text-warning">Low stock</Chip>
+              <Chip tone="warning">Low stock</Chip>
             </div>
           )}
         </dl>

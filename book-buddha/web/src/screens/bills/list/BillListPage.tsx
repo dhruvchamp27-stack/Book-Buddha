@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState, type ReactElement } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
+import { Select } from "@/components/ui/select";
 import { usePostingConfirm } from "@/components/ui/posting-confirm";
 import { Tip } from "@/components/ui/tooltip";
 import { FOCUS_RING, useBusinesses, useCurrentBusiness } from "../../../app/BusinessSwitcher.js";
@@ -151,11 +152,11 @@ function BillList(): ReactElement {
                 className="min-w-0 flex-1 bg-transparent text-body text-text outline-none placeholder:text-text-muted"
               />
             </label>
-            <select
+            <Select
               aria-label="Filter by supplier"
               value={supplierId}
               onChange={(e) => setSupplier(e.target.value)}
-              className={`h-9 max-w-[260px] rounded-md border border-border-strong bg-surface px-3 text-body shadow-sm ${FOCUS_RING}`}
+              className="max-w-[260px]"
             >
               <option value="">All suppliers</option>
               {supplierChoices.map((s) => (
@@ -163,7 +164,7 @@ function BillList(): ReactElement {
                   {s.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         </div>
         {postProblem !== null && (

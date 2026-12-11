@@ -244,6 +244,7 @@ describe("steps 4 and 5", () => {
     const user = userEvent.setup();
     expect(await screen.findByRole("list", { name: "Bank accounts" })).toBeTruthy();
     await user.type(screen.getByLabelText("Bank account name"), "HDFC Current");
+    expect(screen.getByLabelText("Kind").getAttribute("data-slot")).toBe("select");
     await user.selectOptions(screen.getByLabelText("Kind"), "SAVINGS");
     await user.click(screen.getByRole("button", { name: "Add bank account" }));
     expect(await screen.findByText("HDFC Current")).toBeTruthy();

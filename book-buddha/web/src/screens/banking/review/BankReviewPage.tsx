@@ -23,7 +23,7 @@ const BLOCKED_CODES: readonly string[] = ["SUPPLIER_CREDITS", "UNCATEGORIZED", "
  * Column widths (px), table-fixed, content area = window - 240 sidebar - 2 x 32 padding = 719 at 1024, 959 at 1280.
  *   Date 72 + Money out 108 + Money in 108 + Action 88 = 376 always.
  *   The third column (Suggestion / What it became / Result) is 160.
- *   To review: Suggestion shows from 1280 up: 376 + 160 = 536, so Bank text gets 959 - 536 = 423 at 1280.
+ *   Pending: Suggestion shows from 1280 up: 376 + 160 = 536, so Bank text gets 959 - 536 = 423 at 1280.
  *              Below 1280 it is hidden (its words move into the button's tooltip): Bank text gets 719 - 376 = 343 at 1024.
  *   Posted and Excluded keep their third column at both sizes: Bank text gets 719 - 536 = 183 at 1024 (truncated, full text in the tooltip).
  * Bank text takes whatever is left (no width on its <col>), so the table is never wider than its box: no sideways scroll.
@@ -61,7 +61,7 @@ function Review({ code }: { code: string }): ReactElement {
   const count = toReview.data?.length;
 
   const label: Record<Tab, string> = {
-    review: count === undefined ? "To review" : `To review (${count})`,
+    review: count === undefined ? "Pending" : `Pending (${count})`,
     posted: "Posted",
     excluded: "Excluded",
   };
@@ -185,7 +185,7 @@ function TabBody(props: { tab: Tab; code: string; find: string; clearFind: () =>
       <div className="flex min-h-[180px] flex-col items-center justify-center gap-ds-3 px-ds-4 py-ds-6 text-center text-body text-text-muted">
         {tab === "review" && (
           <>
-            <p>Nothing to review. Import a statement to bring lines in.</p>
+            <p>Nothing pending. Import a statement to bring lines in.</p>
             <Button asChild variant="outline"><Link to={`/banking/${encodeURIComponent(code)}/import`}>Import a statement</Link></Button>
           </>
         )}
@@ -305,7 +305,7 @@ function TabBody(props: { tab: Tab; code: string; find: string; clearFind: () =>
   }
 
   return (
-    <section ref={section} tabIndex={-1} aria-label={tab === "review" ? "To review" : tab === "posted" ? "Posted" : "Excluded"} aria-busy={query.isPending} className={`overflow-hidden rounded-md border border-border bg-surface shadow-md outline-none`}>
+    <section ref={section} tabIndex={-1} aria-label={tab === "review" ? "Pending" : tab === "posted" ? "Posted" : "Excluded"} aria-busy={query.isPending} className={`overflow-hidden rounded-md border border-border bg-surface shadow-md outline-none`}>
       {body}
       {undoFor !== null && (
         <UndoDialog

@@ -1,5 +1,6 @@
 import { useState, type ReactElement, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { StatusDot } from "@/components/ui/status-dot";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { reverseRecord, useToday, type RouteKey } from "./api.js";
 import { useWriter } from "./writer.js";
@@ -52,15 +53,7 @@ export function ReverseButton({ route, id, what }: { route: RouteKey; id: string
 }
 
 export function StatusChip({ reversed }: { reversed: boolean }): ReactElement {
-  return (
-    <span
-      className={`inline-flex items-center whitespace-nowrap rounded-pill px-2 py-0.5 text-caption ${
-        reversed ? "bg-neutral-tint text-neutral" : "bg-success-tint text-success"
-      }`}
-    >
-      {reversed ? "Reversed" : "Live"}
-    </span>
-  );
+  return reversed ? <StatusDot tone="neutral" hollow>Reversed</StatusDot> : <StatusDot tone="success">Live</StatusDot>;
 }
 
 export function SectionCard({ title, hint, children }: { title: string; hint?: string; children: ReactNode }): ReactElement {

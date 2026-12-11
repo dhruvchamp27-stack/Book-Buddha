@@ -369,8 +369,8 @@ function ItemForm({
             <h1 className="truncate text-h1">{existing !== undefined ? existing.name : "New item"}</h1>
             {existing !== undefined && (
               <>
-                {existing.active ? <Chip tone="bg-success-tint text-success">Active</Chip> : <Chip tone="bg-neutral-tint text-neutral" hollow>Inactive</Chip>}
-                {existing.trackStock ? <Chip tone="bg-info-tint text-info">Tracked</Chip> : <Chip tone="bg-neutral-tint text-neutral" hollow>Not tracked</Chip>}
+                {existing.active ? <Chip tone="success">Active</Chip> : <Chip tone="neutral" hollow>Inactive</Chip>}
+                {existing.trackStock ? <Chip tone="info">Tracked</Chip> : <Chip tone="neutral" hollow>Not tracked</Chip>}
               </>
             )}
           </div>

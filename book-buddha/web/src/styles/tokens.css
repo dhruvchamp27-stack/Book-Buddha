@@ -1,10 +1,10 @@
 /* Book Buddha Design System — generated from tokens.json */
 :root, [data-theme="light"] {
-  --bg: #f5f7f2; /* App background (cream). Sits behind every screen; never behind long text blocks without a paper surface. */
+  --bg: #faf7f0; /* App background (cream, S47-5; was grey-green #f5f7f2). Sits behind every screen; never behind long text blocks without a paper surface. */
   --surface: #ffffff; /* Paper: invoices, documents, reports, tables, forms and cards sit on this. Text uses text or text-muted. */
-  --surface-sunken: #eceee7; /* Table header rows, totals rows, inactive wells. Text uses text or text-muted. */
-  --border: #dce1d6; /* Hairline dividers and table row lines. Decorative only; not for control outlines. */
-  --border-strong: #7c8476; /* Outlines of inputs, selects and secondary buttons (3:1 on surface and bg). */
+  --surface-sunken: #f1ece2; /* (warm, S47-7; was #eceee7) Table header rows, totals rows, inactive wells. Text uses text or text-muted. */
+  --border: #e5dfd3; /* (warm, S47-7; was #dce1d6) Hairline dividers and table row lines. Decorative only; not for control outlines. */
+  --border-strong: #857c6e; /* (warm, S47-7; was #7c8476) Outlines of inputs, selects and secondary buttons (4.1:1 on surface, 3.8:1 on bg, 3.5:1 on sunken). */
   --text: #1f2a24; /* Primary text and amounts on bg, surface and surface-sunken. */
   --text-muted: #56615a; /* Secondary text, labels, helper text on bg, surface and surface-sunken. */
   --primary: #1f6b45; /* Brand green. Primary button fill, links, active nav, focus ring. One primary button per screen. */
@@ -23,7 +23,7 @@
   --info: #245a9e; /* Issued, sent, informational. Text on info-tint or surface. */
   --info-tint: #e2ecf8; /* Background of info chips and messages. */
   --neutral: #56615a; /* Draft, cancelled, locked. Text on neutral-tint. */
-  --neutral-tint: #e8ebe3; /* Background of neutral chips. */
+  --neutral-tint: #ede7dc; /* (warm, S47-7; was #e8ebe3) Background of neutral chips. */
   --shadow-sm: 0 1px 2px rgba(31,42,36,0.10); /* Buttons, inputs, chips: a slight lift from the surface. */
   --shadow-md: 0 2px 4px rgba(31,42,36,0.06), 0 6px 16px rgba(31,42,36,0.10); /* Paper, cards and tables resting on the cream background. */
   --shadow-lg: 0 8px 16px rgba(31,42,36,0.10), 0 20px 40px rgba(31,42,36,0.16); /* Things that float: menus, dialogs, toasts. */

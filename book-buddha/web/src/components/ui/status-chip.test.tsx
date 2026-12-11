@@ -17,9 +17,11 @@ describe("DocumentStatusChip", () => {
     render(<DocumentStatusChip status={status} />);
     expect(screen.getByText(word)).toBeTruthy();
   });
-  it("keeps the warning tone for Partly paid", () => {
+  it("shows the word as a dot status with no fill", () => {
     render(<DocumentStatusChip status="PARTLY_PAID" />);
-    expect(screen.getByText("Partly paid").className).toContain("bg-warning-tint text-warning");
+    const el = screen.getByText("Partly paid");
+    expect(el.getAttribute("data-slot")).toBe("status");
+    expect(el.className).not.toContain("rounded-pill");
   });
 });
 

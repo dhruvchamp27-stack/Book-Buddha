@@ -3,6 +3,7 @@ import { useState, type FormEvent, type ReactElement, type ReactNode } from "rea
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { useBusinessesQuery, useCompany, useCompanyQuery } from "../../app/BusinessSwitcher.js";
 import { apiGet, apiPost } from "../../lib/api.js";
@@ -16,8 +17,6 @@ import { SetupFrame } from "./SetupFrame.js";
  */
 
 const TOTAL_STEPS = 5;
-const SELECT_CLASS =
-  "h-9 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
 interface FinancialYearRow {
   id: string;
@@ -576,13 +575,13 @@ function BankStep({ onBack, onFinish }: { onBack(): void; onFinish(): Promise<vo
         </Field>
         <Field>
           <FieldLabel htmlFor="bank-kind">Kind</FieldLabel>
-          <select id="bank-kind" className={SELECT_CLASS} value={kind} onChange={(e) => setKind(e.target.value)}>
+          <Select id="bank-kind" value={kind} onChange={(e) => setKind(e.target.value)}>
             {BANK_KINDS.map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <div>
           <Button type="button" variant="outline" onClick={() => void add()}>

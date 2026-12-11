@@ -2,6 +2,7 @@ import type { ReactElement, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MoneyText } from "@/components/ui/money-text";
+import { StatusDot } from "@/components/ui/status-dot";
 import { Select } from "@/components/ui/select";
 import { ApiError } from "../../../lib/api.js";
 import type { MoneyAccount, MovementStatus } from "./api.js";
@@ -29,12 +30,7 @@ export function Field(props: { id: string; label: string; error?: string | undef
 
 /** Posted or Cancelled, in words (never colour alone). */
 export function StatusChip({ status }: { status: MovementStatus }): ReactElement {
-  const cancelled = status === "CANCELLED";
-  return (
-    <span className={`inline-flex h-6 items-center rounded-pill px-2 text-caption ${cancelled ? "bg-surface-sunken text-text-muted" : "bg-primary-tint text-primary"}`}>
-      {cancelled ? "Cancelled" : "Posted"}
-    </span>
-  );
+  return status === "CANCELLED" ? <StatusDot tone="neutral">Cancelled</StatusDot> : <StatusDot tone="primary">Posted</StatusDot>;
 }
 
 /** An account picker with the account's book balance (the server's figure) beside it once one is chosen. */

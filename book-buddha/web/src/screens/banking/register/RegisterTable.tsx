@@ -105,7 +105,7 @@ export function RegisterTable({
                 <td className={`${TD} tabular-nums`}>{formatDateShort(row.entryDate) || "—"}</td>
                 <td className={TD}>
                   <Tip whenTruncated label={type}>
-                    <span className="block max-w-full truncate rounded-pill bg-surface-sunken px-2 py-0.5 text-caption">{type}</span>
+                    <span className="block max-w-full truncate">{type}</span>
                   </Tip>
                 </td>
                 <td className={TD}>

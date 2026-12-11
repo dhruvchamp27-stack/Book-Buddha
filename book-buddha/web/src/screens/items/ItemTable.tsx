@@ -1,6 +1,7 @@
 import { DropdownMenu } from "radix-ui";
 import type { KeyboardEvent, MouseEvent, ReactElement } from "react";
 import { Link, useNavigate } from "react-router";
+import { StatusDot } from "@/components/ui/status-dot";
 import { Tip } from "@/components/ui/tooltip";
 import { FOCUS_RING } from "../../app/BusinessSwitcher.js";
 import { formatRupees } from "../../lib/format.js";
@@ -15,11 +16,7 @@ const itemClass =
   "data-[highlighted]:bg-surface-sunken data-[highlighted]:outline-2 data-[highlighted]:-outline-offset-2 data-[highlighted]:outline-primary";
 
 export function LowStockChip(): ReactElement {
-  return (
-    <span className="inline-flex items-center whitespace-nowrap rounded-pill bg-warning-tint px-2 py-0.5 text-caption text-warning shadow-sm">
-      Low stock
-    </span>
-  );
+  return <StatusDot tone="warning">Low stock</StatusDot>;
 }
 
 function RowMenu({
