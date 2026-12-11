@@ -61,8 +61,8 @@ export interface PurchaseBillInput {
   readonly id?: string;
   readonly businessId: string;
   readonly supplierId: string;
-  /** Optional project (fair); must belong to the business's company. Fixed once finalized. */
-  readonly fairId?: string;
+  /** Optional project; must belong to the business's company. Fixed once finalized. */
+  readonly projectId?: string;
   readonly number: string;
   readonly supplierInvoiceNumber?: string;
   /** YYYY-MM-DD */
@@ -99,8 +99,8 @@ export interface PurchaseBillRecord {
   readonly taxRateBasisPoints: number;
   readonly paymentAccount: PurchasePaymentAccount;
   readonly status: PurchaseDocumentStatus;
-  /** Present only when the bill is tagged to a project (fair). */
-  readonly fairId?: string;
+  /** Present only when the bill is tagged to a project. */
+  readonly projectId?: string;
   readonly lines: readonly PurchaseBillLine[];
   /** The lines, before the header discount and extra charge. */
   readonly subtotalPaise: number;
@@ -125,8 +125,8 @@ export interface ExpenseInput {
   readonly businessId: string;
   readonly supplierId?: string;
   readonly categoryId?: string;
-  /** Optional project (fair); must belong to the business's company. Fixed once finalized. */
-  readonly fairId?: string;
+  /** Optional project; must belong to the business's company. Fixed once finalized. */
+  readonly projectId?: string;
   readonly number: string;
   /** YYYY-MM-DD */
   readonly expenseDate: string;
@@ -152,8 +152,8 @@ export interface ExpenseRecord {
   readonly taxRateBasisPoints: number;
   readonly paymentAccount: PurchasePaymentAccount;
   readonly status: PurchaseDocumentStatus;
-  /** Present only when the expense is tagged to a project (fair). */
-  readonly fairId?: string;
+  /** Present only when the expense is tagged to a project. */
+  readonly projectId?: string;
   readonly taxPaise: number;
   /** I-Q6: the typed round-off (0 when none). */
   readonly roundOffPaise: number;

@@ -13,39 +13,39 @@ import { todayAt } from "./test-clock.js";
  */
 
 const BACKDATED = { confirmBackdatedMonth: true } as const;
-const ACCOUNTS = ["CUSTOMER_CREDITS", "RECEIVABLES", "INTER_FAIR_CLEARING"] as const;
+const ACCOUNTS = ["CUSTOMER_CREDITS", "RECEIVABLES", "INTER_PROJECT_CLEARING"] as const;
 
-function world(fairs = false) {
+function world(projects = false) {
   const r = new AccountingRepository(":memory:", todayAt("2026-01-05"));
   const companyId = r.createCompany({ name: "Co", accountingBasis: "ACCRUAL" });
   const businessId = r.createBusiness({ companyId, name: "Books" });
   const customerId = r.createCustomer({ companyId, name: "Ramesh" });
   const itemId = r.createItem({ companyId, name: "Novel", unit: "each", trackStock: false });
-  const fairA = fairs ? r.createFair({ companyId, hostCustomerId: customerId, name: "Fair A" }) : undefined;
-  const fairB = fairs ? r.createFair({ companyId, hostCustomerId: customerId, name: "Fair B" }) : undefined;
-  const bal = (account: string, fairId?: string): number =>
+  const projectA = projects ? r.createProject({ companyId, customerId: customerId, name: "Project A" }) : undefined;
+  const projectB = projects ? r.createProject({ companyId, customerId: customerId, name: "Project B" }) : undefined;
+  const bal = (account: string, projectId?: string): number =>
     (
       r.db
         .prepare(
           `SELECT COALESCE(SUM(jl.debit_paise), 0) - COALESCE(SUM(jl.credit_paise), 0) AS b
              FROM journal_lines jl JOIN journal_entries je ON je.id = jl.journal_entry_id
-            WHERE jl.account = ? AND (? IS NULL OR je.fair_id = ?)`,
+            WHERE jl.account = ? AND (? IS NULL OR je.project_id = ?)`,
         )
-        .get(account, fairId ?? null, fairId ?? null) as { b: number }
+        .get(account, projectId ?? null, projectId ?? null) as { b: number }
     ).b;
   const snapshot = (): Record<string, number> => {
     const out: Record<string, number> = {};
-    for (const scope of [undefined, fairA, fairB]) {
+    for (const scope of [undefined, projectA, projectB]) {
       for (const a of ACCOUNTS) out[`${scope ?? "ALL"}|${a}`] = bal(a, scope);
     }
     return out;
   };
   const audit = (action: string): number =>
     (r.db.prepare("SELECT COUNT(*) AS n FROM audit_events WHERE action = ?").get(action) as { n: number }).n;
-  const invoice = (id: string, date: string, fairId?: string): void => {
+  const invoice = (id: string, date: string, projectId?: string): void => {
     r.saveDraft({
       id, number: id, businessId, customerId, paymentAccount: "RECEIVABLES", status: "DRAFT",
-      taxType: "NONE", taxRateBasisPoints: 0, invoiceDate: date, ...(fairId === undefined ? {} : { fairId }),
+      taxType: "NONE", taxRateBasisPoints: 0, invoiceDate: date, ...(projectId === undefined ? {} : { projectId }),
       lines: [{ itemId, description: "Line", quantity: 1, unitPricePaise: 100_000 }],
     });
     r.finalizeInvoice(id, BACKDATED);
@@ -53,21 +53,21 @@ function world(fairs = false) {
   const owed = (invoiceId: string): number =>
     openCustomerItemRows(r.db, { includeSettled: true }).find((x) => x.documentId === invoiceId)?.outstandingPaise ?? -1;
   /** INV-001 paid, CN-001 30,000, INV-002 unpaid; returns the snapshot just before the apply. */
-  const setup = (fairOf1?: string, fairOf2?: string): Record<string, number> => {
-    invoice("INV-001", "2025-12-01", fairOf1);
+  const setup = (projectOf1?: string, projectOf2?: string): Record<string, number> => {
+    invoice("INV-001", "2025-12-01", projectOf1);
     r.recordPayment("INV-001", 100_000, "2025-12-05", {}, BACKDATED);
     r.saveCreditNote({
       id: "CN-001", invoiceId: "INV-001", number: "CN-001", reason: "Return", noteDate: "2025-12-10", status: "DRAFT",
       lines: [{ itemId, description: "Returned", quantity: 1, unitPricePaise: 30_000 }],
     });
     r.finalizeCreditNote("CN-001", BACKDATED);
-    invoice("INV-002", "2025-12-15", fairOf2);
+    invoice("INV-002", "2025-12-15", projectOf2);
     return snapshot();
   };
   const apply = (): void => {
     r.applyCreditNote({ id: "AP-1", creditNoteId: "CN-001", invoiceId: "INV-002", amountPaise: 30_000, appliedOn: "2025-12-20", ...BACKDATED });
   };
-  return { r, customerId, fairA, fairB, bal, snapshot, audit, owed, setup, apply };
+  return { r, customerId, projectA, projectB, bal, snapshot, audit, owed, setup, apply };
 }
 
 describe("A2: undo a credit-note use", () => {
@@ -120,17 +120,17 @@ describe("A2: undo a credit-note use", () => {
     expect(() => w.r.unapplyCreditNote({ id: "AP-1", reversedOn: "2025-12-28", ...BACKDATED })).not.toThrow();
   });
 
-  it("cross-fair undo restores each fair", () => {
+  it("cross-project undo restores each project", () => {
     const w = world(true);
-    const before = w.setup(w.fairA, w.fairB);
+    const before = w.setup(w.projectA, w.projectB);
     w.apply();
     expect(w.snapshot()).not.toEqual(before);
     const reversal = w.r.unapplyCreditNote({ id: "AP-1", reversedOn: "2026-01-05" });
     expect(reversal.id).toBe("je-credit-unapply-AP-1-target");
     expect(w.r.db.prepare("SELECT reversal_entry_id FROM credit_note_applications WHERE id = 'AP-1'").get())
       .toEqual({ reversal_entry_id: "je-credit-unapply-AP-1-target" });
-    expect(w.r.db.prepare("SELECT fair_id FROM journal_entries WHERE id = 'je-credit-unapply-AP-1-source'").get()).toEqual({ fair_id: w.fairA });
-    expect(w.r.db.prepare("SELECT fair_id FROM journal_entries WHERE id = 'je-credit-unapply-AP-1-target'").get()).toEqual({ fair_id: w.fairB });
+    expect(w.r.db.prepare("SELECT project_id FROM journal_entries WHERE id = 'je-credit-unapply-AP-1-source'").get()).toEqual({ project_id: w.projectA });
+    expect(w.r.db.prepare("SELECT project_id FROM journal_entries WHERE id = 'je-credit-unapply-AP-1-target'").get()).toEqual({ project_id: w.projectB });
     expect(w.snapshot()).toEqual(before);
   });
 

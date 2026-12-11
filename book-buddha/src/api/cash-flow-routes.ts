@@ -1,7 +1,7 @@
 /**
  * HTTP for the Cash Flow Statement (direct method, S17-6).
  *
- *   GET /reports/cash-flow?businessId=&fairId=&from=&to=      (fromDate / toDate accepted as aliases)
+ *   GET /reports/cash-flow?businessId=&projectId=&from=&to=      (fromDate / toDate accepted as aliases)
  *   PUT /chart-accounts/:code/cash-flow-section               { section: OPERATING|INVESTING|FINANCING|null }
  *
  * Kept out of `server.ts`; the orchestrator wires `registerCashFlowRoutes(app, { repository })`.
@@ -21,7 +21,7 @@ const id = z.string().trim().min(1);
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date written as YYYY-MM-DD.");
 const query = z.object({
   businessId: id.optional(),
-  fairId: id.optional(),
+  projectId: id.optional(),
   from: date.optional(),
   to: date.optional(),
   fromDate: date.optional(),
@@ -42,7 +42,7 @@ export function registerCashFlowRoutes(app: FastifyInstance, context: CashFlowRo
 
   app.get("/reports/cash-flow", async (request) => {
     const q = parse(query, request.query, "query");
-    return getCashFlow(db, { businessId: q.businessId, fairId: q.fairId, from: q.from ?? q.fromDate, to: q.to ?? q.toDate });
+    return getCashFlow(db, { businessId: q.businessId, projectId: q.projectId, from: q.from ?? q.fromDate, to: q.to ?? q.toDate });
   });
 
   app.put<{ Params: { code: string } }>("/chart-accounts/:code/cash-flow-section", async (request) => {

@@ -50,7 +50,7 @@ export interface InvoiceDetail {
   taxType: "NONE" | "CGST_SGST" | "IGST";
   taxRateBasisPoints: number;
   roundOffPaise: number;
-  fairId?: string | null;
+  projectId?: string | null;
   buyerName?: string | null;
   buyerContact?: string | null;
   paymentAccount: "CASH" | "RECEIVABLES";

@@ -228,7 +228,7 @@ describe("R8: what the bill now totals", () => {
       expect(saved?.taxPaise).toBe(15300);
       expect(saved?.totalPaise).toBe(100300);
 
-      // The read side and the posted entry agree -- the bug class that produced the fair-sales
+      // The read side and the posted entry agree -- the bug class that produced the project-sales
       // discrepancy was exactly a second copy of a formula drifting from the first.
       expect(balancePaise(w.repository, "PAYABLES")).toBe(-100300);
       expect(balancePaise(w.repository, "PURCHASE_EXTRA_CHARGES")).toBe(5000);

@@ -8,7 +8,7 @@ import { listStatementLines, type LineSuggestion, type StatementLine } from "./s
 
 /**
  * R12g bank rules. PRE-FILL ONLY (FD section D5): a rule PROPOSES an account / transfer / business /
- * fair / party for a statement line; the user still confirms in the review queue (12f). Nothing
+ * project / party for a statement line; the user still confirms in the review queue (12f). Nothing
  * here writes a journal, a voucher, a link or a line status. Rules are configuration, so a delete
  * is a hard delete, audited with the before-values.
  */
@@ -36,7 +36,7 @@ export interface BankRuleDraft {
   readonly action: BankRuleAction;
   readonly targetAccount: string;
   readonly businessId?: string | null | undefined;
-  readonly fairId?: string | null | undefined;
+  readonly projectId?: string | null | undefined;
   readonly partyName?: string | null | undefined;
   readonly memo?: string | null | undefined;
   readonly conditions: readonly BankRuleCondition[];
@@ -57,7 +57,7 @@ export interface BankRule {
   readonly action: BankRuleAction;
   readonly targetAccount: string;
   readonly businessId: string | null;
-  readonly fairId: string | null;
+  readonly projectId: string | null;
   readonly partyName: string | null;
   readonly memo: string | null;
   readonly conditions: readonly { field: ConditionField; operator: ConditionOperator; valueText: string | null; valuePaise: number | null }[];
@@ -68,7 +68,7 @@ export interface BankRule {
 interface RuleRow {
   id: string; company_id: string; name: string; priority: number; active: number; account_scope: string | null;
   direction: string; match_mode: string; action: string; target_account: string; business_id: string | null;
-  fair_id: string | null; party_name: string | null; memo: string | null; created_at: string; updated_at: string;
+  project_id: string | null; party_name: string | null; memo: string | null; created_at: string; updated_at: string;
 }
 interface CondRow { rule_id: string; position: number; field: string; operator: string; value_text: string | null; value_paise: number | null }
 
@@ -100,7 +100,7 @@ function loadRules(db: Database.Database, where: string, ...params: unknown[]): 
       action: row.action as BankRuleAction,
       targetAccount: row.target_account,
       businessId: row.business_id,
-      fairId: row.fair_id,
+      projectId: row.project_id,
       partyName: row.party_name,
       memo: row.memo,
       conditions: conds.map((c) => ({
@@ -175,7 +175,7 @@ export function suggestFor(db: Database.Database, line: StatementLine): LineSugg
       action: rule.action,
       accountCode: rule.targetAccount,
       businessId: rule.businessId,
-      fairId: rule.fairId,
+      projectId: rule.projectId,
       partyName: rule.partyName,
       memo: rule.memo,
     };
@@ -212,7 +212,7 @@ interface Clean {
   action: BankRuleAction;
   targetAccount: string;
   businessId: string | null;
-  fairId: string | null;
+  projectId: string | null;
   partyName: string | null;
   memo: string | null;
   conditions: { field: ConditionField; operator: ConditionOperator; valueText: string | null; valuePaise: number | null }[];
@@ -293,7 +293,7 @@ function normaliseDraft(db: Database.Database, companyId: string, draft: BankRul
 
   return {
     name, accountScope, direction, matchMode, action: draft.action, targetAccount, businessId,
-    fairId: blankToNull(draft.fairId), partyName: blankToNull(draft.partyName), memo: blankToNull(draft.memo),
+    projectId: blankToNull(draft.projectId), partyName: blankToNull(draft.partyName), memo: blankToNull(draft.memo),
     conditions,
     shape: { accountScope, direction, matchMode, conditions },
   };
@@ -301,7 +301,7 @@ function normaliseDraft(db: Database.Database, companyId: string, draft: BankRul
 
 const draftOf = (rule: BankRule): BankRuleDraft => ({
   name: rule.name, accountScope: rule.accountScope, direction: rule.direction, matchMode: rule.matchMode,
-  action: rule.action, targetAccount: rule.targetAccount, businessId: rule.businessId, fairId: rule.fairId,
+  action: rule.action, targetAccount: rule.targetAccount, businessId: rule.businessId, projectId: rule.projectId,
   partyName: rule.partyName, memo: rule.memo, conditions: rule.conditions,
 });
 
@@ -326,10 +326,10 @@ export function createBankRule(db: Database.Database, companyId: string, draft: 
     const now = new Date().toISOString();
     db.prepare(
       `INSERT INTO bank_rules (id, company_id, name, priority, active, account_scope, direction, match_mode, action,
-         target_account, business_id, fair_id, party_name, memo, created_at, updated_at)
+         target_account, business_id, project_id, party_name, memo, created_at, updated_at)
        VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).run(id, companyId, clean.name, last.p + 1, clean.accountScope, clean.direction, clean.matchMode, clean.action,
-      clean.targetAccount, clean.businessId, clean.fairId, clean.partyName, clean.memo, now, now);
+      clean.targetAccount, clean.businessId, clean.projectId, clean.partyName, clean.memo, now, now);
     writeConditions(db, id, clean.conditions);
     const created = getRule(db, companyId, id);
     appendAuditEvent(db, { action: "BANK_RULE_CREATED", entityId: id, entityType: "bank_rule", companyId, occurredAt: now, afterValues: snapshot(created) });
@@ -349,9 +349,9 @@ export function updateBankRule(db: Database.Database, companyId: string, id: str
     const now = new Date().toISOString();
     db.prepare(
       `UPDATE bank_rules SET name = ?, account_scope = ?, direction = ?, match_mode = ?, action = ?, target_account = ?,
-         business_id = ?, fair_id = ?, party_name = ?, memo = ?, updated_at = ? WHERE id = ?`,
+         business_id = ?, project_id = ?, party_name = ?, memo = ?, updated_at = ? WHERE id = ?`,
     ).run(clean.name, clean.accountScope, clean.direction, clean.matchMode, clean.action, clean.targetAccount,
-      clean.businessId, clean.fairId, clean.partyName, clean.memo, now, id);
+      clean.businessId, clean.projectId, clean.partyName, clean.memo, now, id);
     writeConditions(db, id, clean.conditions);
     const after = getRule(db, companyId, id);
     appendAuditEvent(db, { action: "BANK_RULE_UPDATED", entityId: id, entityType: "bank_rule", companyId, occurredAt: now, beforeValues: snapshot(before), afterValues: snapshot(after) });

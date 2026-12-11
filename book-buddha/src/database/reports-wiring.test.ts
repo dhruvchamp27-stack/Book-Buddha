@@ -23,7 +23,7 @@ interface World {
   customerId: string;
   otherCustomerId: string;
   itemId: string;
-  fairId: string;
+  projectId: string;
 }
 
 function setup(): World {
@@ -34,12 +34,12 @@ function setup(): World {
   const customerId = repository.createCustomer({ companyId, name: "Asha" });
   const otherCustomerId = repository.createCustomer({ companyId, name: "Biju" });
   const itemId = repository.createItem({ companyId, name: "Novel", unit: "each", trackStock: false });
-  const fairId = repository.createFair({ companyId, hostCustomerId: customerId, name: "Kochi Fair" });
-  return { repository, companyId, businessId, otherBusinessId, customerId, otherCustomerId, itemId, fairId };
+  const projectId = repository.createProject({ companyId, customerId: customerId, name: "Kochi Project" });
+  return { repository, companyId, businessId, otherBusinessId, customerId, otherCustomerId, itemId, projectId };
 }
 
 function invoice(
-  w: World, id: string, opts: { businessId?: string; customerId?: string; date: string; paise: number; fairId?: string },
+  w: World, id: string, opts: { businessId?: string; customerId?: string; date: string; paise: number; projectId?: string },
 ): Invoice {
   return {
     id, number: id,
@@ -50,7 +50,7 @@ function invoice(
     paymentAccount: "RECEIVABLES",
     taxType: "NONE",
     taxRateBasisPoints: 0,
-    ...(opts.fairId === undefined ? {} : { fairId: opts.fairId }),
+    ...(opts.projectId === undefined ? {} : { projectId: opts.projectId }),
     lines: [{ itemId: w.itemId, description: "Novel", quantity: 1, unitPricePaise: opts.paise }],
   };
 }
@@ -58,17 +58,17 @@ function invoice(
 /**
  * Hand-worked books, all ACCRUAL, no GST:
  *
- *   INV-1  2026-05-10  Books       Asha   60000   tagged to the Kochi fair
+ *   INV-1  2026-05-10  Books       Asha   60000   tagged to the Kochi project
  *   INV-2  2026-06-20  Books       Biju   30000
  *   INV-3  2026-07-05  Stationery  Asha   10000
  *   CN-1   against INV-1, 20000 returned
  *
  * So: all sales 100000 gross, 20000 returned, 80000 net. Books is 90000 gross / 70000 net.
- * Asha is 70000 gross / 50000 net. The Kochi fair is 60000 gross / 40000 net.
+ * Asha is 70000 gross / 50000 net. The Kochi project is 60000 gross / 40000 net.
  */
 function books(): World {
   const w = setup();
-  w.repository.saveDraft(invoice(w, "INV-1", { date: "2026-05-10", paise: 60000, fairId: w.fairId }));
+  w.repository.saveDraft(invoice(w, "INV-1", { date: "2026-05-10", paise: 60000, projectId: w.projectId }));
   w.repository.finalizeInvoice("INV-1", { confirmBackdatedMonth: true });
   w.repository.saveDraft(invoice(w, "INV-2", { date: "2026-06-20", paise: 30000, customerId: w.otherCustomerId }));
   w.repository.finalizeInvoice("INV-2", { confirmBackdatedMonth: true });
@@ -93,7 +93,7 @@ function api(w: World) {
 const WIRED_ROUTES = [
   "/reports/sales-by-customer",
   "/reports/sales-by-business",
-  "/reports/sales-by-fair",
+  "/reports/sales-by-project",
   "/reports/sales-by-tax",
   "/reports/credit-notes",
   "/reports/sales-returns",
@@ -125,7 +125,7 @@ describe("R7b: the sales and transaction reports are reachable over HTTP", () =>
     }
   });
 
-  it("nets credit notes off sales, by customer, business and fair, as hand-worked", async () => {
+  it("nets credit notes off sales, by customer, business and project, as hand-worked", async () => {
     const w = books();
     try {
       const get = api(w);
@@ -146,10 +146,10 @@ describe("R7b: the sales and transaction reports are reachable over HTTP", () =>
       expect(byBusiness.totals.invoicedPaise).toBe(90000); // INV-1 + INV-2
       expect(byBusiness.totals.netSalesPaise).toBe(70000);
 
-      const byFair = (await get(`/reports/sales-by-fair?fairId=${w.fairId}`))
+      const byProject = (await get(`/reports/sales-by-project?projectId=${w.projectId}`))
         .json<{ totals: { invoicedPaise: number; netSalesPaise: number } }>();
-      expect(byFair.totals.invoicedPaise).toBe(60000); // INV-1 alone
-      expect(byFair.totals.netSalesPaise).toBe(40000);
+      expect(byProject.totals.invoicedPaise).toBe(60000); // INV-1 alone
+      expect(byProject.totals.netSalesPaise).toBe(40000);
     } finally {
       w.repository.close();
     }
@@ -281,7 +281,7 @@ describe("Session 12: customer statement, balance detail, collections and item p
     }
   });
 
-  it("refuses a missing customerId, an unknown key and an unknown customer or fair with 400, never 500", async () => {
+  it("refuses a missing customerId, an unknown key and an unknown customer or project with 400, never 500", async () => {
     const w = books();
     try {
       const get = api(w);
@@ -291,26 +291,26 @@ describe("Session 12: customer statement, balance detail, collections and item p
       expect((await get("/reports/collections?nonsense=1")).statusCode).toBe(400);
       expect((await get("/reports/item-profitability?nonsense=1")).statusCode).toBe(400);
       expect((await get("/reports/customer-statement?customerId=no-such-customer")).statusCode).toBe(400);
-      expect((await get("/reports/customer-balance-detail?fairId=no-such-fair")).statusCode).toBe(400);
-      expect((await get("/reports/receivables?fairId=no-such-fair")).statusCode).toBe(400);
+      expect((await get("/reports/customer-balance-detail?projectId=no-such-project")).statusCode).toBe(400);
+      expect((await get("/reports/receivables?projectId=no-such-project")).statusCode).toBe(400);
     } finally {
       w.repository.close();
     }
   });
 
-  it("receivables and balance detail agree, consolidated and under a fair", async () => {
+  it("receivables and balance detail agree, consolidated and under a project", async () => {
     const w = books();
     try {
       const get = api(w);
       const sum = (rows: Array<{ outstandingPaise: number }>): number => rows.reduce((t, r) => t + r.outstandingPaise, 0);
-      for (const query of ["", `?fairId=${w.fairId}`]) {
+      for (const query of ["", `?projectId=${w.projectId}`]) {
         const receivables = (await get(`/reports/receivables${query}`)).json<Array<{ outstandingPaise: number }>>();
         const detail = (await get(`/reports/customer-balance-detail${query}`)).json<Balance>();
         expect(detail.totalPaise).toBe(sum(receivables));
       }
-      // Under the Kochi fair only INV-1 (60000 less its 20000 credit note) is in scope.
-      const fair = (await get(`/reports/customer-balance-detail?fairId=${w.fairId}`)).json<Balance>();
-      expect(fair.totalPaise).toBe(40000);
+      // Under the Kochi project only INV-1 (60000 less its 20000 credit note) is in scope.
+      const project = (await get(`/reports/customer-balance-detail?projectId=${w.projectId}`)).json<Balance>();
+      expect(project.totalPaise).toBe(40000);
     } finally {
       w.repository.close();
     }

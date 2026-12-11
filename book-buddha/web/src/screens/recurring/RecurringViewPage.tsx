@@ -7,7 +7,7 @@ import { useCurrentBusiness } from "../../app/BusinessSwitcher.js";
 import { ApiError } from "../../lib/api.js";
 import { formatDateShort } from "../../lib/date-entry.js";
 import { useAppToday } from "../invoices/api.js";
-import { useCustomers, useFairs, useTotalsPreview } from "../invoices/editor/editor-api.js";
+import { useCustomers, useProjects, useTotalsPreview } from "../invoices/editor/editor-api.js";
 import { bpToPercent, TAX_TYPE_LABELS } from "../invoices/editor/form-state.js";
 import { TotalsPanel } from "../invoices/editor/TotalsPanel.js";
 import {
@@ -27,7 +27,7 @@ export function RecurringViewPage(): ReactElement {
   const one = useRecurringOne(id);
   const t = one.data;
   const customers = useCustomers(companyId).data ?? [];
-  const fairs = useFairs(companyId).data ?? [];
+  const projects = useProjects(companyId).data ?? [];
   const actions = useTemplateActions(businessId);
   const [error, setError] = useState<string | undefined>(undefined);
   const [confirming, setConfirming] = useState(false);
@@ -52,7 +52,7 @@ export function RecurringViewPage(): ReactElement {
 
   const status = statusOf(t);
   const customer = customers.find((c) => c.id === t.customerId)?.name ?? "Customer";
-  const fair = t.fairId === undefined ? undefined : fairs.find((f) => f.id === t.fairId)?.name;
+  const project = t.projectId === undefined ? undefined : projects.find((f) => f.id === t.projectId)?.name;
   const taxLabel = TAX_TYPE_LABELS.find(([k]) => k === t.taxType)?.[1] ?? t.taxType;
   const busy = actions.patch.isPending || actions.stop.isPending;
   const upcoming = t.active ? nextRunDates(t.nextRunDate, t.frequency, t.intervalCount, t.startDate, t.endDate) : [];
@@ -112,7 +112,7 @@ export function RecurringViewPage(): ReactElement {
         <h2 className="text-h2">Each invoice</h2>
         <dl className="m-0 flex flex-wrap gap-x-ds-6 gap-y-ds-2 text-body">
           <div><dt className="text-small text-text-muted">Customer</dt><dd className="m-0">{customer}</dd></div>
-          {fair !== undefined && <div><dt className="text-small text-text-muted">Fair</dt><dd className="m-0">{fair}</dd></div>}
+          {project !== undefined && <div><dt className="text-small text-text-muted">Project</dt><dd className="m-0">{project}</dd></div>}
           <div><dt className="text-small text-text-muted">GST</dt><dd className="m-0">{taxLabel}{t.taxType !== "NONE" ? ` ${bpToPercent(t.taxRateBasisPoints)}%` : ""}</dd></div>
           <div><dt className="text-small text-text-muted">Payment</dt><dd className="m-0">{t.paymentAccount === "CASH" ? "Paid now (cash)" : "On credit"}</dd></div>
           {t.paymentTerms !== undefined && <div><dt className="text-small text-text-muted">Terms</dt><dd className="m-0">{t.paymentTerms}</dd></div>}

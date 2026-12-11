@@ -53,7 +53,7 @@ beforeEach(() => {
       if (path === "/customers") return json([
         { id: "c1", name: "Raman", active: true }, { id: "c2", name: "Sunrise School", active: true }, { id: "c3", name: "Old Co", active: false },
       ]);
-      if (path === "/fairs") return json([{ id: "f1", name: "Book fair Oct", hostCustomerId: "c2", active: true }]);
+      if (path === "/projects") return json([{ id: "f1", name: "Book fair Oct", customerId: "c2", active: true }]);
       if (path === "/items") return json([{ id: "it1", name: "Atlas of India", description: null, sellingPricePaise: 45000, defaultTaxRateBasisPoints: 1200, active: true }]);
       if (path === "/bank-accounts") return json({ bankAccounts: [{ code: "BANK", name: "Bank", type: "ASSET", active: true }] });
       if (path === "/payment-modes") return json({ paymentModes: [{ code: "UPI", label: "UPI", active: true }] });
@@ -156,13 +156,13 @@ describe("Invoice editor", () => {
     expect((screen.getByLabelText("Terms") as HTMLSelectElement).value).toBe("CUSTOM");
   });
 
-  it("picking a fair locks the customer to the host and shows the note and buyer fields", async () => {
+  it("picking a project locks the customer to the project's customer and shows the note and buyer fields", async () => {
     const { user } = await ready();
-    await user.selectOptions(screen.getByLabelText("Fair (optional)"), "f1");
+    await user.selectOptions(screen.getByLabelText("Project (optional)"), "f1");
     const customer = screen.getByLabelText(/^Customer/) as HTMLSelectElement;
     expect(customer.value).toBe("c2");
     expect(customer.disabled).toBe(true);
-    expect(screen.getByText("Fair invoices go to the host customer")).toBeTruthy();
+    expect(screen.getByText("Project invoices go to the project's customer")).toBeTruthy();
     expect(screen.getByLabelText("Buyer name")).toBeTruthy();
   });
 

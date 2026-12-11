@@ -125,7 +125,7 @@ describe("document import kinds: shape", () => {
     const labels = kindOf("invoices").fields.map((f) => f.label);
     expect(labels).toEqual([
       "Number", "Invoice date", "Due date", "Customer", "Status", "Item", "Description", "Quantity", "Unit price",
-      "Discount", "Extra charge", "Tax type", "Tax rate", "Line tax rate", "Round-off", "Fair", "Notes", "Before opening", // accepted, ignored (S21-3)
+      "Discount", "Extra charge", "Tax type", "Tax rate", "Line tax rate", "Round-off", "Project", "Notes", "Before opening", // accepted, ignored (S21-3)
     ]);
     expect(kindOf("credit-notes").fields.map((f) => f.label)).toEqual([
       "Number", "Invoice number", "Note date", "Reason", "Status", "Item", "Description", "Quantity", "Unit price", "Line tax rate", "Round-off", "Before opening",
@@ -193,12 +193,12 @@ describe("invoices", () => {
       ["Extra charge", { extraCharge: "10" }],
       ["Tax type", { taxType: "IGST" }],
       ["Tax rate", { taxRate: "12" }],
-      ["Fair", { fair: "Some Fair" }],
+      ["Project", { project: "Some Project" }],
     ];
     for (const [label, change] of cases) {
       const rows = [
-        row(2, { ...head("INV-X", { dueDate: "2026-11-30", discount: "5", extraCharge: "5", taxType: "CGST_SGST", taxRate: "18", fair: "" }), description: "One", quantity: "1", unitPrice: "100" }),
-        row(3, { ...head("INV-X", { dueDate: "2026-11-30", discount: "5", extraCharge: "5", taxType: "CGST_SGST", taxRate: "18", fair: "" }), ...change, description: "Two", quantity: "1", unitPrice: "100" }),
+        row(2, { ...head("INV-X", { dueDate: "2026-11-30", discount: "5", extraCharge: "5", taxType: "CGST_SGST", taxRate: "18", project: "" }), description: "One", quantity: "1", unitPrice: "100" }),
+        row(3, { ...head("INV-X", { dueDate: "2026-11-30", discount: "5", extraCharge: "5", taxType: "CGST_SGST", taxRate: "18", project: "" }), ...change, description: "Two", quantity: "1", unitPrice: "100" }),
       ];
       const message = failureOf(() => post(w, "invoices", rows));
       expect(message, label).toContain(`"${label}"`);
@@ -282,12 +282,12 @@ describe("invoices", () => {
     expect({ n: invoiceCount(w), rec: trial(w, "RECEIVABLES"), stock: atlasOnHand(w) }).toEqual(snapshot);
   });
 
-  it("fails naming an unknown customer, item or fair, and a locked financial year, leaving nothing behind", () => {
+  it("fails naming an unknown customer, item or project, and a locked financial year, leaving nothing behind", () => {
     const w = world();
     const line = { description: "Book", quantity: "1", unitPrice: "100" };
     expect(failureOf(() => post(w, "invoices", [row(2, { ...head("I1", { customer: "Nobody Ltd" }), ...line })]))).toContain("Nobody Ltd");
     expect(failureOf(() => post(w, "invoices", [row(2, { ...head("I2"), item: "Ghost Item", quantity: "1", unitPrice: "100" })]))).toContain("Ghost Item");
-    expect(failureOf(() => post(w, "invoices", [row(2, { ...head("I3", { fair: "No Such Fair" }), ...line })]))).toContain("No Such Fair");
+    expect(failureOf(() => post(w, "invoices", [row(2, { ...head("I3", { project: "No Such Project" }), ...line })]))).toContain("No Such Project");
 
     const yearId = w.repository.createFinancialYear({ businessId: w.businessId, startsOn: "2026-04-01", endsOn: "2027-03-31" });
     w.repository.setFinancialYearLocked(yearId, true);

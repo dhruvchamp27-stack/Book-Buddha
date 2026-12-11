@@ -32,7 +32,7 @@ export type { CashFlowSection };
 
 export interface CashFlowFilter {
   readonly businessId?: string | undefined;
-  readonly fairId?: string | undefined;
+  readonly projectId?: string | undefined;
   readonly from?: string | undefined;
   readonly to?: string | undefined;
 }
@@ -165,7 +165,7 @@ function scope(filter: CashFlowFilter): { sql: string; args: string[] } {
   const parts: string[] = [];
   const args: string[] = [];
   if (filter.businessId !== undefined) { parts.push("je.business_id = ?"); args.push(filter.businessId); }
-  if (filter.fairId !== undefined) { parts.push("je.fair_id = ?"); args.push(filter.fairId); }
+  if (filter.projectId !== undefined) { parts.push("je.project_id = ?"); args.push(filter.projectId); }
   return { sql: parts.map((p) => ` AND ${p}`).join(""), args };
 }
 
@@ -178,8 +178,8 @@ export function getCashFlow(db: Database.Database, filter: CashFlowFilter = {}):
   if (filter.from !== undefined && filter.to !== undefined && filter.from > filter.to) {
     throw new RepositoryValidationError("The from date cannot be after the to date.");
   }
-  if (filter.fairId !== undefined && db.prepare("SELECT 1 FROM fairs WHERE id = ?").get(filter.fairId) === undefined) {
-    throw new RepositoryValidationError(`Fair ${filter.fairId} was not found, so no report can be produced for it.`);
+  if (filter.projectId !== undefined && db.prepare("SELECT 1 FROM projects WHERE id = ?").get(filter.projectId) === undefined) {
+    throw new RepositoryValidationError(`Project ${filter.projectId} was not found, so no report can be produced for it.`);
   }
 
   const cash = cashAccountCodes(db);

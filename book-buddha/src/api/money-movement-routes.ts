@@ -43,7 +43,7 @@ const transferBody = z.object({
   paymentMode: text.optional(),
   paymentReference: z.string().optional(),
   memo: z.string().optional(),
-  fairId: text.optional(),
+  projectId: text.optional(),
   confirmBackdatedMonth: z.boolean().optional(),
 });
 
@@ -57,7 +57,7 @@ const voucherBody = z.object({
   paymentReference: z.string().optional(),
   partyName: z.string().optional(),
   narration: z.string().optional(),
-  fairId: text.optional(),
+  projectId: text.optional(),
   confirmBackdatedMonth: z.boolean().optional(),
 });
 

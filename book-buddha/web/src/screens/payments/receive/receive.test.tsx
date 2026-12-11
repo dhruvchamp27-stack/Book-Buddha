@@ -56,7 +56,7 @@ beforeEach(() => {
       if (url.startsWith("/api/companies")) return json([{ id: "co1", name: "Lotus", accountingBasis: "accrual" }]);
       if (url.startsWith("/api/businesses")) return json([{ id: "b1", companyId: "co1", name: "Shop" }]);
       if (url.startsWith("/api/customers")) return json([{ id: "c1", companyId: "co1", name: "Sunrise Public School", classification: "Business", active: true }]);
-      if (url.startsWith("/api/fairs")) return json([]);
+      if (url.startsWith("/api/projects")) return json([]);
       if (url.startsWith("/api/settings/today")) return json({ today: "2025-11-24", source: "system" });
       if (url.startsWith("/api/bank-accounts")) return json({ bankAccounts: [{ code: "CASH", name: "Cash", type: "ASSET", active: true }, { code: "HDFC", name: "HDFC Current", type: "ASSET", active: true }] });
       if (url.startsWith("/api/payment-modes")) return json({ paymentModes: [{ code: "UPI", label: "UPI", active: true }] });

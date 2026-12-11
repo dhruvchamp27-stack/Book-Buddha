@@ -4,14 +4,16 @@ import { migrations, runMigrations } from "./migrations.js";
 import { applyProjectDimensionSchema } from "./project-dimension-schema.js";
 
 const upTo5 = migrations.filter((m) => m.version <= 5);
+/** v48 renames fair_id to project_id, so this v6 test runs the chain as it stood BEFORE v48. */
+const to47 = migrations.filter((m) => m.version <= 47);
 
 /** Every version after v, derived from the list: 'upgrading a vN database applies the rest'.
  *  Adding a migration must never require editing a literal here. */
-const versionsAfter = (v: number): number[] => migrations.filter((m) => m.version > v).map((m) => m.version);
+const versionsAfter = (v: number): number[] => to47.filter((m) => m.version > v).map((m) => m.version);
 
 /** Every version the app ships, derived from the list: a new migration must not require a test edit.
  *  NOTE: the partial lists below ([1..4], [1..5]) are deliberate historical states and stay literal. */
-const allVersions = migrations.map((m) => m.version);
+const allVersions = to47.map((m) => m.version);
 const TABLES = ["journal_entries", "stock_movements", "purchase_bills", "expenses"];
 
 /** A database at schema v5 (before any record had a fair_id on the journal/stock/bill/expense tables). */
@@ -75,7 +77,7 @@ function versions(db: Database.Database): number[] {
 describe("migration v6: project (fair) dimension", () => {
   it("runs clean on a fresh database and adds fair_id to all four tables", () => {
     const db = new Database(":memory:");
-    expect(runMigrations(db)).toEqual(allVersions);
+    expect(runMigrations(db, to47)).toEqual(allVersions);
     for (const table of TABLES) expect(columns(db, table), table).toContain("fair_id");
     expect(db.prepare("SELECT COUNT(*) AS n FROM journal_entries").get()).toEqual({ n: 0 });
   });
@@ -88,7 +90,7 @@ describe("migration v6: project (fair) dimension", () => {
     const entriesBefore = db.prepare("SELECT COUNT(*) AS n FROM journal_entries").get();
     const linesBefore = db.prepare("SELECT COUNT(*) AS n FROM journal_lines").get();
 
-    expect(runMigrations(db)).toEqual(versionsAfter(5));
+    expect(runMigrations(db, to47)).toEqual(versionsAfter(5));
     expect(db.prepare("SELECT COUNT(*) AS n FROM journal_entries").get()).toEqual(entriesBefore);
     expect(db.prepare("SELECT COUNT(*) AS n FROM journal_lines").get()).toEqual(linesBefore);
     expect(ids).toHaveLength(7);
@@ -100,7 +102,7 @@ describe("migration v6: project (fair) dimension", () => {
     seedParties(db);
     addInvoice(db, "inv1", null);
     const ids = addInvoiceEntries(db, "inv1", "1");
-    expect(() => runMigrations(db)).not.toThrow();
+    expect(() => runMigrations(db, to47)).not.toThrow();
     expect(versions(db)).toContain(6);
     for (const id of ids) expect(fairOf(db, id), id).toBeNull();
   });
@@ -114,7 +116,7 @@ describe("migration v6: project (fair) dimension", () => {
     const a = addInvoiceEntries(db, "invA", "A");
     const b = addInvoiceEntries(db, "invB", "B");
     const n = addInvoiceEntries(db, "invN", "N");
-    runMigrations(db);
+    runMigrations(db, to47);
     for (const id of a) expect(fairOf(db, id), id).toBe("fairA");
     for (const id of b) expect(fairOf(db, id), id).toBe("fairB");
     for (const id of n) expect(fairOf(db, id), id).toBeNull();
@@ -136,7 +138,7 @@ describe("migration v6: project (fair) dimension", () => {
     ];
     for (const [id, src, type] of nullIds) addEntry(db, id, src, type);
     addEntry(db, "je-inv1", "inv1", "INVOICE");
-    runMigrations(db);
+    runMigrations(db, to47);
     for (const [id] of nullIds) expect(fairOf(db, id), id).toBeNull();
     expect(fairOf(db, "je-inv1")).toBe("fairA");
     for (const table of ["purchase_bills", "expenses", "stock_movements"]) {
@@ -149,9 +151,9 @@ describe("migration v6: project (fair) dimension", () => {
     seedParties(db);
     addInvoice(db, "inv1", "fairA");
     addInvoiceEntries(db, "inv1", "1");
-    expect(runMigrations(db)).toEqual(versionsAfter(5));
+    expect(runMigrations(db, to47)).toEqual(versionsAfter(5));
     const snapshot = db.prepare("SELECT * FROM journal_entries ORDER BY id").all();
-    expect(runMigrations(db)).toEqual([]);
+    expect(runMigrations(db, to47)).toEqual([]);
     expect(() => migrations.find((m) => m.version === 6)?.up(db)).not.toThrow();
     expect(db.prepare("SELECT * FROM journal_entries ORDER BY id").all()).toEqual(snapshot);
     for (const table of TABLES) expect(columns(db, table).filter((c) => c === "fair_id"), table).toHaveLength(1);
@@ -166,7 +168,7 @@ describe("migration v6: project (fair) dimension", () => {
     db.exec("ALTER TABLE journal_entries ADD COLUMN fair_id TEXT REFERENCES fairs(id)");
     db.exec("UPDATE journal_entries SET fair_id = 'fairB' WHERE id = 'je-inv1'");
 
-    expect(() => runMigrations(db)).toThrow(/je-inv1 \(INVOICE\)/);
+    expect(() => runMigrations(db, to47)).toThrow(/je-inv1 \(INVOICE\)/);
     expect(versions(db)).toEqual([1, 2, 3, 4, 5]);
     // The columns the failed migration added elsewhere were rolled back too.
     for (const table of ["stock_movements", "purchase_bills", "expenses"]) expect(columns(db, table), table).not.toContain("fair_id");
@@ -181,7 +183,7 @@ describe("migration v6: project (fair) dimension", () => {
     addEntry(db, "je-expense-exp1", "exp1", "EXPENSE");
     db.exec("ALTER TABLE journal_entries ADD COLUMN fair_id TEXT REFERENCES fairs(id)");
     db.exec("UPDATE journal_entries SET fair_id = 'fairA' WHERE id = 'je-expense-exp1'");
-    expect(() => runMigrations(db)).toThrow(/je-expense-exp1 \(EXPENSE\)/);
+    expect(() => runMigrations(db, to47)).toThrow(/je-expense-exp1 \(EXPENSE\)/);
     expect(versions(db)).toEqual([1, 2, 3, 4, 5]);
   });
 
@@ -190,7 +192,7 @@ describe("migration v6: project (fair) dimension", () => {
     seedParties(db);
     db.prepare("INSERT INTO purchase_bills (id, business_id, supplier_id, number, bill_date, payment_account, status, created_at) VALUES ('bill1', 'biz', 'sup', 'B9', '2026-02-14', 'PAYABLES', 'FINALIZED', '2026-02-15T00:00:00.000Z')").run();
     addEntry(db, "je-bill-bill1", "bill1", "PURCHASE_BILL");
-    runMigrations(db);
+    runMigrations(db, to47);
     expect(versions(db)).toEqual(allVersions);
 
     // Slice 8b onwards: bills legitimately carry a fair, and so do their journal entries.
@@ -208,7 +210,7 @@ describe("migration v6: project (fair) dimension", () => {
     seedParties(db);
     addInvoice(db, "inv1", "fairA");
     addEntry(db, "je-mystery-inv1", "inv1", "INVOICE");
-    expect(() => runMigrations(db)).toThrow(/je-mystery-inv1 \(INVOICE\)/);
+    expect(() => runMigrations(db, to47)).toThrow(/je-mystery-inv1 \(INVOICE\)/);
     expect(versions(db)).toEqual([1, 2, 3, 4, 5]);
     expect(columns(db, "journal_entries")).not.toContain("fair_id");
   });

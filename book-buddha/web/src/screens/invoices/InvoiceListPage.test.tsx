@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BusinessProvider, useCurrentBusiness } from "../../app/BusinessSwitcher.js";
-import { BUSINESSES, CUSTOMERS, FAIRS, FIXTURE_TODAY, INVOICES, INVOICES_WITHOUT_AMOUNTS, SUMMARY } from "./fixtures.js";
+import { BUSINESSES, CUSTOMERS, PROJECTS, FIXTURE_TODAY, INVOICES, INVOICES_WITHOUT_AMOUNTS, SUMMARY } from "./fixtures.js";
 import { InvoiceListPage } from "./InvoiceListPage.js";
 
 type Mode = {
@@ -32,7 +32,7 @@ beforeEach(() => {
       if (url.startsWith("/api/companies")) return json([{ id: "co1", name: "Lotus Books", accountingBasis: "accrual" }]);
       if (url.startsWith("/api/businesses")) return json(BUSINESSES);
       if (url.startsWith("/api/customers")) return json(CUSTOMERS);
-      if (url.startsWith("/api/fairs")) return json(FAIRS);
+      if (url.startsWith("/api/projects")) return json(PROJECTS);
       if (url.startsWith("/api/settings/today")) return json({ today: FIXTURE_TODAY, source: "system" });
       // The summary route must be matched before the list route: one is a prefix of the other.
       if (url.startsWith("/api/invoices/summary")) {
@@ -277,7 +277,7 @@ describe("Invoice list page", () => {
     renderPage();
     await loaded();
     const cells = within(rowOf("INV-002/25-26")).getAllByRole("cell");
-    // All businesses is on: select, date, number, customer, business, fair, then Amount and Balance.
+    // All businesses is on: select, date, number, customer, business, project, then Amount and Balance.
     expect(cells[6]?.textContent).toBe("—");
     expect(cells[7]?.textContent).toBe("—");
     expect(within(rowOf("INV-002/25-26")).getByText("Issued")).toBeTruthy();
@@ -329,7 +329,7 @@ describe("Invoice list page", () => {
     expect(await screen.findByText("INV-001/25-26")).toBeTruthy();
   });
 
-  it("searches by number, customer and fair name", async () => {
+  it("searches by number, customer and project name", async () => {
     const user = userEvent.setup();
     renderPage();
     await loaded();

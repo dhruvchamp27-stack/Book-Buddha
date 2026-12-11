@@ -169,7 +169,7 @@ export interface StockMovement {
   quantityDelta: number;
   unitCostPaise: number;
   occurredAt: string;
-  fairId?: string | null;
+  projectId?: string | null;
 }
 
 /** Keyed under "opening", so the writer's one invalidation refreshes it with the other lists. */

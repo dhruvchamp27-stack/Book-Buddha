@@ -13,7 +13,7 @@ import { AccountingRepository } from "./repository.js";
 const RS = (rupees: number): number => rupees * 100;
 const C = { confirmBackdatedMonth: true } as const;
 
-interface Item { kind: string; number: string; date: string; fairId: string | null; totalPaise: number; settledPaise: number; outstandingPaise: number }
+interface Item { kind: string; number: string; date: string; projectId: string | null; totalPaise: number; settledPaise: number; outstandingPaise: number }
 interface Detail { groups: Array<{ customerName: string; items: Item[]; subtotalPaise: number }>; totalPaise: number; openingCreditsPaise: number; creditNoteCreditsPaise: number }
 
 let repository: AccountingRepository;
@@ -83,7 +83,7 @@ describe("DEF-5: Customer Balance Detail lists unused credit-note credit (accept
       ["OPENING_CREDIT", -RS(5_000)], ["INVOICE", RS(5_000)], ["CREDIT_NOTE", -RS(5_000)],
     ]);
     const note = lines.find((l) => l.kind === "CREDIT_NOTE");
-    expect(note).toMatchObject({ number: w.noteNumber, date: "2026-05-20", fairId: null, totalPaise: -RS(5_000), settledPaise: 0, outstandingPaise: -RS(5_000) });
+    expect(note).toMatchObject({ number: w.noteNumber, date: "2026-05-20", projectId: null, totalPaise: -RS(5_000), settledPaise: 0, outstandingPaise: -RS(5_000) });
     expect(detail.groups[0]?.subtotalPaise).toBe(-RS(5_000));
     expect(detail.totalPaise).toBe(-RS(5_000));
     // The two ledgers agree: Receivables 5,000 less Customer Credits 10,000.
@@ -133,17 +133,17 @@ describe("DEF-5: Customer Balance Detail lists unused credit-note credit (accept
     expect(on.creditNoteCreditsPaise).toBe(-RS(5_000));
   });
 
-  it("the customer filter applies; a filter on another fair leaves the line out", async () => {
+  it("the customer filter applies; a filter on another project leaves the line out", async () => {
     const w = await oc4();
     const other = (await call<{ id: string }>("POST", "/customers", { companyId: w.companyId, name: "Other School" }, 201)).id;
     const forOther = await detailOf(w.businessId, `&customerId=${other}`);
     expect(linesOf(forOther)).toEqual([]);
     const forHost = await detailOf(w.businessId, `&customerId=${w.customerId}`);
     expect(forHost.creditNoteCreditsPaise).toBe(-RS(5_000));
-    const fair = (await call<{ id: string }>("POST", "/fairs", { companyId: w.companyId, hostCustomerId: w.customerId, name: "Other Fair", startsAt: "2026-05-01", endsAt: "2026-05-02" }, 201)).id;
-    const onFair = await detailOf(w.businessId, `&fairId=${fair}`);
-    expect(linesOf(onFair).some((l) => l.kind === "CREDIT_NOTE")).toBe(false);
-    expect(onFair.creditNoteCreditsPaise).toBe(0);
+    const project = (await call<{ id: string }>("POST", "/projects", { companyId: w.companyId, customerId: w.customerId, name: "Other Project", startsAt: "2026-05-01", endsAt: "2026-05-02" }, 201)).id;
+    const onProject = await detailOf(w.businessId, `&projectId=${project}`);
+    expect(linesOf(onProject).some((l) => l.kind === "CREDIT_NOTE")).toBe(false);
+    expect(onProject.creditNoteCreditsPaise).toBe(0);
   });
 
   it("the CSV export prints the new kind as 'Credit note'", async () => {

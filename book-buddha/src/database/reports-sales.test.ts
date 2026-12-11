@@ -3,17 +3,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { postJournalEntry } from "./ledger.js";
 import { AccountingRepository } from "./repository.js";
 import {
-  creditNoteReport, salesByBusiness, salesByCustomer, salesByFair, salesByTax, salesReturnReport,
+  creditNoteReport, salesByBusiness, salesByCustomer, salesByProject, salesByTax, salesReturnReport,
 } from "./reports-sales.js";
 
 /**
  * R7 part one: the sales and credit-note reports. Money is paise (Rs 1 = 100 paise).
  *
  * THE WORKED WORLD (Rs):
- *   INV1  Alpha School  Books A  Fair One  10 Jan   1,000   no GST
- *   INV2  Beta School   Books A  Fair Two  10 Feb     500   no GST
- *   INV3  Alpha School  Books B  (no fair) 10 Mar     200   no GST
- *   INV4  Alpha School  Books A  Fair One  20 Jan   1,000 + 18% CGST/SGST (GST 180)
+ *   INV1  Alpha School  Books A  Project One  10 Jan   1,000   no GST
+ *   INV2  Beta School   Books A  Project Two  10 Feb     500   no GST
+ *   INV3  Alpha School  Books B  (no project) 10 Mar     200   no GST
+ *   INV4  Alpha School  Books A  Project One  20 Jan   1,000 + 18% CGST/SGST (GST 180)
  *   CN1   on INV1, finalized 15 Feb, returns 300 (no GST)
  *   CN2   on INV4, finalized 20 Feb, returns 200 + 36 GST
  * Net sales (invoiced less credit notes): 1,000+500+200+1,000 - 300 - 200 = 2,200. GST kept: 180 - 36 = 144.
@@ -38,16 +38,16 @@ function world() {
   const alpha = repository.createCustomer({ companyId, name: "Alpha School" });
   const beta = repository.createCustomer({ companyId, name: "Beta School" });
   const itemId = repository.createItem({ companyId, name: "Atlas", unit: "each", trackStock: false });
-  const fair1 = repository.createFair({ companyId, hostCustomerId: alpha, name: "Fair One" });
-  const fair2 = repository.createFair({ companyId, hostCustomerId: beta, name: "Fair Two" });
+  const project1 = repository.createProject({ companyId, customerId: alpha, name: "Project One" });
+  const project2 = repository.createProject({ companyId, customerId: beta, name: "Project Two" });
   const invoice = (o: {
-    id: string; businessId: string; customerId: string; fairId?: string; date: string; rupees: number; gst?: boolean;
+    id: string; businessId: string; customerId: string; projectId?: string; date: string; rupees: number; gst?: boolean;
   }): void => {
     repository.saveDraft({
       id: o.id, number: o.id, businessId: o.businessId, customerId: o.customerId, invoiceDate: o.date,
       status: "DRAFT", paymentAccount: "RECEIVABLES",
       taxType: o.gst === true ? "CGST_SGST" : "NONE", taxRateBasisPoints: o.gst === true ? 1800 : 0,
-      ...(o.fairId === undefined ? {} : { fairId: o.fairId }),
+      ...(o.projectId === undefined ? {} : { projectId: o.projectId }),
       lines: [{ itemId, description: "Atlas", quantity: 1, unitPricePaise: PAISE(o.rupees) }],
     });
     repository.finalizeInvoice(o.id);
@@ -60,13 +60,13 @@ function world() {
     });
     repository.finalizeCreditNote(id);
   };
-  invoice({ id: "INV1", businessId: bizA, customerId: alpha, fairId: fair1, date: "2026-01-10", rupees: 1000 });
-  invoice({ id: "INV4", businessId: bizA, customerId: alpha, fairId: fair1, date: "2026-01-20", rupees: 1000, gst: true });
-  invoice({ id: "INV2", businessId: bizA, customerId: beta, fairId: fair2, date: "2026-02-10", rupees: 500 });
+  invoice({ id: "INV1", businessId: bizA, customerId: alpha, projectId: project1, date: "2026-01-10", rupees: 1000 });
+  invoice({ id: "INV4", businessId: bizA, customerId: alpha, projectId: project1, date: "2026-01-20", rupees: 1000, gst: true });
+  invoice({ id: "INV2", businessId: bizA, customerId: beta, projectId: project2, date: "2026-02-10", rupees: 500 });
   invoice({ id: "INV3", businessId: bizB, customerId: alpha, date: "2026-03-10", rupees: 200 });
   note("CN1", "INV1", 300, "2026-02-15");
   note("CN2", "INV4", 200, "2026-02-20");
-  return { repository, companyId, bizA, bizB, alpha, beta, fair1, fair2, itemId };
+  return { repository, companyId, bizA, bizB, alpha, beta, project1, project2, itemId };
 }
 
 /** Wraps a database so every SELECT is recorded with its bound parameters and the rows SQLite handed back. */
@@ -121,8 +121,8 @@ describe("salesByCustomer", () => {
     // Books A: INV1 + INV4 - both notes; Beta's INV2. INV3 (Books B) is gone.
     expect(by({ businessId: w.bizA })).toEqual([["Alpha School", PAISE(1500)], ["Beta School", PAISE(500)]]);
     expect(by({ businessId: w.bizB })).toEqual([["Alpha School", PAISE(200)]]);
-    expect(by({ fairId: w.fair1 })).toEqual([["Alpha School", PAISE(1500)]]);
-    expect(by({ fairId: w.fair2 })).toEqual([["Beta School", PAISE(500)]]);
+    expect(by({ projectId: w.project1 })).toEqual([["Alpha School", PAISE(1500)]]);
+    expect(by({ projectId: w.project2 })).toEqual([["Beta School", PAISE(500)]]);
     expect(by({ customerId: w.beta })).toEqual([["Beta School", PAISE(500)]]);
     // From 1 Feb: INV3 200 invoiced, both notes 500 credited -> Alpha is NEGATIVE 300; Beta 500.
     expect(by({ fromDate: "2026-02-01" })).toEqual([["Alpha School", -PAISE(300)], ["Beta School", PAISE(500)]]);
@@ -142,12 +142,12 @@ describe("salesByCustomer", () => {
     const w = world();
     const unfiltered = net(salesByCustomer(w.repository.db).rows);
     const probe = spy(w.repository.db);
-    const filtered = salesByCustomer(probe.db, { fairId: w.fair2 });
+    const filtered = salesByCustomer(probe.db, { projectId: w.project2 });
     expect(net(filtered.rows)).toBe(PAISE(500));
     expect(net(filtered.rows)).not.toBe(unfiltered);
     const query = probe.log.find((entry) => entry.sql.includes("journal_lines"));
-    expect(query?.sql).toContain("je.fair_id = ?");
-    expect(query?.params).toContain(w.fair2);
+    expect(query?.sql).toContain("je.project_id = ?");
+    expect(query?.params).toContain(w.project2);
     // SQLite returned exactly the rows the report shows - nothing was fetched and then dropped.
     expect(query?.rows).toBe(filtered.rows.length);
   });
@@ -161,14 +161,14 @@ describe("salesByCustomer", () => {
     const w = world();
     w.repository.createAccount({ companyId: w.companyId, code: "BOOK_FAIR_INCOME", name: "Book Fair Income", type: "INCOME" });
     // No invoice path posts to a user income account today, so the entry goes through the posting
-    // door: Rs 100 of Beta's Fair Two sale booked to the new account instead of SALES.
+    // door: Rs 100 of Beta's Project Two sale booked to the new account instead of SALES.
     postJournalEntry(w.repository.db, {
       id: "je-manual-1", sourceId: "INV2", description: "Reclass", isReversal: false,
       lines: [
         { account: "RECEIVABLES", debitPaise: PAISE(100), creditPaise: 0 },
         { account: "BOOK_FAIR_INCOME", debitPaise: 0, creditPaise: PAISE(100) },
       ],
-    }, { businessId: w.bizA, entryDate: "2026-02-12", fairId: w.fair2 });
+    }, { businessId: w.bizA, entryDate: "2026-02-12", projectId: w.project2 });
     const customers = salesByCustomer(w.repository.db).rows;
     expect(customers.find((r) => r.customerId === w.beta)).toMatchObject({ netSalesPaise: PAISE(600), invoiceCount: 1 });
     expect(salesByBusiness(w.repository.db).rows.find((r) => r.businessId === w.bizA)?.netSalesPaise).toBe(PAISE(2100));
@@ -211,11 +211,11 @@ describe("salesByBusiness", () => {
     expect(totals.netSalesPaise).toBe(PAISE(2200));
   });
 
-  it("each filter narrows it; no filter keeps untagged-fair sales", () => {
+  it("each filter narrows it; no filter keeps untagged-project sales", () => {
     const w = world();
     const by = (f: Parameters<typeof salesByBusiness>[1]) => salesByBusiness(w.repository.db, f).rows.map((r) => [r.businessName, r.netSalesPaise]);
     expect(by({})).toEqual([["Books A", PAISE(2000)], ["Books B", PAISE(200)]]);
-    expect(by({ fairId: w.fair1 })).toEqual([["Books A", PAISE(1500)]]);
+    expect(by({ projectId: w.project1 })).toEqual([["Books A", PAISE(1500)]]);
     expect(by({ customerId: w.beta })).toEqual([["Books A", PAISE(500)]]);
     expect(by({ businessId: w.bizB })).toEqual([["Books B", PAISE(200)]]);
     expect(by({ fromDate: "2026-03-01" })).toEqual([["Books B", PAISE(200)]]);
@@ -234,32 +234,32 @@ describe("salesByBusiness", () => {
   });
 });
 
-describe("salesByFair", () => {
+describe("salesByProject", () => {
   it("shows untagged sales as their own row", () => {
     const w = world();
-    const { rows, totals } = salesByFair(w.repository.db);
+    const { rows, totals } = salesByProject(w.repository.db);
     expect(rows).toEqual([
-      { fairId: w.fair1, fairName: "Fair One", invoicedPaise: PAISE(2000), creditNotesPaise: PAISE(500), netSalesPaise: PAISE(1500), invoiceCount: 2, creditNoteCount: 2 },
-      { fairId: w.fair2, fairName: "Fair Two", invoicedPaise: PAISE(500), creditNotesPaise: 0, netSalesPaise: PAISE(500), invoiceCount: 1, creditNoteCount: 0 },
-      { fairId: null, fairName: "(No fair)", invoicedPaise: PAISE(200), creditNotesPaise: 0, netSalesPaise: PAISE(200), invoiceCount: 1, creditNoteCount: 0 },
+      { projectId: w.project1, projectName: "Project One", invoicedPaise: PAISE(2000), creditNotesPaise: PAISE(500), netSalesPaise: PAISE(1500), invoiceCount: 2, creditNoteCount: 2 },
+      { projectId: w.project2, projectName: "Project Two", invoicedPaise: PAISE(500), creditNotesPaise: 0, netSalesPaise: PAISE(500), invoiceCount: 1, creditNoteCount: 0 },
+      { projectId: null, projectName: "(No project)", invoicedPaise: PAISE(200), creditNotesPaise: 0, netSalesPaise: PAISE(200), invoiceCount: 1, creditNoteCount: 0 },
     ]);
     expect(totals.netSalesPaise).toBe(PAISE(2200));
   });
 
-  it("each filter narrows it; omitting fairId returns the untagged row", () => {
+  it("each filter narrows it; omitting projectId returns the untagged row", () => {
     const w = world();
-    const by = (f: Parameters<typeof salesByFair>[1]) => salesByFair(w.repository.db, f).rows.map((r) => [r.fairName, r.netSalesPaise]);
-    expect(by({ fairId: w.fair1 })).toEqual([["Fair One", PAISE(1500)]]);
-    expect(by({ businessId: w.bizB })).toEqual([["(No fair)", PAISE(200)]]);
-    expect(by({ customerId: w.beta })).toEqual([["Fair Two", PAISE(500)]]);
-    expect(by({ fromDate: "2026-02-01", toDate: "2026-02-28" })).toEqual([["Fair One", -PAISE(500)], ["Fair Two", PAISE(500)]]);
+    const by = (f: Parameters<typeof salesByProject>[1]) => salesByProject(w.repository.db, f).rows.map((r) => [r.projectName, r.netSalesPaise]);
+    expect(by({ projectId: w.project1 })).toEqual([["Project One", PAISE(1500)]]);
+    expect(by({ businessId: w.bizB })).toEqual([["(No project)", PAISE(200)]]);
+    expect(by({ customerId: w.beta })).toEqual([["Project Two", PAISE(500)]]);
+    expect(by({ fromDate: "2026-02-01", toDate: "2026-02-28" })).toEqual([["Project One", -PAISE(500)], ["Project Two", PAISE(500)]]);
     expect(by({})).toHaveLength(3);
   });
 
   it("applies the filter in SQL", () => {
     const w = world();
     const probe = spy(w.repository.db);
-    const filtered = salesByFair(probe.db, { customerId: w.beta });
+    const filtered = salesByProject(probe.db, { customerId: w.beta });
     expect(net(filtered.rows)).toBe(PAISE(500));
     const query = probe.log.find((entry) => entry.sql.includes("journal_lines"));
     expect(query?.sql).toContain("customer_id = ?");
@@ -286,7 +286,7 @@ describe("salesByTax", () => {
     const w = world();
     const by = (f: Parameters<typeof salesByTax>[1]) => salesByTax(w.repository.db, f).rows.map((r) => [r.taxType, r.netSalesPaise, r.taxPaise]);
     expect(by({ businessId: w.bizB })).toEqual([["NONE", PAISE(200), 0]]);
-    expect(by({ fairId: w.fair1 })).toEqual([["CGST_SGST", PAISE(800), PAISE(144)], ["NONE", PAISE(700), 0]]);
+    expect(by({ projectId: w.project1 })).toEqual([["CGST_SGST", PAISE(800), PAISE(144)], ["NONE", PAISE(700), 0]]);
     expect(by({ customerId: w.beta })).toEqual([["NONE", PAISE(500), 0]]);
     expect(by({ fromDate: "2026-02-01", toDate: "2026-02-28" })).toEqual([["CGST_SGST", -PAISE(200), -PAISE(36)], ["NONE", PAISE(200), 0]]);
     expect(by({})).toHaveLength(2);
@@ -304,11 +304,11 @@ describe("salesByTax", () => {
 });
 
 /**
- * THE CREDIT-NOTE WORLD (Rs). Invoice X (Books A, Alpha, Fair One, Atlas 4 x 250 = 1,000) is paid 700 on 15 Jan.
+ * THE CREDIT-NOTE WORLD (Rs). Invoice X (Books A, Alpha, Project One, Atlas 4 x 250 = 1,000) is paid 700 on 15 Jan.
  *   CN-1 (10 Feb) returns 2 Atlas = 500: only 300 was still owed, so 300 offsets the bill and 200 is refundable.
  *        Refunded 100 (12 Feb), applied 50 to invoice Y (12 Feb) -> still outstanding 50.
- *   Invoice Y (Books A, Alpha, Fair One, Banyan 4 x 100 = 400).  CN-2 (5 Mar) returns 1 Banyan = 100: all offset.
- *   Invoice Z (Books B, Beta, no fair, Atlas 4 x 100 = 400).  CN-3 (10 Mar) returns 2 Atlas = 200, all offset.
+ *   Invoice Y (Books A, Alpha, Project One, Banyan 4 x 100 = 400).  CN-2 (5 Mar) returns 1 Banyan = 100: all offset.
+ *   Invoice Z (Books B, Beta, no project, Atlas 4 x 100 = 400).  CN-3 (10 Mar) returns 2 Atlas = 200, all offset.
  *        CN-4 (11 Mar) returns 1 Atlas = 100 and is cancelled on 12 Mar.
  */
 function noteWorld() {
@@ -321,11 +321,11 @@ function noteWorld() {
   const beta = repository.createCustomer({ companyId, name: "Beta School" });
   const atlas = repository.createItem({ companyId, name: "Atlas", unit: "each", trackStock: false });
   const banyan = repository.createItem({ companyId, name: "Banyan", unit: "each", trackStock: false });
-  const fair1 = repository.createFair({ companyId, hostCustomerId: alpha, name: "Fair One" });
-  const invoice = (id: string, businessId: string, customerId: string, itemId: string, unit: number, date: string, fairId?: string): void => {
+  const project1 = repository.createProject({ companyId, customerId: alpha, name: "Project One" });
+  const invoice = (id: string, businessId: string, customerId: string, itemId: string, unit: number, date: string, projectId?: string): void => {
     repository.saveDraft({
       id, number: id, businessId, customerId, invoiceDate: date, status: "DRAFT", paymentAccount: "RECEIVABLES",
-      taxType: "NONE", taxRateBasisPoints: 0, ...(fairId === undefined ? {} : { fairId }),
+      taxType: "NONE", taxRateBasisPoints: 0, ...(projectId === undefined ? {} : { projectId }),
       lines: [{ itemId, description: "Goods", quantity: 4, unitPricePaise: PAISE(unit) }],
     });
     repository.finalizeInvoice(id);
@@ -338,9 +338,9 @@ function noteWorld() {
     });
     repository.finalizeCreditNote(id);
   };
-  invoice("X", bizA, alpha, atlas, 250, "2026-01-10", fair1);
+  invoice("X", bizA, alpha, atlas, 250, "2026-01-10", project1);
   repository.recordPayment("X", PAISE(700), "2026-01-15");
-  invoice("Y", bizA, alpha, banyan, 100, "2026-02-11", fair1);
+  invoice("Y", bizA, alpha, banyan, 100, "2026-02-11", project1);
   invoice("Z", bizB, beta, atlas, 100, "2026-02-12");
   note("CN-1", "X", atlas, 2, 250, "2026-02-10");
   repository.recordCreditNoteRefund({ id: "R1", creditNoteId: "CN-1", amountPaise: PAISE(100), refundedOn: "2026-02-12", paymentAccount: "CASH" });
@@ -350,7 +350,7 @@ function noteWorld() {
   note("CN-4", "Z", atlas, 1, 100, "2026-03-11");
   vi.setSystemTime(new Date("2026-03-12T06:00:00.000Z"));
   repository.cancelCreditNote("CN-4");
-  return { repository, bizA, bizB, alpha, beta, atlas, banyan, fair1 };
+  return { repository, bizA, bizB, alpha, beta, atlas, banyan, project1 };
 }
 
 describe("creditNoteReport", () => {
@@ -364,7 +364,7 @@ describe("creditNoteReport", () => {
       ["CN-3", "FINALIZED", "2026-03-10", "Z", "Beta School", PAISE(200), PAISE(200), 0, 0, 0],
       ["CN-4", "CANCELLED", "2026-03-11", "Z", "Beta School", PAISE(100), PAISE(100), 0, 0, 0],
     ]);
-    expect(rows[0]).toMatchObject({ refundablePaise: PAISE(200), taxablePaise: PAISE(500), taxPaise: 0, businessId: w.bizA, fairId: w.fair1 });
+    expect(rows[0]).toMatchObject({ refundablePaise: PAISE(200), taxablePaise: PAISE(500), taxPaise: 0, businessId: w.bizA, projectId: w.project1 });
     // The outstanding figure agrees with the repository's own sub-ledger for every note.
     for (const row of rows) {
       expect(row.outstandingPaise).toBe(w.repository.getCreditNoteBalance(row.creditNoteId).outstandingPaise);
@@ -378,7 +378,7 @@ describe("creditNoteReport", () => {
     const by = (f: Parameters<typeof creditNoteReport>[1]) => creditNoteReport(w.repository.db, f).rows.map((r) => r.number);
     expect(by({})).toEqual(["CN-1", "CN-2", "CN-3", "CN-4"]);
     expect(by({ businessId: w.bizB })).toEqual(["CN-3", "CN-4"]);
-    expect(by({ fairId: w.fair1 })).toEqual(["CN-1", "CN-2"]);
+    expect(by({ projectId: w.project1 })).toEqual(["CN-1", "CN-2"]);
     expect(by({ customerId: w.beta })).toEqual(["CN-3", "CN-4"]);
     expect(by({ itemId: w.banyan })).toEqual(["CN-2"]);
     expect(by({ fromDate: "2026-03-01" })).toEqual(["CN-2", "CN-3", "CN-4"]);
@@ -420,7 +420,7 @@ describe("salesReturnReport", () => {
     expect(by({ itemId: w.atlas })).toEqual(["CN-1", "CN-3"]);
     expect(by({ customerId: w.beta })).toEqual(["CN-3"]);
     expect(by({ businessId: w.bizA })).toEqual(["CN-1", "CN-2"]);
-    expect(by({ fairId: w.fair1 })).toEqual(["CN-1", "CN-2"]);
+    expect(by({ projectId: w.project1 })).toEqual(["CN-1", "CN-2"]);
     expect(by({ fromDate: "2026-03-01", toDate: "2026-03-07" })).toEqual(["CN-2"]);
   });
 

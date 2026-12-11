@@ -39,6 +39,7 @@ import { applyItemBarcodeSchema } from "./item-barcode-schema.js";
 import { applyRefundCancelSchema } from "./refund-cancel-schema.js";
 import { applyMasterStatusSchema } from "./master-status-schema.js";
 import { applyAppSettingsSchema } from "./app-settings-schema.js";
+import { applyProjectRenameSchema } from "./project-rename-schema.js";
 
 export interface Migration {
   version: number;
@@ -430,6 +431,9 @@ export const migrations: readonly Migration[] = [
   // Table rebuild (the type list is a CHECK), rows kept. v43-v46 are reserved elsewhere; the runner applies
   // missing versions by set, so the gap is safe.
   { version: 47, name: "attachment_money_movements", up: applyAttachmentMoneyMovementsSchema },
+  // Slice 8.R1 (S46-3/S46-4): fair -> project everywhere - the fairs table and fair_id columns, the FAIR attachment
+  // type, the INTER_FAIR_CLEARING account. Guarded and idempotent; v1-v47 are unchanged and still replay with the old names.
+  { version: 48, name: "project_rename", up: applyProjectRenameSchema },
 ];
 
 export function runMigrations(

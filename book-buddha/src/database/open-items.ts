@@ -28,18 +28,18 @@ export interface OpenItemFilter {
   readonly businessId?: string;
   readonly customerId?: string;
   /**
-   * Fair-wise A/R. Design Document line 366 names A/R as viewable fair by fair. The filter is
-   * on `invoices.fair_id`, which is on the invoice itself, so no journal join is needed.
+   * Project-wise A/R. Design Document line 366 names A/R as viewable project by project. The filter is
+   * on `invoices.project_id`, which is on the invoice itself, so no journal join is needed.
    *
-   * OPENING BALANCES ARE EXCLUDED under a fair filter, and that is the right answer, not a
-   * gap: `opening_customer_balances` has no `fair_id` and should not have one, because an
+   * OPENING BALANCES ARE EXCLUDED under a project filter, and that is the right answer, not a
+   * gap: `opening_customer_balances` has no `project_id` and should not have one, because an
    * opening balance is what the customer owed before the books began and cannot belong to a
-   * fair that happened afterwards. A fair-wise total is therefore SMALLER than the
-   * consolidated total by those openings, so every fair-filtered report must show
+   * project that happened afterwards. A project-wise total is therefore SMALLER than the
+   * consolidated total by those openings, so every project-filtered report must show
    * `excludedOpeningBalancesPaise` (see `excludedOpeningBalances` below) rather than let a
    * real receivable vanish quietly.
    */
-  readonly fairId?: string;
+  readonly projectId?: string;
   /**
    * Keep documents that are fully settled. The default (false) is an OPEN-ITEM list, which is
    * right for receivables and ageing and wrong for a statement: a statement that dropped the
@@ -53,8 +53,8 @@ export type OpenCustomerItemRow = OpenCustomerItem & {
   readonly number: string;
   readonly paidPaise: number;
   readonly creditedPaise: number;
-  /** The fair this invoice was tagged to, or null. Always null for an opening balance. */
-  readonly fairId: string | null;
+  /** The project this invoice was tagged to, or null. Always null for an opening balance. */
+  readonly projectId: string | null;
   /** The invoice's agreed due date, or null when none was set. Null for an opening balance. */
   readonly dueDate: string | null;
 };
@@ -69,12 +69,12 @@ export function openCustomerItemRows(
   });
   const base = where("i");
   const invoiceWhere = {
-    sql: base.sql + (filter.fairId === undefined ? "" : " AND i.fair_id = ?"),
-    params: [...base.params, ...(filter.fairId === undefined ? [] : [filter.fairId])],
+    sql: base.sql + (filter.projectId === undefined ? "" : " AND i.project_id = ?"),
+    params: [...base.params, ...(filter.projectId === undefined ? [] : [filter.projectId])],
   };
   const rows = db
     .prepare(
-      `SELECT i.id, i.number, i.business_id, i.customer_id, i.fair_id, i.due_date,
+      `SELECT i.id, i.number, i.business_id, i.customer_id, i.project_id, i.due_date,
               -- The date this document bears. Session 12 replaced a fallback to i.created_at
               -- with a fallback to the POSTED entry's own date. created_at is a UTC TIMESTAMP,
               -- so for an invoice with no invoice_date it dated the document by the UTC
@@ -119,7 +119,7 @@ export function openCustomerItemRows(
     )
     .all(...invoiceWhere.params) as Array<{
       id: string; number: string; business_id: string; customer_id: string; invoice_date: string;
-      fair_id: string | null; due_date: string | null;
+      project_id: string | null; due_date: string | null;
       tax_rate_basis_points: number; total_paise: number; paid_paise: number;
     }>;
   // Credit notes, read from the POSTED journal exactly as invoiceCreditedPaise does, so the
@@ -150,13 +150,13 @@ export function openCustomerItemRows(
       settledPaise: row.paid_paise + creditedPaise, outstandingPaise: row.total_paise - creditedPaise - row.paid_paise,
       customerId: row.customer_id, businessId: row.business_id,
       number: row.number, paidPaise: row.paid_paise, creditedPaise,
-      fairId: row.fair_id, dueDate: row.due_date,
+      projectId: row.project_id, dueDate: row.due_date,
     });
   }
-  // Under a fair filter there are no opening balances to report: see OpenItemFilter.fairId.
+  // Under a project filter there are no opening balances to report: see OpenItemFilter.projectId.
   const openingWhere = where("b");
   for (
-    const b of filter.fairId !== undefined ? [] : db
+    const b of filter.projectId !== undefined ? [] : db
       .prepare(
         `SELECT b.id, b.business_id, b.customer_id, b.as_at, b.amount_paise,
                 COALESCE((SELECT SUM(r.amount_paise) FROM opening_balance_receipts r WHERE r.opening_customer_balance_id = b.id), 0) AS received_paise
@@ -172,7 +172,7 @@ export function openCustomerItemRows(
       documentId: b.id, kind: "OPENING", date: b.as_at, totalPaise: b.amount_paise, settledPaise: b.received_paise,
       outstandingPaise: b.amount_paise - b.received_paise, customerId: b.customer_id, businessId: b.business_id,
       number: "Opening balance", paidPaise: b.received_paise, creditedPaise: 0,
-      fairId: null, dueDate: null,
+      projectId: null, dueDate: null,
     });
   }
   return filter.includeSettled === true ? items : items.filter((item) => item.outstandingPaise > 0);
@@ -199,15 +199,15 @@ export function existingOn<T extends { readonly date: string }>(
 }
 
 /**
- * What a fair-filtered A/R figure leaves out: the opening balances still outstanding for the
+ * What a project-filtered A/R figure leaves out: the opening balances still outstanding for the
  * same business and customer. Not a receivable that went missing -- one that belongs to no
- * fair. Every fair-filtered report shows this so the difference from the consolidated total is
+ * project. Every project-filtered report shows this so the difference from the consolidated total is
  * visible and nobody reads it as a shortfall.
  *
- * Returns 0 when no fair was asked for, because then nothing was excluded.
+ * Returns 0 when no project was asked for, because then nothing was excluded.
  */
 export function excludedOpeningBalances(db: Database.Database, filter: OpenItemFilter): number {
-  if (filter.fairId === undefined) return 0;
+  if (filter.projectId === undefined) return 0;
   return openCustomerItemRows(db, {
     ...(filter.businessId === undefined ? {} : { businessId: filter.businessId }),
     ...(filter.customerId === undefined ? {} : { customerId: filter.customerId }),

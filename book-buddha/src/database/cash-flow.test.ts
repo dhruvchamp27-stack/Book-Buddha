@@ -24,7 +24,7 @@ function post(date: string, lines: Array<[string, number, number]>, opts: { sour
   const id = opts.id ?? `je-cf-${seq}`;
   repository.db
     .prepare(
-      "INSERT INTO journal_entries (id, source_id, description, is_reversal, created_at, source_type, business_id, entry_date, fair_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL)",
+      "INSERT INTO journal_entries (id, source_id, description, is_reversal, created_at, source_type, business_id, entry_date, project_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL)",
     )
     .run(id, id, `hand entry ${seq}`, opts.reversal === true ? 1 : 0, new Date().toISOString(), opts.source ?? "MANUAL", businessId, date);
   const ins = repository.db.prepare("INSERT INTO journal_lines (journal_entry_id, account, debit_paise, credit_paise) VALUES (?, ?, ?, ?)");

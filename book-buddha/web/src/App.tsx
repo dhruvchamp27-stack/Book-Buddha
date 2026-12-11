@@ -6,12 +6,12 @@ type InvoiceStatus = "DRAFT" | "QUOTATION" | "FINALIZED" | "CANCELLED";
 interface Company { id: string; name: string; accountingBasis: "CASH" | "ACCRUAL"; }
 interface Business { id: string; companyId: string; name: string; }
 interface Customer { id: string; companyId: string; name: string; }
-interface Fair { id: string; companyId: string; hostCustomerId: string; name: string; startsAt: string | null; endsAt: string | null; }
+interface Project { id: string; companyId: string; customerId: string; name: string; startsAt: string | null; endsAt: string | null; }
 interface Item { id: string; companyId: string; name: string; unit: string; trackStock: boolean; }
 interface InvoiceLine { itemId?: string; description: string; quantity: number; unitPricePaise: number; }
 interface Invoice {
   id: string; number: string; businessId: string; customerId: string;
-  fairId?: string; buyerName?: string; buyerContact?: string;
+  projectId?: string; buyerName?: string; buyerContact?: string;
   invoiceDate?: string; dueDate?: string; discountPaise?: number; extraChargePaise?: number;
   notes?: string; paymentTerms?: string;
   taxType?: "NONE" | "CGST_SGST" | "IGST"; taxRateBasisPoints?: number;
@@ -38,7 +38,7 @@ interface FinancialYear { id: string; businessId: string; startsOn: string; ends
 interface GeneralLedgerRow { journalEntryId: string; sourceId: string; postedAt: string; entryDate: string; description: string; isReversal: boolean; account: string; debitPaise: number; creditPaise: number; }
 interface Payment { id: string; invoiceId: string; amountPaise: number; paymentAccount: "CASH"; paidAt: string; }
 interface ReceivableRow { invoiceId: string; invoiceNumber: string; customerId: string; invoiceDate: string; totalPaise: number; paidPaise: number; outstandingPaise: number; ageDays: number; }
-interface FairSalesRow { fairId: string; fairName: string; invoiceCount: number; totalPaise: number; }
+interface ProjectSalesRow { projectId: string; projectName: string; invoiceCount: number; totalPaise: number; }
 interface StockBalance { itemId: string; itemName: string; unit: string; quantity: number; valuePaise: number; }
 /** R4c. OPENING and ADJUSTMENT post to the ledger; a bare PURCHASE does not (its bill does). */
 type StockMovementType = "OPENING" | "ADJUSTMENT" | "PURCHASE";
@@ -96,12 +96,12 @@ export function App() {
   const [companies, setCompanies] = useState<Company[]>([]);
   const [businesses, setBusinesses] = useState<Business[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
-  const [fairs, setFairs] = useState<Fair[]>([]);
+  const [projects, setProjects] = useState<Project[]>([]);
   const [items, setItems] = useState<Item[]>([]);
   const [companyId, setCompanyId] = useState("");
   const [businessId, setBusinessId] = useState("");
   const [customerId, setCustomerId] = useState("");
-  const [fairId, setFairId] = useState("");
+  const [projectId, setProjectId] = useState("");
   const [buyerName, setBuyerName] = useState("");
   const [buyerContact, setBuyerContact] = useState("");
   const [itemId, setItemId] = useState("");
@@ -138,7 +138,7 @@ export function App() {
   const [generalLedger, setGeneralLedger] = useState<GeneralLedgerRow[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [receivables, setReceivables] = useState<ReceivableRow[]>([]);
-  const [fairSales, setFairSales] = useState<FairSalesRow[]>([]);
+  const [projectSales, setProjectSales] = useState<ProjectSalesRow[]>([]);
   const [stockBalances, setStockBalances] = useState<StockBalance[]>([]);
   const [stockItemId, setStockItemId] = useState("");
   const [stockQuantity, setStockQuantity] = useState("");
@@ -171,22 +171,22 @@ export function App() {
 
   async function selectCompany(id: string) {
     setCompanyId(id);
-    const [businessRecords, customerRecords, itemRecords, fairRecords, stockRecords] = await Promise.all([
+    const [businessRecords, customerRecords, itemRecords, projectRecords, stockRecords] = await Promise.all([
       api<Business[]>(`/businesses?companyId=${encodeURIComponent(id)}`),
       api<Customer[]>(`/customers?companyId=${encodeURIComponent(id)}`),
       api<Item[]>(`/items?companyId=${encodeURIComponent(id)}`),
-      api<Fair[]>(`/fairs?companyId=${encodeURIComponent(id)}`),
+      api<Project[]>(`/projects?companyId=${encodeURIComponent(id)}`),
       api<StockBalance[]>("/inventory/stock"),
     ]);
     setBusinesses(businessRecords);
     setCustomers(customerRecords);
     setItems(itemRecords);
-    setFairs(fairRecords);
+    setProjects(projectRecords);
     setStockBalances(stockRecords);
     setBusinessId((current) => businessRecords.some((record) => record.id === current) ? current : (businessRecords[0]?.id ?? ""));
     setCustomerId((current) => customerRecords.some((record) => record.id === current) ? current : (customerRecords[0]?.id ?? ""));
     setItemId((current) => itemRecords.some((record) => record.id === current) ? current : (itemRecords[0]?.id ?? ""));
-    setFairId((current) => fairRecords.some((record) => record.id === current) ? current : "");
+    setProjectId((current) => projectRecords.some((record) => record.id === current) ? current : "");
   }
 
   async function loadInvoices(id: string) {
@@ -211,7 +211,7 @@ export function App() {
       setTaxRateBasisPoints(selected.taxRateBasisPoints ?? 0);
       setSaveAsQuotation(selected.status === "QUOTATION");
       setPaymentAccount(selected.paymentAccount);
-      setFairId(selected.fairId ?? "");
+      setProjectId(selected.projectId ?? "");
       setBuyerName(selected.buyerName ?? "");
       setBuyerContact(selected.buyerContact ?? "");
       setInvoiceLines(selected.lines.map((line) => ({ ...line })));
@@ -301,7 +301,7 @@ export function App() {
         taxType,
         taxRateBasisPoints,
         status: saveAsQuotation ? "QUOTATION" : "DRAFT",
-        ...(fairId ? { fairId } : {}),
+        ...(projectId ? { projectId } : {}),
         ...(buyerName.trim() ? { buyerName: buyerName.trim() } : {}),
         ...(buyerContact.trim() ? { buyerContact: buyerContact.trim() } : {}),
         lines,
@@ -326,7 +326,7 @@ export function App() {
       setTaxType(saved.taxType ?? "NONE");
       setTaxRateBasisPoints(saved.taxRateBasisPoints ?? 0);
       setPaymentAccount(saved.paymentAccount);
-      setFairId(saved.fairId ?? "");
+      setProjectId(saved.projectId ?? "");
       setBuyerName(saved.buyerName ?? "");
       setBuyerContact(saved.buyerContact ?? "");
       setInvoiceLines(saved.lines.map((line) => ({ ...line })));
@@ -415,7 +415,7 @@ export function App() {
     setBalanceSheet(balanceSheetReport);
     setGeneralLedger(ledger);
     setReceivables(await api<ReceivableRow[]>("/reports/receivables"));
-    setFairSales(await api<FairSalesRow[]>("/reports/fair-sales"));
+    setProjectSales(await api<ProjectSalesRow[]>("/reports/project-sales"));
     setStockBalances(await api<StockBalance[]>("/inventory/stock"));
     await loadCreditNotes(invoiceId);
   }
@@ -488,7 +488,7 @@ export function App() {
           // R4c: the business owns the journal entry, and the date is the entry's date.
           ...(businessId === "" ? {} : { businessId }),
           ...(stockMovementType === "PURCHASE" ? {} : { occurredOn: stockOccurredOn }),
-          ...(fairId === "" || stockMovementType === "PURCHASE" ? {} : { fairId }),
+          ...(projectId === "" || stockMovementType === "PURCHASE" ? {} : { projectId }),
         }),
       });
       setStockQuantity("");
@@ -589,7 +589,7 @@ export function App() {
           <label>Business<select value={businessId} onChange={(event) => setBusinessId(event.target.value)} disabled={!companyId}><option value="">Select business</option>{businesses.map((record) => <option key={record.id} value={record.id}>{record.name}</option>)}</select></label>
           <label>Customer<select value={customerId} onChange={(event) => setCustomerId(event.target.value)} disabled={!companyId}><option value="">Select customer</option>{customers.map((record) => <option key={record.id} value={record.id}>{record.name}</option>)}</select></label>
           <label>Item<select value={itemId} onChange={(event) => setItemId(event.target.value)} disabled={!companyId}><option value="">Select item</option>{items.map((record) => <option key={record.id} value={record.id}>{record.name}</option>)}</select></label>
-          <label>Fair<select value={fairId} onChange={(event) => setFairId(event.target.value)} disabled={!companyId}><option value="">No fair</option>{fairs.filter((fair) => fair.hostCustomerId === customerId).map((fair) => <option key={fair.id} value={fair.id}>{fair.name}</option>)}</select></label>
+          <label>Project<select value={projectId} onChange={(event) => setProjectId(event.target.value)} disabled={!companyId}><option value="">No project</option>{projects.filter((project) => project.customerId === customerId).map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}</select></label>
         </div>
       </section>
       {/* R4c: opening stock and adjustments now reach the accounts, so this card says what it
@@ -677,7 +677,7 @@ export function App() {
           <div className="form-row"><label>Discount (₹)<input type="number" min="0" step="0.01" value={discountPaise / 100} onChange={(event) => setDiscountPaise(Math.round(Number(event.target.value) * 100))} /></label><label>Extra charge (₹)<input type="number" min="0" step="0.01" value={extraChargePaise / 100} onChange={(event) => setExtraChargePaise(Math.round(Number(event.target.value) * 100))} /></label><label>Payment terms<input value={paymentTerms} onChange={(event) => setPaymentTerms(event.target.value)} placeholder="e.g. Due in 30 days" /></label></div>
           <div className="form-row"><label>Tax type<select value={taxType} onChange={(event) => setTaxType(event.target.value as typeof taxType)}><option value="NONE">No tax</option><option value="CGST_SGST">CGST + SGST</option><option value="IGST">IGST</option></select></label><label>GST rate (%)<input type="number" min="0" max="100" step="0.01" value={taxRateBasisPoints / 100} onChange={(event) => setTaxRateBasisPoints(Math.round(Number(event.target.value) * 100))} disabled={taxType === "NONE"} /></label></div>
           <label>Notes<textarea value={notes} onChange={(event) => setNotes(event.target.value)} rows={2} placeholder="Optional customer-facing notes" /></label>
-          <div className="form-row"><label>Buyer name<input value={buyerName} onChange={(event) => setBuyerName(event.target.value)} placeholder="Optional fair buyer" /></label><label>Buyer contact<input value={buyerContact} onChange={(event) => setBuyerContact(event.target.value)} placeholder="Optional phone or email" /></label></div>
+          <div className="form-row"><label>Buyer name<input value={buyerName} onChange={(event) => setBuyerName(event.target.value)} placeholder="Optional project buyer" /></label><label>Buyer contact<input value={buyerContact} onChange={(event) => setBuyerContact(event.target.value)} placeholder="Optional phone or email" /></label></div>
           <div className="line-editor">
             {invoiceLines.map((line, index) => (
               <div className="line-row" key={index}>
@@ -762,7 +762,7 @@ export function App() {
       </section>
       <section className="card"><p className="eyebrow">Report detail</p><h3>General Ledger</h3>{generalLedger.length === 0 ? <p className="muted">No journal lines yet.</p> : <div className="ledger"><table><thead><tr><th>Date</th><th>Account</th><th>Description</th><th>Debit</th><th>Credit</th></tr></thead><tbody>{generalLedger.map((row) => <tr key={`${row.journalEntryId}-${row.account}`}><td>{row.entryDate}</td><td>{row.account}</td><td>{row.description}{row.isReversal ? " (Reversal)" : ""}</td><td>{money(row.debitPaise)}</td><td>{money(row.creditPaise)}</td></tr>)}</tbody></table></div>}</section>
       <section className="card"><p className="eyebrow">Receivables</p><h3>Outstanding invoices</h3>{receivables.length === 0 ? <p className="muted">No outstanding receivables.</p> : <table><thead><tr><th>Invoice</th><th>Invoice date</th><th>Outstanding</th><th>Age</th></tr></thead><tbody>{receivables.map((row) => <tr key={row.invoiceId}><td>{row.invoiceNumber}</td><td>{new Date(row.invoiceDate).toLocaleDateString()}</td><td>{money(row.outstandingPaise)}</td><td>{row.ageDays} days</td></tr>)}</tbody></table>}</section>
-      <section className="card"><p className="eyebrow">Fair reporting</p><h3>Sales by fair</h3>{fairSales.length === 0 ? <p className="muted">No fairs have finalized sales yet.</p> : <table><thead><tr><th>Fair</th><th>Invoices</th><th>Sales</th></tr></thead><tbody>{fairSales.map((row) => <tr key={row.fairId}><td>{row.fairName}</td><td>{row.invoiceCount}</td><td>{money(row.totalPaise)}</td></tr>)}</tbody></table>}</section>
+      <section className="card"><p className="eyebrow">Project reporting</p><h3>Sales by project</h3>{projectSales.length === 0 ? <p className="muted">No projects have finalized sales yet.</p> : <table><thead><tr><th>Project</th><th>Invoices</th><th>Sales</th></tr></thead><tbody>{projectSales.map((row) => <tr key={row.projectId}><td>{row.projectName}</td><td>{row.invoiceCount}</td><td>{money(row.totalPaise)}</td></tr>)}</tbody></table>}</section>
       <section className="card"><p className="eyebrow">Returns reporting</p><h3>Sales returns</h3>{creditNotes.filter((note) => note.status === "FINALIZED").length === 0 ? <p className="muted">No finalized credit notes yet.</p> : <><table><thead><tr><th>Credit note</th><th>Invoice</th><th>Reason</th><th>Total</th></tr></thead><tbody>{creditNotes.filter((note) => note.status === "FINALIZED").map((note) => <tr key={note.id}><td>{note.number}</td><td>{note.invoiceNumber}</td><td>{note.reason}</td><td>{money(note.totalPaise)}</td></tr>)}</tbody></table><p>Total returned: <strong>{money(creditNotes.filter((note) => note.status === "FINALIZED").reduce((total, note) => total + note.totalPaise, 0))}</strong></p></>}</section>
     </main>
   );

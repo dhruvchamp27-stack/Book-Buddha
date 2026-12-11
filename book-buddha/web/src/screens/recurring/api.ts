@@ -10,7 +10,7 @@ export interface RecurringTemplate {
   id: string;
   businessId: string;
   customerId: string;
-  fairId?: string;
+  projectId?: string;
   buyerName?: string;
   buyerContact?: string;
   paymentAccount: "CASH" | "RECEIVABLES";
@@ -47,7 +47,7 @@ export interface TemplateBody {
   businessId: string;
   customerId: string;
   paymentAccount: "CASH" | "RECEIVABLES";
-  fairId?: string;
+  projectId?: string;
   buyerName?: string;
   buyerContact?: string;
   discountPaise: number;
@@ -207,7 +207,7 @@ export function previewBodyOf(t: RecurringTemplate): InvoiceBody {
       ...(l.taxRateBasisPoints === undefined ? {} : { taxRateBasisPoints: l.taxRateBasisPoints }),
     })),
   };
-  if (t.fairId !== undefined) body.fairId = t.fairId;
+  if (t.projectId !== undefined) body.projectId = t.projectId;
   if (t.buyerName !== undefined) body.buyerName = t.buyerName;
   if (t.buyerContact !== undefined) body.buyerContact = t.buyerContact;
   return body;

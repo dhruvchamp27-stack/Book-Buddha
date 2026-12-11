@@ -17,7 +17,7 @@ function make(over: Partial<ExpenseRecord> = {}): ExpenseRecord {
   return {
     id: "e1", businessId: "b1", supplierId: "s1", categoryId: "cat1", number: "EXP-001", expenseDate: "2025-10-22", description: "Fair stall rent",
     amountPaise: 200000, taxType: "CGST_SGST", taxRateBasisPoints: 1800, paymentAccount: "PAYABLES", status: "FINALIZED", taxPaise: 36000,
-    roundOffPaise: 0, totalPaise: 236000, paidPaise: 100000, fairId: "f1", moneyAccount: "CASH", paymentMode: null, paymentReference: null,
+    roundOffPaise: 0, totalPaise: 236000, paidPaise: 100000, projectId: "f1", moneyAccount: "CASH", paymentMode: null, paymentReference: null,
     beforeOpening: false, cancellationReason: null, ...over,
   };
 }
@@ -43,7 +43,7 @@ beforeEach(() => {
     if (url.startsWith("/api/businesses")) return json([{ id: "b1", companyId: "co1", name: "Main Store" }]);
     if (url.startsWith("/api/suppliers")) return json([{ id: "s1", name: "Om Publishers" }]);
     if (url.startsWith("/api/expense-categories")) return json([{ id: "cat1", name: "Rent" }]);
-    if (url.startsWith("/api/fairs")) return json([{ id: "f1", name: "Book fair Oct" }]);
+    if (url.startsWith("/api/projects")) return json([{ id: "f1", name: "Book fair Oct" }]);
     if (url.startsWith("/api/bank-accounts")) return json({ bankAccounts: [{ code: "HDFC", name: "HDFC Current" }] });
     if (url.startsWith("/api/payment-modes")) return json({ paymentModes: [{ code: "UPI", label: "UPI" }] });
     if (url.startsWith("/api/supplier-payments")) return json([{ id: "p1", amountPaise: 100000, paidAt: "2025-10-25", cancelledAt: null, moneyAccount: "HDFC", paymentMode: "UPI", paymentReference: "U1" }]);

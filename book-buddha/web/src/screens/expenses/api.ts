@@ -26,7 +26,7 @@ export interface ExpenseRecord {
   roundOffPaise: number;
   totalPaise: number;
   paidPaise: number;
-  fairId?: string;
+  projectId?: string;
   moneyAccount: string;
   paymentMode: string | null;
   paymentReference: string | null;
@@ -40,7 +40,7 @@ export interface ExpenseBody {
   businessId: string;
   supplierId?: string;
   categoryId?: string;
-  fairId?: string;
+  projectId?: string;
   number?: string;
   expenseDate: string;
   description: string;

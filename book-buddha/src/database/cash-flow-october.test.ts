@@ -68,7 +68,7 @@ describe("Cash Flow Statement on the October 2025 world", () => {
     await call("POST", "/accounts", { companyId, code: "PRINTING", name: "Printing", type: "EXPENSE" }, 201);
     await call("POST", "/accounts", { companyId, code: "BANK_CHARGES", name: "Bank Charges", type: "EXPENSE" }, 201);
     const HDFC = (await call<{ bankAccount: { code: string } }>("POST", "/bank-accounts", { companyId, name: "HDFC Current", kind: "CURRENT" }, 201)).bankAccount.code;
-    const fairId = (await call<{ id: string }>("POST", "/fairs", { companyId, hostCustomerId: sunrise, name: "Pune Book Fair", startsAt: "2025-10-20", endsAt: "2025-10-22" }, 201)).id;
+    const projectId = (await call<{ id: string }>("POST", "/projects", { companyId, customerId: sunrise, name: "Pune Book Fair", startsAt: "2025-10-20", endsAt: "2025-10-22" }, 201)).id;
 
     // Events 1-4 (1 Oct): opening cash and bank, Raman owes 5,900, we owe Om 3,000, opening stock.
     await call("POST", "/opening-balances", {
@@ -79,7 +79,7 @@ describe("Cash Flow Statement on the October 2025 world", () => {
     const openingOm = (await call<{ id: string }>("POST", "/opening-supplier-balances", { businessId, supplierId: om, asAt: "2025-10-01", amountPaise: RS(3_000) }, 201)).id;
     await call("POST", "/inventory/movements", { itemId: novel, movementType: "OPENING", quantity: 150, unitCostPaise: RS(100), businessId, occurredOn: "2025-10-01" }, 201);
 
-    // Events 5-7: INV-001 on credit, fair cash banked (transfer), the opening supplier balance paid in cash.
+    // Events 5-7: INV-001 on credit, project cash banked (transfer), the opening supplier balance paid in cash.
     await call("POST", "/invoices", {
       id: "inv-001",businessId, customerId: raman, paymentAccount: "RECEIVABLES",
       invoiceDate: "2025-10-02", taxType: "NONE", taxRateBasisPoints: 0,
@@ -119,26 +119,26 @@ describe("Cash Flow Statement on the October 2025 world", () => {
     }, 201)).id;
     await call("POST", `/purchase-returns/${pr001}/finalize`, {});
 
-    // Events 13-21: printer voucher from the feed, fair cash sales, stall rent, CN-001, INV-004, refund, receipts.
+    // Events 13-21: printer voucher from the feed, project cash sales, stall rent, CN-001, INV-004, refund, receipts.
     await call("POST", `/bank-feed/lines/${await lineOn("2025-10-20")}/add`, {
       splits: [{ accountCode: "PRINTING", amountPaise: RS(1_000) }, { accountCode: "INPUT_CGST", amountPaise: RS(90) }, { accountCode: "INPUT_SGST", amountPaise: RS(90) }],
       partyName: "Printing House", paymentMode: "UPI", confirm: true,
     });
     await call("POST", "/invoices", {
-      id: "inv-002",businessId, customerId: sunrise, buyerName: "Walk-in buyer", paymentAccount: "CASH", moneyAccount: "CASH", fairId,
+      id: "inv-002",businessId, customerId: sunrise, buyerName: "Walk-in buyer", paymentAccount: "CASH", moneyAccount: "CASH", projectId,
       invoiceDate: "2025-10-21", taxType: "NONE", taxRateBasisPoints: 0,
       lines: [{ itemId: novel, description: "Novel A", quantity: 30, unitPricePaise: RS(200) }],
     }, 201);
     await call("POST", "/invoices/inv-002/finalize", {});
     await call("POST", "/invoices", {
-      id: "inv-003",businessId, customerId: sunrise, buyerName: "Walk-in buyer", paymentAccount: "CASH", moneyAccount: "CASH", fairId,
+      id: "inv-003",businessId, customerId: sunrise, buyerName: "Walk-in buyer", paymentAccount: "CASH", moneyAccount: "CASH", projectId,
       invoiceDate: "2025-10-21", taxType: "CGST_SGST", taxRateBasisPoints: 1800,
       lines: [{ itemId: notebook, description: "Notebook", quantity: 50, unitPricePaise: RS(40) }],
     }, 201);
     await call("POST", "/invoices/inv-003/finalize", {});
     const exp = (await call<{ id: string }>("POST", "/expenses", {
       businessId, number: "EXP-001", expenseDate: "2025-10-21", description: "Fair stall rent", amountPaise: RS(2_000),
-      paymentAccount: "CASH", moneyAccount: "CASH", taxType: "CGST_SGST", taxRateBasisPoints: 1800, fairId,
+      paymentAccount: "CASH", moneyAccount: "CASH", taxType: "CGST_SGST", taxRateBasisPoints: 1800, projectId,
     }, 201)).id;
     await call("POST", `/expenses/${exp}/finalize`, {});
     // A2 slice 2 (S25-2 (2)): the note and its same-day cash refund are made together by the counter action.
@@ -147,7 +147,7 @@ describe("Cash Flow Statement on the October 2025 world", () => {
       lines: [{ itemId: novel, description: "Novel A", quantity: 5, unitPricePaise: RS(200) }],
     }, 201);
     await call("POST", "/invoices", {
-      id: "inv-004",businessId, customerId: sunrise, paymentAccount: "RECEIVABLES", fairId,
+      id: "inv-004",businessId, customerId: sunrise, paymentAccount: "RECEIVABLES", projectId,
       invoiceDate: "2025-10-22", taxType: "NONE", taxRateBasisPoints: 0,
       lines: [{ itemId: novel, description: "Novel A", quantity: 20, unitPricePaise: RS(250) }],
     }, 201);
@@ -167,7 +167,7 @@ describe("Cash Flow Statement on the October 2025 world", () => {
     const r = getCashFlow(repository.db, { businessId, from: "2025-10-01", to: "2025-10-31" });
     expect(r.openingCashPaise).toBe(RS(70_000)); // HDFC 50,000 + Cash 20,000, opening balances dated 1 Oct
     expect(r.sections.operating).toEqual([
-      // in: 23,600 NEFT + 6,000 + 2,360 fair sales + 5,000 receipt (25 Oct) + 5,900 opening receipt; out: 1,000 credit-note refund + 5,000 cancellation
+      // in: 23,600 NEFT + 6,000 + 2,360 project sales + 5,000 receipt (25 Oct) + 5,900 opening receipt; out: 1,000 credit-note refund + 5,000 cancellation
       { label: "Cash received from customers", inflowPaise: RS(42_860), outflowPaise: RS(6_000), netPaise: RS(36_860) },
       // out: Om settlement 3,000 + Print Hub 18,000 + PB-002 2,950 (stock plus its GST); in: 1,500 supplier refund
       { label: "Cash paid to suppliers", inflowPaise: RS(1_500), outflowPaise: RS(23_950), netPaise: -RS(22_450) },

@@ -45,8 +45,8 @@ describe("v47 attachments on vouchers and transfers", () => {
     expect(db.prepare("SELECT COUNT(*) AS n FROM attachments").get()).toEqual({ n: 1 });
   });
 
-  it("schema version is 47 on a fresh repository", () => {
+  it("schema version is 48 (v47 plus the project rename) on a fresh repository", () => {
     runMigrations(db);
-    expect((db.prepare("SELECT MAX(version) AS v FROM schema_migrations").get() as { v: number }).v).toBe(47);
+    expect((db.prepare("SELECT MAX(version) AS v FROM schema_migrations").get() as { v: number }).v).toBe(48);
   });
 });

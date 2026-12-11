@@ -11,7 +11,7 @@ import { todayAt } from "../database/test-clock.js";
  * bank-rule pre-fill (12g) -> reconciliation (12d) that arrives pre-ticked. Only the real HTTP routes
  * of buildApi; migrations v23-v29 by the normal chain.
  *
- * Books typed by hand BEFORE the statement: opening 50,000 (1 Oct) · fair cash banked, an Internal
+ * Books typed by hand BEFORE the statement: opening 50,000 (1 Oct) · project cash banked, an Internal
  * Transfer CASH -> HDFC 12,000 (3 Oct) · supplier cheque -18,000 (15 Oct, not presented) · customer
  * cheque deposited +5,900 (28 Oct, clears in Nov) · invoice INV-001 Rs 23,600 OPEN.
  * Statement 31 Oct: +12,000 deposit · +23,600 NEFT · -1,180 UPI printing · -354 charges = 84,066.
@@ -60,7 +60,7 @@ const STATEMENT = [
 describe("ACCEPTANCE R12 set two: HDFC October from the bank's own statement, end to end over HTTP", () => {
   it("import 4 lines -> queue (2 matches, 2 rule-pre-filled adds) -> books 71,966 -> reconcile 84,066 with only the opening ticked by hand", async () => {
     // ---- Set-up (same world as set one).
-    const { id: companyId } = await call<{ id: string }>("POST", "/companies", { name: "Fair Books", accountingBasis: "ACCRUAL" }, 201);
+    const { id: companyId } = await call<{ id: string }>("POST", "/companies", { name: "Project Books", accountingBasis: "ACCRUAL" }, 201);
     const { id: businessId } = await call<{ id: string }>("POST", "/businesses", { companyId, name: "Book Fair" }, 201);
     const { id: customerId } = await call<{ id: string }>("POST", "/customers", { companyId, name: "Asha School" }, 201);
     const { id: supplierId } = await call<{ id: string }>("POST", "/suppliers", { companyId, name: "Paper Co" }, 201);

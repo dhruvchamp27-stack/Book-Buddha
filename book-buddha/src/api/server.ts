@@ -197,7 +197,7 @@ const invoiceInput = z.object({
   customerId: id,
   paymentAccount: z.enum(["CASH", "RECEIVABLES"]),
   ...moneyFields,
-  fairId: id.optional(),
+  projectId: id.optional(),
   buyerName: name.optional(),
   buyerContact: z.string().trim().min(1).optional(),
   invoiceDate: z.string().date().optional(), // omitted: filled from the one clock at request time
@@ -270,7 +270,7 @@ const purchaseBillInput = z.object({
   id: id.optional(),
   businessId: id,
   supplierId: id,
-  fairId: id.optional(),
+  projectId: id.optional(),
   number: name,
   supplierInvoiceNumber: optionalText.optional(),
   billDate: z.string().date().optional(),
@@ -294,7 +294,7 @@ const expenseInput = z.object({
   businessId: id,
   supplierId: id.optional(),
   categoryId: id.optional(),
-  fairId: id.optional(),
+  projectId: id.optional(),
   number: name,
   expenseDate: z.string().date().optional(),
   description: name,
@@ -342,16 +342,16 @@ const paymentInput = z.object({
   confirmBackdatedMonth: z.boolean().optional(),
   ...moneyFields,
 });
-const fairInput = z.object({
+const projectInput = z.object({
   companyId: id,
-  hostCustomerId: id,
+  customerId: id,
   name,
   startsAt: z.string().date().optional(),
   endsAt: z.string().date().optional(),
 });
-const fairPatchInput = z.object({
+const projectPatchInput = z.object({
   name: name.optional(),
-  hostCustomerId: id.optional(),
+  customerId: id.optional(),
   startsAt: z.string().date().nullable().optional(),
   endsAt: z.string().date().nullable().optional(),
 }).strict();
@@ -362,7 +362,7 @@ const stockMovementInput = z.object({
   quantity: z.number().int().positive(),
   unitCostPaise: z.number().int().nonnegative(),
   movementType: z.enum(["OPENING", "ADJUSTMENT"]),
-  fairId: id.optional(),
+  projectId: id.optional(),
   /** R4c: whose ledger an OPENING/ADJUSTMENT movement posts to. Optional only when there is one. */
   businessId: id.optional(),
   /** R4c: the date the journal entry carries. The stock layer itself stays append-only. */
@@ -376,7 +376,7 @@ const stockWriteDownInput = z.object({
   occurredOn: z.string().date().optional(),
   reason: z.string().trim().min(1).max(500).optional(),
   businessId: id.optional(),
-  fairId: id.optional(),
+  projectId: id.optional(),
   confirmBackdatedMonth: z.boolean().optional(),
 }).strict();
 /** S10-4: reverse a hand-entered movement or a whole write-down. */
@@ -473,7 +473,7 @@ const recurringTemplateInput = z.object({
   businessId: id,
   customerId: id,
   paymentAccount: z.enum(["CASH", "RECEIVABLES"]),
-  fairId: id.optional(),
+  projectId: id.optional(),
   buyerName: name.optional(),
   buyerContact: z.string().trim().min(1).optional(),
   discountPaise: z.number().int().nonnegative().default(0),
@@ -519,7 +519,7 @@ const reportDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date written a
 /** Period reports (P&L, General Ledger): optional business and date range. */
 const periodReportQuery = z.object({
   businessId: id.optional(),
-  fairId: id.optional(),
+  projectId: id.optional(),
   fromDate: reportDate.optional(),
   toDate: reportDate.optional(),
 }).strict().transform((value) => definedOnly(value));
@@ -529,12 +529,12 @@ const periodReportQuery = z.object({
  */
 const profitAndLossQuery = z.object({
   businessId: id.optional(),
-  fairId: id.optional(),
+  projectId: id.optional(),
   fromDate: reportDate.optional(),
   toDate: reportDate.optional(),
   basis: z.enum(["CASH", "ACCRUAL"]).optional(),
 }).strict().transform((value) => definedOnly(value));
-/** Balance Sheet: optional business and a single as-at date. No fairId (strict): there is no per-fair Balance Sheet. */
+/** Balance Sheet: optional business and a single as-at date. No projectId (strict): there is no per-project Balance Sheet. */
 const asAtReportQuery = z.object({
   businessId: id.optional(),
   asAtDate: reportDate.optional(),
@@ -547,17 +547,17 @@ const asAtReportQuery = z.object({
 const stockReportQuery = z.object({
   asAtDate: reportDate.optional(),
 }).strict().transform((value) => definedOnly(value));
-/** Trial Balance: the as-at filters plus an optional project (fair). */
+/** Trial Balance: the as-at filters plus an optional project. */
 const trialBalanceQuery = z.object({
   businessId: id.optional(),
-  fairId: id.optional(),
+  projectId: id.optional(),
   asAtDate: reportDate.optional(),
 }).strict().transform((value) => definedOnly(value));
 
 /** R7b. The sales reports: period filters plus a customer. */
 const salesReportQuery = z.object({
   businessId: id.optional(),
-  fairId: id.optional(),
+  projectId: id.optional(),
   customerId: id.optional(),
   fromDate: reportDate.optional(),
   toDate: reportDate.optional(),
@@ -568,7 +568,7 @@ const salesReportQuery = z.object({
  */
 const creditNoteReportQuery = z.object({
   businessId: id.optional(),
-  fairId: id.optional(),
+  projectId: id.optional(),
   customerId: id.optional(),
   itemId: id.optional(),
   fromDate: reportDate.optional(),
@@ -587,32 +587,32 @@ const customerOpenItemsQuery = z.object({
   asAtDate: reportDate.optional(),
 }).strict().transform((value) => definedOnly(value));
 /**
- * `/reports/receivables` also takes a fair, so Balance Detail under a fair can be tied to it. A
- * separate schema, NOT a fairId on `customerOpenItemsQuery`: receivables-ageing shares that one and
- * its repository method has no fair filter, so accepting one there would be silently ignored.
+ * `/reports/receivables` also takes a project, so Balance Detail under a project can be tied to it. A
+ * separate schema, NOT a projectId on `customerOpenItemsQuery`: receivables-ageing shares that one and
+ * its repository method has no project filter, so accepting one there would be silently ignored.
  */
 const receivablesQuery = z.object({
   businessId: id.optional(),
   customerId: id.optional(),
-  fairId: id.optional(),
+  projectId: id.optional(),
   asAtDate: reportDate.optional(),
 }).strict().transform((value) => definedOnly(value));
-/** Session 12. Customer Balance Detail and Collections: the open-items filters plus a fair. */
+/** Session 12. Customer Balance Detail and Collections: the open-items filters plus a project. */
 const customerBalanceQuery = receivablesQuery;
 /** Session 12. One customer's statement: the customer is required, there is no date. */
 const customerStatementQuery = z.object({
   customerId: id,
   businessId: id.optional(),
-  fairId: id.optional(),
+  projectId: id.optional(),
 }).strict().transform((value) => ({
   customerId: value.customerId,
   ...(value.businessId === undefined ? {} : { businessId: value.businessId }),
-  ...(value.fairId === undefined ? {} : { fairId: value.fairId }),
+  ...(value.projectId === undefined ? {} : { projectId: value.projectId }),
 }));
-/** Session 12. Item profitability: period, fair, business and an optional item. */
+/** Session 12. Item profitability: period, project, business and an optional item. */
 const itemProfitabilityQuery = z.object({
   businessId: id.optional(),
-  fairId: id.optional(),
+  projectId: id.optional(),
   itemId: id.optional(),
   fromDate: reportDate.optional(),
   toDate: reportDate.optional(),
@@ -626,7 +626,7 @@ const openItemsQuery = z.object({
 /** R7b. Stock movements, which are keyed on item rather than business. */
 const stockMovementQuery = z.object({
   itemId: id.optional(),
-  fairId: id.optional(),
+  projectId: id.optional(),
   customerId: id.optional(),
   fromDate: reportDate.optional(),
   toDate: reportDate.optional(),
@@ -924,22 +924,22 @@ export function buildApi(
   );
 
   app.get<{ Querystring: { companyId?: string; activeOnly?: string } }>(
-    "/fairs",
+    "/projects",
     async (request) =>
-      repository.listFairs(request.query.companyId, { activeOnly: activeOnlyQuery(request.query.activeOnly) }),
+      repository.listProjects(request.query.companyId, { activeOnly: activeOnlyQuery(request.query.activeOnly) }),
   );
 
-  app.get<{ Params: { id: string } }>("/fairs/:id", async (request) => repository.getFair(request.params.id));
+  app.get<{ Params: { id: string } }>("/projects/:id", async (request) => repository.getProject(request.params.id));
 
-  app.patch<{ Params: { id: string } }>("/fairs/:id", async (request) => {
-    const patch = parseBody(fairPatchInput, request.body);
-    repository.updateFair(request.params.id, definedOnly(patch));
+  app.patch<{ Params: { id: string } }>("/projects/:id", async (request) => {
+    const patch = parseBody(projectPatchInput, request.body);
+    repository.updateProject(request.params.id, definedOnly(patch));
     return { ok: true };
   });
 
-  app.post<{ Params: { id: string } }>("/fairs/:id/active", async (request) => {
+  app.post<{ Params: { id: string } }>("/projects/:id/active", async (request) => {
     const input = parseBody(activeInput, request.body);
-    repository.setFairActive(request.params.id, input.active);
+    repository.setProjectActive(request.params.id, input.active);
     return { ok: true };
   });
 
@@ -1313,17 +1313,17 @@ export function buildApi(
     return { ok: true };
   });
 
-  app.post("/fairs", async (request, reply) => {
-    const input = parseBody(fairInput, request.body);
-    const fairId = repository.createFair({
+  app.post("/projects", async (request, reply) => {
+    const input = parseBody(projectInput, request.body);
+    const projectId = repository.createProject({
       companyId: input.companyId,
-      hostCustomerId: input.hostCustomerId,
+      customerId: input.customerId,
       name: input.name,
       ...(input.startsAt === undefined ? {} : { startsAt: input.startsAt }),
       ...(input.endsAt === undefined ? {} : { endsAt: input.endsAt }),
     });
 
-    return reply.code(201).send({ id: fairId });
+    return reply.code(201).send({ id: projectId });
   });
 
   app.post("/inventory/movements", async (request, reply) => {
@@ -1333,7 +1333,7 @@ export function buildApi(
       movementType: input.movementType,
       quantity: input.quantity,
       unitCostPaise: input.unitCostPaise,
-      ...(input.fairId === undefined ? {} : { fairId: input.fairId }),
+      ...(input.projectId === undefined ? {} : { projectId: input.projectId }),
       ...(input.businessId === undefined ? {} : { businessId: input.businessId }),
       ...(input.occurredOn === undefined ? {} : { occurredOn: input.occurredOn }),
       ...(input.confirmBackdatedMonth === true ? { confirmBackdatedMonth: true } : {}),
@@ -1349,7 +1349,7 @@ export function buildApi(
       ...(input.occurredOn === undefined ? {} : { occurredOn: input.occurredOn }),
       ...(input.reason === undefined ? {} : { reason: input.reason }),
       ...(input.businessId === undefined ? {} : { businessId: input.businessId }),
-      ...(input.fairId === undefined ? {} : { fairId: input.fairId }),
+      ...(input.projectId === undefined ? {} : { projectId: input.projectId }),
       ...(input.confirmBackdatedMonth === true ? { confirmBackdatedMonth: true } : {}),
     }));
   });
@@ -1400,7 +1400,7 @@ export function buildApi(
       ...(input.paymentTerms === undefined ? {} : { paymentTerms: input.paymentTerms }),
       taxType: input.taxType,
       taxRateBasisPoints: input.taxRateBasisPoints,
-      ...(input.fairId === undefined ? {} : { fairId: input.fairId }),
+      ...(input.projectId === undefined ? {} : { projectId: input.projectId }),
       ...(input.buyerName === undefined ? {} : { buyerName: input.buyerName }),
       ...(input.buyerContact === undefined ? {} : { buyerContact: input.buyerContact }),
       paymentAccount: input.paymentAccount,
@@ -1574,7 +1574,7 @@ export function buildApi(
       ...(input.paymentTerms === undefined ? {} : { paymentTerms: input.paymentTerms }),
       taxType: input.taxType,
       taxRateBasisPoints: input.taxRateBasisPoints,
-      ...(input.fairId === undefined ? {} : { fairId: input.fairId }),
+      ...(input.projectId === undefined ? {} : { projectId: input.projectId }),
       ...(input.buyerName === undefined ? {} : { buyerName: input.buyerName }),
       ...(input.buyerContact === undefined ? {} : { buyerContact: input.buyerContact }),
       paymentAccount: input.paymentAccount,
@@ -1616,7 +1616,7 @@ export function buildApi(
         ...(input.paymentTerms === undefined ? {} : { paymentTerms: input.paymentTerms }),
         taxType: input.taxType,
         taxRateBasisPoints: input.taxRateBasisPoints,
-        ...(input.fairId === undefined ? {} : { fairId: input.fairId }),
+        ...(input.projectId === undefined ? {} : { projectId: input.projectId }),
         ...(input.buyerName === undefined ? {} : { buyerName: input.buyerName }),
         ...(input.buyerContact === undefined ? {} : { buyerContact: input.buyerContact }),
         paymentAccount: input.paymentAccount,
@@ -1710,7 +1710,7 @@ export function buildApi(
       businessId: input.businessId,
       customerId: input.customerId,
       paymentAccount: input.paymentAccount,
-      ...(input.fairId === undefined ? {} : { fairId: input.fairId }),
+      ...(input.projectId === undefined ? {} : { projectId: input.projectId }),
       ...(input.buyerName === undefined ? {} : { buyerName: input.buyerName }),
       ...(input.buyerContact === undefined ? {} : { buyerContact: input.buyerContact }),
       discountPaise: input.discountPaise,
@@ -2071,8 +2071,8 @@ export function buildApi(
     repository.getSalesByCustomer(parseBody(salesReportQuery, request.query)));
   app.get("/reports/sales-by-business", async (request) =>
     repository.getSalesByBusiness(parseBody(salesReportQuery, request.query)));
-  app.get("/reports/sales-by-fair", async (request) =>
-    repository.getSalesByFairReport(parseBody(salesReportQuery, request.query)));
+  app.get("/reports/sales-by-project", async (request) =>
+    repository.getSalesByProjectReport(parseBody(salesReportQuery, request.query)));
   app.get("/reports/sales-by-tax", async (request) =>
     repository.getSalesByTax(parseBody(salesReportQuery, request.query)));
   app.get("/reports/credit-notes", async (request) =>
@@ -2088,8 +2088,8 @@ export function buildApi(
   app.get("/reports/receivables", async (request) =>
     repository.getReceivables(parseBody(receivablesQuery, request.query)));
   app.get("/reports/upcoming-recurring-invoices", async () => repository.getUpcomingRecurringInvoices());
-  app.get("/reports/fair-sales", async (request) =>
-    repository.getFairSales(parseBody(salesReportQuery, request.query)));
+  app.get("/reports/project-sales", async (request) =>
+    repository.getProjectSales(parseBody(salesReportQuery, request.query)));
 
   // ---- Attachments (R9). Their own file: they are the only routes that touch the file system.
   registerAttachmentRoutes(app, {

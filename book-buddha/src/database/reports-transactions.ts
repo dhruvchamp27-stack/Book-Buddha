@@ -1,6 +1,6 @@
 import type Database from "better-sqlite3";
 import { RepositoryValidationError } from "./errors.js";
-import { assertReportFairExists, reportConditions } from "./report-filters-sql.js";
+import { assertReportProjectExists, reportConditions } from "./report-filters-sql.js";
 
 /**
  * R7 part one: the transaction and stock-movement reports (spec section 13).
@@ -11,7 +11,7 @@ import { assertReportFairExists, reportConditions } from "./report-filters-sql.j
  * formula is how defects S3-4 and S3-5 happened.
  *
  * The journal reports are anchored on journal_entries (alias `je`), so they reuse `reportConditions`
- * for business, fair and dates - all on `je.entry_date`, the TRANSACTION date, never `created_at`
+ * for business, project and dates - all on `je.entry_date`, the TRANSACTION date, never `created_at`
  * (the posting timestamp; GeneralLedgerRow.date still exposes that one, which these reports avoid).
  * An account's class and role always come from a JOIN to chart_accounts, never a list of codes.
  *
@@ -20,7 +20,7 @@ import { assertReportFairExists, reportConditions } from "./report-filters-sql.j
 
 export interface TransactionReportFilter {
   readonly businessId?: string;
-  readonly fairId?: string;
+  readonly projectId?: string;
   /** Entries sourced from this customer's invoices (the invoice, its payments, credit notes, stock cost). */
   readonly customerId?: string;
   readonly fromDate?: string;
@@ -37,8 +37,8 @@ export interface TransactionListRow {
   readonly isReversal: boolean;
   readonly businessId: string | null;
   readonly businessName: string;
-  readonly fairId: string | null;
-  readonly fairName: string;
+  readonly projectId: string | null;
+  readonly projectName: string;
   /** The entry's total value: the sum of its debits (which equals the sum of its credits). */
   readonly totalPaise: number;
 }
@@ -49,7 +49,7 @@ export interface TransactionDetailRow {
   readonly description: string;
   readonly sourceType: string;
   readonly businessId: string | null;
-  readonly fairId: string | null;
+  readonly projectId: string | null;
   readonly debitPaise: number;
   readonly creditPaise: number;
   /** Running balance in the account's natural direction (debit-natural for ASSET/EXPENSE, else credit-natural). */
@@ -61,7 +61,7 @@ export interface TransactionDetailAccount {
   readonly accountName: string;
   readonly type: string;
   readonly role: string | null;
-  /** The balance carried in from before the from date (0 with no from date), under the same business/fair/customer scope. */
+  /** The balance carried in from before the from date (0 with no from date), under the same business/project/customer scope. */
   readonly openingBalancePaise: number;
   readonly rows: readonly TransactionDetailRow[];
   readonly totalDebitPaise: number;
@@ -72,7 +72,7 @@ export interface TransactionDetailAccount {
 /** Stock has no business dimension, so there is deliberately no `businessId` here. */
 export interface StockMovementFilter {
   readonly itemId?: string;
-  readonly fairId?: string;
+  readonly projectId?: string;
   /** Movements that came from this customer's invoices or credit notes (sales and returns). */
   readonly customerId?: string;
   readonly fromDate?: string;
@@ -90,7 +90,7 @@ export interface StockMovementRow {
   /** OPENING, PURCHASE, SALE, ADJUSTMENT, plus SALE_REVERSAL and PURCHASE_REVERSAL for the undo of those. */
   readonly movementType: string;
   readonly sourceId: string | null;
-  readonly fairId: string | null;
+  readonly projectId: string | null;
   readonly quantityIn: number;
   readonly quantityOut: number;
   readonly unitCostPaise: number;
@@ -132,21 +132,21 @@ function customerCondition(filter: TransactionReportFilter): Array<{ sql: string
 /** Every posted journal entry in the period, in date order, one row per entry. */
 export function transactionListByDate(db: Database.Database, filter: TransactionReportFilter = {}): readonly TransactionListRow[] {
   refuseFilter("The transaction list", filter, "itemId", "item", "journal entries are posted per document, not per item. Use the stock movement report.");
-  assertReportFairExists(db, filter.fairId);
+  assertReportProjectExists(db, filter.projectId);
   const { where, params } = appendConditions(reportConditions(filter), customerCondition(filter));
   const rows = db.prepare(
     `SELECT je.entry_date, je.id, je.description, je.source_type, je.source_id, je.is_reversal,
             je.business_id, COALESCE(b.name, '(No business)') AS business_name,
-            je.fair_id, COALESCE(f.name, '(No fair)') AS fair_name,
+            je.project_id, COALESCE(f.name, '(No project)') AS project_name,
             (SELECT COALESCE(SUM(jl.debit_paise), 0) FROM journal_lines jl WHERE jl.journal_entry_id = je.id) AS total_paise
        FROM journal_entries je
        LEFT JOIN businesses b ON b.id = je.business_id
-       LEFT JOIN fairs f ON f.id = je.fair_id
+       LEFT JOIN projects f ON f.id = je.project_id
        ${where}
       ORDER BY je.entry_date, je.created_at, je.rowid`,
   ).all(...params) as Array<{
     entry_date: string | null; id: string; description: string; source_type: string; source_id: string; is_reversal: number;
-    business_id: string | null; business_name: string; fair_id: string | null; fair_name: string; total_paise: number;
+    business_id: string | null; business_name: string; project_id: string | null; project_name: string; total_paise: number;
   }>;
   return rows.map((row) => ({
     date: row.entry_date ?? "",
@@ -157,8 +157,8 @@ export function transactionListByDate(db: Database.Database, filter: Transaction
     isReversal: row.is_reversal === 1,
     businessId: row.business_id,
     businessName: row.business_name,
-    fairId: row.fair_id,
-    fairName: row.fair_name,
+    projectId: row.project_id,
+    projectName: row.project_name,
     totalPaise: row.total_paise,
   }));
 }
@@ -168,18 +168,18 @@ const DEBIT_NATURAL = new Set(["ASSET", "EXPENSE"]);
 /**
  * One row per journal LINE, grouped by account, each with a running balance, so the owner can see what
  * made up an account's movement. An account appears only if it has at least one line in the period.
- * Its opening balance is the net of every earlier line under the same business / fair / customer scope,
+ * Its opening balance is the net of every earlier line under the same business / project / customer scope,
  * so the running balance is the true ledger balance and not one that restarts at zero on the from date.
  */
 export function transactionDetailByAccount(db: Database.Database, filter: TransactionReportFilter = {}): readonly TransactionDetailAccount[] {
   refuseFilter("The transaction detail", filter, "itemId", "item", "journal lines are posted per document, not per item. Use the stock movement report.");
-  assertReportFairExists(db, filter.fairId);
+  assertReportProjectExists(db, filter.projectId);
   const customer = customerCondition(filter);
   // reportConditions validates the dates (and refuses from > to) once, for the whole filter.
   const { where, params } = appendConditions(reportConditions(filter), customer);
   const lines = db.prepare(
     `SELECT jl.account, ca.name AS account_name, ca.type, ca.role,
-            je.entry_date, je.id AS entry_id, je.description, je.source_type, je.business_id, je.fair_id,
+            je.entry_date, je.id AS entry_id, je.description, je.source_type, je.business_id, je.project_id,
             jl.debit_paise, jl.credit_paise
        FROM journal_lines jl
        JOIN journal_entries je ON je.id = jl.journal_entry_id
@@ -189,7 +189,7 @@ export function transactionDetailByAccount(db: Database.Database, filter: Transa
   ).all(...params) as Array<{
     account: string; account_name: string; type: string; role: string | null;
     entry_date: string | null; entry_id: string; description: string; source_type: string;
-    business_id: string | null; fair_id: string | null; debit_paise: number; credit_paise: number;
+    business_id: string | null; project_id: string | null; debit_paise: number; credit_paise: number;
   }>;
 
   const opening = new Map<string, { debit: number; credit: number }>();
@@ -197,7 +197,7 @@ export function transactionDetailByAccount(db: Database.Database, filter: Transa
     const scope = appendConditions(
       reportConditions({
         ...(filter.businessId === undefined ? {} : { businessId: filter.businessId }),
-        ...(filter.fairId === undefined ? {} : { fairId: filter.fairId }),
+        ...(filter.projectId === undefined ? {} : { projectId: filter.projectId }),
       }),
       [...customer, { sql: "je.entry_date < ?", param: filter.fromDate }],
     );
@@ -237,7 +237,7 @@ export function transactionDetailByAccount(db: Database.Database, filter: Transa
       description: line.description,
       sourceType: line.source_type,
       businessId: line.business_id,
-      fairId: line.fair_id,
+      projectId: line.project_id,
       debitPaise: line.debit_paise,
       creditPaise: line.credit_paise,
       balancePaise: current.balance,
@@ -252,7 +252,7 @@ export function transactionDetailByAccount(db: Database.Database, filter: Transa
  * parameters, in the same {where, params} shape as `reportConditions`.
  *
  * A second helper was needed because that one is written for journal_entries (`je`), and a stock
- * movement has no journal entry: it carries its own fair column, there is no business dimension, the
+ * movement has no journal entry: it carries its own project column, there is no business dimension, the
  * customer is only reachable through the invoice or credit note it came from, and its date is a UTC
  * timestamp that must be converted to an IST calendar date before it is compared with a YYYY-MM-DD
  * bound. Dates are still validated by `reportConditions` itself (called for validation only), so the
@@ -261,7 +261,7 @@ export function transactionDetailByAccount(db: Database.Database, filter: Transa
 export function stockMovementConditions(filter: StockMovementFilter): { where: string; params: string[] } {
   refuseFilter(
     "The stock movement report", filter, "businessId", "business",
-    "stock movements are not recorded per business. Filter by fair, customer or item instead.",
+    "stock movements are not recorded per business. Filter by project, customer or item instead.",
   );
   reportConditions({
     ...(filter.fromDate === undefined ? {} : { fromDate: filter.fromDate }),
@@ -270,7 +270,7 @@ export function stockMovementConditions(filter: StockMovementFilter): { where: s
   const conditions: string[] = [];
   const params: string[] = [];
   if (filter.itemId !== undefined) { conditions.push("m.item_id = ?"); params.push(filter.itemId); }
-  if (filter.fairId !== undefined) { conditions.push("m.fair_id = ?"); params.push(filter.fairId); }
+  if (filter.projectId !== undefined) { conditions.push("m.project_id = ?"); params.push(filter.projectId); }
   if (filter.customerId !== undefined) { conditions.push("m.customer_id = ?"); params.push(filter.customerId); }
   if (filter.fromDate !== undefined) { conditions.push("m.movement_date >= ?"); params.push(filter.fromDate); }
   if (filter.toDate !== undefined) { conditions.push("m.movement_date <= ?"); params.push(filter.toDate); }
@@ -284,12 +284,12 @@ export function stockMovementConditions(filter: StockMovementFilter): { where: s
  * (occurred_at, then rowid) is the one FIFO costing itself uses.
  */
 export function stockMovementReport(db: Database.Database, filter: StockMovementFilter = {}): readonly StockMovementRow[] {
-  assertReportFairExists(db, filter.fairId);
+  assertReportProjectExists(db, filter.projectId);
   const { where, params } = stockMovementConditions(filter);
   const rows = db.prepare(
     `SELECT * FROM (
        SELECT sm.rowid AS rid, sm.id, sm.item_id, it.name AS item_name, it.unit, sm.movement_type,
-              sm.quantity_delta, sm.unit_cost_paise, sm.occurred_at, sm.source_id, sm.fair_id,
+              sm.quantity_delta, sm.unit_cost_paise, sm.occurred_at, sm.source_id, sm.project_id,
               date(sm.occurred_at, '+330 minutes') AS movement_date,
               COALESCE(inv.customer_id, note_inv.customer_id) AS customer_id,
               SUM(sm.quantity_delta) OVER (PARTITION BY sm.item_id ORDER BY sm.occurred_at, sm.rowid) AS quantity_on_hand
@@ -303,7 +303,7 @@ export function stockMovementReport(db: Database.Database, filter: StockMovement
      ORDER BY m.item_name, m.item_id, m.occurred_at, m.rid`,
   ).all(...params) as Array<{
     id: string; item_id: string; item_name: string; unit: string; movement_type: string; quantity_delta: number;
-    unit_cost_paise: number; occurred_at: string; source_id: string | null; fair_id: string | null;
+    unit_cost_paise: number; occurred_at: string; source_id: string | null; project_id: string | null;
     movement_date: string; quantity_on_hand: number;
   }>;
   return rows.map((row) => ({
@@ -315,7 +315,7 @@ export function stockMovementReport(db: Database.Database, filter: StockMovement
     occurredAt: row.occurred_at,
     movementType: row.movement_type,
     sourceId: row.source_id,
-    fairId: row.fair_id,
+    projectId: row.project_id,
     quantityIn: Math.max(0, row.quantity_delta),
     quantityOut: Math.max(0, -row.quantity_delta),
     unitCostPaise: row.unit_cost_paise,

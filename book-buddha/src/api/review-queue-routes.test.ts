@@ -15,7 +15,7 @@ let businessId: string;
 
 const STUB: LineSuggestion = {
   ruleId: "r1", ruleName: "Bank charges", action: "ADD", accountCode: "OFFICE_EXPENSES",
-  businessId: null, fairId: null, partyName: null, memo: null,
+  businessId: null, projectId: null, partyName: null, memo: null,
 };
 
 async function build(suggest?: (line: StatementLine) => LineSuggestion | null): Promise<void> {

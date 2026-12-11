@@ -60,13 +60,13 @@ function world() {
   const itemId = repository.createItem({ companyId, name: "Novel", unit: "each", trackStock: false });
   const invoice = (
     id: string, paise: number, invoiceDate: string,
-    opts: { customerId?: string; dueDate?: string; fairId?: string } = {},
+    opts: { customerId?: string; dueDate?: string; projectId?: string } = {},
   ): void => {
     repository.saveDraft({
       id, number: id.toUpperCase(), businessId, customerId: opts.customerId ?? customerId,
       paymentAccount: "RECEIVABLES", status: "DRAFT", taxType: "NONE", taxRateBasisPoints: 0, invoiceDate,
       ...(opts.dueDate === undefined ? {} : { dueDate: opts.dueDate }),
-      ...(opts.fairId === undefined ? {} : { fairId: opts.fairId }),
+      ...(opts.projectId === undefined ? {} : { projectId: opts.projectId }),
       // 100 units, so several credit notes can each return one without exceeding the quantity sold.
       lines: [{ itemId, description: "Novel", quantity: 100, unitPricePaise: paise / 100 }],
     });
@@ -371,46 +371,46 @@ describe("collections", () => {
   });
 });
 
-describe("fair filter", () => {
-  function fairWorld() {
+describe("project filter", () => {
+  function projectWorld() {
     const w = world();
-    const fairId = w.repository.createFair({ companyId: w.companyId, hostCustomerId: w.customerId, name: "Kochi Fair" });
+    const projectId = w.repository.createProject({ companyId: w.companyId, customerId: w.customerId, name: "Kochi Project" });
     at("2026-04-01");
     w.repository.saveOpeningCustomerBalance({ id: "ocb1", businessId: w.businessId, customerId: w.customerId, asAt: "2026-04-01", amountPaise: 1000000, incomePaise: 0, confirmOpeningOverlap: true });
-    w.invoice("fairinv", 500000, "2026-04-05", { fairId });
+    w.invoice("projectinv", 500000, "2026-04-05", { projectId });
     w.invoice("plain", 300000, "2026-04-06");
-    return { w, fairId };
+    return { w, projectId };
   }
 
-  it("an unknown fair THROWS from all three, never an empty report", () => {
+  it("an unknown project THROWS from all three, never an empty report", () => {
     const w = world();
     try {
       const db = w.repository.db;
-      expect(() => buildCustomerStatement(db, { customerId: w.customerId, fairId: "no-such-fair" })).toThrow(/not found/);
-      expect(() => buildCustomerBalanceDetail(db, { fairId: "no-such-fair" })).toThrow(/not found/);
-      expect(() => buildCollectionsReport(db, { fairId: "no-such-fair" })).toThrow(/not found/);
+      expect(() => buildCustomerStatement(db, { customerId: w.customerId, projectId: "no-such-project" })).toThrow(/not found/);
+      expect(() => buildCustomerBalanceDetail(db, { projectId: "no-such-project" })).toThrow(/not found/);
+      expect(() => buildCollectionsReport(db, { projectId: "no-such-project" })).toThrow(/not found/);
     } finally {
       w.repository.close();
     }
   });
 
-  it("reports excludedOpeningBalancesPaise under a fair, and only that fair's documents", () => {
-    const { w, fairId } = fairWorld();
+  it("reports excludedOpeningBalancesPaise under a project, and only that project's documents", () => {
+    const { w, projectId } = projectWorld();
     try {
       const db = w.repository.db;
-      const statement = buildCustomerStatement(db, { customerId: w.customerId, fairId });
-      expect(statement.rows.map((r) => r.documentId)).toEqual(["fairinv"]);
+      const statement = buildCustomerStatement(db, { customerId: w.customerId, projectId });
+      expect(statement.rows.map((r) => r.documentId)).toEqual(["projectinv"]);
       expect(statement.closingBalancePaise).toBe(500000);
       expect(statement.excludedOpeningBalancesPaise).toBe(1000000);
 
-      const detail = buildCustomerBalanceDetail(db, { fairId });
+      const detail = buildCustomerBalanceDetail(db, { projectId });
       expect(detail.totalPaise).toBe(500000);
       expect(detail.excludedOpeningBalancesPaise).toBe(1000000);
-      expect(detail.totalPaise).toBe(openCustomerItemRows(db, { fairId }).reduce((t, i) => t + i.outstandingPaise, 0));
+      expect(detail.totalPaise).toBe(openCustomerItemRows(db, { projectId }).reduce((t, i) => t + i.outstandingPaise, 0));
 
       at("2026-05-01");
-      const collections = buildCollectionsReport(db, { fairId });
-      expect(collections.rows.map((r) => r.documentId)).toEqual(["fairinv"]);
+      const collections = buildCollectionsReport(db, { projectId });
+      expect(collections.rows.map((r) => r.documentId)).toEqual(["projectinv"]);
       expect(collections.excludedOpeningBalancesPaise).toBe(1000000);
 
       // Consolidated: nothing is excluded, so the disclosure is 0 and the whole account shows.

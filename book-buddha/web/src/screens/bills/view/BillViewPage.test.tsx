@@ -26,7 +26,7 @@ function make(over: Partial<PurchaseBill> = {}): PurchaseBill {
     taxRateBasisPoints: 1800,
     paymentAccount: "PAYABLES",
     status: "FINALIZED",
-    fairId: "f1",
+    projectId: "f1",
     lines: [
       { description: "Maths book", quantity: 3, unitPricePaise: 25000, taxRateBasisPoints: 500 },
       { description: "Atlas", quantity: 2, unitPricePaise: 10000 },
@@ -77,7 +77,7 @@ beforeEach(() => {
       if (url.startsWith("/api/companies")) return json([{ id: "co1", name: "Lotus Books", accountingBasis: "accrual" }]);
       if (url.startsWith("/api/businesses")) return json([{ id: "b1", companyId: "co1", name: "Main Store" }]);
       if (url.startsWith("/api/suppliers")) return json([{ id: "s1", companyId: "co1", name: "Om Publishers" }]);
-      if (url.startsWith("/api/fairs")) return json([{ id: "f1", companyId: "co1", name: "Book fair Oct" }]);
+      if (url.startsWith("/api/projects")) return json([{ id: "f1", companyId: "co1", name: "Book fair Oct" }]);
       if (url.startsWith("/api/settings/today")) return json({ today: "2025-11-24", source: "system" });
       if (url.startsWith("/api/bank-accounts")) return json({ bankAccounts: [{ code: "HDFC", name: "HDFC Current" }] });
       if (url.startsWith("/api/payment-modes")) return json({ paymentModes: [{ code: "CHEQUE", label: "Cheque" }] });

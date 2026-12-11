@@ -62,7 +62,7 @@ import { normaliseBarcode } from "./barcode.js";
 import { assertPeriodOpen, postJournalEntry } from "./ledger.js";
 import { appendAuditEvent, UNAUTHENTICATED_ACTOR, verifyAuditChain, type AuditChainReport, type AuditEventInput } from "./audit-log.js";
 import {
-  assertMasterActive as assertMasterActiveRow, fairEndDateReason, fairOpenReasons, inactivationRefusal, readMaster,
+  assertMasterActive as assertMasterActiveRow, projectEndDateReason, projectOpenReasons, inactivationRefusal, readMaster,
   MASTER_LABEL, type MasterKind,
 } from "./master-status.js";
 import { formatRupees } from "../accounting/format-rupees.js";
@@ -73,11 +73,11 @@ import { assertMoneyAccount } from "../banking/money-accounts.js";
 import { assertNotOnBankLine } from "../banking/statement-lines.js";
 import type { CreditApplicationRecord, RefundRecord } from "./refund-cancel-types.js";
 export type { MoneyFields, MoneyFieldsInput } from "./money-account-schema.js";
-import { assertReportFairExists, reportConditions } from "./report-filters-sql.js";
+import { assertReportProjectExists, reportConditions } from "./report-filters-sql.js";
 import {
-  salesByBusiness, salesByCustomer, salesByFair, salesByItem, salesByTax, creditNoteReport, salesReturnReport,
+  salesByBusiness, salesByCustomer, salesByProject, salesByItem, salesByTax, creditNoteReport, salesReturnReport,
   type SalesReportFilter, type CreditNoteReportFilter, type SalesReport, type CreditNoteReport,
-  type SalesByBusinessRow, type SalesByCustomerRow, type SalesByFairRow, type SalesByItemRow,
+  type SalesByBusinessRow, type SalesByCustomerRow, type SalesByProjectRow, type SalesByItemRow,
   type SalesByTaxRow, type SalesReturnReport, type SalesTotals,
 } from "./reports-sales.js";
 import {
@@ -120,9 +120,9 @@ import {
   sessionExpiryIso,
 } from "../auth/session.js";
 
-/** Spread helper: `{}` when there is no fair, so a missing project is simply absent (stored NULL). */
-function fairDim(fairId: string | undefined): { fairId?: string } {
-  return fairId === undefined ? {} : { fairId };
+/** Spread helper: `{}` when there is no project, so a missing project is simply absent (stored NULL). */
+function projectDim(projectId: string | undefined): { projectId?: string } {
+  return projectId === undefined ? {} : { projectId };
 }
 
 /** Safety cap on catch-up drafts created for one template in a single generate call. */
@@ -132,7 +132,7 @@ export interface RecurringInvoiceTemplateInput {
   readonly id?: string;
   readonly businessId: string;
   readonly customerId: string;
-  readonly fairId?: string;
+  readonly projectId?: string;
   readonly buyerName?: string;
   readonly buyerContact?: string;
   readonly paymentAccount: "CASH" | "RECEIVABLES";
@@ -155,7 +155,7 @@ export interface RecurringInvoiceTemplate {
   readonly id: string;
   readonly businessId: string;
   readonly customerId: string;
-  readonly fairId?: string;
+  readonly projectId?: string;
   readonly buyerName?: string;
   readonly buyerContact?: string;
   readonly paymentAccount: "CASH" | "RECEIVABLES";
@@ -209,7 +209,7 @@ interface RecurringTemplateRow {
   id: string;
   business_id: string;
   customer_id: string;
-  fair_id: string | null;
+  project_id: string | null;
   buyer_name: string | null;
   buyer_contact: string | null;
   payment_account: "CASH" | "RECEIVABLES";
@@ -247,7 +247,7 @@ interface InvoiceRow {
   payment_mode: string | null;
   payment_reference: string | null;
   status: Invoice["status"];
-  fair_id: string | null;
+  project_id: string | null;
   buyer_name: string | null;
   buyer_contact: string | null;
   invoice_date: string | null;
@@ -392,23 +392,23 @@ export interface LowStockRow {
   readonly reorderThreshold: number;
 }
 
-export interface FairInput {
+export interface ProjectInput {
   readonly id?: string;
   readonly companyId: string;
-  readonly hostCustomerId: string;
+  readonly customerId: string;
   readonly name: string;
   readonly startsAt?: string;
   readonly endsAt?: string;
 }
 
-export interface FairRecord {
+export interface ProjectRecord {
   readonly id: string;
   readonly companyId: string;
-  readonly hostCustomerId: string;
+  readonly customerId: string;
   readonly name: string;
   readonly startsAt: string | null;
   readonly endsAt: string | null;
-  /** R14: Active / Inactive. Inactive is hidden and frozen; a fair is made inactive only after it has ended. */
+  /** R14: Active / Inactive. Inactive is hidden and frozen; a project is made inactive only after it has ended. */
   readonly active: boolean;
 }
 
@@ -799,21 +799,21 @@ export interface ReceivableRow {
 }
 
 /**
- * One row per fair. Session 9: the figures now come from `salesByFair`, which reads the POSTED
- * JOURNAL, so `/reports/fair-sales`, `/reports/sales-by-fair` and `/reports/profit-and-loss?fairId=`
+ * One row per project. Session 9: the figures now come from `salesByProject`, which reads the POSTED
+ * JOURNAL, so `/reports/project-sales`, `/reports/sales-by-project` and `/reports/profit-and-loss?projectId=`
  * finally give ONE answer. This report used to re-add the invoice lines itself, count GST as
  * sales and ignore credit notes entirely; measured on the worked example in
- * `fair-sales-reconciliation.test.ts` it answered Rs 2,180 where the other two answered Rs 1,500.
+ * `project-sales-reconciliation.test.ts` it answered Rs 2,180 where the other two answered Rs 1,500.
  */
-export interface FairSalesRow {
-  readonly fairId: string;
-  readonly fairName: string;
+export interface ProjectSalesRow {
+  readonly projectId: string;
+  readonly projectName: string;
   /** Distinct FINALIZED invoices with sales posted in the period. */
   readonly invoiceCount: number;
   /**
    * Net sales: invoiced less credit notes, GST EXCLUDED. The same number as `netSalesPaise`,
    * kept under its old name so existing callers do not break. GST used to be added in; it is a
-   * liability collected for the government, never the fair's income.
+   * liability collected for the government, never the project's income.
    */
   readonly totalPaise: number;
   readonly invoicedPaise: number;
@@ -840,7 +840,7 @@ export interface StockMovement {
   readonly itemId: string;
   readonly sourceId: string | null;
   /** Reporting tag only (one shared stock pool): the project this movement belongs to, if any. */
-  readonly fairId?: string;
+  readonly projectId?: string;
   /** The journal entry this movement posted, when it posted one (OPENING and ADJUSTMENT, R4c). */
   readonly journalEntryId?: string;
   readonly movementType: StockMovementType | "SALE" | "SALE_REVERSAL" | "PURCHASE_REVERSAL" | "ADJUSTMENT_OUT" | "ADJUSTMENT_REVERSAL";
@@ -893,7 +893,7 @@ export interface StockJournalBackfillRow {
   /** The IST date of the movement, which is the date its journal entry carries. */
   readonly entryDate: string;
   readonly offsetAccount: string;
-  readonly fairId?: string;
+  readonly projectId?: string;
 }
 
 export interface StockJournalBackfillRefusal extends StockJournalBackfillRow {
@@ -1004,7 +1004,7 @@ export interface InvoiceSummary {
   readonly status: Invoice["status"];
   /** Legacy flag (v33 column). S21-3: new code never sets it; nothing is kept as history any more. */
   readonly beforeOpening: boolean;
-  readonly fairId?: string;
+  readonly projectId?: string;
   readonly taxType: Invoice["taxType"];
   readonly taxRateBasisPoints: number;
   /** I-Q5: the stored rupee round-off (0 until finalized). */
@@ -1047,8 +1047,8 @@ type StockLayer = DatedStockLayer;
 /** Optional filter for period reports (P&L, General Ledger). Omit everything for consolidated, all dates. */
 export interface PeriodReportFilter {
   readonly businessId?: string;
-  /** Only entries tagged with this project (fair). Omitted = consolidated: every fair AND untagged entries. */
-  readonly fairId?: string;
+  /** Only entries tagged with this project. Omitted = consolidated: every project AND untagged entries. */
+  readonly projectId?: string;
   readonly fromDate?: string;
   readonly toDate?: string;
   /**
@@ -1062,8 +1062,8 @@ export interface PeriodReportFilter {
 /** Optional filter for as-at reports (Trial Balance, Balance Sheet): everything with entry_date <= asAtDate. */
 export interface AsAtReportFilter {
   readonly businessId?: string;
-  /** Trial Balance only. The Balance Sheet refuses it: there is no per-fair balance sheet (Design Doc 12.1). */
-  readonly fairId?: string;
+  /** Trial Balance only. The Balance Sheet refuses it: there is no per-project balance sheet (Design Doc 12.1). */
+  readonly projectId?: string;
   readonly asAtDate?: string;
 }
 
@@ -1206,14 +1206,14 @@ export class AccountingRepository {
     assertMasterActiveRow(this.db, kind, id, doing);
   }
 
-  /** A document's customer, fair and item lines. `doing` completes "Reactivate it first to ...". */
+  /** A document's customer, project and item lines. `doing` completes "Reactivate it first to ...". */
   private assertDocumentMastersActive(
-    doc: { readonly customerId?: string | null; readonly supplierId?: string | null; readonly fairId?: string | null | undefined; readonly lines?: ReadonlyArray<{ readonly itemId?: string | null | undefined }> },
+    doc: { readonly customerId?: string | null; readonly supplierId?: string | null; readonly projectId?: string | null | undefined; readonly lines?: ReadonlyArray<{ readonly itemId?: string | null | undefined }> },
     doing: string,
   ): void {
     if (doc.customerId) this.assertMasterActive("customer", doc.customerId, doing);
     if (doc.supplierId) this.assertMasterActive("supplier", doc.supplierId, doing);
-    if (doc.fairId) this.assertMasterActive("fair", doc.fairId, doing);
+    if (doc.projectId) this.assertMasterActive("project", doc.projectId, doing);
     for (const line of doc.lines ?? []) if (line.itemId) this.assertMasterActive("item", line.itemId, doing);
   }
 
@@ -1239,9 +1239,9 @@ export class AccountingRepository {
       if (drafts > 0) reasons.push(plural(drafts, "draft or quotation names it", "drafts or quotations name it"));
       const recurring = n("SELECT COUNT(*) AS n FROM recurring_invoice_templates WHERE customer_id = ? AND active = 1", id);
       if (recurring > 0) reasons.push(plural(recurring, "active recurring template names it", "active recurring templates name it"));
-      const fairs = this.db.prepare("SELECT name FROM fairs WHERE host_customer_id = ? AND active = 1 ORDER BY name").all(id) as Array<{ name: string }>;
-      if (fairs.length > 0) {
-        reasons.push(`it hosts ${plural(fairs.length, "fair that is still active", "fairs that are still active")} (${fairs.map((f) => `'${f.name}'`).join(", ")}); make ${fairs.length === 1 ? "it" : "them"} inactive first`);
+      const projects = this.db.prepare("SELECT name FROM projects WHERE customer_id = ? AND active = 1 ORDER BY name").all(id) as Array<{ name: string }>;
+      if (projects.length > 0) {
+        reasons.push(`it is the customer of ${plural(projects.length, "project that is still active", "projects that are still active")} (${projects.map((f) => `'${f.name}'`).join(", ")}); make ${projects.length === 1 ? "it" : "them"} inactive first`);
       }
     } else if (kind === "supplier") {
       const owing = this.getPayables({ supplierId: id }).filter((row) => row.outstandingPaise !== 0);
@@ -1268,11 +1268,11 @@ export class AccountingRepository {
       if (drafts > 0) reasons.push(plural(drafts, "draft or quotation names it", "drafts or quotations name it"));
       const recurring = n("SELECT COUNT(DISTINCT l.template_id) AS n FROM recurring_invoice_template_lines l JOIN recurring_invoice_templates t ON t.id = l.template_id WHERE l.item_id = ? AND t.active = 1", id);
       if (recurring > 0) reasons.push(plural(recurring, "active recurring template names it", "active recurring templates name it"));
-    } else if (kind === "fair") {
-      const fair = this.db.prepare("SELECT ends_at FROM fairs WHERE id = ?").get(id) as { ends_at: string | null };
-      const ended = fairEndDateReason(fair.ends_at, this.today());
+    } else if (kind === "project") {
+      const project = this.db.prepare("SELECT ends_at FROM projects WHERE id = ?").get(id) as { ends_at: string | null };
+      const ended = projectEndDateReason(project.ends_at, this.today());
       if (ended !== undefined) reasons.push(ended);
-      reasons.push(...fairOpenReasons(this.db, id));
+      reasons.push(...projectOpenReasons(this.db, id));
     } else {
       const account = this.db.prepare("SELECT type, role FROM chart_accounts WHERE code = ?").get(id) as { type: string; role: string | null };
       // A balance-sheet account that still holds a balance is open. Income and expense accounts
@@ -1310,7 +1310,7 @@ export class AccountingRepository {
       const reasons = this.masterOpenReasons(kind, id);
       if (reasons.length > 0) throw inactivationRefusal(kind, master.name, reasons);
     }
-    const table = { customer: "customers", supplier: "suppliers", item: "items", fair: "fairs", account: "chart_accounts" }[kind];
+    const table = { customer: "customers", supplier: "suppliers", item: "items", project: "projects", account: "chart_accounts" }[kind];
     const key = kind === "account" ? "code" : "id";
     const now = new Date().toISOString();
     const reason = options.reason?.trim() === "" ? undefined : options.reason?.trim();
@@ -1337,8 +1337,8 @@ export class AccountingRepository {
     })();
   }
 
-  public setFairActive(fairId: string, active: boolean, options: { readonly reason?: string | undefined } = {}): void {
-    this.setMasterActive("fair", fairId, active, options);
+  public setProjectActive(projectId: string, active: boolean, options: { readonly reason?: string | undefined } = {}): void {
+    this.setMasterActive("project", projectId, active, options);
   }
 
   public getCustomer(customerId: string): CustomerRecord {
@@ -1367,39 +1367,39 @@ export class AccountingRepository {
   }
 
   /**
-   * N5. Edit a fair's name, dates or host customer. Refused when the fair is inactive, when the new host is
+   * N5. Edit a project's name, dates or customer. Refused when the project is inactive, when the new customer is
    * inactive or from another company, and when the end falls before the start. A null date clears it.
    */
-  public updateFair(
-    fairId: string,
-    patch: { readonly name?: string; readonly hostCustomerId?: string; readonly startsAt?: string | null; readonly endsAt?: string | null },
+  public updateProject(
+    projectId: string,
+    patch: { readonly name?: string; readonly customerId?: string; readonly startsAt?: string | null; readonly endsAt?: string | null },
   ): void {
-    const fair = this.getFair(fairId);
-    this.assertMasterActive("fair", fairId, "edit it");
-    if (patch.name !== undefined && patch.name.trim() === "") throw new RepositoryValidationError("Fair name cannot be empty.");
-    const startsAt = patch.startsAt === undefined ? fair.startsAt : patch.startsAt;
-    const endsAt = patch.endsAt === undefined ? fair.endsAt : patch.endsAt;
+    const project = this.getProject(projectId);
+    this.assertMasterActive("project", projectId, "edit it");
+    if (patch.name !== undefined && patch.name.trim() === "") throw new RepositoryValidationError("Project name cannot be empty.");
+    const startsAt = patch.startsAt === undefined ? project.startsAt : patch.startsAt;
+    const endsAt = patch.endsAt === undefined ? project.endsAt : patch.endsAt;
     if (startsAt !== null && endsAt !== null && endsAt < startsAt) {
-      throw new RepositoryValidationError("A fair cannot end before it starts.");
+      throw new RepositoryValidationError("A project cannot end before it starts.");
     }
-    if (patch.hostCustomerId !== undefined && patch.hostCustomerId !== fair.hostCustomerId) {
-      const customer = this.db.prepare("SELECT company_id FROM customers WHERE id = ?").get(patch.hostCustomerId) as { company_id: string } | undefined;
-      if (customer === undefined) throw new RepositoryValidationError(`Customer ${patch.hostCustomerId} was not found.`);
-      if (customer.company_id !== fair.companyId) throw new RepositoryValidationError("Fair host customer must belong to the fair's company.");
-      this.assertMasterActive("customer", patch.hostCustomerId, "host a fair");
+    if (patch.customerId !== undefined && patch.customerId !== project.customerId) {
+      const customer = this.db.prepare("SELECT company_id FROM customers WHERE id = ?").get(patch.customerId) as { company_id: string } | undefined;
+      if (customer === undefined) throw new RepositoryValidationError(`Customer ${patch.customerId} was not found.`);
+      if (customer.company_id !== project.companyId) throw new RepositoryValidationError("Project's customer must belong to the project's company.");
+      this.assertMasterActive("customer", patch.customerId, "be the customer of a project");
     }
     const columns: Array<[string, string | null | undefined]> = [
-      ["name", patch.name], ["host_customer_id", patch.hostCustomerId], ["starts_at", patch.startsAt], ["ends_at", patch.endsAt],
+      ["name", patch.name], ["customer_id", patch.customerId], ["starts_at", patch.startsAt], ["ends_at", patch.endsAt],
     ];
     const changed = columns.filter(([, value]) => value !== undefined);
     if (changed.length === 0) return;
     this.db.transaction(() => {
-      this.db.prepare(`UPDATE fairs SET ${changed.map(([column]) => `${column} = ?`).join(", ")} WHERE id = ?`)
-        .run(...changed.map(([, value]) => value as string | null), fairId);
+      this.db.prepare(`UPDATE projects SET ${changed.map(([column]) => `${column} = ?`).join(", ")} WHERE id = ?`)
+        .run(...changed.map(([, value]) => value as string | null), projectId);
       this.insertAuditEvent({
-        action: "fair.updated", entityId: fairId, entityType: "fair", companyId: fair.companyId, occurredAt: new Date().toISOString(),
-        beforeValues: { name: fair.name, hostCustomerId: fair.hostCustomerId, startsAt: fair.startsAt, endsAt: fair.endsAt },
-        afterValues: { name: patch.name ?? fair.name, hostCustomerId: patch.hostCustomerId ?? fair.hostCustomerId, startsAt, endsAt },
+        action: "project.updated", entityId: projectId, entityType: "project", companyId: project.companyId, occurredAt: new Date().toISOString(),
+        beforeValues: { name: project.name, customerId: project.customerId, startsAt: project.startsAt, endsAt: project.endsAt },
+        afterValues: { name: patch.name ?? project.name, customerId: patch.customerId ?? project.customerId, startsAt, endsAt },
       });
     })();
   }
@@ -1455,9 +1455,9 @@ export class AccountingRepository {
       .sort((a, b) => (a.paidAt.slice(0, 10) < b.paidAt.slice(0, 10) ? 1 : a.paidAt.slice(0, 10) > b.paidAt.slice(0, 10) ? -1 : 0));
   }
 
-  public getFair(fairId: string): FairRecord {
-    const found = this.listFairs().find((fair) => fair.id === fairId);
-    if (found === undefined) throw new RepositoryValidationError(`Fair ${fairId} was not found.`);
+  public getProject(projectId: string): ProjectRecord {
+    const found = this.listProjects().find((project) => project.id === projectId);
+    if (found === undefined) throw new RepositoryValidationError(`Project ${projectId} was not found.`);
     return found;
   }
 
@@ -1631,12 +1631,12 @@ export class AccountingRepository {
          + (SELECT COUNT(*) FROM credit_notes cn JOIN invoices i ON i.id = cn.invoice_id WHERE i.customer_id = @id)
          + (SELECT COUNT(*) FROM payments p JOIN invoices i ON i.id = p.invoice_id WHERE i.customer_id = @id)
          + (SELECT COUNT(*) FROM recurring_invoice_templates WHERE customer_id = @id)
-         + (SELECT COUNT(*) FROM fairs WHERE host_customer_id = @id) AS total`,
+         + (SELECT COUNT(*) FROM projects WHERE customer_id = @id) AS total`,
       )
       .get({ id: customerId }) as { total: number };
     if (linked.total > 0) {
       throw new RepositoryValidationError(
-        "This customer has linked invoices, credit notes, payments, recurring templates or fairs and cannot be deleted. Mark the customer inactive instead.",
+        "This customer has linked invoices, credit notes, payments, recurring templates or projects and cannot be deleted. Mark the customer inactive instead.",
       );
     }
     this.db.transaction(() => {
@@ -1812,38 +1812,38 @@ export class AccountingRepository {
     return salesByItem(this.db, filter);
   }
 
-  public createFair(input: FairInput): string {
+  public createProject(input: ProjectInput): string {
     this.requireCompany(input.companyId);
     const customer = this.db
       .prepare("SELECT company_id FROM customers WHERE id = ?")
-      .get(input.hostCustomerId) as { company_id: string } | undefined;
+      .get(input.customerId) as { company_id: string } | undefined;
     if (customer === undefined) {
-      throw new RepositoryValidationError(`Customer ${input.hostCustomerId} was not found.`);
+      throw new RepositoryValidationError(`Customer ${input.customerId} was not found.`);
     }
 
     if (customer.company_id !== input.companyId) {
-      throw new RepositoryValidationError("Fair host customer must belong to the fair company.");
+      throw new RepositoryValidationError("Project's customer must belong to the project company.");
     }
-    this.assertMasterActive("customer", input.hostCustomerId, "create a fair for it");
+    this.assertMasterActive("customer", input.customerId, "create a project for it");
     const id = input.id ?? randomUUID();
     this.db.prepare(
-      "INSERT INTO fairs (id, company_id, host_customer_id, name, starts_at, ends_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-    ).run(id, input.companyId, input.hostCustomerId, input.name, input.startsAt ?? null, input.endsAt ?? null, new Date().toISOString());
+      "INSERT INTO projects (id, company_id, customer_id, name, starts_at, ends_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    ).run(id, input.companyId, input.customerId, input.name, input.startsAt ?? null, input.endsAt ?? null, new Date().toISOString());
     return id;
   }
 
-  public listFairs(companyId?: string, options: { activeOnly?: boolean } = {}): readonly FairRecord[] {
+  public listProjects(companyId?: string, options: { activeOnly?: boolean } = {}): readonly ProjectRecord[] {
     const conditions: string[] = [];
     const params: string[] = [];
     if (companyId !== undefined) { conditions.push("company_id = ?"); params.push(companyId); }
     if (options.activeOnly === true) conditions.push("active = 1");
     const rows = this.db.prepare(
-      `SELECT id, company_id, host_customer_id, name, starts_at, ends_at, active FROM fairs${conditions.length === 0 ? "" : ` WHERE ${conditions.join(" AND ")}`} ORDER BY name, id`,
+      `SELECT id, company_id, customer_id, name, starts_at, ends_at, active FROM projects${conditions.length === 0 ? "" : ` WHERE ${conditions.join(" AND ")}`} ORDER BY name, id`,
     ).all(...params) as Array<{
-      id: string; company_id: string; host_customer_id: string; name: string; starts_at: string | null; ends_at: string | null; active: number;
+      id: string; company_id: string; customer_id: string; name: string; starts_at: string | null; ends_at: string | null; active: number;
     }>;
     return rows.map((row) => ({
-      id: row.id, companyId: row.company_id, hostCustomerId: row.host_customer_id,
+      id: row.id, companyId: row.company_id, customerId: row.customer_id,
       name: row.name, startsAt: row.starts_at, endsAt: row.ends_at, active: row.active === 1,
     }));
   }
@@ -1875,7 +1875,7 @@ export class AccountingRepository {
     quantity: number;
     unitCostPaise: number;
     /** Reporting tag only; OPENING and ADJUSTMENT movements only. Never affects FIFO or quantity. */
-    fairId?: string;
+    projectId?: string;
     /**
      * Which business's ledger this posts to. Items belong to a COMPANY, not a business, so this
      * cannot be derived from the item alone. Omitted, it is resolved by
@@ -1905,10 +1905,10 @@ export class AccountingRepository {
     if (item.track_stock !== 1) {
       throw new RepositoryValidationError("Stock movements require an item with stock tracking enabled.");
     }
-    // FIX-4 RB-3: no stock movement for an inactive item or fair.
-    this.assertDocumentMastersActive({ fairId: input.fairId, lines: [{ itemId: input.itemId }] }, "record a stock movement");
+    // FIX-4 RB-3: no stock movement for an inactive item or project.
+    this.assertDocumentMastersActive({ projectId: input.projectId, lines: [{ itemId: input.itemId }] }, "record a stock movement");
     if (input.occurredOn !== undefined) this.assertIsoDate("The stock movement date", input.occurredOn);
-    if (input.fairId !== undefined) this.assertFairExists(input.fairId);
+    if (input.projectId !== undefined) this.assertProjectExists(input.projectId);
 
     const valuePaise = input.quantity * input.unitCostPaise;
     const offsetAccount = STOCK_MOVEMENT_OFFSET_ACCOUNT[input.movementType];
@@ -1931,15 +1931,15 @@ export class AccountingRepository {
       quantityDelta: input.quantity,
       unitCostPaise: input.unitCostPaise,
       occurredAt: new Date().toISOString(),
-      ...(input.fairId === undefined ? {} : { fairId: input.fairId }),
+      ...(input.projectId === undefined ? {} : { projectId: input.projectId }),
       ...(posts ? { journalEntryId } : {}),
     };
     // One transaction: either the movement AND its journal entry land, or neither does. A door
     // refusal (a locked year, a deactivated account) must leave no stock row behind.
     return this.db.transaction(() => {
       this.db.prepare(
-        "INSERT INTO stock_movements (id, item_id, source_id, movement_type, quantity_delta, unit_cost_paise, occurred_at, fair_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-      ).run(movement.id, movement.itemId, null, movement.movementType, movement.quantityDelta, movement.unitCostPaise, movement.occurredAt, input.fairId ?? null);
+        "INSERT INTO stock_movements (id, item_id, source_id, movement_type, quantity_delta, unit_cost_paise, occurred_at, project_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      ).run(movement.id, movement.itemId, null, movement.movementType, movement.quantityDelta, movement.unitCostPaise, movement.occurredAt, input.projectId ?? null);
       if (posts && offsetAccount !== undefined && businessId !== undefined) {
         this.insertJournalEntry(
           {
@@ -1953,7 +1953,7 @@ export class AccountingRepository {
               { account: offsetAccount, debitPaise: 0, creditPaise: valuePaise },
             ],
           },
-          { businessId, entryDate, ...fairDim(input.fairId) },
+          { businessId, entryDate, ...projectDim(input.projectId) },
         );
       }
       this.insertAuditEvent({ action: "stock.movement_added", entityId: movement.itemId, occurredAt: movement.occurredAt });
@@ -1983,7 +1983,7 @@ export class AccountingRepository {
     occurredOn?: string;
     reason?: string;
     businessId?: string;
-    fairId?: string;
+    projectId?: string;
     /** Q12: confirm a write-down dated in an earlier month than today changes figures already reported. */
     confirmBackdatedMonth?: boolean | undefined;
   }): StockWriteDownResult {
@@ -1997,10 +1997,10 @@ export class AccountingRepository {
     if (item.track_stock !== 1) {
       throw new RepositoryValidationError("Stock can only be written down for an item with stock tracking enabled.");
     }
-    // FIX-4 RB-3: no write-down for an inactive item or fair.
-    this.assertDocumentMastersActive({ fairId: input.fairId, lines: [{ itemId: input.itemId }] }, "write down its stock");
+    // FIX-4 RB-3: no write-down for an inactive item or project.
+    this.assertDocumentMastersActive({ projectId: input.projectId, lines: [{ itemId: input.itemId }] }, "write down its stock");
     if (input.occurredOn !== undefined) this.assertIsoDate("The write-down date", input.occurredOn);
-    if (input.fairId !== undefined) this.assertFairExists(input.fairId);
+    if (input.projectId !== undefined) this.assertProjectExists(input.projectId);
     const reason = input.reason?.trim() === "" ? undefined : input.reason?.trim();
 
     const layers = this.getStockLayers(input.itemId);
@@ -2034,7 +2034,7 @@ export class AccountingRepository {
       for (const part of eaten) {
         movementIds.push(this.insertStockMovement({
           itemId: input.itemId, sourceId: writedownId, movementType: "ADJUSTMENT_OUT",
-          quantityDelta: -part.quantity, unitCostPaise: part.unitCostPaise, ...fairDim(input.fairId),
+          quantityDelta: -part.quantity, unitCostPaise: part.unitCostPaise, ...projectDim(input.projectId),
         }));
       }
       if (businessId !== undefined) {
@@ -2050,7 +2050,7 @@ export class AccountingRepository {
               { account: "INVENTORY", debitPaise: 0, creditPaise: valuePaise },
             ],
           },
-          { businessId, entryDate, ...fairDim(input.fairId) },
+          { businessId, entryDate, ...projectDim(input.projectId) },
         );
       }
       this.insertAuditEvent({
@@ -2091,9 +2091,9 @@ export class AccountingRepository {
   public reverseStockMovement(id: string, options: { reason?: string } = {}): StockReversalResult {
     const reason = options.reason?.trim() === "" ? undefined : options.reason?.trim();
     const row = this.db.prepare(
-      "SELECT id, item_id, source_id, movement_type, quantity_delta, unit_cost_paise, fair_id FROM stock_movements WHERE id = ?",
+      "SELECT id, item_id, source_id, movement_type, quantity_delta, unit_cost_paise, project_id FROM stock_movements WHERE id = ?",
     ).get(id) as
-      | { id: string; item_id: string; source_id: string | null; movement_type: string; quantity_delta: number; unit_cost_paise: number; fair_id: string | null }
+      | { id: string; item_id: string; source_id: string | null; movement_type: string; quantity_delta: number; unit_cost_paise: number; project_id: string | null }
       | undefined;
 
     let writedownId: string | undefined;
@@ -2145,8 +2145,8 @@ export class AccountingRepository {
     }
     const valuePaise = row.quantity_delta * row.unit_cost_paise;
     const originalEntryId = `je-stock-movement-${row.id}`;
-    const original = this.db.prepare("SELECT business_id, fair_id FROM journal_entries WHERE id = ?").get(originalEntryId) as
-      | { business_id: string; fair_id: string | null }
+    const original = this.db.prepare("SELECT business_id, project_id FROM journal_entries WHERE id = ?").get(originalEntryId) as
+      | { business_id: string; project_id: string | null }
       | undefined;
     if (valuePaise > 0 && original === undefined) {
       throw new RepositoryValidationError(
@@ -2159,7 +2159,7 @@ export class AccountingRepository {
       const movementId = this.insertStockMovement({
         itemId: row.item_id, sourceId: row.id, movementType: "ADJUSTMENT_REVERSAL",
         quantityDelta: -row.quantity_delta, unitCostPaise: row.unit_cost_paise,
-        ...fairDim(row.fair_id ?? undefined),
+        ...projectDim(row.project_id ?? undefined),
       });
       let journalEntryId: string | undefined;
       if (valuePaise > 0 && original !== undefined) {
@@ -2170,7 +2170,7 @@ export class AccountingRepository {
         );
         this.insertJournalEntry(
           { ...mirror, sourceType: "STOCK_MOVEMENT" },
-          { businessId: original.business_id, entryDate, ...fairDim(original.fair_id ?? undefined) },
+          { businessId: original.business_id, entryDate, ...projectDim(original.project_id ?? undefined) },
         );
       }
       this.insertAuditEvent({
@@ -2186,12 +2186,12 @@ export class AccountingRepository {
 
   private reverseWriteDown(writedownId: string, reason: string | undefined): StockReversalResult {
     const rows = this.db.prepare(
-      "SELECT item_id, quantity_delta, unit_cost_paise, fair_id FROM stock_movements WHERE source_id = ? AND movement_type = 'ADJUSTMENT_OUT' ORDER BY rowid",
-    ).all(writedownId) as Array<{ item_id: string; quantity_delta: number; unit_cost_paise: number; fair_id: string | null }>;
+      "SELECT item_id, quantity_delta, unit_cost_paise, project_id FROM stock_movements WHERE source_id = ? AND movement_type = 'ADJUSTMENT_OUT' ORDER BY rowid",
+    ).all(writedownId) as Array<{ item_id: string; quantity_delta: number; unit_cost_paise: number; project_id: string | null }>;
     const valuePaise = rows.reduce((total, row) => total + Math.abs(row.quantity_delta) * row.unit_cost_paise, 0);
     const originalEntryId = `je-stock-writedown-${writedownId}`;
-    const original = this.db.prepare("SELECT business_id, fair_id FROM journal_entries WHERE id = ?").get(originalEntryId) as
-      | { business_id: string; fair_id: string | null }
+    const original = this.db.prepare("SELECT business_id, project_id FROM journal_entries WHERE id = ?").get(originalEntryId) as
+      | { business_id: string; project_id: string | null }
       | undefined;
     if (valuePaise > 0 && original === undefined) {
       throw new RepositoryValidationError("This write-down has no ledger entry to reverse.");
@@ -2201,7 +2201,7 @@ export class AccountingRepository {
       const movementIds = rows.map((row) => this.insertStockMovement({
         itemId: row.item_id, sourceId: writedownId, movementType: "ADJUSTMENT_REVERSAL",
         quantityDelta: Math.abs(row.quantity_delta), unitCostPaise: row.unit_cost_paise,
-        ...fairDim(row.fair_id ?? undefined),
+        ...projectDim(row.project_id ?? undefined),
       }));
       let journalEntryId: string | undefined;
       if (valuePaise > 0 && original !== undefined) {
@@ -2212,7 +2212,7 @@ export class AccountingRepository {
         );
         this.insertJournalEntry(
           { ...mirror, sourceType: "STOCK_MOVEMENT" },
-          { businessId: original.business_id, entryDate, ...fairDim(original.fair_id ?? undefined) },
+          { businessId: original.business_id, entryDate, ...projectDim(original.project_id ?? undefined) },
         );
       }
       this.insertAuditEvent({
@@ -2286,7 +2286,7 @@ export class AccountingRepository {
     const { companyId } = this.requireBusinessCompany(input.businessId);
     const rows = this.db
       .prepare(
-        `SELECT m.id, m.item_id, m.movement_type, m.quantity_delta, m.unit_cost_paise, m.occurred_at, m.fair_id,
+        `SELECT m.id, m.item_id, m.movement_type, m.quantity_delta, m.unit_cost_paise, m.occurred_at, m.project_id,
                 i.name AS item_name, i.company_id
            FROM stock_movements m JOIN items i ON i.id = m.item_id
           WHERE m.movement_type IN ('OPENING', 'ADJUSTMENT')
@@ -2297,7 +2297,7 @@ export class AccountingRepository {
       )
       .all() as Array<{
         id: string; item_id: string; movement_type: string; quantity_delta: number; unit_cost_paise: number;
-        occurred_at: string; fair_id: string | null; item_name: string; company_id: string;
+        occurred_at: string; project_id: string | null; item_name: string; company_id: string;
       }>;
     const toPost: StockJournalBackfillRow[] = [];
     const refused: StockJournalBackfillRefusal[] = [];
@@ -2316,7 +2316,7 @@ export class AccountingRepository {
         valuePaise,
         entryDate,
         offsetAccount: offsetAccount ?? "",
-        ...(row.fair_id === null ? {} : { fairId: row.fair_id }),
+        ...(row.project_id === null ? {} : { projectId: row.project_id }),
       };
       if (row.company_id !== companyId) {
         // Another company's stock: not this business's to post, and silently posting it would put
@@ -2405,7 +2405,7 @@ export class AccountingRepository {
               { account: row.offsetAccount, debitPaise: 0, creditPaise: row.valuePaise },
             ],
           },
-          { businessId: input.businessId, entryDate: row.entryDate, ...fairDim(row.fairId) },
+          { businessId: input.businessId, entryDate: row.entryDate, ...projectDim(row.projectId) },
         );
         this.insertAuditEvent({ action: "stock.journal_backfilled", entityId: row.movementId, occurredAt: now });
       }
@@ -2415,16 +2415,16 @@ export class AccountingRepository {
 
   public listStockMovements(itemId?: string): readonly StockMovement[] {
     const statement = itemId === undefined
-      ? this.db.prepare("SELECT id, item_id, source_id, movement_type, quantity_delta, unit_cost_paise, occurred_at, fair_id FROM stock_movements ORDER BY occurred_at, rowid")
-      : this.db.prepare("SELECT id, item_id, source_id, movement_type, quantity_delta, unit_cost_paise, occurred_at, fair_id FROM stock_movements WHERE item_id = ? ORDER BY occurred_at, rowid");
+      ? this.db.prepare("SELECT id, item_id, source_id, movement_type, quantity_delta, unit_cost_paise, occurred_at, project_id FROM stock_movements ORDER BY occurred_at, rowid")
+      : this.db.prepare("SELECT id, item_id, source_id, movement_type, quantity_delta, unit_cost_paise, occurred_at, project_id FROM stock_movements WHERE item_id = ? ORDER BY occurred_at, rowid");
     const rows = (itemId === undefined ? statement.all() : statement.all(itemId)) as Array<{
       id: string; item_id: string; source_id: string | null; movement_type: StockMovement["movementType"];
-      quantity_delta: number; unit_cost_paise: number; occurred_at: string; fair_id: string | null;
+      quantity_delta: number; unit_cost_paise: number; occurred_at: string; project_id: string | null;
     }>;
     return rows.map((row) => ({
       id: row.id, itemId: row.item_id, sourceId: row.source_id, movementType: row.movement_type,
       quantityDelta: row.quantity_delta, unitCostPaise: row.unit_cost_paise, occurredAt: row.occurred_at,
-      ...(row.fair_id === null ? {} : { fairId: row.fair_id }),
+      ...(row.project_id === null ? {} : { projectId: row.project_id }),
     }));
   }
 
@@ -2584,7 +2584,7 @@ export class AccountingRepository {
       paymentReference: row.payment_reference,
       status: row.status,
       beforeOpening: row.before_opening === 1,
-      ...(row.fair_id === null ? {} : { fairId: row.fair_id }),
+      ...(row.project_id === null ? {} : { projectId: row.project_id }),
     }));
   }
 
@@ -2698,13 +2698,13 @@ export class AccountingRepository {
       const money = this.resolveDocumentMoney(invoice.businessId, invoice.paymentAccount, invoice);
       this.db
         .prepare(
-          "INSERT INTO invoices (id, business_id, customer_id, fair_id, buyer_name, buyer_contact, number, invoice_date, due_date, discount_paise, extra_charge_paise, notes, payment_terms, tax_type, tax_rate_basis_points, payment_account, status, converted_invoice_id, created_at, money_account, payment_mode, payment_reference, source_quotation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+          "INSERT INTO invoices (id, business_id, customer_id, project_id, buyer_name, buyer_contact, number, invoice_date, due_date, discount_paise, extra_charge_paise, notes, payment_terms, tax_type, tax_rate_basis_points, payment_account, status, converted_invoice_id, created_at, money_account, payment_mode, payment_reference, source_quotation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         )
         .run(
           invoice.id,
           invoice.businessId,
           invoice.customerId,
-          invoice.fairId ?? null,
+          invoice.projectId ?? null,
           invoice.buyerName ?? null,
           invoice.buyerContact ?? null,
           invoice.number,
@@ -2817,12 +2817,12 @@ export class AccountingRepository {
       }
       this.db
         .prepare(
-          "UPDATE invoices SET business_id = ?, customer_id = ?, fair_id = ?, buyer_name = ?, buyer_contact = ?, number = ?, invoice_date = ?, due_date = ?, discount_paise = ?, extra_charge_paise = ?, notes = ?, payment_terms = ?, tax_type = ?, tax_rate_basis_points = ?, payment_account = ?, status = ?, money_account = ?, payment_mode = ?, payment_reference = ? WHERE id = ?",
+          "UPDATE invoices SET business_id = ?, customer_id = ?, project_id = ?, buyer_name = ?, buyer_contact = ?, number = ?, invoice_date = ?, due_date = ?, discount_paise = ?, extra_charge_paise = ?, notes = ?, payment_terms = ?, tax_type = ?, tax_rate_basis_points = ?, payment_account = ?, status = ?, money_account = ?, payment_mode = ?, payment_reference = ? WHERE id = ?",
         )
         .run(
           invoice.businessId,
           invoice.customerId,
-          invoice.fairId ?? null,
+          invoice.projectId ?? null,
           invoice.buyerName ?? null,
           invoice.buyerContact ?? null,
           invoice.number,
@@ -2921,7 +2921,7 @@ export class AccountingRepository {
   /** Saves a draft credit note and returns its number (the app's CN-001/25-26, unless the import path gave one). */
   public saveCreditNote(note: NewCreditNote): string {
     const invoice = this.getInvoice(note.invoiceId);
-    this.assertDocumentMastersActive({ customerId: invoice.customerId, fairId: invoice.fairId, lines: note.lines }, "raise a credit note");
+    this.assertDocumentMastersActive({ customerId: invoice.customerId, projectId: invoice.projectId, lines: note.lines }, "raise a credit note");
     if (invoice.status !== "FINALIZED") throw new RepositoryValidationError("Credit notes require a finalized invoice.");
     if (note.status !== "DRAFT" || note.lines.length === 0) throw new RepositoryValidationError("Credit notes must start as non-empty drafts.");
     this.validateCreditNoteLines(invoice, note.lines);
@@ -2947,7 +2947,7 @@ export class AccountingRepository {
       const note = this.getCreditNote(creditNoteId);
       if (note.status !== "DRAFT") throw new RepositoryValidationError("Only draft credit notes can be finalized.");
       const invoice = this.getInvoice(note.invoiceId);
-      this.assertDocumentMastersActive({ customerId: invoice.customerId, fairId: invoice.fairId, lines: note.lines }, "finalize this credit note");
+      this.assertDocumentMastersActive({ customerId: invoice.customerId, projectId: invoice.projectId, lines: note.lines }, "finalize this credit note");
       // D6: a draft note cannot be posted against an invoice that has since been cancelled (or was never finalized).
       if (invoice.status !== "FINALIZED") {
         throw new RepositoryValidationError(`Invoice ${invoice.number} is ${invoice.status.toLowerCase()}, so credit note ${note.number} cannot be finalized against it.`);
@@ -3002,7 +3002,7 @@ export class AccountingRepository {
           ...settlementLines,
         ],
       };
-      const inventoryCost = this.restoreCreditNoteStock(note, invoice.fairId);
+      const inventoryCost = this.restoreCreditNoteStock(note, invoice.projectId);
       // S11-4 / S11-20 / S11-21 (owner, 2026-11-18). A credit note may carry ITS OWN transaction
       // date, the day the goods came back, and then posts on that date, not on the day it is
       // finalized. The date is SPECIFIED by the owner, never guessed: a note saved with no date
@@ -3022,7 +3022,7 @@ export class AccountingRepository {
       const dims = {
         businessId: invoice.businessId,
         entryDate: note.noteDate ?? this.today(),
-        ...fairDim(invoice.fairId),
+        ...projectDim(invoice.projectId),
       };
       this.insertJournalEntry(entry, dims);
       if (inventoryCost > 0) {
@@ -3156,7 +3156,7 @@ export class AccountingRepository {
       this.insertJournalEntry(entry, {
         businessId: invoice.businessId,
         entryDate: input.refundedOn,
-        ...fairDim(invoice.fairId),
+        ...projectDim(invoice.projectId),
       });
       this.db
         .prepare(
@@ -3257,7 +3257,7 @@ export class AccountingRepository {
       const reversal = this.reversalOfPostedEntry(
         originalId, `${originalId}-reversal`, invoice.id, `Cancellation of refund of credit note ${note.number}`,
       );
-      this.insertJournalEntry(reversal, { businessId: invoice.businessId, entryDate: cancelledOn, ...fairDim(invoice.fairId) });
+      this.insertJournalEntry(reversal, { businessId: invoice.businessId, entryDate: cancelledOn, ...projectDim(invoice.projectId) });
       const trimmed = reason === undefined ? "" : reason.trim();
       this.db
         .prepare("UPDATE credit_note_refunds SET cancelled_on = ?, cancellation_reason = ?, reversal_entry_id = ? WHERE id = ?")
@@ -3375,20 +3375,20 @@ export class AccountingRepository {
           `Invoice ${target.number} only owes ${formatRupees(targetOutstandingPaise)}; applying ${formatRupees(input.amountPaise)} would take it past settled.`,
         );
       }
-      // S5-11: journal dimensions are per ENTRY, so one entry cannot carry two fairs. When the
-      // note's fair and the invoice's fair differ, post TWO single-fair entries that meet in
-      // INTER_FAIR_CLEARING, so CUSTOMER_CREDITS nets to zero inside the fair that created it and
-      // RECEIVABLES nets inside the fair whose invoice was settled. Untagged counts as different
-      // from tagged (null vs non-null splits); null vs null, or the same fair, stays ONE entry.
-      // `?? null` first: a missing fair may read back as undefined or null, and they are the same.
-      const sourceFair = source.fairId ?? null;
-      const targetFair = target.fairId ?? null;
+      // S5-11: journal dimensions are per ENTRY, so one entry cannot carry two projects. When the
+      // note's project and the invoice's project differ, post TWO single-project entries that meet in
+      // INTER_PROJECT_CLEARING, so CUSTOMER_CREDITS nets to zero inside the project that created it and
+      // RECEIVABLES nets inside the project whose invoice was settled. Untagged counts as different
+      // from tagged (null vs non-null splits); null vs null, or the same project, stays ONE entry.
+      // `?? null` first: a missing project may read back as undefined or null, and they are the same.
+      const sourceProject = source.projectId ?? null;
+      const targetProject = target.projectId ?? null;
       const description = `Credit note ${note.number} applied to invoice ${target.number}`;
       // None of these ids may begin `je-credit-note-`: that prefix belongs to a note's own two
       // entries, which the cash-view walk matches by exact id and which invoiceCreditedPaise sums
       // by prefix. They are sourced at the TARGET invoice, whose receivable they settle.
       let entry: JournalEntry;
-      if (sourceFair === targetFair) {
+      if (sourceProject === targetProject) {
         entry = {
           id: `je-credit-apply-${input.id}`,
           sourceId: target.id,
@@ -3402,7 +3402,7 @@ export class AccountingRepository {
         this.insertJournalEntry(entry, {
           businessId: target.businessId,
           entryDate: input.appliedOn,
-          ...fairDim(target.fairId),
+          ...projectDim(target.projectId),
         });
       } else {
         const sourceEntry: JournalEntry = {
@@ -3412,7 +3412,7 @@ export class AccountingRepository {
           isReversal: false,
           lines: [
             { account: "CUSTOMER_CREDITS", debitPaise: input.amountPaise, creditPaise: 0 },
-            { account: "INTER_FAIR_CLEARING", debitPaise: 0, creditPaise: input.amountPaise },
+            { account: "INTER_PROJECT_CLEARING", debitPaise: 0, creditPaise: input.amountPaise },
           ],
         };
         entry = {
@@ -3421,19 +3421,19 @@ export class AccountingRepository {
           description,
           isReversal: false,
           lines: [
-            { account: "INTER_FAIR_CLEARING", debitPaise: input.amountPaise, creditPaise: 0 },
+            { account: "INTER_PROJECT_CLEARING", debitPaise: input.amountPaise, creditPaise: 0 },
             { account: "RECEIVABLES", debitPaise: 0, creditPaise: input.amountPaise },
           ],
         };
         this.insertJournalEntry(sourceEntry, {
           businessId: target.businessId,
           entryDate: input.appliedOn,
-          ...fairDim(source.fairId),
+          ...projectDim(source.projectId),
         });
         this.insertJournalEntry(entry, {
           businessId: target.businessId,
           entryDate: input.appliedOn,
-          ...fairDim(target.fairId),
+          ...projectDim(target.projectId),
         });
       }
       this.db
@@ -3448,7 +3448,7 @@ export class AccountingRepository {
 
   /**
    * A2: undo a use of a credit note on another invoice. Correction by REVERSAL, never deletion: the
-   * posting(s) are negated on `reversedOn` with the same business and fair, the row is marked, and
+   * posting(s) are negated on `reversedOn` with the same business and project, the row is marked, and
    * the credit is free to use, refund or cancel again. The invoice owes that amount again from the
    * undo date; the month the credit was used never moves.
    */
@@ -3482,13 +3482,13 @@ export class AccountingRepository {
       let result: JournalEntry | undefined;
       for (const p of pairs) {
         const posted = this.db
-          .prepare("SELECT business_id, fair_id FROM journal_entries WHERE id = ?")
-          .get(p.original) as { business_id: string; fair_id: string | null } | undefined;
+          .prepare("SELECT business_id, project_id FROM journal_entries WHERE id = ?")
+          .get(p.original) as { business_id: string; project_id: string | null } | undefined;
         if (posted === undefined) throw new RepositoryValidationError(`This credit use has no posting to undo.`);
         const reversal = this.reversalOfPostedEntry(
           p.original, p.reversalId, target.id, `Undo: credit note ${note.number} applied to invoice ${target.number}`,
         );
-        this.insertJournalEntry(reversal, { businessId: posted.business_id, entryDate: input.reversedOn, ...fairDim(posted.fair_id ?? undefined) });
+        this.insertJournalEntry(reversal, { businessId: posted.business_id, entryDate: input.reversedOn, ...projectDim(posted.project_id ?? undefined) });
         result = reversal;
       }
       const final = result as JournalEntry;
@@ -3527,7 +3527,7 @@ export class AccountingRepository {
         throw new RepositoryValidationError("Only a finalized credit note can be cancelled.");
       }
       const invoice = this.getInvoice(note.invoiceId);
-      this.assertDocumentMastersActive({ customerId: invoice.customerId, fairId: invoice.fairId, lines: note.lines }, "cancel this credit note");
+      this.assertDocumentMastersActive({ customerId: invoice.customerId, projectId: invoice.projectId, lines: note.lines }, "cancel this credit note");
       const balance = this.getCreditNoteBalance(note.id);
       if (balance.dischargedPaise > 0) {
         throw new RepositoryValidationError(
@@ -3593,11 +3593,11 @@ export class AccountingRepository {
           movementType: "SALE",
           quantityDelta: -row.quantity_delta,
           unitCostPaise: row.unit_cost_paise,
-          ...fairDim(invoice.fairId),
+          ...projectDim(invoice.projectId),
         });
       }
 
-      const dims = { businessId: invoice.businessId, entryDate: this.today(), ...fairDim(invoice.fairId) };
+      const dims = { businessId: invoice.businessId, entryDate: this.today(), ...projectDim(invoice.projectId) };
       const reverse = (sourceEntryId: string, id: string, description: string): JournalEntry | undefined => {
         const lines = this.db
           .prepare("SELECT account, debit_paise, credit_paise, tax_rate_basis_points FROM journal_lines WHERE journal_entry_id = ? ORDER BY id")
@@ -3765,7 +3765,7 @@ export class AccountingRepository {
       ...(row.converted_invoice_id === null ? {} : { convertedInvoiceId: row.converted_invoice_id }),
       sourceQuotationId: row.source_quotation_id ?? null,
       ...(row.status === "QUOTATION" ? { convertedInvoiceIds: this.convertedInvoiceIdsOf(row.id) } : {}),
-      ...(row.fair_id === null ? {} : { fairId: row.fair_id }),
+      ...(row.project_id === null ? {} : { projectId: row.project_id }),
       ...(row.buyer_name === null ? {} : { buyerName: row.buyer_name }),
       ...(row.buyer_contact === null ? {} : { buyerContact: row.buyer_contact }),
       paymentAccount: row.payment_account,
@@ -3859,7 +3859,7 @@ export class AccountingRepository {
       this.db
         .prepare("UPDATE invoices SET status = ?, round_off_paise = ? WHERE id = ?")
         .run(result.invoice.status, roundOffPaise, invoiceId);
-      const dims = { businessId: invoice.businessId, entryDate: this.invoiceEntryDate(invoiceId), ...fairDim(invoice.fairId) };
+      const dims = { businessId: invoice.businessId, entryDate: this.invoiceEntryDate(invoiceId), ...projectDim(invoice.projectId) };
       this.insertJournalEntry(journalEntry, dims);
       if (inventoryCostPaise > 0) {
         this.insertJournalEntry(this.inventoryJournalEntry(invoice, inventoryCostPaise, false), dims);
@@ -3914,12 +3914,12 @@ export class AccountingRepository {
       }
       const originalEntry = this.getOriginalJournalEntry(invoiceId);
       const result = cancelInvoice(invoice, originalEntry);
-      const inventoryCostPaise = this.restoreInvoiceStock(invoiceId, invoice.fairId);
+      const inventoryCostPaise = this.restoreInvoiceStock(invoiceId, invoice.projectId);
       this.db
         .prepare("UPDATE invoices SET status = ? WHERE id = ?")
         .run(result.invoice.status, invoiceId);
       // A cancellation is its own event, dated the day it happens (never the invoice's date).
-      const dims = { businessId: invoice.businessId, entryDate: this.today(), ...fairDim(invoice.fairId) };
+      const dims = { businessId: invoice.businessId, entryDate: this.today(), ...projectDim(invoice.projectId) };
       this.insertJournalEntry(result.reversalEntry, dims);
       if (inventoryCostPaise > 0) {
         this.insertJournalEntry(this.inventoryJournalEntry(invoice, inventoryCostPaise, true), dims);
@@ -4018,7 +4018,7 @@ export class AccountingRepository {
         description: `Payment for invoice ${invoice.number}${this.discountNote(settlementDiscountPaise)}`,
         isReversal: false,
         lines: paymentLines,
-      }, { businessId: invoice.businessId, entryDate: istDateOf(result.paidAt), ...fairDim(invoice.fairId) });
+      }, { businessId: invoice.businessId, entryDate: istDateOf(result.paidAt), ...projectDim(invoice.projectId) });
       this.insertAuditEvent({
         action: "invoice.payment_received",
         entityId: invoiceId,
@@ -4140,7 +4140,7 @@ export class AccountingRepository {
         .prepare("UPDATE payments SET cancelled_at = ?, cancellation_reason = ? WHERE id = ?")
         .run(new Date().toISOString(), reason ?? null, row.id);
       this.insertJournalEntry(reversal, {
-        businessId: invoice.businessId, entryDate: cancelledOn, ...fairDim(invoice.fairId),
+        businessId: invoice.businessId, entryDate: cancelledOn, ...projectDim(invoice.projectId),
       });
       this.insertAuditEvent({
         action: "invoice.payment_cancelled",
@@ -4171,8 +4171,8 @@ export class AccountingRepository {
       assertNotOnBankLine(this.db, `je-supplier-payment-${row.id}`, "This supplier payment");
       const document = row.bill_id !== null
       
-        ? (() => { const bill = this.getPurchaseBill(row.bill_id as string); return { id: bill.id, businessId: bill.businessId, fairId: bill.fairId, number: bill.number }; })()
-        : (() => { const expense = this.getExpense(row.expense_id as string); return { id: expense.id, businessId: expense.businessId, fairId: expense.fairId, number: expense.number }; })();
+        ? (() => { const bill = this.getPurchaseBill(row.bill_id as string); return { id: bill.id, businessId: bill.businessId, projectId: bill.projectId, number: bill.number }; })()
+        : (() => { const expense = this.getExpense(row.expense_id as string); return { id: expense.id, businessId: expense.businessId, projectId: expense.projectId, number: expense.number }; })();
 
       const cancelledOn = this.today();
       assertPeriodOpen(this.db, document.businessId, cancelledOn);
@@ -4187,7 +4187,7 @@ export class AccountingRepository {
         .prepare("UPDATE supplier_payments SET cancelled_at = ?, cancellation_reason = ? WHERE id = ?")
         .run(new Date().toISOString(), reason ?? null, row.id);
       this.insertJournalEntry(reversal, {
-        businessId: document.businessId, entryDate: cancelledOn, ...fairDim(document.fairId),
+        businessId: document.businessId, entryDate: cancelledOn, ...projectDim(document.projectId),
       });
       this.insertAuditEvent({
         action: "supplier.payment_cancelled",
@@ -4225,10 +4225,10 @@ export class AccountingRepository {
    * filters as the open-items query it reads, and ages against `asAtDate` (today when omitted),
    * which is passed in rather than read from the clock.
    */
-  public getReceivables(filter: { businessId?: string; customerId?: string; fairId?: string; asAtDate?: string } = {}): readonly ReceivableRow[] {
-    // A fair that does not exist is an error, not an empty list (R5). Opening balances belong to no
-    // fair, so under a fairId they are left out, exactly as Customer Balance Detail does.
-    assertReportFairExists(this.db, filter.fairId);
+  public getReceivables(filter: { businessId?: string; customerId?: string; projectId?: string; asAtDate?: string } = {}): readonly ReceivableRow[] {
+    // A project that does not exist is an error, not an empty list (R5). Opening balances belong to no
+    // project, so under a projectId they are left out, exactly as Customer Balance Detail does.
+    assertReportProjectExists(this.db, filter.projectId);
     // One definition of "what a customer still owes": the shared open-items query, which reads
     // invoices (less payments, applied credit and credit notes from the POSTED journal) and
     // opening balances alike. This method only reshapes its rows.
@@ -4237,7 +4237,7 @@ export class AccountingRepository {
     return this.openCustomerItemRows({
       ...(filter.businessId === undefined ? {} : { businessId: filter.businessId }),
       ...(filter.customerId === undefined ? {} : { customerId: filter.customerId }),
-      ...(filter.fairId === undefined ? {} : { fairId: filter.fairId }),
+      ...(filter.projectId === undefined ? {} : { projectId: filter.projectId }),
       // Same rule as the ageing report, so the two cannot disagree on what is outstanding:
       // a document dated after the as-at date did not exist then.
     }).filter((item) => filter.asAtDate === undefined || item.date.slice(0, 10) <= asAtDate).map((item) => ({
@@ -4364,27 +4364,27 @@ export class AccountingRepository {
   }
 
   /**
-   * Sales per fair, from the journal via `salesByFair`, so this cannot drift from the other two
-   * routes that answer the same question. Every fair is still listed, including one with nothing
-   * posted against it, which is why this is not simply `getSalesByFairReport`: that report only
-   * returns groups the journal actually contains, and adds a "(No fair)" row this one has never
-   * had. The filters (business, fair, customer, dates) are the ordinary sales-report filters;
+   * Sales per project, from the journal via `salesByProject`, so this cannot drift from the other two
+   * routes that answer the same question. Every project is still listed, including one with nothing
+   * posted against it, which is why this is not simply `getSalesByProjectReport`: that report only
+   * returns groups the journal actually contains, and adds a "(No project)" row this one has never
+   * had. The filters (business, project, customer, dates) are the ordinary sales-report filters;
    * with none, the answer is consolidated over all dates, as before.
    */
-  public getFairSales(filter: SalesReportFilter = {}): readonly FairSalesRow[] {
+  public getProjectSales(filter: SalesReportFilter = {}): readonly ProjectSalesRow[] {
     const posted = new Map<string, SalesTotals>();
-    for (const row of salesByFair(this.db, filter).rows) {
-      if (row.fairId !== null) posted.set(row.fairId, row);
+    for (const row of salesByProject(this.db, filter).rows) {
+      if (row.projectId !== null) posted.set(row.projectId, row);
     }
-    const statement = filter.fairId === undefined
-      ? this.db.prepare("SELECT id, name FROM fairs ORDER BY name, id")
-      : this.db.prepare("SELECT id, name FROM fairs WHERE id = ? ORDER BY name, id");
-    const fairs = (filter.fairId === undefined ? statement.all() : statement.all(filter.fairId)) as Array<{ id: string; name: string }>;
-    return fairs.map((fair): FairSalesRow => {
-      const totals = posted.get(fair.id);
+    const statement = filter.projectId === undefined
+      ? this.db.prepare("SELECT id, name FROM projects ORDER BY name, id")
+      : this.db.prepare("SELECT id, name FROM projects WHERE id = ? ORDER BY name, id");
+    const projects = (filter.projectId === undefined ? statement.all() : statement.all(filter.projectId)) as Array<{ id: string; name: string }>;
+    return projects.map((project): ProjectSalesRow => {
+      const totals = posted.get(project.id);
       return {
-        fairId: fair.id,
-        fairName: fair.name,
+        projectId: project.id,
+        projectName: project.name,
         invoiceCount: totals?.invoiceCount ?? 0,
         totalPaise: totals?.netSalesPaise ?? 0,
         invoicedPaise: totals?.invoicedPaise ?? 0,
@@ -4497,7 +4497,7 @@ export class AccountingRepository {
   }
 
   /** Net output GST on the accrual basis, with the report's own filters, leaving out Money Voucher entries (D10). */
-  private accrualGstOnSalesPaise(filter: { businessId?: string; fairId?: string; fromDate?: string; toDate?: string }): number {
+  private accrualGstOnSalesPaise(filter: { businessId?: string; projectId?: string; fromDate?: string; toDate?: string }): number {
     const { where, params } = this.reportConditions(filter);
     const row = this.db
       .prepare(
@@ -4590,7 +4590,7 @@ export class AccountingRepository {
    * for paid-at-once documents), with the same inclusive semantics as the accrual reports.
    * The business filter is the document's business.
    */
-  public deriveCashView(filter: { businessId?: string; fairId?: string; fromDate?: string; toDate?: string } = {}): CashViewDerivation {
+  public deriveCashView(filter: { businessId?: string; projectId?: string; fromDate?: string; toDate?: string } = {}): CashViewDerivation {
     // Validates dates and ordering exactly as the accrual reports do.
     this.reportConditions(filter);
     const inPeriod = (date: string): boolean =>
@@ -4613,7 +4613,7 @@ export class AccountingRepository {
     // Posted lines of the P&L-side accounts, grouped by document and by entry.
     const lineRows = this.db
       .prepare(
-        `SELECT je.id AS entry_id, je.source_type, je.source_id, je.business_id, je.fair_id,
+        `SELECT je.id AS entry_id, je.source_type, je.source_id, je.business_id, je.project_id,
                 COALESCE(je.entry_date, date(je.created_at, '+330 minutes')) AS entry_date,
                 jl.account, jl.debit_paise, jl.credit_paise
            FROM journal_lines jl
@@ -4628,7 +4628,7 @@ export class AccountingRepository {
           ORDER BY je.rowid, jl.id`,
       )
       .all(...SETTLEMENT_ROLES) as Array<{
-      entry_id: string; source_type: string; source_id: string; business_id: string | null; fair_id: string | null;
+      entry_id: string; source_type: string; source_id: string; business_id: string | null; project_id: string | null;
       entry_date: string; account: string; debit_paise: number; credit_paise: number;
     }>;
     const byDocument = new Map<string, Array<(typeof lineRows)[number]>>();
@@ -4775,9 +4775,9 @@ export class AccountingRepository {
       });
     }
 
-    // The document's own business and fair (documents carry fair_id, as the entries do).
-    const businessClause = (filter.businessId === undefined ? "" : " AND business_id = ?") + (filter.fairId === undefined ? "" : " AND fair_id = ?");
-    const businessParams = [...(filter.businessId === undefined ? [] : [filter.businessId]), ...(filter.fairId === undefined ? [] : [filter.fairId])];
+    // The document's own business and project (documents carry project_id, as the entries do).
+    const businessClause = (filter.businessId === undefined ? "" : " AND business_id = ?") + (filter.projectId === undefined ? "" : " AND project_id = ?");
+    const businessParams = [...(filter.businessId === undefined ? [] : [filter.businessId]), ...(filter.projectId === undefined ? [] : [filter.projectId])];
     const documents: Array<{ type: "INVOICE" | "PURCHASE_BILL" | "EXPENSE"; id: string; paidAtOnce: boolean; totalPaise: () => number }> = [];
     for (const row of this.db.prepare(`SELECT id, payment_account FROM invoices WHERE status IN ('FINALIZED', 'CANCELLED') AND before_opening = 0${businessClause} ORDER BY created_at, rowid`).all(...businessParams) as Array<{ id: string; payment_account: string }>) {
       documents.push({ type: "INVOICE", id: row.id, paidAtOnce: row.payment_account === "CASH", totalPaise: () => this.invoiceTotal(this.getInvoice(row.id)) });
@@ -5374,7 +5374,7 @@ export class AccountingRepository {
     for (const row of lineRows) {
       if (row.source_type !== "MONEY_VOUCHER") continue;
       if (filter.businessId !== undefined && row.business_id !== filter.businessId) continue;
-      if (filter.fairId !== undefined && row.fair_id !== filter.fairId) continue;
+      if (filter.projectId !== undefined && row.project_id !== filter.projectId) continue;
       if (!inPeriod(row.entry_date)) continue;
       const amountPaise = natural(row);
       if (amountPaise !== 0) {
@@ -5394,8 +5394,8 @@ export class AccountingRepository {
     // only thing that visits it. It is matched by the EXACT journal-entry id the balance row
     // carries, never by prefix or by source id alone (a general opening set can share a source id
     // with a sub-ledger balance), so nothing else under OPENING_BALANCE can leak in.
-    // Opening balances belong to no fair, so a per-fair view has none to show.
-    if (filter.fairId === undefined) {
+    // Opening balances belong to no project, so a per-project view has none to show.
+    if (filter.projectId === undefined) {
       const receiptsOf = new Map<string, Array<{ amountPaise: number; date: string }>>();
       for (const r of this.db.prepare(
         "SELECT opening_customer_balance_id AS id, amount_paise, received_on FROM opening_balance_receipts ORDER BY received_on, rowid",
@@ -5442,9 +5442,9 @@ export class AccountingRepository {
   }
 
   public getBalanceSheet(filter: AsAtReportFilter = {}): BalanceSheetReport {
-    if (filter.fairId !== undefined) {
+    if (filter.projectId !== undefined) {
       throw new RepositoryValidationError(
-        "The Balance Sheet cannot be filtered by project (fair): there is no per-fair Balance Sheet. Use the Profit and Loss, Trial Balance or General Ledger for a fair.",
+        "The Balance Sheet cannot be filtered by project: there is no per-project Balance Sheet. Use the Profit and Loss, Trial Balance or General Ledger for a project.",
       );
     }
     const rows = this.getReportAccountRows(filter);
@@ -5609,9 +5609,9 @@ export class AccountingRepository {
     return salesByBusiness(this.db, filter);
   }
 
-  /** Sales by project (fair), net of credit notes - the journal-anchored answer. */
-  public getSalesByFairReport(filter: SalesReportFilter = {}): SalesReport<SalesByFairRow> {
-    return salesByFair(this.db, filter);
+  /** Sales by project, net of credit notes - the journal-anchored answer. */
+  public getSalesByProjectReport(filter: SalesReportFilter = {}): SalesReport<SalesByProjectRow> {
+    return salesByProject(this.db, filter);
   }
 
   /** Sales by GST treatment and rate, net of credit notes. */
@@ -5644,7 +5644,7 @@ export class AccountingRepository {
     return stockMovementReport(this.db, filter);
   }
 
-  private insertJournalEntry(entry: JournalEntry, dimensions: { businessId: string; entryDate: string; fairId?: string }): void {
+  private insertJournalEntry(entry: JournalEntry, dimensions: { businessId: string; entryDate: string; projectId?: string }): void {
     postJournalEntry(this.db, entry, dimensions);
   }
 
@@ -5928,7 +5928,7 @@ export class AccountingRepository {
     // invoice CHARGED before tax, whatever has been paid.
   }
 
-  private restoreCreditNoteStock(note: CreditNote, fairId: string | undefined): number {
+  private restoreCreditNoteStock(note: CreditNote, projectId: string | undefined): number {
     let totalCost = 0;
     // D4: the invoice's SALE rows are walked from the first, but units that EARLIER finalized notes
     // on this invoice already took back are skipped, so a second part-return restores the next
@@ -5971,7 +5971,7 @@ export class AccountingRepository {
           movementType: "SALE_REVERSAL",
           quantityDelta: quantity,
           unitCostPaise: segment.unitCostPaise,
-          ...fairDim(fairId),
+          ...projectDim(projectId),
         });
         totalCost += quantity * segment.unitCostPaise;
         remaining -= quantity;
@@ -5999,7 +5999,7 @@ export class AccountingRepository {
           movementType: "SALE",
           quantityDelta: -quantity,
           unitCostPaise: layer.unitCostPaise,
-          ...fairDim(invoice.fairId),
+          ...projectDim(invoice.projectId),
         });
         totalCostPaise += quantity * layer.unitCostPaise;
         remaining -= quantity;
@@ -6016,7 +6016,7 @@ export class AccountingRepository {
     return totalCostPaise;
   }
 
-  private restoreInvoiceStock(invoiceId: string, fairId: string | undefined): number {
+  private restoreInvoiceStock(invoiceId: string, projectId: string | undefined): number {
     const rows = this.db.prepare(
       "SELECT item_id, quantity_delta, unit_cost_paise FROM stock_movements WHERE source_id = ? AND movement_type = 'SALE'",
     ).all(invoiceId) as Array<{ item_id: string; quantity_delta: number; unit_cost_paise: number }>;
@@ -6028,7 +6028,7 @@ export class AccountingRepository {
         movementType: "SALE_REVERSAL",
         quantityDelta: Math.abs(row.quantity_delta),
         unitCostPaise: row.unit_cost_paise,
-        ...fairDim(fairId),
+        ...projectDim(projectId),
       });
       totalCostPaise += Math.abs(row.quantity_delta) * row.unit_cost_paise;
     }
@@ -6127,13 +6127,13 @@ export class AccountingRepository {
     quantityDelta: number;
     unitCostPaise: number;
     /** Reporting tag ONLY. Never read by getStockLayers or any cost/quantity calculation. */
-    fairId?: string;
+    projectId?: string;
   }): string {
-    if (input.fairId !== undefined) this.assertFairExists(input.fairId);
+    if (input.projectId !== undefined) this.assertProjectExists(input.projectId);
     const id = randomUUID();
     this.db.prepare(
-      "INSERT INTO stock_movements (id, item_id, source_id, movement_type, quantity_delta, unit_cost_paise, occurred_at, fair_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-    ).run(id, input.itemId, input.sourceId, input.movementType, input.quantityDelta, input.unitCostPaise, new Date().toISOString(), input.fairId ?? null);
+      "INSERT INTO stock_movements (id, item_id, source_id, movement_type, quantity_delta, unit_cost_paise, occurred_at, project_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+    ).run(id, input.itemId, input.sourceId, input.movementType, input.quantityDelta, input.unitCostPaise, new Date().toISOString(), input.projectId ?? null);
     return id;
   }
 
@@ -6168,12 +6168,12 @@ export class AccountingRepository {
     return paid.total + discounted.total + applied.total + openingApplied.total;
   }
 
-  private reportConditions(filter: { businessId?: string; fairId?: string; fromDate?: string; toDate?: string; asAtDate?: string }): { where: string; params: string[] } {
-    assertReportFairExists(this.db, filter.fairId);
+  private reportConditions(filter: { businessId?: string; projectId?: string; fromDate?: string; toDate?: string; asAtDate?: string }): { where: string; params: string[] } {
+    assertReportProjectExists(this.db, filter.projectId);
     return reportConditions(filter);
   }
 
-  private getReportAccountRows(filter: { businessId?: string; fairId?: string; fromDate?: string; toDate?: string; asAtDate?: string } = {}): readonly ClassifiedReportAccountRow[] {
+  private getReportAccountRows(filter: { businessId?: string; projectId?: string; fromDate?: string; toDate?: string; asAtDate?: string } = {}): readonly ClassifiedReportAccountRow[] {
     const { where, params } = this.reportConditions(filter);
     const rows = this.db
       .prepare(
@@ -6257,7 +6257,7 @@ export class AccountingRepository {
     if (input.lines.length === 0) {
       throw new RepositoryValidationError("A recurring template needs at least one line.");
     }
-    // FIX-4 RB-3: a new template may not name an inactive customer, fair or item.
+    // FIX-4 RB-3: a new template may not name an inactive customer, project or item.
     this.assertDocumentMastersActive(input, "set up a recurring invoice");
     for (const line of input.lines) {
       if (!Number.isInteger(line.quantity) || line.quantity <= 0) {
@@ -6290,21 +6290,21 @@ export class AccountingRepository {
 
     const createdAt = new Date().toISOString();
     this.db.transaction(() => {
-      // Reuse the invoice reference checks (business/customer/fair/items belong together).
+      // Reuse the invoice reference checks (business/customer/project/items belong together).
       this.validateInvoiceReferences({
         id,
         number: "template-check",
         businessId: input.businessId,
         customerId: input.customerId,
-        ...(input.fairId === undefined ? {} : { fairId: input.fairId }),
+        ...(input.projectId === undefined ? {} : { projectId: input.projectId }),
         paymentAccount: input.paymentAccount,
         status: "DRAFT",
         lines: input.lines,
       });
       this.db.prepare(
-        "INSERT INTO recurring_invoice_templates (id, business_id, customer_id, fair_id, buyer_name, buyer_contact, payment_account, tax_type, tax_rate_basis_points, discount_paise, extra_charge_paise, notes, payment_terms, frequency, interval_count, start_date, next_run_date, end_date, active, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)",
+        "INSERT INTO recurring_invoice_templates (id, business_id, customer_id, project_id, buyer_name, buyer_contact, payment_account, tax_type, tax_rate_basis_points, discount_paise, extra_charge_paise, notes, payment_terms, frequency, interval_count, start_date, next_run_date, end_date, active, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)",
       ).run(
-        id, input.businessId, input.customerId, input.fairId ?? null, input.buyerName ?? null,
+        id, input.businessId, input.customerId, input.projectId ?? null, input.buyerName ?? null,
         input.buyerContact ?? null, input.paymentAccount, taxType, taxRateBasisPoints,
         discountPaise, extraChargePaise, input.notes ?? null, input.paymentTerms ?? null,
         input.frequency, intervalCount, input.startDate, nextRunDate, input.endDate ?? null, createdAt,
@@ -6443,7 +6443,7 @@ export class AccountingRepository {
         ...(template.paymentTerms === undefined ? {} : { paymentTerms: template.paymentTerms }),
         taxType: template.taxType,
         taxRateBasisPoints: template.taxRateBasisPoints,
-        ...(template.fairId === undefined ? {} : { fairId: template.fairId }),
+        ...(template.projectId === undefined ? {} : { projectId: template.projectId }),
         ...(template.buyerName === undefined ? {} : { buyerName: template.buyerName }),
         ...(template.buyerContact === undefined ? {} : { buyerContact: template.buyerContact }),
         paymentAccount: template.paymentAccount,
@@ -6475,7 +6475,7 @@ export class AccountingRepository {
       id: row.id,
       businessId: row.business_id,
       customerId: row.customer_id,
-      ...(row.fair_id === null ? {} : { fairId: row.fair_id }),
+      ...(row.project_id === null ? {} : { projectId: row.project_id }),
       ...(row.buyer_name === null ? {} : { buyerName: row.buyer_name }),
       ...(row.buyer_contact === null ? {} : { buyerContact: row.buyer_contact }),
       paymentAccount: row.payment_account,
@@ -6532,18 +6532,18 @@ export class AccountingRepository {
       );
     }
 
-    if (invoice.fairId !== undefined) {
-      const fair = this.db
-        .prepare("SELECT company_id, host_customer_id FROM fairs WHERE id = ?")
-        .get(invoice.fairId) as { company_id: string; host_customer_id: string } | undefined;
-      if (fair === undefined) {
-        throw new RepositoryValidationError(`Fair ${invoice.fairId} was not found.`);
+    if (invoice.projectId !== undefined) {
+      const project = this.db
+        .prepare("SELECT company_id, customer_id FROM projects WHERE id = ?")
+        .get(invoice.projectId) as { company_id: string; customer_id: string } | undefined;
+      if (project === undefined) {
+        throw new RepositoryValidationError(`Project ${invoice.projectId} was not found.`);
       }
-      if (fair.company_id !== business.company_id) {
-        throw new RepositoryValidationError("Invoice fair must belong to the same company as the business.");
+      if (project.company_id !== business.company_id) {
+        throw new RepositoryValidationError("Invoice project must belong to the same company as the business.");
       }
-      if (fair.host_customer_id !== invoice.customerId) {
-        throw new RepositoryValidationError("Invoice customer must be the fair host customer.");
+      if (project.customer_id !== invoice.customerId) {
+        throw new RepositoryValidationError("Invoice customer must be the project's customer.");
       }
     }
 
@@ -6583,23 +6583,23 @@ export class AccountingRepository {
     }
   }
 
-  /** A fair, when named, must be a non-empty id of an existing fair. */
-  private assertFairExists(fairId: string): void {
-    if (typeof fairId !== "string" || fairId.trim() === "") {
-      throw new RepositoryValidationError("A project (fair) id cannot be empty.");
+  /** A project, when named, must be a non-empty id of an existing project. */
+  private assertProjectExists(projectId: string): void {
+    if (typeof projectId !== "string" || projectId.trim() === "") {
+      throw new RepositoryValidationError("A project id cannot be empty.");
     }
-    if (this.db.prepare("SELECT 1 FROM fairs WHERE id = ?").get(fairId) === undefined) {
-      throw new RepositoryValidationError(`Fair ${fairId} was not found.`);
+    if (this.db.prepare("SELECT 1 FROM projects WHERE id = ?").get(projectId) === undefined) {
+      throw new RepositoryValidationError(`Project ${projectId} was not found.`);
     }
   }
 
-  /** Purchase documents: the fair must belong to the same company as the document's business. */
-  private assertDocumentFair(fairId: string | undefined, companyId: string, label: string): void {
-    if (fairId === undefined) return;
-    this.assertFairExists(fairId);
-    const fair = this.db.prepare("SELECT company_id FROM fairs WHERE id = ?").get(fairId) as { company_id: string };
-    if (fair.company_id !== companyId) {
-      throw new RepositoryValidationError(`${label} fair must belong to the same company as the business.`);
+  /** Purchase documents: the project must belong to the same company as the document's business. */
+  private assertDocumentProject(projectId: string | undefined, companyId: string, label: string): void {
+    if (projectId === undefined) return;
+    this.assertProjectExists(projectId);
+    const project = this.db.prepare("SELECT company_id FROM projects WHERE id = ?").get(projectId) as { company_id: string };
+    if (project.company_id !== companyId) {
+      throw new RepositoryValidationError(`${label} project must belong to the same company as the business.`);
     }
   }
 
@@ -6746,7 +6746,7 @@ export class AccountingRepository {
     this.db.transaction(() => {
       const business = this.requireBusinessCompany(input.businessId);
       const supplier = this.requireSupplier(input.supplierId);
-      this.assertDocumentMastersActive({ supplierId: input.supplierId, fairId: input.fairId, lines: input.lines }, "record a bill that names it");
+      this.assertDocumentMastersActive({ supplierId: input.supplierId, projectId: input.projectId, lines: input.lines }, "record a bill that names it");
       if (supplier.companyId !== business.companyId) {
         throw new RepositoryValidationError("The supplier must belong to the same company as the business.");
       }
@@ -6756,7 +6756,7 @@ export class AccountingRepository {
         this.assertIsoDate("Due date", input.dueDate);
         if (input.dueDate < input.billDate) throw new RepositoryValidationError("Due date cannot be before the bill date.");
       }
-      this.assertDocumentFair(input.fairId, business.companyId, "Bill");
+      this.assertDocumentProject(input.projectId, business.companyId, "Bill");
       this.assertPurchaseRates(taxType, rate, input.lines);
       const roundOffPaise = input.roundOffPaise ?? 0;
       this.guard(() => assertTypedRoundOff(roundOffPaise));
@@ -6809,14 +6809,14 @@ export class AccountingRepository {
       this.db
         .prepare(
           `INSERT INTO purchase_bills (id, business_id, supplier_id, number, supplier_invoice_number, bill_date, due_date,
-             notes, tax_type, tax_rate_basis_points, payment_account, status, created_at, fair_id,
+             notes, tax_type, tax_rate_basis_points, payment_account, status, created_at, project_id,
              discount_paise, extra_charge_paise, money_account, payment_mode, payment_reference, round_off_paise)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'DRAFT', ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(
           id, input.businessId, input.supplierId, input.number, input.supplierInvoiceNumber ?? null, input.billDate,
           input.dueDate ?? null, input.notes ?? null, taxType, rate, input.paymentAccount, new Date().toISOString(),
-          input.fairId ?? null, discountPaise, extraChargePaise, money.moneyAccount, money.paymentMode, money.paymentReference,
+          input.projectId ?? null, discountPaise, extraChargePaise, money.moneyAccount, money.paymentMode, money.paymentReference,
           roundOffPaise,
         );
       const lineStatement = this.db.prepare(
@@ -6868,7 +6868,7 @@ export class AccountingRepository {
   /**
    * Slice 6.0 (read-only). What a bill WOULD total if saved: the same refusals as createPurchaseBill's
    * money checks (rates, quantities, discount vs stock, nothing payable) and the same arithmetic as
-   * getPurchaseBill. Nothing is written. Masters (supplier, business, fair) and dates are not checked here.
+   * getPurchaseBill. Nothing is written. Masters (supplier, business, project) and dates are not checked here.
    */
   public previewPurchaseBillBreakdown(input: Omit<PurchaseBillInput, "billDate"> & { readonly billDate?: string }): { breakdown: ReturnType<typeof computeTaxBreakdown>; roundOffPaise: number } {
     const taxType = input.taxType ?? "NONE";
@@ -6960,7 +6960,7 @@ export class AccountingRepository {
       id: string; business_id: string; supplier_id: string; number: string; supplier_invoice_number: string | null;
       bill_date: string; due_date: string | null; notes: string | null; tax_type: InvoiceTaxType;
       tax_rate_basis_points: number; payment_account: PurchasePaymentAccount; status: PurchaseDocumentStatus;
-      fair_id: string | null; discount_paise: number; extra_charge_paise: number;
+      project_id: string | null; discount_paise: number; extra_charge_paise: number;
       money_account: string; payment_mode: string | null; payment_reference: string | null; before_opening: number;
       round_off_paise: number; cancellation_reason: string | null;
     } | undefined;
@@ -6999,7 +6999,7 @@ export class AccountingRepository {
       supplierInvoiceNumber: row.supplier_invoice_number, billDate: row.bill_date, dueDate: row.due_date,
       notes: row.notes, taxType: row.tax_type, taxRateBasisPoints: row.tax_rate_basis_points,
       paymentAccount: row.payment_account, status: row.status, lines,
-      ...(row.fair_id === null ? {} : { fairId: row.fair_id }),
+      ...(row.project_id === null ? {} : { projectId: row.project_id }),
       subtotalPaise, discountPaise, extraChargePaise, taxablePaise, taxPaise,
       roundOffPaise: row.round_off_paise,
       totalPaise: taxablePaise + taxPaise + row.round_off_paise, paidPaise: paid.paid,
@@ -7045,7 +7045,7 @@ export class AccountingRepository {
           for (const lot of spread.lots[index] as readonly DiscountedLot[]) {
             this.insertStockMovement({
               itemId: line.itemId, sourceId: bill.id, movementType: "PURCHASE",
-              quantityDelta: lot.quantity, unitCostPaise: lot.unitCostPaise, ...fairDim(bill.fairId),
+              quantityDelta: lot.quantity, unitCostPaise: lot.unitCostPaise, ...projectDim(bill.projectId),
             });
           }
         } else {
@@ -7072,7 +7072,7 @@ export class AccountingRepository {
         paymentAccount: bill.paymentAccount,
       }));
       const billEntry = this.pointSettlementAtMoneyAccount(result.entry, bill.paymentAccount, bill.moneyAccount, bill.businessId);
-      this.insertJournalEntry(billEntry, { businessId: bill.businessId, entryDate: bill.billDate, ...fairDim(bill.fairId) });
+      this.insertJournalEntry(billEntry, { businessId: bill.businessId, entryDate: bill.billDate, ...projectDim(bill.projectId) });
       this.db.prepare("UPDATE purchase_bills SET status = 'FINALIZED' WHERE id = ?").run(bill.id);
       this.insertAuditEvent({ action: "purchase_bill.finalized", entityId: bill.id, occurredAt: new Date().toISOString() });
       return billEntry;
@@ -7125,11 +7125,11 @@ export class AccountingRepository {
       for (const row of purchased) {
         this.insertStockMovement({
           itemId: row.item_id, sourceId: bill.id, movementType: "PURCHASE_REVERSAL",
-          quantityDelta: -row.quantity_delta, unitCostPaise: row.unit_cost_paise, ...fairDim(bill.fairId),
+          quantityDelta: -row.quantity_delta, unitCostPaise: row.unit_cost_paise, ...projectDim(bill.projectId),
         });
       }
       const reversal = this.guard(() => reverseEntry(original, `je-bill-${bill.id}-reversal`, `Cancellation of purchase bill ${bill.number}`));
-      this.insertJournalEntry(reversal, { businessId: bill.businessId, entryDate: this.today(), ...fairDim(bill.fairId) });
+      this.insertJournalEntry(reversal, { businessId: bill.businessId, entryDate: this.today(), ...projectDim(bill.projectId) });
       this.db.prepare("UPDATE purchase_bills SET status = 'CANCELLED', cancellation_reason = ? WHERE id = ?").run(why ?? null, bill.id);
       this.insertAuditEvent({ action: "purchase_bill.cancelled", entityId: bill.id, occurredAt: new Date().toISOString(), ...(why === undefined ? {} : { reason: why }) });
       return reversal;
@@ -7157,7 +7157,7 @@ export class AccountingRepository {
       const bill = this.getPurchaseBill(input.billId);
       if (bill === undefined) throw new RepositoryValidationError(`No purchase bill ${input.billId}.`);
       this.assertMasterActive("supplier", bill.supplierId, "record a purchase return");
-      this.assertMasterActive("fair", bill.fairId ?? "", "record a purchase return");
+      this.assertMasterActive("project", bill.projectId ?? "", "record a purchase return");
       if (bill.status !== "FINALIZED") {
         throw new RepositoryValidationError("Only a finalized purchase bill can be returned against.");
       }
@@ -7392,7 +7392,7 @@ export class AccountingRepository {
       if (ret.status !== "DRAFT") throw new RepositoryValidationError("Only draft purchase returns can be finalized.");
       const bill = this.getPurchaseBill(ret.billId);
       if (bill === undefined) throw new RepositoryValidationError(`No purchase bill ${ret.billId}.`);
-      this.assertDocumentMastersActive({ supplierId: bill.supplierId, fairId: bill.fairId, lines: ret.lines }, "finalize this purchase return");
+      this.assertDocumentMastersActive({ supplierId: bill.supplierId, projectId: bill.projectId, lines: ret.lines }, "finalize this purchase return");
       // D7: a return against a cancelled (or still-draft) bill has nothing to give back.
       if (bill.status !== "FINALIZED") {
         throw new RepositoryValidationError(`Purchase bill ${bill.number} is ${bill.status}, so a return cannot be finalized against it.`);
@@ -7432,7 +7432,7 @@ export class AccountingRepository {
         ],
       };
       // The return's OWN date, not today: the goods went back when they went back (S8-4).
-      this.insertJournalEntry(entry, { businessId: bill.businessId, entryDate: ret.returnDate, ...fairDim(bill.fairId) });
+      this.insertJournalEntry(entry, { businessId: bill.businessId, entryDate: ret.returnDate, ...projectDim(bill.projectId) });
       this.db.prepare("UPDATE purchase_returns SET status = 'FINALIZED' WHERE id = ?").run(ret.id);
       this.insertAuditEvent({ action: "purchase_return.finalized", entityId: ret.id, occurredAt: new Date().toISOString() });
       return entry;
@@ -7445,7 +7445,7 @@ export class AccountingRepository {
       if (ret.status !== "FINALIZED") throw new RepositoryValidationError("Only a finalized purchase return can be cancelled.");
       const bill = this.getPurchaseBill(ret.billId);
       if (bill === undefined) throw new RepositoryValidationError(`No purchase bill ${ret.billId}.`);
-      this.assertDocumentMastersActive({ supplierId: bill.supplierId, fairId: bill.fairId, lines: ret.lines }, "cancel this purchase return");
+      this.assertDocumentMastersActive({ supplierId: bill.supplierId, projectId: bill.projectId, lines: ret.lines }, "cancel this purchase return");
       // RA-6: newest first. Which stock units a return took (planReturnLots) and which headroom it
       // swept are worked out from the returns BEFORE it, so undoing an older one under a newer one
       // would rebuild the wrong lots. "Newest" = the last finalized return by creation order (rowid).
@@ -7464,7 +7464,7 @@ export class AccountingRepository {
       }
       const original = this.getJournalEntryById(`je-purchase-return-${ret.id}`);
       const reversal = this.guard(() => reverseEntry(original, `je-purchase-return-${ret.id}-reversal`, `Cancellation of purchase return ${ret.number}`));
-      this.insertJournalEntry(reversal, { businessId: bill.businessId, entryDate: this.today(), ...fairDim(bill.fairId) });
+      this.insertJournalEntry(reversal, { businessId: bill.businessId, entryDate: this.today(), ...projectDim(bill.projectId) });
       // The goods come back to us, at the very cost they left at, so the lot is restored to the
       // shape it had. Rebuilt from the RETURN'S OWN LINES rather than read back out of
       // stock_movements: those rows are stamped with the bill, because that is how getStockLayers
@@ -7499,7 +7499,7 @@ export class AccountingRepository {
         for (const chunk of chunks) {
           this.insertStockMovement({
             itemId: line.itemId as string, sourceId: ret.billId, movementType: "PURCHASE",
-            quantityDelta: chunk.quantity, unitCostPaise: chunk.unitCostPaise, ...fairDim(bill.fairId),
+            quantityDelta: chunk.quantity, unitCostPaise: chunk.unitCostPaise, ...projectDim(bill.projectId),
           });
         }
       }
@@ -7596,7 +7596,7 @@ export class AccountingRepository {
           { account: "SUPPLIER_CREDITS", debitPaise: 0, creditPaise: input.amountPaise },
         ],
       };
-      this.insertJournalEntry(entry, { businessId: bill.businessId, entryDate: input.refundedOn, ...fairDim(bill.fairId) });
+      this.insertJournalEntry(entry, { businessId: bill.businessId, entryDate: input.refundedOn, ...projectDim(bill.projectId) });
       this.db
         .prepare("INSERT INTO supplier_refunds (id, purchase_return_id, amount_paise, refunded_on, payment_account, created_at, money_account, payment_mode, payment_reference) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
         .run(id, ret.id, input.amountPaise, input.refundedOn, legacyAccountFor(this.db, money.moneyAccount), new Date().toISOString(), money.moneyAccount, money.paymentMode, money.paymentReference);
@@ -7681,7 +7681,7 @@ export class AccountingRepository {
         ),
         sourceType: "PURCHASE_BILL",
       };
-      this.insertJournalEntry(reversal, { businessId: bill.businessId, entryDate: cancelledOn, ...fairDim(bill.fairId) });
+      this.insertJournalEntry(reversal, { businessId: bill.businessId, entryDate: cancelledOn, ...projectDim(bill.projectId) });
       const trimmed = reason === undefined ? "" : reason.trim();
       this.db
         .prepare("UPDATE supplier_refunds SET cancelled_on = ?, cancellation_reason = ?, reversal_entry_id = ? WHERE id = ?")
@@ -8077,7 +8077,7 @@ export class AccountingRepository {
         quantityDelta: -movement.quantity,
         // The lot's OWN (discounted) cost, so what leaves the layers is what INVENTORY is credited.
         unitCostPaise: movement.unitCostPaise,
-        ...fairDim(bill.fairId),
+        ...projectDim(bill.projectId),
       });
     }
     if (planned) {
@@ -8129,14 +8129,14 @@ export class AccountingRepository {
     const rate = input.taxRateBasisPoints ?? 0;
     this.db.transaction(() => {
       const business = this.requireBusinessCompany(input.businessId);
-      this.assertDocumentMastersActive({ supplierId: input.supplierId ?? null, fairId: input.fairId }, "record an expense that names it");
+      this.assertDocumentMastersActive({ supplierId: input.supplierId ?? null, projectId: input.projectId }, "record an expense that names it");
       if (input.number.trim() === "") throw new RepositoryValidationError("Expense number cannot be empty.");
       if (input.description.trim() === "") throw new RepositoryValidationError("Expense description cannot be empty.");
       this.assertIsoDate("Expense date", input.expenseDate);
       if (!Number.isInteger(input.amountPaise) || input.amountPaise <= 0) {
         throw new RepositoryValidationError("Expense amount must be a positive whole number of paise.");
       }
-      this.assertDocumentFair(input.fairId, business.companyId, "Expense");
+      this.assertDocumentProject(input.projectId, business.companyId, "Expense");
       this.guard(() => validatePurchaseTax(taxType, rate));
       const roundOffPaise = input.roundOffPaise ?? 0;
       this.guard(() => assertTypedRoundOff(roundOffPaise));
@@ -8164,14 +8164,14 @@ export class AccountingRepository {
       this.db
         .prepare(
           `INSERT INTO expenses (id, business_id, supplier_id, category_id, number, expense_date, description, amount_paise,
-             tax_type, tax_rate_basis_points, payment_account, status, created_at, fair_id,
+             tax_type, tax_rate_basis_points, payment_account, status, created_at, project_id,
              money_account, payment_mode, payment_reference, round_off_paise)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'DRAFT', ?, ?, ?, ?, ?, ?)`,
         )
         .run(
           id, input.businessId, input.supplierId ?? null, input.categoryId ?? null, input.number, input.expenseDate,
           input.description, input.amountPaise, taxType, rate, input.paymentAccount, new Date().toISOString(),
-          input.fairId ?? null, money.moneyAccount, money.paymentMode, money.paymentReference, roundOffPaise,
+          input.projectId ?? null, money.moneyAccount, money.paymentMode, money.paymentReference, roundOffPaise,
         );
       this.insertAuditEvent({ action: "expense.created", entityId: id, occurredAt: new Date().toISOString() });
     })();
@@ -8208,7 +8208,7 @@ export class AccountingRepository {
       id: string; business_id: string; supplier_id: string | null; category_id: string | null; number: string;
       expense_date: string; description: string; amount_paise: number; tax_type: InvoiceTaxType;
       tax_rate_basis_points: number; payment_account: PurchasePaymentAccount; status: PurchaseDocumentStatus;
-      fair_id: string | null; money_account: string; payment_mode: string | null; payment_reference: string | null;
+      project_id: string | null; money_account: string; payment_mode: string | null; payment_reference: string | null;
       before_opening: number; round_off_paise: number; cancellation_reason: string | null;
     } | undefined;
     if (row === undefined) throw new RepositoryValidationError(`Expense ${expenseId} was not found.`);
@@ -8223,7 +8223,7 @@ export class AccountingRepository {
       taxType: row.tax_type, taxRateBasisPoints: row.tax_rate_basis_points, paymentAccount: row.payment_account,
       status: row.status, taxPaise, roundOffPaise: row.round_off_paise,
       totalPaise: row.amount_paise + taxPaise + row.round_off_paise, paidPaise: paid.paid,
-      ...(row.fair_id === null ? {} : { fairId: row.fair_id }),
+      ...(row.project_id === null ? {} : { projectId: row.project_id }),
       moneyAccount: row.money_account, paymentMode: row.payment_mode, paymentReference: row.payment_reference,
       beforeOpening: row.before_opening === 1, cancellationReason: row.cancellation_reason,
     };
@@ -8262,7 +8262,7 @@ export class AccountingRepository {
         paymentAccount: expense.paymentAccount,
       }));
       const expenseEntry = this.pointSettlementAtMoneyAccount(result.entry, expense.paymentAccount, expense.moneyAccount, expense.businessId);
-      this.insertJournalEntry(expenseEntry, { businessId: expense.businessId, entryDate: expense.expenseDate, ...fairDim(expense.fairId) });
+      this.insertJournalEntry(expenseEntry, { businessId: expense.businessId, entryDate: expense.expenseDate, ...projectDim(expense.projectId) });
       this.db.prepare("UPDATE expenses SET status = 'FINALIZED' WHERE id = ?").run(expense.id);
       this.insertAuditEvent({ action: "expense.finalized", entityId: expense.id, occurredAt: new Date().toISOString() });
       return expenseEntry;
@@ -8280,7 +8280,7 @@ export class AccountingRepository {
       }
       const original = this.getSourceJournalEntry(expense.id, "EXPENSE");
       const reversal = this.guard(() => reverseEntry(original, `je-expense-${expense.id}-reversal`, `Cancellation of expense ${expense.number}`));
-      this.insertJournalEntry(reversal, { businessId: expense.businessId, entryDate: this.today(), ...fairDim(expense.fairId) });
+      this.insertJournalEntry(reversal, { businessId: expense.businessId, entryDate: this.today(), ...projectDim(expense.projectId) });
       this.db.prepare("UPDATE expenses SET status = 'CANCELLED', cancellation_reason = ? WHERE id = ?").run(why ?? null, expense.id);
       this.insertAuditEvent({ action: "expense.cancelled", entityId: expense.id, occurredAt: new Date().toISOString(), ...(why === undefined ? {} : { reason: why }) });
       return reversal;
@@ -8323,11 +8323,11 @@ export class AccountingRepository {
       const doc = input.billId !== undefined
         ? (() => {
             const bill = this.getPurchaseBill(input.billId);
-            return { beforeOpening: bill.beforeOpening, businessId: bill.businessId, fairId: bill.fairId, number: bill.number, supplierId: bill.supplierId as string | null, status: bill.status, paymentAccount: bill.paymentAccount, totalPaise: bill.totalPaise, paidPaise: bill.paidPaise, returnedPaise: this.billReturnedPaise(bill), subtotalPaise: bill.subtotalPaise, taxType: bill.taxType, taxRateBasisPoints: bill.taxRateBasisPoints };
+            return { beforeOpening: bill.beforeOpening, businessId: bill.businessId, projectId: bill.projectId, number: bill.number, supplierId: bill.supplierId as string | null, status: bill.status, paymentAccount: bill.paymentAccount, totalPaise: bill.totalPaise, paidPaise: bill.paidPaise, returnedPaise: this.billReturnedPaise(bill), subtotalPaise: bill.subtotalPaise, taxType: bill.taxType, taxRateBasisPoints: bill.taxRateBasisPoints };
           })()
         : (() => {
             const expense = this.getExpense(input.expenseId as string);
-            return { beforeOpening: expense.beforeOpening, businessId: expense.businessId, fairId: expense.fairId, number: expense.number, supplierId: expense.supplierId, status: expense.status, paymentAccount: expense.paymentAccount, totalPaise: expense.totalPaise, paidPaise: expense.paidPaise, returnedPaise: 0, subtotalPaise: expense.amountPaise, taxType: expense.taxType, taxRateBasisPoints: expense.taxRateBasisPoints };
+            return { beforeOpening: expense.beforeOpening, businessId: expense.businessId, projectId: expense.projectId, number: expense.number, supplierId: expense.supplierId, status: expense.status, paymentAccount: expense.paymentAccount, totalPaise: expense.totalPaise, paidPaise: expense.paidPaise, returnedPaise: 0, subtotalPaise: expense.amountPaise, taxType: expense.taxType, taxRateBasisPoints: expense.taxRateBasisPoints };
           })();
       if (doc.status !== "FINALIZED") throw new RepositoryValidationError("Only finalized documents can receive supplier payments.");
       if (doc.paymentAccount !== "PAYABLES") throw new RepositoryValidationError("Only documents payable later can receive supplier payments.");
@@ -8378,7 +8378,7 @@ export class AccountingRepository {
         money.moneyAccount === DEFAULT_MONEY_ACCOUNT
           ? paymentEntry
           : { ...paymentEntry, lines: paymentEntry.lines.map((line) => (line.account === "CASH" ? { ...line, account: money.moneyAccount } : line)) },
-        { businessId: doc.businessId, entryDate: istDateOf(payment.paidAt), ...fairDim(doc.fairId) },
+        { businessId: doc.businessId, entryDate: istDateOf(payment.paidAt), ...projectDim(doc.projectId) },
       );
       this.insertAuditEvent({ action: "supplier.payment_made", entityId: sourceId, occurredAt: new Date().toISOString() });
       return payment;
@@ -9834,7 +9834,7 @@ export class AccountingRepository {
   /**
    * A2 - cancel an opening-credit refund by reversal. The money goes back to being owed to the customer.
    * The row and its entry stay; a reversing entry is posted beside it dated TODAY (as cancelPayment).
-   * The entry carries no fair, as the original carries none.
+   * The entry carries no project, as the original carries none.
    */
   public cancelOpeningCustomerCreditRefund(refundId: string, reason?: string): JournalEntry {
     return this.db.transaction(() => {
@@ -9900,9 +9900,9 @@ export class AccountingRepository {
    * customer, instead of paying it back. Dr CUSTOMER_CREDITS / Cr RECEIVABLES on the date it is used.
    * For the invoice this is a settlement exactly like a receipt, so it counts in invoiceSettledPaise
    * (it caps further receipts, keeps the invoice off the receivables list and blocks cancelling it).
-   * The credit belongs to no fair, so for a fair's invoice the posting is split through
-   * INTER_FAIR_CLEARING (the S5-11 rule a credit note follows): CUSTOMER_CREDITS moves outside any
-   * fair, RECEIVABLES inside the invoice's fair.
+   * The credit belongs to no project, so for a project's invoice the posting is split through
+   * INTER_PROJECT_CLEARING (the S5-11 rule a credit note follows): CUSTOMER_CREDITS moves outside any
+   * project, RECEIVABLES inside the invoice's project.
    */
   public applyOpeningCustomerCredit(input: {
     id: string;
@@ -9958,7 +9958,7 @@ export class AccountingRepository {
       const description = `Opening credit used on invoice ${target.number}`;
       const base = `je-opening-credit-apply-${input.id}`;
       let entry: JournalEntry;
-      if (target.fairId === undefined || target.fairId === null) {
+      if (target.projectId === undefined || target.projectId === null) {
         entry = {
           id: base, sourceId: target.id, description, isReversal: false,
           lines: [
@@ -9972,18 +9972,18 @@ export class AccountingRepository {
           id: `${base}-source`, sourceId: target.id, description, isReversal: false,
           lines: [
             { account: "CUSTOMER_CREDITS", debitPaise: input.amountPaise, creditPaise: 0 },
-            { account: "INTER_FAIR_CLEARING", debitPaise: 0, creditPaise: input.amountPaise },
+            { account: "INTER_PROJECT_CLEARING", debitPaise: 0, creditPaise: input.amountPaise },
           ],
         };
         entry = {
           id: `${base}-target`, sourceId: target.id, description, isReversal: false,
           lines: [
-            { account: "INTER_FAIR_CLEARING", debitPaise: input.amountPaise, creditPaise: 0 },
+            { account: "INTER_PROJECT_CLEARING", debitPaise: input.amountPaise, creditPaise: 0 },
             { account: "RECEIVABLES", debitPaise: 0, creditPaise: input.amountPaise },
           ],
         };
         this.insertJournalEntry(sourceEntry, { businessId: credit.business_id, entryDate: input.appliedOn });
-        this.insertJournalEntry(entry, { businessId: credit.business_id, entryDate: input.appliedOn, ...fairDim(target.fairId) });
+        this.insertJournalEntry(entry, { businessId: credit.business_id, entryDate: input.appliedOn, ...projectDim(target.projectId) });
       }
       const now = new Date().toISOString();
       this.db
@@ -10026,8 +10026,8 @@ export class AccountingRepository {
       this.assertPostable(row.business_id, input.reversedOn, input.confirmBackdatedMonth, "undo", "record");
       const base = `je-opening-credit-apply-${row.id}`;
       const entries = this.db
-        .prepare("SELECT id, source_id, description, fair_id FROM journal_entries WHERE id IN (?, ?, ?) ORDER BY rowid")
-        .all(base, `${base}-source`, `${base}-target`) as Array<{ id: string; source_id: string; description: string; fair_id: string | null }>;
+        .prepare("SELECT id, source_id, description, project_id FROM journal_entries WHERE id IN (?, ?, ?) ORDER BY rowid")
+        .all(base, `${base}-source`, `${base}-target`) as Array<{ id: string; source_id: string; description: string; project_id: string | null }>;
       if (entries.length === 0) throw new RepositoryValidationError(`Credit use ${input.id} has no posting to undo.`);
       let main: JournalEntry | undefined;
       for (const e of entries) {
@@ -10042,7 +10042,7 @@ export class AccountingRepository {
           isReversal: true,
           lines: lines.map((l) => ({ account: l.account, debitPaise: l.credit_paise, creditPaise: l.debit_paise })),
         };
-        this.insertJournalEntry(reversal, { businessId: row.business_id, entryDate: input.reversedOn, ...fairDim(e.fair_id ?? undefined) });
+        this.insertJournalEntry(reversal, { businessId: row.business_id, entryDate: input.reversedOn, ...projectDim(e.project_id ?? undefined) });
         if (!e.id.endsWith("-source")) main = reversal;
       }
       const result = main as JournalEntry;
@@ -10208,7 +10208,7 @@ export class AccountingRepository {
   /**
    * A2 - cancel an opening supplier-credit receipt by reversal. The money goes back to being owed to us by the supplier.
    * The row and its entry stay; a reversing entry is posted beside it dated TODAY (as cancelPayment).
-   * The entry carries no fair, as the original carries none.
+   * The entry carries no project, as the original carries none.
    */
   public cancelOpeningSupplierCreditReceipt(receiptId: string, reason?: string): JournalEntry {
     return this.db.transaction(() => {
@@ -10274,8 +10274,8 @@ export class AccountingRepository {
    * same supplier. Dr PAYABLES / Cr SUPPLIER_CREDITS on the date it is used. Bills only, not expenses.
    * For the bill this is a settlement exactly like a supplier payment, so it counts in paidPaise (it caps
    * further payments, keeps the bill off the payables list and blocks cancelling it). The credit belongs to
-   * no fair, so for a fair's bill the posting is split through INTER_FAIR_CLEARING: SUPPLIER_CREDITS moves
-   * outside any fair, PAYABLES inside the bill's fair.
+   * no project, so for a project's bill the posting is split through INTER_PROJECT_CLEARING: SUPPLIER_CREDITS moves
+   * outside any project, PAYABLES inside the bill's project.
    */
   public applyOpeningSupplierCredit(input: {
     id: string;
@@ -10331,7 +10331,7 @@ export class AccountingRepository {
       const description = `Opening credit used on bill ${target.number}`;
       const base = `je-opening-supplier-credit-apply-${input.id}`;
       let entry: JournalEntry;
-      if (target.fairId === undefined || target.fairId === null) {
+      if (target.projectId === undefined || target.projectId === null) {
         entry = {
           id: base, sourceId: target.id, sourceType: "PURCHASE_BILL", description, isReversal: false,
           lines: [
@@ -10344,7 +10344,7 @@ export class AccountingRepository {
         const sourceEntry: JournalEntry = {
           id: `${base}-source`, sourceId: target.id, sourceType: "PURCHASE_BILL", description, isReversal: false,
           lines: [
-            { account: "INTER_FAIR_CLEARING", debitPaise: input.amountPaise, creditPaise: 0 },
+            { account: "INTER_PROJECT_CLEARING", debitPaise: input.amountPaise, creditPaise: 0 },
             { account: "SUPPLIER_CREDITS", debitPaise: 0, creditPaise: input.amountPaise },
           ],
         };
@@ -10352,11 +10352,11 @@ export class AccountingRepository {
           id: `${base}-target`, sourceId: target.id, sourceType: "PURCHASE_BILL", description, isReversal: false,
           lines: [
             { account: "PAYABLES", debitPaise: input.amountPaise, creditPaise: 0 },
-            { account: "INTER_FAIR_CLEARING", debitPaise: 0, creditPaise: input.amountPaise },
+            { account: "INTER_PROJECT_CLEARING", debitPaise: 0, creditPaise: input.amountPaise },
           ],
         };
         this.insertJournalEntry(sourceEntry, { businessId: credit.business_id, entryDate: input.appliedOn });
-        this.insertJournalEntry(entry, { businessId: credit.business_id, entryDate: input.appliedOn, ...fairDim(target.fairId) });
+        this.insertJournalEntry(entry, { businessId: credit.business_id, entryDate: input.appliedOn, ...projectDim(target.projectId) });
       }
       const now = new Date().toISOString();
       this.db
@@ -10399,8 +10399,8 @@ export class AccountingRepository {
       this.assertPostable(row.business_id, input.reversedOn, input.confirmBackdatedMonth, "undo", "record");
       const base = `je-opening-supplier-credit-apply-${row.id}`;
       const entries = this.db
-        .prepare("SELECT id, source_id, description, fair_id FROM journal_entries WHERE id IN (?, ?, ?) ORDER BY rowid")
-        .all(base, `${base}-source`, `${base}-target`) as Array<{ id: string; source_id: string; description: string; fair_id: string | null }>;
+        .prepare("SELECT id, source_id, description, project_id FROM journal_entries WHERE id IN (?, ?, ?) ORDER BY rowid")
+        .all(base, `${base}-source`, `${base}-target`) as Array<{ id: string; source_id: string; description: string; project_id: string | null }>;
       if (entries.length === 0) throw new RepositoryValidationError(`Credit use ${input.id} has no posting to undo.`);
       let main: JournalEntry | undefined;
       for (const e of entries) {
@@ -10416,7 +10416,7 @@ export class AccountingRepository {
           isReversal: true,
           lines: lines.map((l) => ({ account: l.account, debitPaise: l.credit_paise, creditPaise: l.debit_paise })),
         };
-        this.insertJournalEntry(reversal, { businessId: row.business_id, entryDate: input.reversedOn, ...fairDim(e.fair_id ?? undefined) });
+        this.insertJournalEntry(reversal, { businessId: row.business_id, entryDate: input.reversedOn, ...projectDim(e.project_id ?? undefined) });
         if (!e.id.endsWith("-source")) main = reversal;
       }
       const result = main as JournalEntry;
@@ -10547,7 +10547,7 @@ export class AccountingRepository {
    * The query itself now lives in `open-items.ts` so the customer reports can read it too; see the
    * note there. This is a pass-through and nothing about the rows changed when it moved.
    */
-  private openCustomerItemRows(filter: { businessId?: string; customerId?: string; fairId?: string }): OpenCustomerItemRow[] {
+  private openCustomerItemRows(filter: { businessId?: string; customerId?: string; projectId?: string }): OpenCustomerItemRow[] {
     return openCustomerItemRows(this.db, filter);
   }
 

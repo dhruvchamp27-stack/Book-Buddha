@@ -14,7 +14,7 @@
  * - suppliers:  the same minus Customer number
  * - items:      Name, Unit, Track stock, Description, Selling price, Cost price, MRP, Reorder level, Active
  * - invoices:   Number, Invoice date, Due date, Customer, Status, Item, Description, Quantity,
- *               Unit price, Discount, Extra charge, Tax type, Tax rate, Fair, Notes
+ *               Unit price, Discount, Extra charge, Tax type, Tax rate, Project, Notes
  *               (one row per LINE; the header fields repeat on every line of the same invoice)
  * - credit-notes:      Number, Credit note date, Invoice number, Customer, Status, Reason, Item,
  *                      Description, Quantity, Unit price   (one row per line)
@@ -22,22 +22,22 @@
  *                      Cancelled on, Cancellation reason
  * - purchase-bills:    Number, Supplier invoice number, Bill date, Due date, Supplier, Status, Item,
  *                      Description, Quantity, Unit price, Discount, Extra charge, Tax type, Tax rate,
- *                      Payment account, Fair, Notes   (one row per line)
+ *                      Payment account, Project, Notes   (one row per line)
  * - supplier-payments: Payment ID, Supplier, Bill number, Paid on, Amount, Account, Status,
  *                      Cancelled on, Cancellation reason
- * - stock-movements:   Date, Item, Movement type, Quantity change, Unit cost, Value, Source ID, Fair
+ * - stock-movements:   Date, Item, Movement type, Quantity change, Unit cost, Value, Source ID, Project
  * - journal-entries:   Entry date, Entry ID, Source type, Source ID, Description, Reversal, Account,
  *                      Debit, Credit  (one row per journal line, in entry-date order)
  * - trial-balance:     Account, Debit, Credit  (balances, one row per account)
  * Report datasets (Q18), flattened one row per line with totals as labelled rows, each taking its
- * /reports route's filters as query parameters (businessId, fairId, customerId, itemId, fromDate,
+ * /reports route's filters as query parameters (businessId, projectId, customerId, itemId, fromDate,
  * toDate, asAtDate, basis - see REPORT_PARAMS):
  * - profit-and-loss:   Section, Account, Debit, Credit, Amount
  * - balance-sheet:     Section, Account, Debit, Credit, Amount
  * - customer-statement:        Customer, Date, Type, Reference, Reversal, Amount, Balance  (customerId required)
- * - customer-balance-detail:   Customer, Kind, Number, Date, Due date, Fair, Total, Settled, Outstanding
+ * - customer-balance-detail:   Customer, Kind, Number, Date, Due date, Project, Total, Settled, Outstanding
  * - collections:       As at, Customer, Email, Phone, Phone 2, Kind, Number, Date, Due on, Due date basis,
- *                      Days overdue, Fair, Total, Outstanding
+ *                      Days overdue, Project, Total, Outstanding
  * - stock-ageing:      As at, Item, Unit, then quantity and value per age band, Quantity, Value
  * - inventory-valuation-detail: As at, Item, Unit, Received on, Date basis, Age days, Quantity, Unit cost, Value, Source ID
  * - item-profitability:        Item, Unit, Net quantity, Net sales, Cost of goods sold, Gross margin
@@ -67,7 +67,7 @@ export interface ExportScope {
   readonly companyId?: string;
   readonly businessId?: string;
   /** Report filters (the report datasets only; see REPORT_PARAMS for who takes which). */
-  readonly fairId?: string;
+  readonly projectId?: string;
   readonly customerId?: string;
   readonly itemId?: string;
   readonly fromDate?: string;
@@ -170,7 +170,7 @@ interface Lookups {
   readonly customers: Map<string, string>;
   readonly suppliers: Map<string, string>;
   readonly items: Map<string, string>;
-  readonly fairs: Map<string, string>;
+  readonly projects: Map<string, string>;
 }
 
 function lookups(repository: AccountingRepository): Lookups {
@@ -178,7 +178,7 @@ function lookups(repository: AccountingRepository): Lookups {
     customers: new Map(repository.listCustomers().map((c) => [c.id, c.name])),
     suppliers: new Map(repository.listSuppliers().map((s) => [s.id, s.name])),
     items: new Map(repository.listItems().map((i) => [i.id, i.name])),
-    fairs: new Map(repository.listFairs().map((f) => [f.id, f.name])),
+    projects: new Map(repository.listProjects().map((f) => [f.id, f.name])),
   };
 }
 
@@ -187,7 +187,7 @@ const itemName = (l: Lookups, itemId: string | undefined | null): string => (ite
 function invoicesTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
   const columns = [
     "Number", "Invoice date", "Due date", "Customer", "Status", "Item", "Description", "Quantity", "Unit price",
-    "Discount", "Extra charge", "Tax type", "Tax rate", "Fair", "Notes", "Line tax rate", "Round-off",
+    "Discount", "Extra charge", "Tax type", "Tax rate", "Project", "Notes", "Line tax rate", "Round-off",
   ];
   const l = lookups(repository);
   const businesses = businessIdsInScope(repository, scope);
@@ -203,7 +203,7 @@ function invoicesTable(repository: AccountingRepository, scope: ExportScope): Ex
     const tail = (): string[] => [
       money(invoice.discountPaise ?? 0), money(invoice.extraChargePaise ?? 0), invoice.taxType ?? "NONE",
       formatBasisPoints(invoice.taxRateBasisPoints ?? 0),
-      invoice.fairId === undefined ? "" : l.fairs.get(invoice.fairId) ?? "", text(invoice.notes),
+      invoice.projectId === undefined ? "" : l.projects.get(invoice.projectId) ?? "", text(invoice.notes),
     ];
     // I-2: the line's own rate (blank = the document's) and the invoice's stored rupee round-off.
     const lineRate = (rate: number | null | undefined): string => (rate === null || rate === undefined ? "" : formatBasisPoints(rate));
@@ -262,7 +262,7 @@ function paymentsTable(repository: AccountingRepository, scope: ExportScope): Ex
 function purchaseBillsTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
   const columns = [
     "Number", "Supplier invoice number", "Bill date", "Due date", "Supplier", "Status", "Item", "Description", "Quantity",
-    "Unit price", "Discount", "Extra charge", "Tax type", "Tax rate", "Payment account", "Fair", "Notes", "Line tax rate", "Round-off",
+    "Unit price", "Discount", "Extra charge", "Tax type", "Tax rate", "Payment account", "Project", "Notes", "Line tax rate", "Round-off",
   ];
   const l = lookups(repository);
   const businesses = businessIdsInScope(repository, scope);
@@ -275,7 +275,7 @@ function purchaseBillsTable(repository: AccountingRepository, scope: ExportScope
     ];
     const tail = (): string[] => [
       money(bill.discountPaise), money(bill.extraChargePaise), bill.taxType, formatBasisPoints(bill.taxRateBasisPoints),
-      text(bill.paymentAccount), bill.fairId === undefined ? "" : l.fairs.get(bill.fairId) ?? "", text(bill.notes),
+      text(bill.paymentAccount), bill.projectId === undefined ? "" : l.projects.get(bill.projectId) ?? "", text(bill.notes),
     ];
     const lineRate = (rate: number | null | undefined): string => (rate === null || rate === undefined ? "" : formatBasisPoints(rate));
     if (bill.lines.length === 0) rows.push([...head(), "", "", "", "", ...tail(), "", money(bill.roundOffPaise)]);
@@ -308,7 +308,7 @@ function supplierPaymentsTable(repository: AccountingRepository, scope: ExportSc
 }
 
 function stockMovementsTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
-  const columns = ["Date", "Item", "Movement type", "Quantity change", "Unit cost", "Value", "Source ID", "Fair"];
+  const columns = ["Date", "Item", "Movement type", "Quantity change", "Unit cost", "Value", "Source ID", "Project"];
   const l = lookups(repository);
   const itemsInScope = scope.companyId === undefined ? undefined : new Set(repository.listItems(scope.companyId).map((i) => i.id));
   const rows: string[][] = [];
@@ -316,7 +316,7 @@ function stockMovementsTable(repository: AccountingRepository, scope: ExportScop
     if (itemsInScope !== undefined && !itemsInScope.has(m.itemId)) continue;
     rows.push([
       isoDay(m.occurredAt), itemName(l, m.itemId), m.movementType, int(m.quantityDelta), money(m.unitCostPaise),
-      money(m.quantityDelta * m.unitCostPaise), text(m.sourceId), m.fairId === undefined ? "" : l.fairs.get(m.fairId) ?? "",
+      money(m.quantityDelta * m.unitCostPaise), text(m.sourceId), m.projectId === undefined ? "" : l.projects.get(m.projectId) ?? "",
     ]);
   }
   return table(columns, rows, ["Date", "Quantity change", "Unit cost", "Value"]);
@@ -356,18 +356,18 @@ function trialBalanceTable(repository: AccountingRepository, scope: ExportScope)
 // more than one company it must come with the business it belongs to (a report is read for one
 // business or all of them).
 
-type ReportParam = "businessId" | "fairId" | "customerId" | "itemId" | "fromDate" | "toDate" | "asAtDate" | "basis";
+type ReportParam = "businessId" | "projectId" | "customerId" | "itemId" | "fromDate" | "toDate" | "asAtDate" | "basis";
 
 const REPORT_PARAMS: Readonly<Record<string, readonly ReportParam[]>> = {
-  "trial-balance": ["businessId", "fairId", "asAtDate"],
-  "profit-and-loss": ["businessId", "fairId", "fromDate", "toDate", "basis"],
+  "trial-balance": ["businessId", "projectId", "asAtDate"],
+  "profit-and-loss": ["businessId", "projectId", "fromDate", "toDate", "basis"],
   "balance-sheet": ["businessId", "asAtDate"],
-  "customer-statement": ["customerId", "businessId", "fairId"],
-  "customer-balance-detail": ["businessId", "customerId", "fairId", "asAtDate"],
-  "collections": ["businessId", "customerId", "fairId", "asAtDate"],
+  "customer-statement": ["customerId", "businessId", "projectId"],
+  "customer-balance-detail": ["businessId", "customerId", "projectId", "asAtDate"],
+  "collections": ["businessId", "customerId", "projectId", "asAtDate"],
   "stock-ageing": ["asAtDate"],
   "inventory-valuation-detail": ["asAtDate"],
-  "item-profitability": ["businessId", "fairId", "itemId", "fromDate", "toDate"],
+  "item-profitability": ["businessId", "projectId", "itemId", "fromDate", "toDate"],
 };
 
 /** The filters the dataset takes, as a plain object with no undefined values. Refuses the ones it does not take. */
@@ -386,7 +386,7 @@ function reportFilter(dataset: string, scope: ExportScope, repository: Accountin
   }
   const allowed = REPORT_PARAMS[dataset] ?? [];
   const given: Record<ReportParam, string | undefined> = {
-    businessId: scope.businessId, fairId: scope.fairId, customerId: scope.customerId, itemId: scope.itemId,
+    businessId: scope.businessId, projectId: scope.projectId, customerId: scope.customerId, itemId: scope.itemId,
     fromDate: scope.fromDate, toDate: scope.toDate, asAtDate: scope.asAtDate, basis: scope.basis,
   };
   const out: Record<string, string> = {};
@@ -448,48 +448,48 @@ function customerStatementTable(repository: AccountingRepository, scope: ExportS
   const report = repository.getCustomerStatement({
     customerId: filter["customerId"],
     ...(filter["businessId"] === undefined ? {} : { businessId: filter["businessId"] }),
-    ...(filter["fairId"] === undefined ? {} : { fairId: filter["fairId"] }),
+    ...(filter["projectId"] === undefined ? {} : { projectId: filter["projectId"] }),
   });
   const rows: string[][] = report.rows.map((r) => [
     report.customerName, r.date, r.type, r.reference, yesNo(r.isReversal), money(r.amountPaise), money(r.balancePaise),
   ]);
   rows.push([report.customerName, "", "TOTAL", "Closing balance (what the customer owes)", "", "", money(report.closingBalancePaise)]);
   rows.push([report.customerName, "", "TOTAL", "Unapplied credit (owed to the customer, not netted)", "", "", money(report.unappliedCreditPaise)]);
-  rows.push([report.customerName, "", "TOTAL", "Opening balances left out by the fair filter", "", "", money(report.excludedOpeningBalancesPaise)]);
+  rows.push([report.customerName, "", "TOTAL", "Opening balances left out by the project filter", "", "", money(report.excludedOpeningBalancesPaise)]);
   return table(["Customer", "Date", "Type", "Reference", "Reversal", "Amount", "Balance"], rows, ["Date", "Reversal", "Amount", "Balance"]);
 }
 
 function customerBalanceDetailTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
   const report = repository.getCustomerBalanceDetail(reportFilter("customer-balance-detail", scope, repository));
-  const fairs = lookups(repository).fairs;
+  const projects = lookups(repository).projects;
   const rows: string[][] = [];
   for (const group of report.groups) {
     for (const i of group.items) {
       rows.push([
-        group.customerName, i.kind === "CREDIT_NOTE" ? "Credit note" : i.kind, i.number, i.date, isoDay(i.dueDate), i.fairId === null ? "" : fairs.get(i.fairId) ?? "",
+        group.customerName, i.kind === "CREDIT_NOTE" ? "Credit note" : i.kind, i.number, i.date, isoDay(i.dueDate), i.projectId === null ? "" : projects.get(i.projectId) ?? "",
         money(i.totalPaise), money(i.settledPaise), money(i.outstandingPaise),
       ]);
     }
     rows.push([group.customerName, "SUBTOTAL", "Subtotal", "", "", "", "", "", money(group.subtotalPaise)]);
   }
   rows.push(["", "TOTAL", "Report total", "", "", "", "", "", money(report.totalPaise)]);
-  rows.push(["", "TOTAL", "Of which opening credits (minus lines, S22-3)", "", "", "", "", "", money(report.openingCreditsPaise)]);  rows.push(["", "TOTAL", "Opening balances left out by the fair filter", "", "", "", "", "", money(report.excludedOpeningBalancesPaise)]);
+  rows.push(["", "TOTAL", "Of which opening credits (minus lines, S22-3)", "", "", "", "", "", money(report.openingCreditsPaise)]);  rows.push(["", "TOTAL", "Opening balances left out by the project filter", "", "", "", "", "", money(report.excludedOpeningBalancesPaise)]);
   return table(
-    ["Customer", "Kind", "Number", "Date", "Due date", "Fair", "Total", "Settled", "Outstanding"], rows,
+    ["Customer", "Kind", "Number", "Date", "Due date", "Project", "Total", "Settled", "Outstanding"], rows,
     ["Date", "Due date", "Total", "Settled", "Outstanding"],
   );
 }
 
 function collectionsTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
   const report = repository.getCollections(reportFilter("collections", scope, repository));
-  const fairs = lookups(repository).fairs;
+  const projects = lookups(repository).projects;
   const rows: string[][] = report.rows.map((r) => [
     report.asAtDate, r.customerName, text(r.email), text(r.phone), text(r.phone2), r.kind, r.number, r.date, r.dueOn,
-    r.dueDateBasis, int(r.daysOverdue), r.fairId === null ? "" : fairs.get(r.fairId) ?? "", money(r.totalPaise), money(r.outstandingPaise),
+    r.dueDateBasis, int(r.daysOverdue), r.projectId === null ? "" : projects.get(r.projectId) ?? "", money(r.totalPaise), money(r.outstandingPaise),
   ]);
   rows.push([report.asAtDate, "", "", "", "", "TOTAL", "Total overdue", "", "", "", "", "", "", money(report.totalOverduePaise)]);
   return table(
-    ["As at", "Customer", "Email", "Phone", "Phone 2", "Kind", "Number", "Date", "Due on", "Due date basis", "Days overdue", "Fair", "Total", "Outstanding"],
+    ["As at", "Customer", "Email", "Phone", "Phone 2", "Kind", "Number", "Date", "Due on", "Due date basis", "Days overdue", "Project", "Total", "Outstanding"],
     rows, ["As at", "Date", "Due on", "Days overdue", "Total", "Outstanding"],
   );
 }

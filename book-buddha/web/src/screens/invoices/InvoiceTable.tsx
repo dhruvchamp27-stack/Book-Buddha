@@ -19,7 +19,7 @@ export interface InvoiceTableProps {
   /** Every shown row (all pages): the totals row adds these up. */
   allRows: readonly InvoiceRow[];
   customers: ReadonlyMap<string, string>;
-  fairs: ReadonlyMap<string, string>;
+  projects: ReadonlyMap<string, string>;
   /**
    * Business names by id. Passed ONLY while "All businesses" is chosen: its presence adds the Business column
    * (after Customer); undefined = one business chosen = no such column. An id missing from the map shows "—".
@@ -54,18 +54,18 @@ function renderDef<C>(def: unknown, context: C): ReactNode {
  * Arithmetic (Dhruv, 5 Dec: Customer never under 160, Due folded into Status). Card widths are measured with the
  * page's vertical scrollbar showing (15px), e.g. window 1280 + menu open = card 959; window 1440 = card 1119.
  *   always shown: select 36 + date 96 + number 120 + amount 108 + balance 124 + status 144 + action 162 = 790
- *   with Fair (160):                                                                                      = 950
- *   TABLE_MIN_WIDTH = shown columns + 160 for Customer: 950 without Fair, 1110 with Fair.
- *   Card 959 (window 1280, menu open): 790 fixed, Customer = 169. Fair is hidden (959 < 1110).
- *   Card 1119 (window 1440, menu open): Fair shown (>= 1110), 950 fixed, Customer = 169.
+ *   with Project (160):                                                                                      = 950
+ *   TABLE_MIN_WIDTH = shown columns + 160 for Customer: 950 without Project, 1110 with Project.
+ *   Card 959 (window 1280, menu open): 790 fixed, Customer = 169. Project is hidden (959 < 1110).
+ *   Card 1119 (window 1440, menu open): Project shown (>= 1110), 950 fixed, Customer = 169.
  *   Under 950 of card the table scrolls inside its card; the page never does.
  *   Measured (Segoe UI fallback): number text <= 96, Action buttons 154 + 8 cell padding = 162, status content 128.
- * Change a width here and the two min-w values and the Fair breakpoint below must be redone from this sum.
+ * Change a width here and the two min-w values and the Project breakpoint below must be redone from this sum.
  * "All businesses" adds the Business column (120, always shown, S36-5): everything above moves up by 120, so
- *   the table's own minimum is 1070 (1230 with Fair) and Fair shows from 1230 of card, so Customer still gets 160.
+ *   the table's own minimum is 1070 (1230 with Project) and Project shows from 1230 of card, so Customer still gets 160.
  */
-const FAIR_COL = ["fair", 160, "hidden @min-[1110px]:table-column"] as const;
-const FAIR_COL_WITH_BUSINESS = ["fair", 160, "hidden @min-[1230px]:table-column"] as const;
+const PROJECT_COL = ["project", 160, "hidden @min-[1110px]:table-column"] as const;
+const PROJECT_COL_WITH_BUSINESS = ["project", 160, "hidden @min-[1230px]:table-column"] as const;
 function columnWidths(withBusiness: boolean): ReadonlyArray<readonly [id: string, width: number | undefined, show: string]> {
   return [
     ["select", 36, ""],
@@ -73,15 +73,15 @@ function columnWidths(withBusiness: boolean): ReadonlyArray<readonly [id: string
     ["number", 120, ""],
     ["customer", undefined, ""],
     ...(withBusiness ? ([["business", 120, ""]] as const) : []),
-    withBusiness ? FAIR_COL_WITH_BUSINESS : FAIR_COL,
+    withBusiness ? PROJECT_COL_WITH_BUSINESS : PROJECT_COL,
     ["amount", 108, ""],
     ["balance", 124, ""],
     ["status", 144, ""],
     ["action", 162, ""],
   ];
 }
-const FAIR_CELL = "hidden @min-[1110px]:table-cell";
-const FAIR_CELL_WITH_BUSINESS = "hidden @min-[1230px]:table-cell";
+const PROJECT_CELL = "hidden @min-[1110px]:table-cell";
+const PROJECT_CELL_WITH_BUSINESS = "hidden @min-[1230px]:table-cell";
 
 const num = "text-right [font-variant-numeric:tabular-nums_lining-nums] whitespace-nowrap";
 
@@ -122,7 +122,7 @@ export function InvoiceTable({
   rows,
   allRows,
   customers,
-  fairs,
+  projects,
   businesses,
   today,
   selected,
@@ -140,7 +140,7 @@ export function InvoiceTable({
   }, [selectedHere, allOn]);
 
   const withBusiness = businesses !== undefined;
-  const HIDE: Record<string, string> = { fair: withBusiness ? FAIR_CELL_WITH_BUSINESS : FAIR_CELL };
+  const HIDE: Record<string, string> = { project: withBusiness ? PROJECT_CELL_WITH_BUSINESS : PROJECT_CELL };
 
   const columns = useMemo(
     () => [
@@ -208,10 +208,10 @@ export function InvoiceTable({
           ]
         : []),
       col.display({
-        id: "fair",
-        header: "Fair",
+        id: "project",
+        header: "Project",
         cell: ({ row }) => {
-          const name = row.original.fairId ? (fairs.get(row.original.fairId) ?? "—") : "—";
+          const name = row.original.projectId ? (projects.get(row.original.projectId) ?? "—") : "—";
           return <Tip whenTruncated label={name}><span className="block truncate">{name}</span></Tip>;
         },
       }),
@@ -244,7 +244,7 @@ export function InvoiceTable({
         },
       }),
     ],
-    [allOn, pageIds, selected, customers, fairs, businesses, today, onToggle, onToggleAll, onAction],
+    [allOn, pageIds, selected, customers, projects, businesses, today, onToggle, onToggleAll, onAction],
   );
 
   const table = useTable({ features, columns, data: rows as InvoiceRow[], getRowId: (r) => r.id });
@@ -311,7 +311,7 @@ export function InvoiceTable({
                     style={{ height: "var(--row-h)" }}
                     className={`overflow-hidden whitespace-nowrap border-b border-border px-ds-2 text-body ${
                       rightAligned.has(cell.column.id) ? num : cell.column.id === "action" ? "text-right" : ""
-                    } ${cell.column.id === "fair" ? "text-text-muted" : ""} ${cell.column.id === "action" ? "!px-1" : ""} ${HIDE[cell.column.id] ?? ""}`}
+                    } ${cell.column.id === "project" ? "text-text-muted" : ""} ${cell.column.id === "action" ? "!px-1" : ""} ${HIDE[cell.column.id] ?? ""}`}
                   >
                     {renderDef(cell.column.columnDef.cell, cell.getContext())}
                   </td>
@@ -329,7 +329,7 @@ export function InvoiceTable({
               </td>
             </Tip>
             {withBusiness && <td className="px-ds-2 py-ds-2" />}
-            <td className={`px-ds-2 py-ds-2 ${HIDE.fair}`} />
+            <td className={`px-ds-2 py-ds-2 ${HIDE.project}`} />
             <td className={`px-ds-2 py-ds-2 text-body-strong ${num}`}>{formatRupees(totalAmount)}</td>
             <td className={`px-ds-2 py-ds-2 text-body-strong ${num}`}>{formatRupees(totalBalance)}</td>
             <td colSpan={2} />

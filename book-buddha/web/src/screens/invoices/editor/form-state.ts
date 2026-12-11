@@ -35,7 +35,7 @@ export interface FormState {
   invoiceDate: string;
   terms: TermsKey | "";
   dueDate: string;
-  fairId: string;
+  projectId: string;
   buyerName: string;
   buyerContact: string;
   taxType: TaxType;
@@ -65,7 +65,7 @@ export interface InvoiceDetail {
   paymentTerms?: string | null;
   taxType: TaxType;
   taxRateBasisPoints: number;
-  fairId?: string | null;
+  projectId?: string | null;
   buyerName?: string | null;
   buyerContact?: string | null;
   paymentAccount: string;
@@ -119,7 +119,7 @@ export function newForm(init: { businessId: string; customerId?: string; today: 
     invoiceDate: init.today,
     terms: "RECEIPT",
     dueDate: dueFor("RECEIPT", init.today) ?? "",
-    fairId: "",
+    projectId: "",
     buyerName: "",
     buyerContact: "",
     taxType: "NONE",
@@ -155,7 +155,7 @@ export function formFromInvoice(inv: InvoiceDetail): FormState {
     invoiceDate: inv.invoiceDate.slice(0, 10),
     terms,
     dueDate: inv.dueDate ? inv.dueDate.slice(0, 10) : "",
-    fairId: inv.fairId ?? "",
+    projectId: inv.projectId ?? "",
     buyerName: inv.buyerName ?? "",
     buyerContact: inv.buyerContact ?? "",
     taxType: inv.taxType,
@@ -195,7 +195,7 @@ export interface InvoiceBody {
   moneyAccount?: string;
   paymentMode?: string;
   paymentReference?: string;
-  fairId?: string;
+  projectId?: string;
   buyerName?: string;
   buyerContact?: string;
   invoiceDate?: string;
@@ -257,8 +257,8 @@ function headerBody(f: FormState, o: BuildOptions, discount: number, extra: numb
     if (f.paymentMode !== "") body.paymentMode = f.paymentMode;
     if (f.paymentReference.trim() !== "") body.paymentReference = f.paymentReference.trim();
   }
-  if (f.fairId !== "") {
-    body.fairId = f.fairId;
+  if (f.projectId !== "") {
+    body.projectId = f.projectId;
     if (f.buyerName.trim() !== "") body.buyerName = f.buyerName.trim();
     if (f.buyerContact.trim() !== "") body.buyerContact = f.buyerContact.trim();
   }

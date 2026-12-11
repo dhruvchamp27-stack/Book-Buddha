@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { DocumentStatusChip, DueNote } from "@/components/ui/status-chip";
 import { useCurrentBusiness } from "../../../app/BusinessSwitcher.js";
 import { ApiError } from "../../../lib/api.js";
-import { useAppToday, useCustomerNames, useFairNames } from "../api.js";
+import { useAppToday, useCustomerNames, useProjectNames } from "../api.js";
 import { CancelPaymentButton } from "../../payments/receive/CancelPaymentButton.js";
 import { ReceivePaymentPanel } from "../../payments/receive/ReceivePaymentPanel.js";
 import { useInvoiceDetail, useMoneyWords, type PaymentRow } from "./api.js";
@@ -66,7 +66,7 @@ export function InvoiceViewPage({
   const { companyId } = useCurrentBusiness();
   const invoice = useInvoiceDetail(id);
   const customers = useCustomerNames(companyId);
-  const fairs = useFairNames(companyId);
+  const projects = useProjectNames(companyId);
   const today = useAppToday();
   const words = useMoneyWords(companyId);
   const data = invoice.data;
@@ -108,7 +108,7 @@ export function InvoiceViewPage({
         <InvoiceDocument
           invoice={data}
           customerName={customers.get(data.customerId)}
-          fairName={data.fairId ? fairs.get(data.fairId) : undefined}
+          projectName={data.projectId ? projects.get(data.projectId) : undefined}
           accountWords={words.account(data.moneyAccount)}
           modeWords={words.mode(data.paymentMode)}
         />

@@ -267,17 +267,17 @@ describe("local API", () => {
     }
   });
 
-  it("creates fairs and reports finalized fair sales", async () => {
+  it("creates projects and reports finalized project sales", async () => {
     const repository = new AccountingRepository(":memory:", todayAt("2026-01-01"));
     const app = buildApi(repository, { __unsafeDisableAuthForTests: true });
     try {
-      const companyId = (await app.inject({ method: "POST", url: "/companies", payload: { name: "Fair API Company" } })).json<{ id: string }>().id;
-      const businessId = (await app.inject({ method: "POST", url: "/businesses", payload: { companyId, name: "Fair API Business" } })).json<{ id: string }>().id;
-      const customerId = (await app.inject({ method: "POST", url: "/customers", payload: { companyId, name: "Fair Host" } })).json<{ id: string }>().id;
-      const fairId = (await app.inject({
+      const companyId = (await app.inject({ method: "POST", url: "/companies", payload: { name: "Project API Company" } })).json<{ id: string }>().id;
+      const businessId = (await app.inject({ method: "POST", url: "/businesses", payload: { companyId, name: "Project API Business" } })).json<{ id: string }>().id;
+      const customerId = (await app.inject({ method: "POST", url: "/customers", payload: { companyId, name: "Project Host" } })).json<{ id: string }>().id;
+      const projectId = (await app.inject({
         method: "POST",
-        url: "/fairs",
-        payload: { companyId, hostCustomerId: customerId, name: "Spring Fair" },
+        url: "/projects",
+        payload: { companyId, customerId: customerId, name: "Spring Project" },
       })).json<{ id: string }>().id;
       const invoiceId = (await app.inject({
         method: "POST",
@@ -285,7 +285,7 @@ describe("local API", () => {
         payload: {
           businessId,
           customerId,
-          fairId,
+          projectId,
           buyerName: "Visitor",
           buyerContact: "visitor@example.test",
           paymentAccount: "CASH",
@@ -293,7 +293,7 @@ describe("local API", () => {
         },
       })).json<{ id: string }>().id;
       await app.inject({ method: "POST", url: `/invoices/${invoiceId}/finalize` });
-      const report = await app.inject({ method: "GET", url: `/reports/fair-sales?fairId=${fairId}` });
+      const report = await app.inject({ method: "GET", url: `/reports/project-sales?projectId=${projectId}` });
       expect(report.statusCode).toBe(200);
       expect(report.json<Array<{ invoiceCount: number; totalPaise: number }>>()[0]).toMatchObject({
         invoiceCount: 1,

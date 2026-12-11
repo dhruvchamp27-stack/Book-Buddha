@@ -338,41 +338,41 @@ const rupees = (paise: number): string => formatRupees(paise);
 
 // ---- update ----------------------------------------------------------------------------------------
 
-/** Set (or clear, with null) the business and project (fair) of a line that is still FOR_REVIEW. */
+/** Set (or clear, with null) the business and project of a line that is still FOR_REVIEW. */
 export function updateLine(
   ctx: ReviewContext,
   id: string,
-  patch: { businessId?: string | null | undefined; fairId?: string | null | undefined },
+  patch: { businessId?: string | null | undefined; projectId?: string | null | undefined },
 ): StatementLine {
   const db = dbOf(ctx);
   return db.transaction(() => {
     const before = getStatementLine(db, id);
     requireForReview(before);
-    if (patch.businessId === undefined && patch.fairId === undefined) {
+    if (patch.businessId === undefined && patch.projectId === undefined) {
       throw new RepositoryValidationError("Send a business, a project, or both.");
     }
     let businessId = before.businessId;
-    let fairId = before.fairId;
+    let projectId = before.projectId;
     if (patch.businessId !== undefined) {
       if (patch.businessId !== null && companyOfBusiness(db, patch.businessId) !== before.companyId) {
         throw new RepositoryValidationError("That business belongs to another company.");
       }
       businessId = patch.businessId;
     }
-    if (patch.fairId !== undefined) {
-      if (patch.fairId !== null) {
-        const fair = db.prepare("SELECT company_id FROM fairs WHERE id = ?").get(patch.fairId) as { company_id: string } | undefined;
-        if (fair === undefined || fair.company_id !== before.companyId) {
+    if (patch.projectId !== undefined) {
+      if (patch.projectId !== null) {
+        const project = db.prepare("SELECT company_id FROM projects WHERE id = ?").get(patch.projectId) as { company_id: string } | undefined;
+        if (project === undefined || project.company_id !== before.companyId) {
           throw new RepositoryValidationError("That project was not found in this company.");
         }
       }
-      fairId = patch.fairId;
+      projectId = patch.projectId;
     }
-    db.prepare("UPDATE bank_statement_lines SET business_id = ?, fair_id = ? WHERE id = ?").run(businessId, fairId, id);
+    db.prepare("UPDATE bank_statement_lines SET business_id = ?, project_id = ? WHERE id = ?").run(businessId, projectId, id);
     const after = getStatementLine(db, id);
     audit(db, "BANK_LINE_UPDATED", after, {
-      beforeValues: { businessId: before.businessId, fairId: before.fairId },
-      afterValues: { businessId: after.businessId, fairId: after.fairId },
+      beforeValues: { businessId: before.businessId, projectId: before.projectId },
+      afterValues: { businessId: after.businessId, projectId: after.projectId },
     });
     return after;
   })();
@@ -414,7 +414,7 @@ function addWork(db: Database.Database, id: string, input: AddLineInput, uncateg
         paymentReference: line.reference ?? undefined,
         partyName: input.partyName,
         narration: input.narration,
-        fairId: line.fairId ?? undefined,
+        projectId: line.projectId ?? undefined,
         confirmBackdatedMonth: forceBackdated || input.confirmBackdatedMonth === true ? true : input.confirmBackdatedMonth,
       });
     } catch (error) {
@@ -485,7 +485,7 @@ export function transferLine(
       paymentMode: input.paymentMode,
       paymentReference: line.reference ?? undefined,
       memo: line.description,
-      fairId: line.fairId ?? undefined,
+      projectId: line.projectId ?? undefined,
       confirmBackdatedMonth: forceBackdated || input.confirmBackdatedMonth === true ? true : input.confirmBackdatedMonth,
     });
     insertLink(db, line, bankJournalLineId(db, transfer.journalEntryId, line.accountCode), transfer.journalEntryId, "INTERNAL_TRANSFER", transfer.id, true);

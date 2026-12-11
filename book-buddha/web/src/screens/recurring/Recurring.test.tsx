@@ -56,7 +56,7 @@ beforeEach(() => {
       if (path === "/businesses") return json([{ id: "b1", companyId: "co1", name: "Lotus Books" }]);
       if (path === "/settings/today") return json({ today: "2025-11-05", source: "setting" });
       if (path === "/customers") return json([{ id: "c1", name: "Sunrise School", active: true }, { id: "c2", name: "Raman", active: true }]);
-      if (path === "/fairs") return json([]);
+      if (path === "/projects") return json([]);
       if (path === "/items") return json([]);
       if (path === "/recurring-invoices") return json(templates);
       const m = /^\/recurring-invoices\/([^/]+)$/.exec(path);

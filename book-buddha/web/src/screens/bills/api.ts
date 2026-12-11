@@ -30,7 +30,7 @@ export interface PurchaseBill {
   taxRateBasisPoints: number;
   paymentAccount: "CASH" | "PAYABLES";
   status: BillStatus;
-  fairId?: string;
+  projectId?: string;
   lines: BillLine[];
   subtotalPaise: number;
   discountPaise: number;

@@ -33,13 +33,13 @@ const INSPECTION = {
   headers: ["Date", "Narration", "Chq./Ref.No.", "Value Dt", "Withdrawal Amt.", "Deposit Amt.", "Closing Balance"],
   rowCount: 4,
   sampleRows: [
-    { rowNumber: 2, cells: ["03/10/25", "CASH DEPOSIT-FAIR", "", "03/10/25", "", "12,000.00", "62,000.00"] },
+    { rowNumber: 2, cells: ["03/10/25", "CASH DEPOSIT-PROJECT", "", "03/10/25", "", "12,000.00", "62,000.00"] },
     { rowNumber: 3, cells: ["08/10/25", "NEFT CR-ASHA SCHOOL", "UTR8OCT", "08/10/25", "", "23,600.00", "85,600.00"] },
   ],
   suggestedMap: { date: "Date", description: "Narration", reference: "Chq./Ref.No.", withdrawal: "Withdrawal Amt.", deposit: "Deposit Amt.", balance: "Closing Balance" },
 };
 const OUTCOMES = [
-  { rowNumber: 2, txnDate: "2025-10-03", amountPaise: 1200000, description: "CASH DEPOSIT-FAIR" },
+  { rowNumber: 2, txnDate: "2025-10-03", amountPaise: 1200000, description: "CASH DEPOSIT-PROJECT" },
   { rowNumber: 3, txnDate: "2025-10-08", amountPaise: 2360000, description: "NEFT CR-ASHA SCHOOL" },
   { rowNumber: 4, txnDate: "2025-10-20", amountPaise: -118000, description: "UPI-PRINTING HOUSE" },
   { rowNumber: 5, txnDate: "2025-10-31", amountPaise: -35400, description: "CHGS INCL GST" },
@@ -88,7 +88,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const CSV = "Date,Narration,Chq./Ref.No.,Value Dt,Withdrawal Amt.,Deposit Amt.,Closing Balance\r\n03/10/25,CASH DEPOSIT-FAIR,,03/10/25,,\"12,000.00\",\"62,000.00\"";
+const CSV = "Date,Narration,Chq./Ref.No.,Value Dt,Withdrawal Amt.,Deposit Amt.,Closing Balance\r\n03/10/25,CASH DEPOSIT-PROJECT,,03/10/25,,\"12,000.00\",\"62,000.00\"";
 
 function setup() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

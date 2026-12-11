@@ -22,7 +22,7 @@ beforeEach(() => {
   repository = new AccountingRepository();
   db = repository.db;
   companyId = repository.createCompany({ name: "Co X", accountingBasis: "ACCRUAL" });
-  businessId = repository.createBusiness({ companyId, name: "Fair Co" });
+  businessId = repository.createBusiness({ companyId, name: "Project Co" });
 });
 afterEach(() => repository.close());
 

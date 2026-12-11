@@ -54,7 +54,7 @@ beforeEach(() => {
       if (path === "/businesses") return json([{ id: "bz1", companyId: "co1", name: "Main Store" }]);
       if (path === "/settings/today") return json({ today: "2025-11-24", source: "setting" });
       if (path === "/suppliers") return json([{ id: "s1", companyId: "co1", name: "Om Publishers", active: true }]);
-      if (path === "/fairs") return json([{ id: "f1", name: "Book fair Oct", hostCustomerId: "c2", active: true }]);
+      if (path === "/projects") return json([{ id: "f1", name: "Book fair Oct", customerId: "c2", active: true }]);
       if (path === "/items") return json([{ id: "it1", name: "Atlas of India", description: null, sellingPricePaise: 45000, costPricePaise: 20000, defaultTaxRateBasisPoints: 1800, active: true }]);
       if (path === "/bank-accounts") return json({ bankAccounts: [{ code: "HDFC", name: "HDFC Current", type: "ASSET", active: true }] });
       if (path === "/payment-modes") return json({ paymentModes: [{ code: "UPI", label: "UPI", active: true }] });

@@ -47,13 +47,13 @@ interface Register { rows: RegisterRow[]; closingBalancePaise: number }
 interface BalanceSheet { retainedEarnings: { totalPaise: number; split: { profitForYearPaise: number; broughtForwardPaise: number } | null }; assets: ReportRow[]; liabilities: ReportRow[]; equity: ReportRow[]; totalAssetsPaise: number; totalLiabilitiesPaise: number; totalEquityPaise: number }
 interface StatementRow { date: string; type: string; reference: string; amountPaise: number; balancePaise: number }
 interface CustomerStatement { rows: StatementRow[]; closingBalancePaise: number }
-interface SalesTotalsRow { fairName?: string; fairId?: string | null; invoicedPaise: number; creditNotesPaise: number; netSalesPaise: number; invoiceCount: number; creditNoteCount: number }
+interface SalesTotalsRow { projectName?: string; projectId?: string | null; invoicedPaise: number; creditNotesPaise: number; netSalesPaise: number; invoiceCount: number; creditNoteCount: number }
 interface ValuationLayer { itemName: string; quantity: number; unitCostPaise: number; valuePaise: number; sourceId: string | null }
 
 // ---- World ids, filled by the first phase.
 const w = {
   companyId: "", businessId: "", FY: "", HDFC: "",
-  raman: "", sunrise: "", om: "", printHub: "", novel: "", notebook: "", fairId: "",
+  raman: "", sunrise: "", om: "", printHub: "", novel: "", notebook: "", projectId: "",
   openingRamanId: "", openingOmId: "", pb001: "", pb002: "", pr001: "", inv002PaymentCancelled: "",
 };
 // ---- Facts captured while the month runs, asserted in the `it` blocks below.
@@ -148,7 +148,7 @@ describe("ACCEPTANCE: October 2025 end to end (E2E-WORKINGS.md, ruling S16-5)", 
     await call("POST", "/accounts", { companyId: w.companyId, code: "BANK_CHARGES", name: "Bank Charges", type: "EXPENSE" }, 201);
     w.HDFC = (await call<{ bankAccount: { code: string } }>("POST", "/bank-accounts", { companyId: w.companyId, name: "HDFC Current", kind: "CURRENT" }, 201)).bankAccount.code;
     expect(w.HDFC).toBe("BANK_HDFC_CURRENT");
-    w.fairId = (await call<{ id: string }>("POST", "/fairs", { companyId: w.companyId, hostCustomerId: w.sunrise, name: "Pune Book Fair", startsAt: "2025-10-20", endsAt: "2025-10-22" }, 201)).id;
+    w.projectId = (await call<{ id: string }>("POST", "/projects", { companyId: w.companyId, customerId: w.sunrise, name: "Pune Book Fair", startsAt: "2025-10-20", endsAt: "2025-10-22" }, 201)).id;
 
     // Event 1: HDFC 50,000 and Cash 20,000 (Opening Balance Equity 70,000).
     await call("POST", "/opening-balances", {
@@ -183,7 +183,7 @@ describe("ACCEPTANCE: October 2025 end to end (E2E-WORKINGS.md, ruling S16-5)", 
       lines: [{ itemId: w.novel, description: "Novel A", quantity: 118, unitPricePaise: RS(200) }],
     }, 201);
     await call("POST", `/invoices/${inv1.id}/finalize`, {});
-    // Event 6: fair cash banked, Internal Transfer Cash -> HDFC 12,000.
+    // Event 6: project cash banked, Internal Transfer Cash -> HDFC 12,000.
     await call("POST", "/internal-transfers", { businessId: w.businessId, date: "2025-10-03", fromAccount: "CASH", toAccount: w.HDFC, amountPaise: RS(12_000), memo: "Fair cash banked" }, 201);
     // Event 7: the opening supplier balance paid to Om Publishers in cash.
     await call("POST", `/opening-supplier-balances/${w.openingOmId}/settlements`, { amountPaise: RS(3_000), paidOn: "2025-10-06", moneyAccount: "CASH" }, 201);
@@ -291,7 +291,7 @@ describe("ACCEPTANCE: October 2025 end to end (E2E-WORKINGS.md, ruling S16-5)", 
   // =============================================================================================
   // PHASE 3: events 13-21 (20-28 Oct)
   // =============================================================================================
-  it("events 13-21 (20-28 Oct): printer voucher, fair cash sales, stall rent, CN-001, INV-004, refund, receipts", async () => {
+  it("events 13-21 (20-28 Oct): printer voucher, project cash sales, stall rent, CN-001, INV-004, refund, receipts", async () => {
     const queue = (await call<{ lines: QueueEntry[] }>("GET", `/bank-feed/lines?companyId=${w.companyId}&accountCode=${w.HDFC}`)).lines;
     expect(queue.map((q) => q.line.txnDate)).toEqual(["2025-10-20", "2025-10-31"]);
     const [upi] = queue.map((q) => q.line.id) as [string];
@@ -303,24 +303,24 @@ describe("ACCEPTANCE: October 2025 end to end (E2E-WORKINGS.md, ruling S16-5)", 
     });
     expect(upiDone.line.status).toBe("ADDED");
 
-    // Events 14 + 14a (21 Oct): INV-002, fair walk-in, paid in cash, 30 Novel A at Rs 200.
+    // Events 14 + 14a (21 Oct): INV-002, project walk-in, paid in cash, 30 Novel A at Rs 200.
     await call("POST", "/invoices", {
-      id: "inv-002", businessId: w.businessId, customerId: w.sunrise, buyerName: "Walk-in buyer", paymentAccount: "CASH", moneyAccount: "CASH", fairId: w.fairId,
+      id: "inv-002", businessId: w.businessId, customerId: w.sunrise, buyerName: "Walk-in buyer", paymentAccount: "CASH", moneyAccount: "CASH", projectId: w.projectId,
       invoiceDate: "2025-10-21", taxType: "NONE", taxRateBasisPoints: 0,
       lines: [{ itemId: w.novel, description: "Novel A", quantity: 30, unitPricePaise: RS(200) }],
     }, 201);
     await call("POST", "/invoices/inv-002/finalize", {});
-    // Events 15 + 15a (21 Oct): INV-003, fair walk-in, paid in cash, 50 Notebooks at Rs 40 + GST 18%.
+    // Events 15 + 15a (21 Oct): INV-003, project walk-in, paid in cash, 50 Notebooks at Rs 40 + GST 18%.
     await call("POST", "/invoices", {
-      id: "inv-003", businessId: w.businessId, customerId: w.sunrise, buyerName: "Walk-in buyer", paymentAccount: "CASH", moneyAccount: "CASH", fairId: w.fairId,
+      id: "inv-003", businessId: w.businessId, customerId: w.sunrise, buyerName: "Walk-in buyer", paymentAccount: "CASH", moneyAccount: "CASH", projectId: w.projectId,
       invoiceDate: "2025-10-21", taxType: "CGST_SGST", taxRateBasisPoints: 1800,
       lines: [{ itemId: w.notebook, description: "Notebook", quantity: 50, unitPricePaise: RS(40) }],
     }, 201);
     await call("POST", "/invoices/inv-003/finalize", {});
-    // Event 16 (21 Oct): EXP-001 fair stall rent, paid in cash, 2,000 + GST 360.
+    // Event 16 (21 Oct): EXP-001 project stall rent, paid in cash, 2,000 + GST 360.
     const exp = await call<{ id: string }>("POST", "/expenses", {
       businessId: w.businessId, number: "EXP-001", expenseDate: "2025-10-21", description: "Fair stall rent", amountPaise: RS(2_000),
-      paymentAccount: "CASH", moneyAccount: "CASH", taxType: "CGST_SGST", taxRateBasisPoints: 1800, fairId: w.fairId,
+      paymentAccount: "CASH", moneyAccount: "CASH", taxType: "CGST_SGST", taxRateBasisPoints: 1800, projectId: w.projectId,
     }, 201);
     await call("POST", `/expenses/${exp.id}/finalize`, {});
 
@@ -340,9 +340,9 @@ describe("ACCEPTANCE: October 2025 end to end (E2E-WORKINGS.md, ruling S16-5)", 
     const detail = await call<{ rows: ValuationLayer[] }>("GET", "/reports/inventory-valuation-detail?asAtDate=2025-10-22");
     facts.fifoBeforeInv004 = detail.rows.filter((r) => r.itemName === "Novel A");
 
-    // Events 18 + 18a (22 Oct): INV-004 to Sunrise School on credit, at the fair, 20 Novel A at Rs 250.
+    // Events 18 + 18a (22 Oct): INV-004 to Sunrise School on credit, at the project, 20 Novel A at Rs 250.
     await call("POST", "/invoices", {
-      id: "inv-004", businessId: w.businessId, customerId: w.sunrise, paymentAccount: "RECEIVABLES", fairId: w.fairId,
+      id: "inv-004", businessId: w.businessId, customerId: w.sunrise, paymentAccount: "RECEIVABLES", projectId: w.projectId,
       invoiceDate: "2025-10-22", taxType: "NONE", taxRateBasisPoints: 0,
       lines: [{ itemId: w.novel, description: "Novel A", quantity: 20, unitPricePaise: RS(250) }],
     }, 201);
@@ -467,7 +467,7 @@ describe("ACCEPTANCE: October 2025 end to end (E2E-WORKINGS.md, ruling S16-5)", 
 
   it("EXTRA, NOT IN THE APPROVED WORKINGS (my derivation from section 2): Pune Book Fair CASH basis sales 7,000, COGS 3,750, rent 2,000, net 1,250", async () => {
     // INV-002 6,000 - CN-001 1,000 + INV-003 2,000 = 7,000; cost 3,000 - 500 + 1,250 = 3,750; INV-004 is unpaid so it drops out.
-    const pnl = await call<PnL>("GET", `/reports/profit-and-loss?businessId=${w.businessId}&fairId=${w.fairId}&fromDate=2025-10-01&toDate=2025-10-31&basis=CASH`);
+    const pnl = await call<PnL>("GET", `/reports/profit-and-loss?businessId=${w.businessId}&projectId=${w.projectId}&fromDate=2025-10-01&toDate=2025-10-31&basis=CASH`);
     expect(pnl.totalIncomePaise).toBe(RS(7_000));
     expect(pnl.totalExpensesPaise).toBe(RS(5_750));
     expect(pnl.netProfitPaise).toBe(RS(1_250));
@@ -523,15 +523,15 @@ describe("ACCEPTANCE: October 2025 end to end (E2E-WORKINGS.md, ruling S16-5)", 
     expect(valuation.reduce((t, r) => t + r.valuePaise, 0)).toBe(RS(15_550));
   });
 
-  it("Sales by fair and by item (section 4)", async () => {
-    const byFair = await call<{ rows: SalesTotalsRow[]; totals: SalesTotalsRow }>("GET", `/reports/sales-by-fair?businessId=${w.businessId}`);
-    const pune = byFair.rows.find((r) => r.fairName === "Pune Book Fair");
+  it("Sales by project and by item (section 4)", async () => {
+    const byProject = await call<{ rows: SalesTotalsRow[]; totals: SalesTotalsRow }>("GET", `/reports/sales-by-project?businessId=${w.businessId}`);
+    const pune = byProject.rows.find((r) => r.projectName === "Pune Book Fair");
     expect(pune).toMatchObject({ invoicedPaise: RS(13_000), creditNotesPaise: RS(1_000), netSalesPaise: RS(12_000), invoiceCount: 3, creditNoteCount: 1 });
-    const outside = byFair.rows.filter((r) => r.fairName !== "Pune Book Fair");
-    expect(outside.reduce((t, r) => t + r.netSalesPaise, 0), "sales outside the fair: INV-001").toBe(RS(23_600));
-    expect(byFair.totals.netSalesPaise, "fair 12,000 + 23,600 = Sales 35,600").toBe(RS(35_600));
-    const fairSales = await call<Array<{ fairName: string; netSalesPaise: number; invoiceCount: number }>>("GET", `/reports/fair-sales?businessId=${w.businessId}`);
-    expect(fairSales.find((r) => r.fairName === "Pune Book Fair")).toMatchObject({ netSalesPaise: RS(12_000), invoiceCount: 3 });
+    const outside = byProject.rows.filter((r) => r.projectName !== "Pune Book Fair");
+    expect(outside.reduce((t, r) => t + r.netSalesPaise, 0), "sales outside the project: INV-001").toBe(RS(23_600));
+    expect(byProject.totals.netSalesPaise, "project 12,000 + 23,600 = Sales 35,600").toBe(RS(35_600));
+    const projectSales = await call<Array<{ projectName: string; netSalesPaise: number; invoiceCount: number }>>("GET", `/reports/project-sales?businessId=${w.businessId}`);
+    expect(projectSales.find((r) => r.projectName === "Pune Book Fair")).toMatchObject({ netSalesPaise: RS(12_000), invoiceCount: 3 });
 
     const byItemReport = await call<{ rows?: unknown[] } | Array<Record<string, unknown>>>("GET", `/reports/sales-by-item?businessId=${w.businessId}`);
     const rows = (Array.isArray(byItemReport) ? byItemReport : (byItemReport.rows ?? [])) as Array<{ itemName: string; quantity: number; salesPaise: number; returnedQuantity: number; returnsPaise: number; netQuantity: number; netSalesPaise: number }>;

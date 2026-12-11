@@ -2,7 +2,7 @@
  * HTTP for bank rules (R12g). Rules only PRE-FILL a suggestion for a statement line; nothing here posts.
  *
  *   GET    /bank-rules?companyId=
- *   POST   /bank-rules                 {companyId, name, action, targetAccount, conditions[], accountScope?, direction?, matchMode?, businessId?, fairId?, partyName?, memo?}
+ *   POST   /bank-rules                 {companyId, name, action, targetAccount, conditions[], accountScope?, direction?, matchMode?, businessId?, projectId?, partyName?, memo?}
  *   PATCH  /bank-rules/:id             {companyId, <any rule field>, active?}
  *   DELETE /bank-rules/:id?companyId=
  *   POST   /bank-rules/reorder         {companyId, orderedIds[]}
@@ -52,7 +52,7 @@ const ruleFields = {
   action: z.enum(BANK_RULE_ACTIONS),
   targetAccount: z.string(),
   businessId: optText,
-  fairId: optText,
+  projectId: optText,
   partyName: optText,
   memo: optText,
   conditions: z.array(condition),

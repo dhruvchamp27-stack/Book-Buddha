@@ -83,7 +83,7 @@ describe("fixed headers", () => {
     // S22: the always-blank "Before opening" column is gone (an older file that has it still imports; it is ignored).
     expect(buildExport(repo, "invoices").columns).toEqual([
       "Number", "Invoice date", "Due date", "Customer", "Status", "Item", "Description", "Quantity", "Unit price", "Discount", "Extra charge",
-      "Tax type", "Tax rate", "Fair", "Notes", "Line tax rate", "Round-off", // I-2: appended
+      "Tax type", "Tax rate", "Project", "Notes", "Line tax rate", "Round-off", // I-2: appended
     ]);
   });
 

@@ -79,14 +79,14 @@ function sell(w: World, id: string, quantity: number, unitPricePaise: number): v
 /** A movement as it exists in a database built BEFORE R4c: stock moved, nothing posted. */
 function insertGlLessMovement(
   r: AccountingRepository,
-  input: { itemId: string; movementType: "OPENING" | "ADJUSTMENT" | "PURCHASE"; quantity: number; unitCostPaise: number; occurredAt: string; fairId?: string },
+  input: { itemId: string; movementType: "OPENING" | "ADJUSTMENT" | "PURCHASE"; quantity: number; unitCostPaise: number; occurredAt: string; projectId?: string },
 ): string {
   const id = randomUUID();
   r.db
     .prepare(
-      "INSERT INTO stock_movements (id, item_id, source_id, movement_type, quantity_delta, unit_cost_paise, occurred_at, fair_id) VALUES (?, ?, NULL, ?, ?, ?, ?, ?)",
+      "INSERT INTO stock_movements (id, item_id, source_id, movement_type, quantity_delta, unit_cost_paise, occurred_at, project_id) VALUES (?, ?, NULL, ?, ?, ?, ?, ?)",
     )
-    .run(id, input.itemId, input.movementType, input.quantity, input.unitCostPaise, input.occurredAt, input.fairId ?? null);
+    .run(id, input.itemId, input.movementType, input.quantity, input.unitCostPaise, input.occurredAt, input.projectId ?? null);
   return id;
 }
 
@@ -259,20 +259,20 @@ describe("R4c - opening stock and stock adjustments post to the ledger", () => {
     }
   });
 
-  it("carries the movement's project (fair) onto the journal entry", () => {
+  it("carries the movement's project onto the journal entry", () => {
     const w = world();
     const r = w.repository;
     try {
-      const fairId = r.createFair({ companyId: w.companyId, hostCustomerId: w.customerId, name: "Fair A" });
-      const movement = r.addStockMovement({ itemId: w.itemId, movementType: "ADJUSTMENT", quantity: 4, unitCostPaise: 25_000, fairId, occurredOn: "2026-08-15" });
+      const projectId = r.createProject({ companyId: w.companyId, customerId: w.customerId, name: "Project A" });
+      const movement = r.addStockMovement({ itemId: w.itemId, movementType: "ADJUSTMENT", quantity: 4, unitCostPaise: 25_000, projectId, occurredOn: "2026-08-15" });
       const entry = r.db
-        .prepare("SELECT fair_id FROM journal_entries WHERE source_id = ?")
-        .get(movement.id) as { fair_id: string | null };
-      expect(entry.fair_id).toBe(fairId);
-      // And the fair's own P&L sees the adjustment, which is the point of tagging it.
+        .prepare("SELECT project_id FROM journal_entries WHERE source_id = ?")
+        .get(movement.id) as { project_id: string | null };
+      expect(entry.project_id).toBe(projectId);
+      // And the project's own P&L sees the adjustment, which is the point of tagging it.
       expect(accountNetPaise(r, w.businessId, "STOCK_ADJUSTMENT")).toBe(-100_000); // Rs 1,000 credit
-      const fairPl = r.getProfitAndLoss({ businessId: w.businessId, fairId, basis: "ACCRUAL" });
-      expect(fairPl.expenses.find((row) => row.account === "STOCK_ADJUSTMENT")).toMatchObject({ creditPaise: 100_000 });
+      const projectPl = r.getProfitAndLoss({ businessId: w.businessId, projectId, basis: "ACCRUAL" });
+      expect(projectPl.expenses.find((row) => row.account === "STOCK_ADJUSTMENT")).toMatchObject({ creditPaise: 100_000 });
     } finally {
       r.close();
     }
@@ -458,19 +458,19 @@ describe("R4c - opening stock and stock adjustments post to the ledger", () => {
       }
     });
 
-    it("carries a movement's project (fair) through the backfill too", () => {
+    it("carries a movement's project through the backfill too", () => {
       const w = world();
       const r = w.repository;
       try {
-        const fairId = r.createFair({ companyId: w.companyId, hostCustomerId: w.customerId, name: "Fair A" });
-        const tagged = insertGlLessMovement(r, { itemId: w.itemId, movementType: "ADJUSTMENT", quantity: 4, unitCostPaise: 25_000, occurredAt: "2026-08-15T04:00:00.000Z", fairId });
+        const projectId = r.createProject({ companyId: w.companyId, customerId: w.customerId, name: "Project A" });
+        const tagged = insertGlLessMovement(r, { itemId: w.itemId, movementType: "ADJUSTMENT", quantity: 4, unitCostPaise: 25_000, occurredAt: "2026-08-15T04:00:00.000Z", projectId });
         const untagged = insertGlLessMovement(r, { itemId: w.itemId, movementType: "OPENING", quantity: 1, unitCostPaise: 25_000, occurredAt: "2026-04-01T04:00:00.000Z" });
-        expect(r.planStockJournalBackfill({ businessId: w.businessId }).toPost.map((row) => row.fairId)).toEqual([undefined, fairId]);
+        expect(r.planStockJournalBackfill({ businessId: w.businessId }).toPost.map((row) => row.projectId)).toEqual([undefined, projectId]);
         r.backfillStockJournals({ businessId: w.businessId, dryRun: false });
-        const fairOf = (movementId: string): string | null =>
-          (r.db.prepare("SELECT fair_id FROM journal_entries WHERE source_id = ?").get(movementId) as { fair_id: string | null }).fair_id;
-        expect(fairOf(tagged)).toBe(fairId);
-        expect(fairOf(untagged)).toBeNull();
+        const projectOf = (movementId: string): string | null =>
+          (r.db.prepare("SELECT project_id FROM journal_entries WHERE source_id = ?").get(movementId) as { project_id: string | null }).project_id;
+        expect(projectOf(tagged)).toBe(projectId);
+        expect(projectOf(untagged)).toBeNull();
       } finally {
         r.close();
       }

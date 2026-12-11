@@ -245,10 +245,19 @@ export const V37_ADDED_ACCOUNTS: readonly SeedAccount[] = [
   { code: "DISCOUNT_ALLOWED", name: "Discount Allowed", type: "EXPENSE" },
 ];
 
+/**
+ * v48 (slice 8.R1): the one account whose CODE changed. V15_ADDED_ACCOUNTS stays frozen (v15 seeds
+ * INTER_FAIR_CLEARING and v48 renames it), so the live chart below swaps it in here.
+ */
+export const V48_RENAMED_ACCOUNTS: readonly { readonly from: string; readonly to: SeedAccount }[] = [
+  { from: "INTER_FAIR_CLEARING", to: { code: "INTER_PROJECT_CLEARING", name: "Inter-project Clearing", type: "ASSET" } },
+];
+
+/** The chart as it stands after every migration (v48 included). */
 export const SEED_ACCOUNTS: readonly SeedAccount[] = [
   ...V11_SEED_ACCOUNTS, ...V13_ADDED_ACCOUNTS, ...V15_ADDED_ACCOUNTS, ...V18_ADDED_ACCOUNTS,
   ...V19_ADDED_ACCOUNTS, ...V21_ADDED_ACCOUNTS, ...V34_ADDED_ACCOUNTS, ...V37_ADDED_ACCOUNTS,
-];
+].map((a) => V48_RENAMED_ACCOUNTS.find((r) => r.from === a.code)?.to ?? a);
 
 export const CHART_ACCOUNTS_TRIGGER_NAMES = [
   "chart_accounts_no_delete",

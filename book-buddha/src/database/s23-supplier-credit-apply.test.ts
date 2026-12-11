@@ -25,12 +25,12 @@ function world(basis: "ACCRUAL" | "CASH" = "ACCRUAL") {
   const otherBusinessId = repository.createBusiness({ companyId, name: "Other Books" });
   const supplierId = repository.createSupplier({ companyId, name: "Paper Co" });
   const otherSupplierId = repository.createSupplier({ companyId, name: "Ink Co" });
-  const hostCustomerId = repository.createCustomer({ companyId, name: "Host School" });
+  const customerId = repository.createCustomer({ companyId, name: "Host School" });
   const lines = (entryId: string) =>
     repository.db.prepare("SELECT account, debit_paise AS dr, credit_paise AS cr FROM journal_lines WHERE journal_entry_id = ? ORDER BY id").all(entryId);
   const entry = (entryId: string) =>
-    repository.db.prepare("SELECT entry_date, fair_id, source_id, source_type, is_reversal FROM journal_entries WHERE id = ?").get(entryId) as
-      { entry_date: string; fair_id: string | null; source_id: string; source_type: string; is_reversal: number } | undefined;
+    repository.db.prepare("SELECT entry_date, project_id, source_id, source_type, is_reversal FROM journal_entries WHERE id = ?").get(entryId) as
+      { entry_date: string; project_id: string | null; source_id: string; source_type: string; is_reversal: number } | undefined;
   const balance = (account: string): number =>
     (repository.db.prepare("SELECT COALESCE(SUM(debit_paise), 0) - COALESCE(SUM(credit_paise), 0) AS b FROM journal_lines WHERE account = ?").get(account) as { b: number }).b;
   const ledgerBalances = (): boolean => {
@@ -41,13 +41,13 @@ function world(basis: "ACCRUAL" | "CASH" = "ACCRUAL") {
     repository.saveOpeningSupplierCredit({ id, businessId, supplierId, asAt: OPEN, amountPaise, ...CONFIRM });
   const bill = (
     id = "bill-1", totalPaise = 800_000, billDate = "2026-04-15",
-    extra: { supplierId?: string; businessId?: string; paymentAccount?: "CASH" | "PAYABLES"; fairId?: string; finalize?: boolean } = {},
+    extra: { supplierId?: string; businessId?: string; paymentAccount?: "CASH" | "PAYABLES"; projectId?: string; finalize?: boolean } = {},
   ): string => {
     repository.createPurchaseBill({
       id, number: `PB-${id}`, businessId: extra.businessId ?? businessId, supplierId: extra.supplierId ?? supplierId, billDate,
       paymentAccount: extra.paymentAccount ?? "PAYABLES",
       lines: [{ description: "Paper", quantity: 1, unitPricePaise: totalPaise }],
-      ...(extra.fairId === undefined ? {} : { fairId: extra.fairId }),
+      ...(extra.projectId === undefined ? {} : { projectId: extra.projectId }),
     });
     if (extra.finalize !== false) repository.finalizePurchaseBill(id, CONFIRM);
     return id;
@@ -59,7 +59,7 @@ function world(basis: "ACCRUAL" | "CASH" = "ACCRUAL") {
       id: "use-1", openingSupplierCreditId: "osc-1", billId: "bill-1", amountPaise: 300_000, appliedOn: "2026-04-20", ...CONFIRM, ...over,
     } as Parameters<AccountingRepository["applyOpeningSupplierCredit"]>[0]);
   return {
-    repository, companyId, businessId, otherBusinessId, supplierId, otherSupplierId, hostCustomerId,
+    repository, companyId, businessId, otherBusinessId, supplierId, otherSupplierId, customerId,
     lines, entry, balance, ledgerBalances, credit, bill, owed, apply,
   };
 }
@@ -78,7 +78,7 @@ describe("S23-1 using an opening supplier credit on a later bill", () => {
         { account: "PAYABLES", dr: 300_000, cr: 0 },
         { account: "SUPPLIER_CREDITS", dr: 0, cr: 300_000 },
       ]);
-      expect(w.entry(posted.id)).toMatchObject({ entry_date: "2026-04-20", fair_id: null, source_id: "bill-1", is_reversal: 0 });
+      expect(w.entry(posted.id)).toMatchObject({ entry_date: "2026-04-20", project_id: null, source_id: "bill-1", is_reversal: 0 });
       // Both ledgers moved by exactly Rs 3,000.
       expect(w.balance("PAYABLES")).toBe(-500_000);
       expect(w.balance("SUPPLIER_CREDITS")).toBe(200_000);
@@ -329,32 +329,32 @@ describe("S23-1 undoing a use", () => {
   });
 });
 
-describe("S23-1 fairs and the cash view", () => {
-  it("a fair's bill: two entries meeting in Inter-fair Clearing - Supplier Credits outside the fair, Payables inside it", () => {
+describe("S23-1 projects and the cash view", () => {
+  it("a project's bill: two entries meeting in Inter-project Clearing - Supplier Credits outside the project, Payables inside it", () => {
     const w = world();
     try {
-      const fairId = w.repository.createFair({ companyId: w.companyId, hostCustomerId: w.hostCustomerId, name: "Fair A" });
+      const projectId = w.repository.createProject({ companyId: w.companyId, customerId: w.customerId, name: "Project A" });
       w.credit();
-      w.bill("bill-1", 800_000, "2026-04-15", { fairId });
+      w.bill("bill-1", 800_000, "2026-04-15", { projectId });
       const posted = w.apply();
       expect(posted.id).toBe("je-opening-supplier-credit-apply-use-1-target");
       expect(w.lines("je-opening-supplier-credit-apply-use-1-source")).toEqual([
-        { account: "INTER_FAIR_CLEARING", dr: 300_000, cr: 0 },
+        { account: "INTER_PROJECT_CLEARING", dr: 300_000, cr: 0 },
         { account: "SUPPLIER_CREDITS", dr: 0, cr: 300_000 },
       ]);
-      expect(w.entry("je-opening-supplier-credit-apply-use-1-source")?.fair_id).toBeNull();
+      expect(w.entry("je-opening-supplier-credit-apply-use-1-source")?.project_id).toBeNull();
       expect(w.lines(posted.id)).toEqual([
         { account: "PAYABLES", dr: 300_000, cr: 0 },
-        { account: "INTER_FAIR_CLEARING", dr: 0, cr: 300_000 },
+        { account: "INTER_PROJECT_CLEARING", dr: 0, cr: 300_000 },
       ]);
-      expect(w.entry(posted.id)?.fair_id).toBe(fairId);
-      expect(w.balance("INTER_FAIR_CLEARING")).toBe(0);
+      expect(w.entry(posted.id)?.project_id).toBe(projectId);
+      expect(w.balance("INTER_PROJECT_CLEARING")).toBe(0);
       expect(w.owed("bill-1")).toBe(500_000);
-      // Undo reverses both, each in its own fair.
+      // Undo reverses both, each in its own project.
       w.repository.unapplyOpeningSupplierCredit({ id: "use-1", reversedOn: "2026-04-25", ...CONFIRM });
-      expect(w.entry("je-opening-supplier-credit-unapply-use-1-source")?.fair_id).toBeNull();
-      expect(w.entry("je-opening-supplier-credit-unapply-use-1-target")?.fair_id).toBe(fairId);
-      expect(w.balance("INTER_FAIR_CLEARING")).toBe(0);
+      expect(w.entry("je-opening-supplier-credit-unapply-use-1-source")?.project_id).toBeNull();
+      expect(w.entry("je-opening-supplier-credit-unapply-use-1-target")?.project_id).toBe(projectId);
+      expect(w.balance("INTER_PROJECT_CLEARING")).toBe(0);
       expect(w.balance("SUPPLIER_CREDITS")).toBe(500_000);
       expect(w.owed("bill-1")).toBe(800_000);
       expect(w.ledgerBalances()).toBe(true);
@@ -383,21 +383,21 @@ describe("S23-1 fairs and the cash view", () => {
     }
   });
 
-  it("cash view, fair bill: the Inter-fair Clearing lines net to nil - recognised in April, taken back in May", () => {
+  it("cash view, project bill: the Inter-project Clearing lines net to nil - recognised in April, taken back in May", () => {
     const w = world("CASH");
     try {
-      const fairId = w.repository.createFair({ companyId: w.companyId, hostCustomerId: w.hostCustomerId, name: "Fair A" });
+      const projectId = w.repository.createProject({ companyId: w.companyId, customerId: w.customerId, name: "Project A" });
       w.credit();
-      w.bill("bill-1", 800_000, "2026-04-15", { fairId });
+      w.bill("bill-1", 800_000, "2026-04-15", { projectId });
       const april = { businessId: w.businessId, basis: "CASH", fromDate: "2026-04-01", toDate: "2026-04-30" } as const;
       const may = { businessId: w.businessId, basis: "CASH", fromDate: "2026-05-01", toDate: "2026-05-31" } as const;
       w.apply();
       expect(w.repository.getProfitAndLoss(april).totalExpensesPaise).toBe(300_000);
-      expect(w.repository.getProfitAndLoss({ ...april, fairId }).totalExpensesPaise).toBe(300_000);
+      expect(w.repository.getProfitAndLoss({ ...april, projectId }).totalExpensesPaise).toBe(300_000);
       w.repository.unapplyOpeningSupplierCredit({ id: "use-1", reversedOn: "2026-05-05" });
       expect(w.repository.getProfitAndLoss(april).totalExpensesPaise).toBe(300_000);
       expect(w.repository.getProfitAndLoss(may).totalExpensesPaise).toBe(-300_000);
-      expect(w.repository.getProfitAndLoss({ ...may, fairId }).totalExpensesPaise).toBe(-300_000);
+      expect(w.repository.getProfitAndLoss({ ...may, projectId }).totalExpensesPaise).toBe(-300_000);
     } finally {
       w.repository.close();
     }

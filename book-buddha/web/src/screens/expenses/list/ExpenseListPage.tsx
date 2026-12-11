@@ -4,7 +4,7 @@ import { MoneyText } from "@/components/ui/money-text";
 import { FOCUS_RING, useBusinesses, useCurrentBusiness } from "../../../app/BusinessSwitcher.js";
 import { formatDateShort } from "../../../lib/date-entry.js";
 import { PlusIcon, RetryIcon, SearchIcon } from "../../../ui/icons.js";
-import { useFairNames } from "../../invoices/api.js";
+import { useProjectNames } from "../../invoices/api.js";
 import { matchesTab, paidOf, stateOf, useExpenses, useSupplierNames, type ExpenseRow, type ExpenseTab } from "../api.js";
 import { ExpenseStatusChip } from "../StatusChip.js";
 
@@ -30,7 +30,7 @@ function ExpenseList(): ReactElement {
   const businessName = businessId === null ? "All businesses" : (businesses?.find((b) => b.id === businessId)?.name ?? "");
   const expenses = useExpenses(businessId);
   const suppliers = useSupplierNames(companyId);
-  const fairs = useFairNames(companyId);
+  const projects = useProjectNames(companyId);
   const navigate = useNavigate();
   const [tab, setTab] = useState<ExpenseTab>("all");
   const [search, setSearch] = useState("");
@@ -42,12 +42,12 @@ function ExpenseList(): ReactElement {
     const found = (rows ?? []).filter((e) => {
       if (q === "") return true;
       const supplier = e.supplierId !== null ? (suppliers.get(e.supplierId) ?? "") : "";
-      const fair = e.fairId !== undefined ? (fairs.get(e.fairId) ?? "") : "";
-      return [e.number, e.description, supplier, fair].some((t) => t.toLowerCase().includes(q));
+      const project = e.projectId !== undefined ? (projects.get(e.projectId) ?? "") : "";
+      return [e.number, e.description, supplier, project].some((t) => t.toLowerCase().includes(q));
     });
     const c = Object.fromEntries(TAB_LABELS.map(([k]) => [k, found.filter((e) => matchesTab(e, k)).length])) as Record<ExpenseTab, number>;
     return { counts: c, shown: found.filter((e) => matchesTab(e, tab)), hasDraft: (rows ?? []).some((e) => e.status === "DRAFT") };
-  }, [rows, suppliers, fairs, search, tab]);
+  }, [rows, suppliers, projects, search, tab]);
   // Draft only appears when a draft exists (or is the open tab).
   const tabs = TAB_LABELS.filter(([k]) => k !== "draft" || hasDraft || tab === "draft");
 
@@ -132,7 +132,7 @@ function ExpenseList(): ReactElement {
             <SearchIcon size={16} />
             <input
               type="search" aria-label="Search expenses" value={search} onChange={(e) => setSearch(e.target.value)}
-              placeholder="Number, description, supplier or fair"
+              placeholder="Number, description, supplier or project"
               className="min-w-0 flex-1 bg-transparent text-body text-text outline-none placeholder:text-text-muted"
             />
           </label>
@@ -154,7 +154,7 @@ function ExpenseList(): ReactElement {
                   <th scope="col" className={`${TH} w-[120px]`}>No.</th>
                   <th scope="col" className={TH}>Description</th>
                   <th scope="col" className={`${TH} w-[150px]`}>Supplier</th>
-                  <th scope="col" className={`${TH} hidden w-[130px] min-[1100px]:table-cell`}>Fair</th>
+                  <th scope="col" className={`${TH} hidden w-[130px] min-[1100px]:table-cell`}>Project</th>
                   <th scope="col" className={`${TH} w-[110px] text-right`}>Total</th>
                   <th scope="col" className={`${TH} w-[110px] text-right`}>Paid</th>
                   <th scope="col" className={`${TH} w-[110px] text-right`}>Balance</th>
@@ -162,7 +162,7 @@ function ExpenseList(): ReactElement {
                 </tr>
               </thead>
               <tbody>
-                {shown.map((e) => <Row key={e.id} e={e} suppliers={suppliers} fairs={fairs} />)}
+                {shown.map((e) => <Row key={e.id} e={e} suppliers={suppliers} projects={projects} />)}
               </tbody>
             </table>
           )}
@@ -187,7 +187,7 @@ function ExpenseList(): ReactElement {
   );
 }
 
-function Row({ e, suppliers, fairs }: { e: ExpenseRow; suppliers: ReadonlyMap<string, string>; fairs: ReadonlyMap<string, string> }): ReactElement {
+function Row({ e, suppliers, projects }: { e: ExpenseRow; suppliers: ReadonlyMap<string, string>; projects: ReadonlyMap<string, string> }): ReactElement {
   const state = stateOf(e);
   const open = e.status === "FINALIZED";
   const cancelled = e.status === "CANCELLED";
@@ -199,7 +199,7 @@ function Row({ e, suppliers, fairs }: { e: ExpenseRow; suppliers: ReadonlyMap<st
       </td>
       <td className={`${TD} max-w-0 truncate`} title={e.description}>{e.description}</td>
       <td className={`${TD} truncate`}>{e.supplierId !== null ? (suppliers.get(e.supplierId) ?? "—") : "—"}</td>
-      <td className={`${TD} hidden truncate min-[1100px]:table-cell`}>{e.fairId !== undefined ? (fairs.get(e.fairId) ?? "—") : "—"}</td>
+      <td className={`${TD} hidden truncate min-[1100px]:table-cell`}>{e.projectId !== undefined ? (projects.get(e.projectId) ?? "—") : "—"}</td>
       <td className={`${TD} text-right`}><MoneyText paise={e.totalPaise} /></td>
       <td className={`${TD} text-right`}>{open ? <MoneyText paise={paidOf(e)} /> : "—"}</td>
       <td className={`${TD} text-right`}>{open ? <MoneyText paise={e.balanceDuePaise} /> : "—"}</td>

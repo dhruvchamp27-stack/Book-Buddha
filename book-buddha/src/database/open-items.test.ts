@@ -5,10 +5,10 @@ import { todayAt } from "./test-clock.js";
 
 /**
  * Session 12, section 0a: the shared open-items query — the ONE definition of what a customer
- * still owes — gained a fair filter and `includeSettled`, and had its date fallback corrected.
+ * still owes — gained a project filter and `includeSettled`, and had its date fallback corrected.
  *
  * The regression guard for the move itself is the 609 tests that already existed and were not
- * edited. These test only what is new, and the tie-out that matters: a fair-wise A/R total plus
+ * edited. These test only what is new, and the tie-out that matters: a project-wise A/R total plus
  * the untagged invoices plus the opening balances must equal the consolidated total, so no
  * receivable can hide between the two views.
  */
@@ -20,20 +20,20 @@ function world() {
   const companyId = repository.createCompany({ name: "Co", accountingBasis: "ACCRUAL" });
   const businessId = repository.createBusiness({ companyId, name: "Books" });
   const customerId = repository.createCustomer({ companyId, name: "Host School" });
-  const kochi = repository.createFair({ companyId, hostCustomerId: customerId, name: "Kochi Fair" });
-  const delhi = repository.createFair({ companyId, hostCustomerId: customerId, name: "Delhi Fair" });
+  const kochi = repository.createProject({ companyId, customerId: customerId, name: "Kochi Project" });
+  const delhi = repository.createProject({ companyId, customerId: customerId, name: "Delhi Project" });
   const itemId = repository.createItem({ companyId, name: "Novel", unit: "each", trackStock: false });
   const bill = (
     id: string,
     paise: number,
-    opts: { fairId?: string; invoiceDate?: string; dueDate?: string } = {},
+    opts: { projectId?: string; invoiceDate?: string; dueDate?: string } = {},
   ): void => {
     repository.saveDraft({
       id, number: id, businessId, customerId, paymentAccount: "RECEIVABLES", status: "DRAFT",
       taxType: "NONE", taxRateBasisPoints: 0,
       ...(opts.invoiceDate === undefined ? {} : { invoiceDate: opts.invoiceDate }),
       ...(opts.dueDate === undefined ? {} : { dueDate: opts.dueDate }),
-      ...(opts.fairId === undefined ? {} : { fairId: opts.fairId }),
+      ...(opts.projectId === undefined ? {} : { projectId: opts.projectId }),
       lines: [{ itemId, description: "Novel", quantity: 1, unitPricePaise: paise }],
     });
     repository.finalizeInvoice(id);
@@ -44,8 +44,8 @@ type World = ReturnType<typeof world>;
 
 /** Rs 1,000 at Kochi, Rs 600 at Delhi, Rs 400 untagged, Rs 250 opening. Nothing paid yet. */
 function books(w: World): void {
-  w.bill("INV-K", 100_000, { fairId: w.kochi, invoiceDate: AS_AT, dueDate: "2026-04-15" });
-  w.bill("INV-D", 60_000, { fairId: w.delhi, invoiceDate: AS_AT });
+  w.bill("INV-K", 100_000, { projectId: w.kochi, invoiceDate: AS_AT, dueDate: "2026-04-15" });
+  w.bill("INV-D", 60_000, { projectId: w.delhi, invoiceDate: AS_AT });
   w.bill("INV-N", 40_000, { invoiceDate: AS_AT });
   w.repository.saveOpeningCustomerBalance({
     id: "OCB-1", businessId: w.businessId, customerId: w.customerId, asAt: AS_AT,
@@ -82,23 +82,23 @@ describe("the shared open-items query: includeSettled", () => {
   });
 });
 
-describe("the shared open-items query: the fair filter", () => {
-  it("returns one fair's invoices only, and no opening balances at all", () => {
+describe("the shared open-items query: the project filter", () => {
+  it("returns one project's invoices only, and no opening balances at all", () => {
     const w = world();
     try {
       books(w);
-      const kochi = openCustomerItemRows(w.repository.db, { fairId: w.kochi });
+      const kochi = openCustomerItemRows(w.repository.db, { projectId: w.kochi });
       expect(kochi.map((row) => row.documentId)).toEqual(["INV-K"]);
-      expect(kochi[0]?.fairId).toBe(w.kochi);
+      expect(kochi[0]?.projectId).toBe(w.kochi);
       expect(kochi[0]?.dueDate).toBe("2026-04-15");
-      // An opening balance predates every fair, so it belongs to none. See OpenItemFilter.fairId.
+      // An opening balance predates every project, so it belongs to none. See OpenItemFilter.projectId.
       expect(kochi.some((row) => row.kind === "OPENING")).toBe(false);
     } finally {
       w.repository.close();
     }
   });
 
-  it("TIE-OUT: the fairs, the untagged invoices and the openings add back to the whole", () => {
+  it("TIE-OUT: the projects, the untagged invoices and the openings add back to the whole", () => {
     const w = world();
     try {
       books(w);
@@ -106,15 +106,15 @@ describe("the shared open-items query: the fair filter", () => {
       const consolidated = totalOf(openCustomerItemRows(db, {}));
       expect(consolidated).toBe(100_000 + 60_000 + 40_000 + 25_000); // Rs 2,250
 
-      const kochi = totalOf(openCustomerItemRows(db, { fairId: w.kochi }));
-      const delhi = totalOf(openCustomerItemRows(db, { fairId: w.delhi }));
+      const kochi = totalOf(openCustomerItemRows(db, { projectId: w.kochi }));
+      const delhi = totalOf(openCustomerItemRows(db, { projectId: w.delhi }));
       const untagged = totalOf(
-        openCustomerItemRows(db, {}).filter((row) => row.kind === "INVOICE" && row.fairId === null),
+        openCustomerItemRows(db, {}).filter((row) => row.kind === "INVOICE" && row.projectId === null),
       );
       const openings = totalOf(openCustomerItemRows(db, {}).filter((row) => row.kind === "OPENING"));
 
-      // The only decomposition that holds: a per-fair figure plus the untagged work plus the
-      // openings. "One fair plus its excluded openings" does NOT equal the whole and never did.
+      // The only decomposition that holds: a per-project figure plus the untagged work plus the
+      // openings. "One project plus its excluded openings" does NOT equal the whole and never did.
       expect(kochi + delhi + untagged + openings).toBe(consolidated);
       expect(kochi).toBe(100_000);
       expect(delhi).toBe(60_000);
@@ -125,11 +125,11 @@ describe("the shared open-items query: the fair filter", () => {
     }
   });
 
-  it("says what a fair filter left out, and nothing when no fair was asked for", () => {
+  it("says what a project filter left out, and nothing when no project was asked for", () => {
     const w = world();
     try {
       books(w);
-      expect(excludedOpeningBalances(w.repository.db, { fairId: w.kochi })).toBe(25_000);
+      expect(excludedOpeningBalances(w.repository.db, { projectId: w.kochi })).toBe(25_000);
       // Nothing was excluded when nothing was filtered, so there is nothing to disclose.
       expect(excludedOpeningBalances(w.repository.db, {})).toBe(0);
       // A receipt against the opening balance reduces what is being left out.
@@ -137,7 +137,7 @@ describe("the shared open-items query: the fair filter", () => {
         id: "RC-1", openingCustomerBalanceId: "OCB-1", amountPaise: 10_000,
         receivedOn: "2026-04-02", paymentAccount: "CASH", // F: ON the opening date is already in the opening balance
       });
-      expect(excludedOpeningBalances(w.repository.db, { fairId: w.kochi })).toBe(15_000);
+      expect(excludedOpeningBalances(w.repository.db, { projectId: w.kochi })).toBe(15_000);
     } finally {
       w.repository.close();
     }
@@ -148,11 +148,11 @@ describe("the shared open-items query: the fair filter", () => {
     try {
       books(w);
       const other = w.repository.createBusiness({ companyId: w.companyId, name: "Stationery" });
-      expect(openCustomerItemRows(w.repository.db, { fairId: w.kochi, businessId: other })).toEqual([]);
-      expect(openCustomerItemRows(w.repository.db, { fairId: w.kochi, businessId: w.businessId }))
+      expect(openCustomerItemRows(w.repository.db, { projectId: w.kochi, businessId: other })).toEqual([]);
+      expect(openCustomerItemRows(w.repository.db, { projectId: w.kochi, businessId: w.businessId }))
         .toHaveLength(1);
       const stranger = w.repository.createCustomer({ companyId: w.companyId, name: "Nobody" });
-      expect(openCustomerItemRows(w.repository.db, { fairId: w.kochi, customerId: stranger })).toEqual([]);
+      expect(openCustomerItemRows(w.repository.db, { projectId: w.kochi, customerId: stranger })).toEqual([]);
     } finally {
       w.repository.close();
     }

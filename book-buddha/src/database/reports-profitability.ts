@@ -1,5 +1,5 @@
 import type Database from "better-sqlite3";
-import { assertReportFairExists, reportConditions } from "./report-filters-sql.js";
+import { assertReportProjectExists, reportConditions } from "./report-filters-sql.js";
 import { salesByItem } from "./reports-sales.js";
 
 /**
@@ -20,11 +20,11 @@ import { salesByItem } from "./reports-sales.js";
  * WHICH STOCK ROWS COUNT. Each row's source is resolved by looking its source_id up in `invoices`
  * first and then in `credit_notes` - never by movement type, because cancelCreditNote writes a SALE
  * row under the NOTE's id (R7.2).
- *  - An invoice must be FINALIZED (the test salesByItem applies), and its date, business and fair
+ *  - An invoice must be FINALIZED (the test salesByItem applies), and its date, business and project
  *    come from its own posted entry exactly as salesByItem takes them (source_type = 'INVOICE',
  *    is_reversal = 0, MIN(entry_date), grouped by source_id). A cancelled invoice drops out on the
  *    same test that drops its revenue.
- *  - A credit note is dated, and business/fair-filtered, from its entry `je-credit-note-<note id>`,
+ *  - A credit note is dated, and business/project-filtered, from its entry `je-credit-note-<note id>`,
  *    which is the entry salesReturnReport joins. Unlike salesReturnReport (FINALIZED notes only,
  *    because a cancelled note is not a return) the note's stock rows are taken whatever its status:
  *    a finalized note's SALE_REVERSAL and its cancellation's SALE rows then net to nil, as the
@@ -35,7 +35,7 @@ import { salesByItem } from "./reports-sales.js";
  * the journal, exactly. Revenue ties to Sales by Item, NOT to net sales in the journal: see notes.
  *
  * WHAT IT DELIBERATELY DOES NOT DO
- *  - No customer filter in this slice (the filter has businessId, fairId, fromDate, toDate, itemId).
+ *  - No customer filter in this slice (the filter has businessId, projectId, fromDate, toDate, itemId).
  *  - No spreading of invoice-level discount, extra charge or GST across lines. That waits on the
  *    owner's odd-paise ruling (S11-1 / S11-2); this report must not invent an answer.
  *  - No cash basis.
@@ -43,7 +43,7 @@ import { salesByItem } from "./reports-sales.js";
 
 export interface ItemProfitabilityFilter {
   readonly businessId?: string;
-  readonly fairId?: string;
+  readonly projectId?: string;
   readonly fromDate?: string;
   readonly toDate?: string;
   readonly itemId?: string;
@@ -79,7 +79,7 @@ const NOTES: readonly string[] = [
 ];
 
 export function itemProfitability(db: Database.Database, filter: ItemProfitabilityFilter = {}): ItemProfitabilityReport {
-  assertReportFairExists(db, filter.fairId);
+  assertReportProjectExists(db, filter.projectId);
 
   // Revenue: the one existing definition. (No customerId in this slice, so none is passed.)
   const revenue = salesByItem(db, filter);
@@ -96,15 +96,15 @@ export function itemProfitability(db: Database.Database, filter: ItemProfitabili
        FROM stock_movements sm
        JOIN items it ON it.id = sm.item_id
        JOIN (
-             SELECT inv.id AS id, j.entry_date AS entry_date, j.business_id AS business_id, j.fair_id AS fair_id
+             SELECT inv.id AS id, j.entry_date AS entry_date, j.business_id AS business_id, j.project_id AS project_id
                FROM invoices inv
-               JOIN (SELECT source_id AS id, MIN(entry_date) AS entry_date, business_id, fair_id
+               JOIN (SELECT source_id AS id, MIN(entry_date) AS entry_date, business_id, project_id
                        FROM journal_entries
                       WHERE source_type = 'INVOICE' AND is_reversal = 0
                       GROUP BY source_id) j ON j.id = inv.id
               WHERE inv.status = 'FINALIZED'
              UNION ALL
-             SELECT cn.id AS id, j.entry_date AS entry_date, j.business_id AS business_id, j.fair_id AS fair_id
+             SELECT cn.id AS id, j.entry_date AS entry_date, j.business_id AS business_id, j.project_id AS project_id
                FROM credit_notes cn
                JOIN journal_entries j ON j.id = 'je-credit-note-' || cn.id
               WHERE NOT EXISTS (SELECT 1 FROM invoices x WHERE x.id = cn.id)

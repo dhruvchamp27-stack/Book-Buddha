@@ -20,7 +20,7 @@ export interface InternalTransfer {
   readonly id: string;
   readonly companyId: string;
   readonly businessId: string;
-  readonly fairId: string | null;
+  readonly projectId: string | null;
   readonly number: string;
   readonly transferDate: string;
   readonly fromAccount: string;
@@ -46,7 +46,7 @@ export interface CreateInternalTransferInput {
   readonly paymentMode?: string | undefined;
   readonly paymentReference?: string | undefined;
   readonly memo?: string | undefined;
-  readonly fairId?: string | undefined;
+  readonly projectId?: string | undefined;
   /** Q12: confirm a date in an earlier month than today changes figures already reported. */
   readonly confirmBackdatedMonth?: boolean | undefined;
 }
@@ -58,7 +58,7 @@ export interface ListMovementsFilter {
 }
 
 interface Row {
-  id: string; company_id: string; business_id: string; fair_id: string | null; number: string;
+  id: string; company_id: string; business_id: string; project_id: string | null; number: string;
   transfer_date: string; from_account: string; to_account: string; amount_paise: number;
   payment_mode: string | null; payment_reference: string | null; memo: string | null;
   status: "POSTED" | "CANCELLED"; journal_entry_id: string; reversal_entry_id: string | null;
@@ -187,7 +187,7 @@ export { optionalText };
 
 function toTransfer(r: Row): InternalTransfer {
   return {
-    id: r.id, companyId: r.company_id, businessId: r.business_id, fairId: r.fair_id, number: r.number,
+    id: r.id, companyId: r.company_id, businessId: r.business_id, projectId: r.project_id, number: r.number,
     transferDate: r.transfer_date, fromAccount: r.from_account, toAccount: r.to_account,
     amountPaise: r.amount_paise, paymentMode: r.payment_mode, paymentReference: r.payment_reference,
     memo: r.memo, status: r.status, journalEntryId: r.journal_entry_id, reversalEntryId: r.reversal_entry_id,
@@ -229,15 +229,15 @@ export function createInternalTransfer(db: Database.Database, input: CreateInter
           { account: input.fromAccount, debitPaise: 0, creditPaise: input.amountPaise },
         ],
       },
-      { businessId: input.businessId, entryDate: input.date, ...(input.fairId === undefined ? {} : { fairId: input.fairId }) },
+      { businessId: input.businessId, entryDate: input.date, ...(input.projectId === undefined ? {} : { projectId: input.projectId }) },
     );
     db.prepare(
       `INSERT INTO internal_transfers
-         (id, company_id, business_id, fair_id, number, transfer_date, from_account, to_account, amount_paise,
+         (id, company_id, business_id, project_id, number, transfer_date, from_account, to_account, amount_paise,
           payment_mode, payment_reference, memo, status, journal_entry_id, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'POSTED', ?, ?)`,
     ).run(
-      id, companyId, input.businessId, input.fairId ?? null, number, input.date, input.fromAccount, input.toAccount,
+      id, companyId, input.businessId, input.projectId ?? null, number, input.date, input.fromAccount, input.toAccount,
       input.amountPaise, input.paymentMode ?? null, optionalText(input.paymentReference), optionalText(input.memo),
       journalEntryId, now,
     );
@@ -287,7 +287,7 @@ export function cancelInternalTransfer(db: Database.Database, id: string, reason
     postJournalEntry(
       db,
       reversalOf(db, before.journalEntryId, reversalId, before.id, "INTERNAL_TRANSFER", `Cancelled internal transfer ${before.number}`),
-      { businessId: before.businessId, entryDate: cancelledOn, ...(before.fairId === null ? {} : { fairId: before.fairId }) },
+      { businessId: before.businessId, entryDate: cancelledOn, ...(before.projectId === null ? {} : { projectId: before.projectId }) },
     );
     const now = new Date().toISOString();
     db.prepare(

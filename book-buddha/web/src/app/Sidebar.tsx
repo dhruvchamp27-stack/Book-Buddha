@@ -9,7 +9,7 @@ import {
   CheckIcon,
   CreditNotesIcon,
   CustomersIcon,
-  FairsIcon,
+  ProjectsIcon,
   HomeIcon,
   InvoicesIcon,
   PaymentsIcon,
@@ -53,10 +53,10 @@ const GROUPS: Group[] = [
     ],
   },
   {
-    title: "Stock & fairs",
+    title: "Stock",
     items: [
       { label: "Items & stock", to: "/items", icon: <StockIcon /> },
-      { label: "Fairs", to: soon("fairs"), icon: <FairsIcon /> },
+      { label: "Projects", to: soon("projects"), icon: <ProjectsIcon /> },
     ],
   },
   {

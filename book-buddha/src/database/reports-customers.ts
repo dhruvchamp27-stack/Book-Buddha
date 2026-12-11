@@ -2,7 +2,7 @@ import type Database from "better-sqlite3";
 import { isValidIsoDate } from "../accounting/recurrence.js";
 import { RepositoryValidationError } from "./errors.js";
 import { todayOf } from "./ist-date.js";
-import { assertReportFairExists } from "./report-filters-sql.js";
+import { assertReportProjectExists } from "./report-filters-sql.js";
 import {
   excludedOpeningBalances, existingOn, openCustomerItemRows,
   type OpenCustomerItemRow,
@@ -24,9 +24,9 @@ import {
  * that date." It is NOT the balance as it stood that day. A payment, credit or cancellation made
  * after the date is NOT rolled back.
  *
- * FAIR FILTER. Opening balances belong to no fair, so under a `fairId` they are left out and each
+ * PROJECT FILTER. Opening balances belong to no project, so under a `projectId` they are left out and each
  * report carries `excludedOpeningBalancesPaise`, a disclosure of why the figure is smaller than the
- * consolidated one. An unknown fair raises; it never returns an empty report.
+ * consolidated one. An unknown project raises; it never returns an empty report.
  *
  * Figures are integer paise throughout. There are no percentages and no rounding.
  */
@@ -71,7 +71,7 @@ export interface CustomerStatementDocument {
 export interface CustomerStatementFilter {
   readonly customerId: string;
   readonly businessId?: string;
-  readonly fairId?: string;
+  readonly projectId?: string;
 }
 
 export interface CustomerStatement {
@@ -90,7 +90,7 @@ export interface CustomerStatement {
    * the customer. Information only: the closing balance already includes it (the note row is the full note).
    */
   readonly unappliedCreditPaise: number;
-  /** Opening balances a fair filter leaves out (a disclosure). 0 when no fair was asked for. */
+  /** Opening balances a project filter leaves out (a disclosure). 0 when no project was asked for. */
   readonly excludedOpeningBalancesPaise: number;
 }
 
@@ -107,7 +107,7 @@ interface PendingRow extends Omit<CustomerStatementRow, "balancePaise"> {
  * payment, a cancelled refund and an undone use never happened and are not shown.
  */
 export function buildCustomerStatement(db: Database.Database, filter: CustomerStatementFilter): CustomerStatement {
-  assertReportFairExists(db, filter.fairId);
+  assertReportProjectExists(db, filter.projectId);
   const customer = db.prepare("SELECT name FROM customers WHERE id = ?").get(filter.customerId) as { name: string } | undefined;
   if (customer === undefined) throw new RepositoryValidationError(`Customer ${filter.customerId} was not found.`);
 
@@ -192,7 +192,7 @@ export function buildCustomerStatement(db: Database.Database, filter: CustomerSt
   const cashWhere = ["i.status = 'FINALIZED'", "i.payment_account <> 'RECEIVABLES'", "i.before_opening = 0", "i.customer_id = ?"];
   const cashParams: string[] = [filter.customerId];
   if (filter.businessId !== undefined) { cashWhere.push("i.business_id = ?"); cashParams.push(filter.businessId); }
-  if (filter.fairId !== undefined) { cashWhere.push("i.fair_id = ?"); cashParams.push(filter.fairId); }
+  if (filter.projectId !== undefined) { cashWhere.push("i.project_id = ?"); cashParams.push(filter.projectId); }
   const cashInvoices = db.prepare(`SELECT i.id FROM invoices i WHERE ${cashWhere.join(" AND ")} ORDER BY i.created_at`).all(...cashParams) as Array<{ id: string }>;
   for (const c of cashInvoices) addNoteRows(c.id, cashCreditNotes);
   for (const doc of documents) {
@@ -219,10 +219,10 @@ export function buildCustomerStatement(db: Database.Database, filter: CustomerSt
     }
   }
   // FIX-3c: a customer IN CREDIT at the opening date (we owe them) is a negative opening row, and each
-  // refund brings it back towards nil. Opening credits belong to no fair, so a fair filter leaves them
+  // refund brings it back towards nil. Opening credits belong to no project, so a project filter leaves them
   // out, like opening balances. They are not open items, so `documents` and the receivables lists
   // never carry them; the running balance (and so `closingBalancePaise`) does.
-  if (filter.fairId === undefined) {
+  if (filter.projectId === undefined) {
     const credits = db.prepare(
       `SELECT id, as_at, amount_paise FROM opening_customer_credits
         WHERE customer_id = ? AND reversed_at IS NULL${filter.businessId === undefined ? "" : " AND business_id = ?"}
@@ -271,14 +271,14 @@ export function buildCustomerStatement(db: Database.Database, filter: CustomerSt
 
 /**
  * Refundable less refunded less applied, over this customer's FINALIZED credit notes: the same
- * arithmetic as `getCreditNoteBalance`. Scoped by the same business and fair as the statement,
+ * arithmetic as `getCreditNoteBalance`. Scoped by the same business and project as the statement,
  * through the note's own invoice. A cancelled note owes nothing (its entries are reversed).
  */
 function unappliedCredit(db: Database.Database, filter: CustomerStatementFilter): number {
   const conditions: string[] = ["cn.status = 'FINALIZED'", "cn.before_opening = 0", "i.customer_id = ?"];
   const params: string[] = [filter.customerId];
   if (filter.businessId !== undefined) { conditions.push("i.business_id = ?"); params.push(filter.businessId); }
-  if (filter.fairId !== undefined) { conditions.push("i.fair_id = ?"); params.push(filter.fairId); }
+  if (filter.projectId !== undefined) { conditions.push("i.project_id = ?"); params.push(filter.projectId); }
   const row = db.prepare(
     `SELECT COALESCE(SUM(cn.refundable_paise
               - COALESCE((SELECT SUM(r.amount_paise) FROM credit_note_refunds r WHERE r.credit_note_id = cn.id AND r.cancelled_on IS NULL), 0)
@@ -294,7 +294,7 @@ function unappliedCredit(db: Database.Database, filter: CustomerStatementFilter)
 export interface CustomerBalanceFilter {
   readonly businessId?: string;
   readonly customerId?: string;
-  readonly fairId?: string;
+  readonly projectId?: string;
   readonly asAtDate?: string;
 }
 
@@ -305,13 +305,13 @@ export interface CustomerBalanceItem {
    * QuickBooks way as a MINUS line: total, settled and outstanding are negative, and outstanding is
    * what is still unused and unrefunded. It nets into the customer's subtotal.
    * DEF-5 (S31-4): CREDIT_NOTE is the same minus line for a finalized credit note whose value is not
-   * yet refunded or used on another invoice (number = the note's number, fair = its invoice's fair).
+   * yet refunded or used on another invoice (number = the note's number, project = its invoice's project).
    */
   readonly kind: "INVOICE" | "OPENING" | "OPENING_CREDIT" | "CREDIT_NOTE";
   readonly number: string;
   readonly date: string;
   readonly dueDate: string | null;
-  readonly fairId: string | null;
+  readonly projectId: string | null;
   readonly totalPaise: number;
   readonly settledPaise: number;
   readonly outstandingPaise: number;
@@ -353,7 +353,7 @@ function openItemsFor(db: Database.Database, filter: CustomerBalanceFilter): rea
   const items = openCustomerItemRows(db, {
     ...(filter.businessId === undefined ? {} : { businessId: filter.businessId }),
     ...(filter.customerId === undefined ? {} : { customerId: filter.customerId }),
-    ...(filter.fairId === undefined ? {} : { fairId: filter.fairId }),
+    ...(filter.projectId === undefined ? {} : { projectId: filter.projectId }),
   });
   return existingOn(items, filter.asAtDate);
 }
@@ -371,7 +371,7 @@ function customerNames(db: Database.Database, ids: Iterable<string>): Map<string
  * yet exist then", not a historical balance.
  */
 export function buildCustomerBalanceDetail(db: Database.Database, filter: CustomerBalanceFilter = {}): CustomerBalanceDetail {
-  assertReportFairExists(db, filter.fairId);
+  assertReportProjectExists(db, filter.projectId);
   assertAsAt(filter.asAtDate);
   const items = openItemsFor(db, filter);
   const byCustomer = new Map<string, CustomerBalanceItem[]>();
@@ -379,7 +379,7 @@ export function buildCustomerBalanceDetail(db: Database.Database, filter: Custom
     const list = byCustomer.get(item.customerId) ?? [];
     list.push({
       documentId: item.documentId, kind: item.kind, number: item.number, date: item.date,
-      dueDate: item.dueDate, fairId: item.fairId, totalPaise: item.totalPaise,
+      dueDate: item.dueDate, projectId: item.projectId, totalPaise: item.totalPaise,
       settledPaise: item.settledPaise, outstandingPaise: item.outstandingPaise,
     });
     byCustomer.set(item.customerId, list);
@@ -417,14 +417,14 @@ export function buildCustomerBalanceDetail(db: Database.Database, filter: Custom
 
 /**
  * S22-3: each live opening customer credit with something still unused and unrefunded, as a minus
- * line. Same scoping as the open items: business and customer filters apply; a fair filter leaves
- * them out (an opening credit belongs to no fair); an as-at leaves out a credit dated after it and,
+ * line. Same scoping as the open items: business and customer filters apply; a project filter leaves
+ * them out (an opening credit belongs to no project); an as-at leaves out a credit dated after it and,
  * like the open items, reads what is left NOW (a later refund or use is not rolled back).
  */
 function openingCreditLines(
   db: Database.Database, filter: CustomerBalanceFilter,
 ): Array<{ customerId: string; item: CustomerBalanceItem }> {
-  if (filter.fairId !== undefined) return [];
+  if (filter.projectId !== undefined) return [];
   const conditions = ["c.reversed_at IS NULL"];
   const params: string[] = [];
   if (filter.businessId !== undefined) { conditions.push("c.business_id = ?"); params.push(filter.businessId); }
@@ -444,7 +444,7 @@ function openingCreditLines(
     .map((r) => ({
       customerId: r.customer_id,
       item: {
-        documentId: r.id, kind: "OPENING_CREDIT" as const, number: "Opening credit", date: r.as_at, dueDate: null, fairId: null,
+        documentId: r.id, kind: "OPENING_CREDIT" as const, number: "Opening credit", date: r.as_at, dueDate: null, projectId: null,
         totalPaise: -r.amount_paise, settledPaise: -r.used_paise, outstandingPaise: -(r.amount_paise - r.used_paise),
       },
     }));
@@ -454,7 +454,7 @@ function openingCreditLines(
  * DEF-5 (S31-4): each FINALIZED credit note with value still unused, as a minus line, so the report
  * agrees with Receivables less Customer Credits. Unused = refundable less live refunds less live
  * applications (the arithmetic of `unappliedCredit` and `getCreditNoteBalance`). Scoped like
- * `unappliedCredit`: business and fair through the note's invoice, plus the customer filter. An as-at
+ * `unappliedCredit`: business and project through the note's invoice, plus the customer filter. An as-at
  * leaves out a note dated after it and, like the open items, reads what is left NOW.
  */
 function creditNoteCreditLines(
@@ -464,24 +464,24 @@ function creditNoteCreditLines(
   const params: string[] = [];
   if (filter.businessId !== undefined) { conditions.push("i.business_id = ?"); params.push(filter.businessId); }
   if (filter.customerId !== undefined) { conditions.push("i.customer_id = ?"); params.push(filter.customerId); }
-  if (filter.fairId !== undefined) { conditions.push("i.fair_id = ?"); params.push(filter.fairId); }
+  if (filter.projectId !== undefined) { conditions.push("i.project_id = ?"); params.push(filter.projectId); }
   if (filter.asAtDate !== undefined) { conditions.push("cn.note_date <= ?"); params.push(filter.asAtDate); }
   const rows = db.prepare(
-    `SELECT cn.id, cn.number, cn.note_date, cn.refundable_paise, i.customer_id, i.fair_id,
+    `SELECT cn.id, cn.number, cn.note_date, cn.refundable_paise, i.customer_id, i.project_id,
             COALESCE((SELECT SUM(r.amount_paise) FROM credit_note_refunds r WHERE r.credit_note_id = cn.id AND r.cancelled_on IS NULL), 0)
           + COALESCE((SELECT SUM(a.amount_paise) FROM credit_note_applications a WHERE a.credit_note_id = cn.id AND a.reversed_on IS NULL), 0) AS used_paise
        FROM credit_notes cn JOIN invoices i ON i.id = cn.invoice_id
       WHERE ${conditions.join(" AND ")}
       ORDER BY cn.note_date, cn.rowid`,
   ).all(...params) as Array<{
-    id: string; number: string; note_date: string; refundable_paise: number; customer_id: string; fair_id: string | null; used_paise: number;
+    id: string; number: string; note_date: string; refundable_paise: number; customer_id: string; project_id: string | null; used_paise: number;
   }>;
   return rows
     .filter((r) => r.refundable_paise - r.used_paise > 0)
     .map((r) => ({
       customerId: r.customer_id,
       item: {
-        documentId: r.id, kind: "CREDIT_NOTE" as const, number: r.number, date: r.note_date, dueDate: null, fairId: r.fair_id,
+        documentId: r.id, kind: "CREDIT_NOTE" as const, number: r.number, date: r.note_date, dueDate: null, projectId: r.project_id,
         totalPaise: -r.refundable_paise, settledPaise: -r.used_paise, outstandingPaise: -(r.refundable_paise - r.used_paise),
       },
     }));
@@ -511,7 +511,7 @@ export interface CollectionsRow {
   readonly daysOverdue: number;
   readonly totalPaise: number;
   readonly outstandingPaise: number;
-  readonly fairId: string | null;
+  readonly projectId: string | null;
 }
 
 export interface CollectionsReport {
@@ -532,7 +532,7 @@ export interface CollectionsReport {
  * date". Settlements made after the date are not rolled back. It defaults to today in IST.
  */
 export function buildCollectionsReport(db: Database.Database, filter: CustomerBalanceFilter = {}): CollectionsReport {
-  assertReportFairExists(db, filter.fairId);
+  assertReportProjectExists(db, filter.projectId);
   assertAsAt(filter.asAtDate);
   const asAtDate = filter.asAtDate ?? todayOf(db);
   const asAtMs = Date.parse(`${asAtDate}T00:00:00.000Z`);
@@ -555,7 +555,7 @@ export function buildCollectionsReport(db: Database.Database, filter: CustomerBa
       customerId: item.customerId, customerName: c.name, email: c.email, phone: c.phone, phone2: c.phone2,
       date: item.date, dueOn, dueDateBasis,
       daysOverdue: Math.floor((asAtMs - Date.parse(`${dueOn}T00:00:00.000Z`)) / 86400000),
-      totalPaise: item.totalPaise, outstandingPaise: item.outstandingPaise, fairId: item.fairId,
+      totalPaise: item.totalPaise, outstandingPaise: item.outstandingPaise, projectId: item.projectId,
     });
   }
   rows.sort((a, b) => b.daysOverdue - a.daysOverdue || a.customerName.localeCompare(b.customerName) || a.documentId.localeCompare(b.documentId));

@@ -43,7 +43,7 @@ export interface Invoice {
    * Stored at finalize and never recomputed; a draft or quotation shows it computed. Never from a client.
    */
   readonly roundOffPaise?: number;
-  readonly fairId?: string;
+  readonly projectId?: string;
   readonly buyerName?: string;
   readonly buyerContact?: string;
   readonly lines: readonly InvoiceLine[];

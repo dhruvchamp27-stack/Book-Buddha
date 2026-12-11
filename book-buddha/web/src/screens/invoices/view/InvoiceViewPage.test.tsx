@@ -41,7 +41,7 @@ function make(over: Partial<InvoiceDetail> = {}): InvoiceDetail {
     taxType: "CGST_SGST",
     taxRateBasisPoints: 1800,
     roundOffPaise: 11,
-    fairId: "f1",
+    projectId: "f1",
     buyerName: "Asha",
     buyerContact: "98765",
     paymentAccount: "RECEIVABLES",
@@ -86,7 +86,7 @@ beforeEach(() => {
       if (url.startsWith("/api/companies")) return json([{ id: "co1", name: "Lotus Books", accountingBasis: "accrual" }]);
       if (url.startsWith("/api/businesses")) return json([{ id: "b1", companyId: "co1", name: "Main Store" }]);
       if (url.startsWith("/api/customers")) return json([{ id: "c1", companyId: "co1", name: "Sunrise Public School" }]);
-      if (url.startsWith("/api/fairs")) return json([{ id: "f1", companyId: "co1", name: "Book fair Oct" }]);
+      if (url.startsWith("/api/projects")) return json([{ id: "f1", companyId: "co1", name: "Book fair Oct" }]);
       if (url.startsWith("/api/settings/today")) return json({ today: "2025-11-24", source: "system" });
       if (url.startsWith("/api/bank-accounts")) return json({ bankAccounts: [{ code: "HDFC", name: "HDFC Current" }] });
       if (url.startsWith("/api/payment-modes")) return json({ paymentModes: [{ code: "UPI", label: "UPI" }] });

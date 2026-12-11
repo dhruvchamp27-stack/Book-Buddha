@@ -28,7 +28,7 @@ export interface BankRule {
   action: RuleAction;
   targetAccount: string;
   businessId: string | null;
-  fairId: string | null;
+  projectId: string | null;
   partyName: string | null;
   memo: string | null;
   conditions: RuleCondition[];

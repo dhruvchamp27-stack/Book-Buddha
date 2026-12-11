@@ -9,7 +9,7 @@ import type { InvoiceRow } from "./api.js";
 afterEach(cleanup);
 
 const customers = new Map([["c1", "Green Valley Public School"], ["c2", "Sunrise Montessori"]]);
-const fairs = new Map([["f1", "GVPS Book Fair, Nov 26"]]);
+const projects = new Map([["f1", "GVPS Book Fair, Nov 26"]]);
 const businesses = new Map(BUSINESSES.map((b) => [b.id, b.name]));
 const shown = INVOICES.filter((r) => r.listStatus !== "QUOTATION");
 
@@ -22,7 +22,7 @@ function show(rows: InvoiceRow[], extra: Partial<Parameters<typeof InvoiceTable>
       rows={rows}
       allRows={rows}
       customers={customers}
-      fairs={fairs}
+      projects={projects}
       today={FIXTURE_TODAY}
       selected={new Set()}
       onToggle={onToggle}
@@ -43,14 +43,14 @@ const statusCell = (n: string): HTMLElement => {
 describe("InvoiceTable", () => {
   it("has real column headers", () => {
     show(shown);
-    for (const name of ["Date", "Number", "Customer", "Fair", "Amount (₹)", "Balance due (₹)", "Status", "Action"]) {
+    for (const name of ["Date", "Number", "Customer", "Project", "Amount (₹)", "Balance due (₹)", "Status", "Action"]) {
       expect(screen.getByRole("columnheader", { name })).toBeTruthy();
     }
   });
 
   it("Business column: only when the map is passed; after Customer; name, tooltip, — for unknown, muted when cancelled", () => {
     const { unmount } = render(
-      <InvoiceTable rows={shown} allRows={shown} customers={customers} fairs={fairs} today={FIXTURE_TODAY} selected={new Set()} onToggle={vi.fn()} onToggleAll={vi.fn()} onAction={vi.fn()} />,
+      <InvoiceTable rows={shown} allRows={shown} customers={customers} projects={projects} today={FIXTURE_TODAY} selected={new Set()} onToggle={vi.fn()} onToggleAll={vi.fn()} onAction={vi.fn()} />,
     );
     expect(screen.queryByRole("columnheader", { name: "Business" })).toBeNull();
     unmount();

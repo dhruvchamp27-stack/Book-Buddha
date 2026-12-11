@@ -214,7 +214,7 @@ describe("attachments", () => {
     expect(listAttachments(db, "INVOICE", "inv-1")).toEqual([a]);
     expect(listAttachments(db, "INVOICE", "inv-2")).toHaveLength(1);
     expect(listAttachments(db, "PURCHASE_BILL", "inv-1")).toHaveLength(1);
-    expect(listAttachments(db, "FAIR", "inv-1")).toHaveLength(0);
+    expect(listAttachments(db, "PROJECT", "inv-1")).toHaveLength(0);
   });
 
   it("deleting an unknown id fails clearly and leaves files alone", () => {

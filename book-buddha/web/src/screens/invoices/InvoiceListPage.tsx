@@ -10,7 +10,7 @@ import {
   effectiveStatus,
   useAppToday,
   useCustomerNames,
-  useFairNames,
+  useProjectNames,
   useInvoices,
   useInvoiceSummary,
   type InvoiceRow,
@@ -42,7 +42,7 @@ function InvoiceList(): ReactElement {
   const invoices = useInvoices({ businessId: businessId ?? undefined });
   const summary = useInvoiceSummary({ businessId: businessId ?? undefined });
   const customers = useCustomerNames(companyId);
-  const fairs = useFairNames(companyId);
+  const projects = useProjectNames(companyId);
   const today = useAppToday();
   // The Business column exists only in "All businesses"; an id not (yet) in the list shows "—" in the table.
   const businessNames = useMemo(
@@ -74,15 +74,15 @@ function InvoiceList(): ReactElement {
 
   const rows = invoices.data;
   const { visible, counts, shown, hasInvoices } = useMemo(() => {
-    const names = { customers, fairs };
+    const names = { customers, projects };
     const all = rows ? filterRows(rows, { tab: "all" }, names) : [];
     let visibleRows = rows ? filterRows(rows, { tab: "all", search }, names) : [];
-    // In "All businesses" the search also matches the business name (filterRows only knows number, customer, fair).
+    // In "All businesses" the search also matches the business name (filterRows only knows number, customer, project).
     const q = search.trim().toLowerCase();
     if (rows && q && businessNames) {
-      const byNumberCustomerFair = new Set(visibleRows.map((r) => r.id));
+      const byNumberCustomerProject = new Set(visibleRows.map((r) => r.id));
       visibleRows = all.filter(
-        (r) => byNumberCustomerFair.has(r.id) || (businessNames.get(r.businessId) ?? "").toLowerCase().includes(q),
+        (r) => byNumberCustomerProject.has(r.id) || (businessNames.get(r.businessId) ?? "").toLowerCase().includes(q),
       );
     }
     return {
@@ -91,7 +91,7 @@ function InvoiceList(): ReactElement {
       counts: tabCounts(visibleRows, today),
       shown: visibleRows.filter((r) => matchesTab(r, tab, today)),
     };
-  }, [rows, customers, fairs, businessNames, search, tab, today]);
+  }, [rows, customers, projects, businessNames, search, tab, today]);
 
   const pageCount = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
   const currentPage = Math.min(page, pageCount);
@@ -172,7 +172,7 @@ function InvoiceList(): ReactElement {
               aria-label="Search invoices"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder={businessNames ? "Number, customer, fair or business" : "Number, customer or fair"}
+              placeholder={businessNames ? "Number, customer, project or business" : "Number, customer or project"}
               className="min-w-0 flex-1 bg-transparent text-body text-text outline-none placeholder:text-text-muted"
             />
           </label>
@@ -204,7 +204,7 @@ function InvoiceList(): ReactElement {
                 rows={pageRows}
                 allRows={shown}
                 customers={customers}
-                fairs={fairs}
+                projects={projects}
                 businesses={businessNames}
                 today={today}
                 selected={selected}

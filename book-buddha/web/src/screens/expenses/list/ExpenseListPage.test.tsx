@@ -28,7 +28,7 @@ beforeEach(() => {
   balanceOverride = {};
   list = [
     // Paid now: the whole total counts as paid, nothing owed.
-    make({ id: "e1", number: "EXP-001", description: "Fair stall rent", amountPaise: 200000, taxType: "CGST_SGST", taxRateBasisPoints: 1800, taxPaise: 36000, totalPaise: 236000, fairId: "f1" }),
+    make({ id: "e1", number: "EXP-001", description: "Fair stall rent", amountPaise: 200000, taxType: "CGST_SGST", taxRateBasisPoints: 1800, taxPaise: 36000, totalPaise: 236000, projectId: "f1" }),
     // On credit, unpaid; on credit, part paid; on credit, fully paid by supplier payments.
     make({ id: "e2", number: "R-77", description: "Printing", supplierId: "s1", paymentAccount: "PAYABLES", totalPaise: 50000, amountPaise: 50000 }),
     make({ id: "e3", number: "R-78", description: "Courier", supplierId: "s1", paymentAccount: "PAYABLES", totalPaise: 80000, amountPaise: 80000, paidPaise: 30000 }),
@@ -39,7 +39,7 @@ beforeEach(() => {
     if (url.startsWith("/api/companies")) return json([{ id: "co1", name: "Lotus Books", accountingBasis: "accrual" }]);
     if (url.startsWith("/api/businesses")) return json([{ id: "b1", companyId: "co1", name: "Main Store" }]);
     if (url.startsWith("/api/suppliers")) return json([{ id: "s1", name: "Om Publishers" }]);
-    if (url.startsWith("/api/fairs")) return json([{ id: "f1", name: "Book fair Oct" }]);
+    if (url.startsWith("/api/projects")) return json([{ id: "f1", name: "Book fair Oct" }]);
     if (url.startsWith("/api/expenses/balances")) {
       if (!Array.isArray(list)) return json({ error: "boom" }, list.status);
       return json(list.map((e) => ({ id: e.id, paidPaise: e.paidPaise, returnedPaise: 0, creditUsedPaise: 0, balanceDuePaise: balanceOverride[e.id] ?? (e.status === "FINALIZED" && e.paymentAccount === "PAYABLES" ? e.totalPaise - e.paidPaise : 0) })));

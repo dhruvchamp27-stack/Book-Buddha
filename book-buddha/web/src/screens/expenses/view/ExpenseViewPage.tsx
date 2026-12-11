@@ -12,7 +12,7 @@ import { useCurrentBusiness } from "../../../app/BusinessSwitcher.js";
 import { ApiError } from "../../../lib/api.js";
 import { formatDateShort } from "../../../lib/date-entry.js";
 import { bpToPercent } from "../../invoices/editor/form-state.js";
-import { useFairNames } from "../../invoices/api.js";
+import { useProjectNames } from "../../invoices/api.js";
 import { useAuditEvents, useMoneyWords, type AuditRow } from "../../invoices/view/api.js";
 import "../../invoices/view/invoice-print.css";
 import { expenseKey, finalizeExpense, paidOf, stateOf, useCategoryNames, useExpense, useExpensePayments, useSupplierNames, type ExpenseRow } from "../api.js";
@@ -63,7 +63,7 @@ export function ExpenseViewPage(): ReactElement {
   const expense = useExpense(id);
   const suppliers = useSupplierNames(companyId);
   const categories = useCategoryNames(companyId);
-  const fairs = useFairNames(companyId);
+  const projects = useProjectNames(companyId);
   const words = useMoneyWords(companyId);
   const [cancelling, setCancelling] = useState(false);
   const posted = ((location.state ?? {}) as { posted?: string }).posted;
@@ -120,7 +120,7 @@ export function ExpenseViewPage(): ReactElement {
             <Fact label="For">{e.description}</Fact>
             {e.supplierId !== null && <Fact label="Supplier">{suppliers.get(e.supplierId) ?? "—"}</Fact>}
             {e.categoryId !== null && <Fact label="Category">{categories.get(e.categoryId) ?? "—"}</Fact>}
-            {e.fairId !== undefined && <Fact label="Fair">{fairs.get(e.fairId) ?? "—"}</Fact>}
+            {e.projectId !== undefined && <Fact label="Project">{projects.get(e.projectId) ?? "—"}</Fact>}
           </dl>
           <div className="flex flex-wrap items-start justify-between gap-ds-6">
             <div className="flex min-w-[200px] flex-1 flex-col gap-ds-3">

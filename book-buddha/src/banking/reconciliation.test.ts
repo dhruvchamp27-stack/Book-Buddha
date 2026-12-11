@@ -96,7 +96,7 @@ beforeEach(() => {
   db = repository.db;
   applyReconciliationSchema(db);
   companyId = repository.createCompany({ name: "Co X", accountingBasis: "ACCRUAL" });
-  businessId = repository.createBusiness({ companyId, name: "Fair Co" });
+  businessId = repository.createBusiness({ companyId, name: "Project Co" });
   addAccount("HDFC", "HDFC Current", "ASSET", "BANK", companyId);
   addAccount("HDFC_OD", "HDFC Overdraft", "LIABILITY", "BANK", companyId);
   addAccount("BANK_CHARGES", "Bank Charges", "EXPENSE", null, companyId);

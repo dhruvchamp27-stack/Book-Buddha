@@ -11,7 +11,7 @@ export interface InvoiceRow {
   number: string;
   businessId: string;
   customerId: string;
-  fairId?: string;
+  projectId?: string;
   invoiceDate: string;
   dueDate?: string;
   status: string;
@@ -36,7 +36,7 @@ export interface InvoiceSummary {
 export interface InvoiceFilter {
   businessId?: string | undefined;
   customerId?: string | undefined;
-  fairId?: string | undefined;
+  projectId?: string | undefined;
   /** ISO dates, compared with the invoice date. */
   fromDate?: string | undefined;
   toDate?: string | undefined;
@@ -114,18 +114,18 @@ export function matchesTab(row: InvoiceRow, tab: TabKey, today: string | undefin
 export function filterRows(
   rows: readonly InvoiceRow[],
   filter: InvoiceFilter,
-  names: { customers: ReadonlyMap<string, string>; fairs: ReadonlyMap<string, string> },
+  names: { customers: ReadonlyMap<string, string>; projects: ReadonlyMap<string, string> },
 ): InvoiceRow[] {
   const q = filter.search?.trim().toLowerCase() ?? "";
   return rows.filter((row) => {
     if (effectiveStatus(row) === "QUOTATION") return false;
     if (filter.customerId && row.customerId !== filter.customerId) return false;
-    if (filter.fairId && row.fairId !== filter.fairId) return false;
+    if (filter.projectId && row.projectId !== filter.projectId) return false;
     const date = row.invoiceDate.slice(0, 10);
     if (filter.fromDate && date < filter.fromDate) return false;
     if (filter.toDate && date > filter.toDate) return false;
     if (q) {
-      const haystack = [row.number, names.customers.get(row.customerId), row.fairId ? names.fairs.get(row.fairId) : undefined]
+      const haystack = [row.number, names.customers.get(row.customerId), row.projectId ? names.projects.get(row.projectId) : undefined]
         .filter((x): x is string => typeof x === "string")
         .join(" ")
         .toLowerCase();
@@ -164,10 +164,10 @@ export function useCustomerNames(companyId: string | null): Map<string, string> 
   return useMemo(() => new Map((data ?? []).map((c) => [c.id, c.name])), [data]);
 }
 
-export function useFairNames(companyId: string | null): Map<string, string> {
+export function useProjectNames(companyId: string | null): Map<string, string> {
   const { data } = useQuery({
-    queryKey: ["fairs", companyId],
-    queryFn: () => apiGet<Named[]>("/fairs", { companyId: companyId ?? undefined }),
+    queryKey: ["projects", companyId],
+    queryFn: () => apiGet<Named[]>("/projects", { companyId: companyId ?? undefined }),
   });
   return useMemo(() => new Map((data ?? []).map((f) => [f.id, f.name])), [data]);
 }
@@ -190,12 +190,12 @@ export function useInvoices(filter: Pick<InvoiceFilter, "businessId">) {
 }
 
 /** The four money tiles. Any failure (the route is missing until `mvp`) leaves `data` undefined and the tiles show "—". */
-export function useInvoiceSummary(filter: Pick<InvoiceFilter, "businessId" | "customerId" | "fairId" | "fromDate" | "toDate">) {
-  const { businessId, customerId, fairId, fromDate, toDate } = filter;
+export function useInvoiceSummary(filter: Pick<InvoiceFilter, "businessId" | "customerId" | "projectId" | "fromDate" | "toDate">) {
+  const { businessId, customerId, projectId, fromDate, toDate } = filter;
   return useQuery({
-    queryKey: ["invoices", "summary", businessId ?? null, customerId ?? null, fairId ?? null, fromDate ?? null, toDate ?? null],
+    queryKey: ["invoices", "summary", businessId ?? null, customerId ?? null, projectId ?? null, fromDate ?? null, toDate ?? null],
     // Only the five keys the backend's strict route accepts: never tab or search.
-    queryFn: () => apiGet<InvoiceSummary>("/invoices/summary", { businessId, customerId, fairId, fromDate, toDate }),
+    queryFn: () => apiGet<InvoiceSummary>("/invoices/summary", { businessId, customerId, projectId, fromDate, toDate }),
     retry: false,
   });
 }

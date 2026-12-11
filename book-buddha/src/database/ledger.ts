@@ -92,18 +92,18 @@ function assertReversalNotOnBankLine(db: Database.Database, entry: JournalEntry)
 export function postJournalEntry(
   db: Database.Database,
   entry: JournalEntry,
-  dims: { businessId: string; entryDate: string; fairId?: string },
+  dims: { businessId: string; entryDate: string; projectId?: string },
 ): void {
   if (typeof dims.businessId !== "string" || dims.businessId.trim() === "") {
     throw new RepositoryValidationError("A journal entry needs a business.");
   }
   // The project is OPTIONAL (nullable column): absent means NULL. When given it must be real.
-  if (dims.fairId !== undefined) {
-    if (typeof dims.fairId !== "string" || dims.fairId.trim() === "") {
-      throw new RepositoryValidationError("A project (fair) id cannot be empty.");
+  if (dims.projectId !== undefined) {
+    if (typeof dims.projectId !== "string" || dims.projectId.trim() === "") {
+      throw new RepositoryValidationError("A project id cannot be empty.");
     }
-    if (db.prepare("SELECT 1 FROM fairs WHERE id = ?").get(dims.fairId) === undefined) {
-      throw new RepositoryValidationError(`Fair ${dims.fairId} was not found.`);
+    if (db.prepare("SELECT 1 FROM projects WHERE id = ?").get(dims.projectId) === undefined) {
+      throw new RepositoryValidationError(`Project ${dims.projectId} was not found.`);
     }
   }
   if (!isValidIsoDate(dims.entryDate)) {
@@ -165,8 +165,8 @@ export function postJournalEntry(
 
   const now = new Date().toISOString();
   db.prepare(
-    "INSERT INTO journal_entries (id, source_id, description, is_reversal, created_at, source_type, business_id, entry_date, fair_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-  ).run(entry.id, entry.sourceId, entry.description, entry.isReversal ? 1 : 0, now, entry.sourceType ?? "INVOICE", dims.businessId, dims.entryDate, dims.fairId ?? null);
+    "INSERT INTO journal_entries (id, source_id, description, is_reversal, created_at, source_type, business_id, entry_date, project_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+  ).run(entry.id, entry.sourceId, entry.description, entry.isReversal ? 1 : 0, now, entry.sourceType ?? "INVOICE", dims.businessId, dims.entryDate, dims.projectId ?? null);
   if (hasRateTagColumn(db)) {
     const statement = db.prepare(
       "INSERT INTO journal_lines (journal_entry_id, account, debit_paise, credit_paise, tax_rate_basis_points) VALUES (?, ?, ?, ?, ?)",

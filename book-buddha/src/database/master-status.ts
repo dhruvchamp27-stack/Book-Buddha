@@ -12,19 +12,19 @@ import { readableDate } from "./ist-date.js";
  *  - `assertMasterActive`   the door check used wherever work names a master. There is NO bypass: the
  *                           one there was (for importing pre-opening history rows) was removed once
  *                           S21-4 (1) made such rows fail;
- *  - `fairInactivationReasons` / `accountInactivationReasons`  the open-item checks that need no repository.
+ *  - `projectInactivationReasons` / `accountInactivationReasons`  the open-item checks that need no repository.
  *
  * The open-item checks that need the repository's own reports (balances, credits, stock) live in
  * `AccountingRepository.setMasterActive`, the one guarded path every way of switching `active` uses.
  */
 
-export type MasterKind = "customer" | "supplier" | "item" | "fair" | "account";
+export type MasterKind = "customer" | "supplier" | "item" | "project" | "account";
 
 export const MASTER_LABEL: Readonly<Record<MasterKind, string>> = {
   customer: "Customer",
   supplier: "Supplier",
   item: "Item",
-  fair: "Fair",
+  project: "Project",
   account: "Account",
 };
 
@@ -32,7 +32,7 @@ const TABLE: Readonly<Record<MasterKind, { table: string; key: string }>> = {
   customer: { table: "customers", key: "id" },
   supplier: { table: "suppliers", key: "id" },
   item: { table: "items", key: "id" },
-  fair: { table: "fairs", key: "id" },
+  project: { table: "projects", key: "id" },
   account: { table: "chart_accounts", key: "code" },
 };
 
@@ -68,27 +68,27 @@ export function assertMasterActive(db: Database.Database, kind: MasterKind, id: 
 
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
-/** The datetime or date a fair ends on, as a plain YYYY-MM-DD, or null. */
+/** The datetime or date a project ends on, as a plain YYYY-MM-DD, or null. */
 const datePart = (value: string | null): string | null => (value === null || value.trim() === "" ? null : value.trim().slice(0, 10));
 
-/** Fair only: its end date must exist and have passed (Q5). `today` is the app's own clock. */
-export function fairEndDateReason(endsAt: string | null, today: string): string | undefined {
+/** Project only: its end date must exist and have passed (Q5). `today` is the app's own clock. */
+export function projectEndDateReason(endsAt: string | null, today: string): string | undefined {
   const end = datePart(endsAt);
   if (end === null) return "it has no end date: set an end date first";
   if (end >= today) return `it has not ended yet (it ends on ${readableDate(end)}); it can be made inactive after that date`;
   return undefined;
 }
 
-/** Draft or quotation documents and active recurring templates that name a fair. */
-export function fairOpenReasons(db: Database.Database, fairId: string): string[] {
+/** Draft or quotation documents and active recurring templates that name a project. */
+export function projectOpenReasons(db: Database.Database, projectId: string): string[] {
   const reasons: string[] = [];
-  const count = (sql: string): number => (db.prepare(sql).get(fairId) as { n: number }).n;
-  const invoices = count("SELECT COUNT(*) AS n FROM invoices WHERE fair_id = ? AND status IN ('DRAFT', 'QUOTATION')");
-  const bills = count("SELECT COUNT(*) AS n FROM purchase_bills WHERE fair_id = ? AND status = 'DRAFT'");
-  const expenses = count("SELECT COUNT(*) AS n FROM expenses WHERE fair_id = ? AND status = 'DRAFT'");
+  const count = (sql: string): number => (db.prepare(sql).get(projectId) as { n: number }).n;
+  const invoices = count("SELECT COUNT(*) AS n FROM invoices WHERE project_id = ? AND status IN ('DRAFT', 'QUOTATION')");
+  const bills = count("SELECT COUNT(*) AS n FROM purchase_bills WHERE project_id = ? AND status = 'DRAFT'");
+  const expenses = count("SELECT COUNT(*) AS n FROM expenses WHERE project_id = ? AND status = 'DRAFT'");
   const drafts = invoices + bills + expenses;
   if (drafts > 0) reasons.push(`${plural(drafts, "draft or quotation names it", "drafts or quotations name it")}`);
-  const recurring = count("SELECT COUNT(*) AS n FROM recurring_invoice_templates WHERE fair_id = ? AND active = 1");
+  const recurring = count("SELECT COUNT(*) AS n FROM recurring_invoice_templates WHERE project_id = ? AND active = 1");
   if (recurring > 0) reasons.push(`${plural(recurring, "active recurring template names it", "active recurring templates name it")}`);
   return reasons;
 }

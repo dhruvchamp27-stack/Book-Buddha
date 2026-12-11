@@ -3,7 +3,7 @@
  *
  *   POST /invoices/preview            body = POST /invoices body; nothing saved -> InvoiceTotals
  *   POST /credit-notes/preview        body = POST /credit-notes body; nothing saved -> CreditNoteTotals
- *   GET  /invoices/summary            ?businessId&customerId&fairId&fromDate&toDate (strict)
+ *   GET  /invoices/summary            ?businessId&customerId&projectId&fromDate&toDate (strict)
  *   GET  /invoices/:invoiceId/returnable
  *   GET  /customers/:id               one customer
  *   GET  /customers/:id/credits       ?businessId&all=true
@@ -72,7 +72,7 @@ export interface DocumentReadRoutesContext {
 const summaryQuery = z.object({
   businessId: z.string().trim().min(1).optional(),
   customerId: z.string().trim().min(1).optional(),
-  fairId: z.string().trim().min(1).optional(),
+  projectId: z.string().trim().min(1).optional(),
   fromDate: z.string().date().optional(),
   toDate: z.string().date().optional(),
 }).strict();

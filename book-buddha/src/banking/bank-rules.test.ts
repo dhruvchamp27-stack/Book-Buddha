@@ -69,7 +69,7 @@ beforeEach(() => {
   applyBankRulesSchema(db);
   companyId = repository.createCompany({ name: "Co X", accountingBasis: "ACCRUAL" });
   otherCompanyId = repository.createCompany({ name: "Co Y", accountingBasis: "ACCRUAL" });
-  businessId = repository.createBusiness({ companyId, name: "Fair Co" });
+  businessId = repository.createBusiness({ companyId, name: "Project Co" });
   otherBusinessId = repository.createBusiness({ companyId: otherCompanyId, name: "Other Biz" });
   addAccount("HDFC", "HDFC Current", "ASSET", "BANK", companyId);
   addAccount("SBI", "SBI Current", "ASSET", "BANK", companyId);
@@ -210,11 +210,11 @@ describe("bank rules", () => {
     expect(count("bank_statement_line_links")).toBe(0);
   });
 
-  it("7. the suggestion carries the rule's business, fair, party name and memo", () => {
-    const rule = createBankRule(db, companyId, draft({ businessId, fairId: "fair-1", partyName: "HDFC Bank", memo: "Monthly charges" }));
+  it("7. the suggestion carries the rule's business, project, party name and memo", () => {
+    const rule = createBankRule(db, companyId, draft({ businessId, projectId: "project-1", partyName: "HDFC Bank", memo: "Monthly charges" }));
     expect(suggestFor(db, line("CHGS", -RS(1)))).toEqual({
       ruleId: rule.id, ruleName: "Bank charges", action: "ADD", accountCode: "BANK_CHARGES",
-      businessId, fairId: "fair-1", partyName: "HDFC Bank", memo: "Monthly charges",
+      businessId, projectId: "project-1", partyName: "HDFC Bank", memo: "Monthly charges",
     });
   });
 

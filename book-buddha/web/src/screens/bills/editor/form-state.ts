@@ -11,7 +11,7 @@ export interface BillForm {
   supplierInvoiceNumber: string;
   billDate: string;
   dueDate: string;
-  fairId: string;
+  projectId: string;
   taxType: TaxType;
   /** Document GST rate as a percent, typed. */
   docRate: string;
@@ -33,7 +33,7 @@ export interface BillBody {
   supplierId: string;
   number?: string;
   supplierInvoiceNumber?: string;
-  fairId?: string;
+  projectId?: string;
   billDate?: string;
   dueDate?: string;
   notes?: string;
@@ -51,7 +51,7 @@ export interface BillBody {
 
 export type Errors = Record<string, string>;
 
-export function newBillForm(init: { businessId: string; today: string; supplierId?: string; fairId?: string }): BillForm {
+export function newBillForm(init: { businessId: string; today: string; supplierId?: string; projectId?: string }): BillForm {
   return {
     businessId: init.businessId,
     supplierId: init.supplierId ?? "",
@@ -59,7 +59,7 @@ export function newBillForm(init: { businessId: string; today: string; supplierI
     supplierInvoiceNumber: "",
     billDate: init.today,
     dueDate: "",
-    fairId: init.fairId ?? "",
+    projectId: init.projectId ?? "",
     taxType: "NONE",
     docRate: "",
     lines: [blankLine()],
@@ -117,7 +117,7 @@ function headerBody(f: BillForm, discount: number, extra: number, roundOff: numb
   };
   if (f.number.trim() !== "") body.number = f.number.trim();
   if (f.supplierInvoiceNumber.trim() !== "") body.supplierInvoiceNumber = f.supplierInvoiceNumber.trim();
-  if (f.fairId !== "") body.fairId = f.fairId;
+  if (f.projectId !== "") body.projectId = f.projectId;
   if (f.billDate !== "") body.billDate = f.billDate;
   if (f.dueDate !== "") body.dueDate = f.dueDate;
   if (f.notes.trim() !== "") body.notes = f.notes;

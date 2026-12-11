@@ -327,7 +327,7 @@ describe("append-only triggers", () => {
     expect(() => db.exec("UPDATE journal_entries SET business_id = 'other'")).toThrow(/immutable/);
     expect(() => db.exec("UPDATE journal_entries SET description = 'edited'")).toThrow(/immutable/);
     expect(() => db.exec("UPDATE journal_entries SET id = 'je2'")).toThrow(/immutable/);
-    // The fair_id reporting tag stays re-taggable.
+    // The fair_id reporting tag stays re-taggable (this runs at v7, before the v48 rename).
     db.exec("UPDATE journal_entries SET fair_id = 'fairB'");
   });
 

@@ -1,6 +1,6 @@
 /**
  * HTTP for exports (R10-B): `GET /exports/:dataset?format=csv|json|xlsx|pdf&companyId=&businessId=` plus, for the report
- * datasets, the filters of the matching /reports route (fairId, customerId, itemId, fromDate, toDate, asAtDate, basis).
+ * datasets, the filters of the matching /reports route (projectId, customerId, itemId, fromDate, toDate, asAtDate, basis).
  *
  * Read-only. Kept out of `server.ts` like the backup and attachment routes; wiring is one line in
  * `buildApi`: `registerExportRoutes(app, { repository })`. Bad input (unknown dataset, unknown
@@ -23,7 +23,7 @@ const query = z.object({
   companyId: z.string().trim().min(1).optional(),
   businessId: z.string().trim().min(1).optional(),
   // Report filters: the same names the /reports routes take. Each report refuses the ones it does not take.
-  fairId: z.string().trim().min(1).optional(),
+  projectId: z.string().trim().min(1).optional(),
   customerId: z.string().trim().min(1).optional(),
   itemId: z.string().trim().min(1).optional(),
   fromDate: z.string().trim().min(1).optional(),

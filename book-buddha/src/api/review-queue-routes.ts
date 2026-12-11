@@ -2,7 +2,7 @@
  * HTTP for the bank-feed review queue (R12 12f).
  *
  *   GET   /bank-feed/lines?companyId=&accountCode=&status=      lines + links + bank-rule suggestion (default FOR_REVIEW)
- *   PATCH /bank-feed/lines/:id                                  { businessId?, fairId? }   (null clears)
+ *   PATCH /bank-feed/lines/:id                                  { businessId?, projectId? }   (null clears)
  *   GET   /bank-feed/lines/:id/matches                          open documents + posted lines this line could match
  *   POST  /bank-feed/lines/:id/add          { splits: [{ accountCode, amountPaise, description? }], partyName?, narration?, paymentMode?, confirm }
  *   POST  /bank-feed/lines/:id/uncategorise { confirm }
@@ -40,7 +40,7 @@ const listQuery = z.object({
   accountCode: text,
   status: z.enum(["FOR_REVIEW", "ADDED", "MATCHED", "TRANSFERRED", "EXCLUDED"]).optional(),
 });
-const patchBody = z.object({ businessId: text.nullable().optional(), fairId: text.nullable().optional() });
+const patchBody = z.object({ businessId: text.nullable().optional(), projectId: text.nullable().optional() });
 const addBody = z.object({
   splits: z.array(z.object({ accountCode: text, amountPaise: z.number().int(), description: z.string().optional() })),
   partyName: z.string().optional(),

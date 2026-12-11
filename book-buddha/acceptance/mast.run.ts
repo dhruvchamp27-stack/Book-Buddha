@@ -110,18 +110,18 @@ card("TST-R14-3", async (rec) => {
     await w.company("Test Co");
     const host = await w.customer("Host School");
     const mk = async (name: string, endsAt?: string): Promise<string> =>
-      (await w.setup(`Create fair "${name}"${endsAt === undefined ? " with no end date" : ` ending ${d(endsAt)}`}`, "POST", "/fairs",
-        { companyId: w.companyId, hostCustomerId: host, name, ...(endsAt === undefined ? {} : { endsAt }) })).id;
-    const noEnd = await mk("No end fair");
-    const future = await mk("Future fair", "2027-01-01");
-    const over = await mk("Over fair", "2025-01-01");
-    await attempt(rec, w, "Make the fair with no end date inactive", "Make 'No end fair' inactive", "POST", `/fairs/${noEnd}/active`, { active: false });
-    await attempt(rec, w, "Make the fair ending 1 Jan 2027 inactive", "Make 'Future fair' inactive", "POST", `/fairs/${future}/active`, { active: false });
-    await attempt(rec, w, "Make the fair ended 1 Jan 2025 inactive", "Make 'Over fair' inactive", "POST", `/fairs/${over}/active`, { active: false });
-    const act = await w.read("Open the active fairs list", `/fairs?companyId=${w.companyId}&activeOnly=true`);
-    rec.table("Active fairs list", ["Name", "Active"], (act as any[]).map((f) => [f.name, String(f.active)]));
-    const all = await w.read("Open the full fairs list", `/fairs?companyId=${w.companyId}`);
-    rec.table("Full fairs list", ["Name", "Active"], (all as any[]).map((f) => [f.name, String(f.active)]));
+      (await w.setup(`Create project "${name}"${endsAt === undefined ? " with no end date" : ` ending ${d(endsAt)}`}`, "POST", "/projects",
+        { companyId: w.companyId, customerId: host, name, ...(endsAt === undefined ? {} : { endsAt }) })).id;
+    const noEnd = await mk("No end project");
+    const future = await mk("Future project", "2027-01-01");
+    const over = await mk("Over project", "2025-01-01");
+    await attempt(rec, w, "Make the project with no end date inactive", "Make 'No end project' inactive", "POST", `/projects/${noEnd}/active`, { active: false });
+    await attempt(rec, w, "Make the project ending 1 Jan 2027 inactive", "Make 'Future project' inactive", "POST", `/projects/${future}/active`, { active: false });
+    await attempt(rec, w, "Make the project ended 1 Jan 2025 inactive", "Make 'Over project' inactive", "POST", `/projects/${over}/active`, { active: false });
+    const act = await w.read("Open the active projects list", `/projects?companyId=${w.companyId}&activeOnly=true`);
+    rec.table("Active projects list", ["Name", "Active"], (act as any[]).map((f) => [f.name, String(f.active)]));
+    const all = await w.read("Open the full projects list", `/projects?companyId=${w.companyId}`);
+    rec.table("Full projects list", ["Name", "Active"], (all as any[]).map((f) => [f.name, String(f.active)]));
   } finally {
     await w.close();
   }

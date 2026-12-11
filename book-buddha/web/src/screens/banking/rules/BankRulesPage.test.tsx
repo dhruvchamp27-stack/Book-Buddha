@@ -14,7 +14,7 @@ const json = (body: unknown, status = 200): Response => new Response(JSON.string
 function rule(over: Partial<BankRule>): BankRule {
   return {
     id: "r0", companyId: "co1", name: "Rule", priority: 1, active: true, accountScope: null, direction: "OUT", matchMode: "ALL",
-    action: "ADD", targetAccount: "PRINTING", businessId: null, fairId: null, partyName: null, memo: null,
+    action: "ADD", targetAccount: "PRINTING", businessId: null, projectId: null, partyName: null, memo: null,
     conditions: [{ field: "DESCRIPTION", operator: "CONTAINS", valueText: "UPI", valuePaise: null }], ...over,
   };
 }

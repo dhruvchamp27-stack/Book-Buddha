@@ -53,7 +53,7 @@ const SBI_STATEMENT = [
 ].join("\r\n");
 
 async function world() {
-  const { id: companyId } = await call<{ id: string }>("POST", "/companies", { name: "Fair Books", accountingBasis: "ACCRUAL" }, 201);
+  const { id: companyId } = await call<{ id: string }>("POST", "/companies", { name: "Project Books", accountingBasis: "ACCRUAL" }, 201);
   const { id: businessId } = await call<{ id: string }>("POST", "/businesses", { companyId, name: "Book Fair" }, 201);
   const { id: customerId } = await call<{ id: string }>("POST", "/customers", { companyId, name: "Asha School" }, 201);
   const { id: supplierId } = await call<{ id: string }>("POST", "/suppliers", { companyId, name: "Paper Co" }, 201);

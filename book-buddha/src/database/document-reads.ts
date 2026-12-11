@@ -166,7 +166,7 @@ export function invoiceWithTotals(repository: AccountingRepository, invoiceId: s
 export interface InvoiceSummaryFilter {
   readonly businessId?: string | undefined;
   readonly customerId?: string | undefined;
-  readonly fairId?: string | undefined;
+  readonly projectId?: string | undefined;
   readonly fromDate?: string | undefined;
   readonly toDate?: string | undefined;
 }
@@ -201,7 +201,7 @@ export function invoiceSummary(repository: AccountingRepository, filter: Invoice
   for (const row of repository.listInvoices(filter.businessId)) {
     if (row.status === "QUOTATION" || row.status === "CANCELLED") continue;
     if (filter.customerId !== undefined && row.customerId !== filter.customerId) continue;
-    if (filter.fairId !== undefined && row.fairId !== filter.fairId) continue;
+    if (filter.projectId !== undefined && row.projectId !== filter.projectId) continue;
     const invoice = repository.getInvoice(row.id);
     const date = (invoice.invoiceDate ?? "").slice(0, 10);
     if (filter.fromDate !== undefined && date < filter.fromDate) continue;

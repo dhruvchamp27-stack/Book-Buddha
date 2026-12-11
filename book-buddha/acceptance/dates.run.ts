@@ -234,15 +234,15 @@ card("TST-N4", async (rec) => {
     await act(rec, w, "Cancel the expense with a reason", "Cancel the expense, reason \"Wrong amount\"", "POST", `/expenses/${exp.id}/cancel`, { reason: "Wrong amount" });
     auditTable(rec, "Audit events for the bill and the expense", w.r.db, "WHERE entity_id IN (?, ?)", [bill.id, exp.id]);
 
-    // 2. Open a fair by id and edit it.
-    const fair = await w.setup("Create the fair \"Pune Book Fair\"", "POST", "/fairs", { companyId: w.companyId, hostCustomerId: customer, name: "Pune Book Fair", startsAt: "2026-03-10", endsAt: "2026-03-12" });
-    const g1 = await w.read("Open the fair by its id", `/fairs/${fair.id}`);
-    rec.got("Fair as opened", JSON.stringify(g1));
-    const patch = await w.step("Edit the fair: new name and end date", "PATCH", `/fairs/${fair.id}`, { name: "Pune Book Fair 2026", endsAt: "2026-03-14" });
-    rec.got("Fair edit", said(patch));
-    const g2 = await w.read("Open the fair again", `/fairs/${fair.id}`);
-    rec.got("Fair after the edit", JSON.stringify(g2));
-    auditTable(rec, "Audit events for the fair", w.r.db, "WHERE entity_id = ?", [fair.id]);
+    // 2. Open a project by id and edit it.
+    const project = await w.setup("Create the project \"Pune Book Fair\"", "POST", "/projects", { companyId: w.companyId, customerId: customer, name: "Pune Book Fair", startsAt: "2026-03-10", endsAt: "2026-03-12" });
+    const g1 = await w.read("Open the project by its id", `/projects/${project.id}`);
+    rec.got("Project as opened", JSON.stringify(g1));
+    const patch = await w.step("Edit the project: new name and end date", "PATCH", `/projects/${project.id}`, { name: "Pune Book Fair 2026", endsAt: "2026-03-14" });
+    rec.got("Project edit", said(patch));
+    const g2 = await w.read("Open the project again", `/projects/${project.id}`);
+    rec.got("Project after the edit", JSON.stringify(g2));
+    auditTable(rec, "Audit events for the project", w.r.db, "WHERE entity_id = ?", [project.id]);
 
     // 3. All-payments list.
     const inv = await draftInvoice(w, customer, 500_000, "2026-03-10");
@@ -332,8 +332,8 @@ async function buildOctober(w: World): Promise<{ hdfc: string; cashAccount: stri
   await w.setup('Add expense account "Printing"', "POST", "/accounts", { companyId: w.companyId, code: "PRINTING", name: "Printing", type: "EXPENSE" });
   await w.setup('Add expense account "Bank Charges"', "POST", "/accounts", { companyId: w.companyId, code: "BANK_CHARGES", name: "Bank Charges", type: "EXPENSE" });
   const hdfc = await w.bank("HDFC Current");
-  const fair = (await w.setup('Create the fair "Pune Book Fair" (20-22 Oct 2025), hosted by Sunrise School', "POST", "/fairs",
-    { companyId: w.companyId, hostCustomerId: sunrise, name: "Pune Book Fair", startsAt: "2025-10-20", endsAt: "2025-10-22" })).id;
+  const project = (await w.setup('Create the project "Pune Book Fair" (20-22 Oct 2025), hosted by Sunrise School', "POST", "/projects",
+    { companyId: w.companyId, customerId: sunrise, name: "Pune Book Fair", startsAt: "2025-10-20", endsAt: "2025-10-22" })).id;
 
   await w.setup(`Event 1: opening balances at ${d("2025-10-01")}: HDFC ${rs(RS(50_000))}, Cash ${rs(RS(20_000))}`, "POST", "/opening-balances",
     { businessId: w.businessId, asAt: "2025-10-01", lines: [{ account: hdfc, debitPaise: RS(50_000), creditPaise: 0 }, { account: "CASH", debitPaise: RS(20_000), creditPaise: 0 }] });
@@ -349,7 +349,7 @@ async function buildOctober(w: World): Promise<{ hdfc: string; cashAccount: stri
     lines: [{ itemId: novel, description: "Novel A", quantity: 118, unitPricePaise: RS(200) }],
   });
   await w.setup("Finalise INV-001", "POST", "/invoices/inv-001/finalize", {});
-  await w.setup(`Event 6: fair cash banked, ${rs(RS(12_000))} moved from Cash to HDFC on ${d("2025-10-03")}`, "POST", "/internal-transfers",
+  await w.setup(`Event 6: project cash banked, ${rs(RS(12_000))} moved from Cash to HDFC on ${d("2025-10-03")}`, "POST", "/internal-transfers",
     { businessId: w.businessId, date: "2025-10-03", fromAccount: "CASH", toAccount: hdfc, amountPaise: RS(12_000), memo: "Fair cash banked" });
   await w.setup(`Event 7: the opening balance owed to Om Publishers paid in cash, ${rs(RS(3_000))}, ${d("2025-10-06")}`, "POST", `/opening-supplier-balances/${openOm}/settlements`,
     { amountPaise: RS(3_000), paidOn: "2025-10-06", moneyAccount: "CASH" });
@@ -386,19 +386,19 @@ async function buildOctober(w: World): Promise<{ hdfc: string; cashAccount: stri
     splits: [{ accountCode: "PRINTING", amountPaise: RS(1_000) }, { accountCode: "INPUT_CGST", amountPaise: RS(90) }, { accountCode: "INPUT_SGST", amountPaise: RS(90) }],
     partyName: "Printing House", paymentMode: "UPI", confirm: true,
   });
-  await w.setup(`Event 14: fair cash sale INV-002, 30 Novel A at ${rs(RS(200))}, ${d("2025-10-21")}`, "POST", "/invoices", {
-    id: "inv-002", businessId: w.businessId, customerId: sunrise, buyerName: "Walk-in buyer", paymentAccount: "CASH", moneyAccount: "CASH", fairId: fair,
+  await w.setup(`Event 14: project cash sale INV-002, 30 Novel A at ${rs(RS(200))}, ${d("2025-10-21")}`, "POST", "/invoices", {
+    id: "inv-002", businessId: w.businessId, customerId: sunrise, buyerName: "Walk-in buyer", paymentAccount: "CASH", moneyAccount: "CASH", projectId: project,
     invoiceDate: "2025-10-21", taxType: "NONE", taxRateBasisPoints: 0, lines: [{ itemId: novel, description: "Novel A", quantity: 30, unitPricePaise: RS(200) }],
   });
   await w.setup("Finalise INV-002", "POST", "/invoices/inv-002/finalize", {});
-  await w.setup(`Event 15: fair cash sale INV-003, 50 Notebooks at ${rs(RS(40))} plus 18% GST, ${d("2025-10-21")}`, "POST", "/invoices", {
-    id: "inv-003", businessId: w.businessId, customerId: sunrise, buyerName: "Walk-in buyer", paymentAccount: "CASH", moneyAccount: "CASH", fairId: fair,
+  await w.setup(`Event 15: project cash sale INV-003, 50 Notebooks at ${rs(RS(40))} plus 18% GST, ${d("2025-10-21")}`, "POST", "/invoices", {
+    id: "inv-003", businessId: w.businessId, customerId: sunrise, buyerName: "Walk-in buyer", paymentAccount: "CASH", moneyAccount: "CASH", projectId: project,
     invoiceDate: "2025-10-21", taxType: "CGST_SGST", taxRateBasisPoints: 1800, lines: [{ itemId: notebook, description: "Notebook", quantity: 50, unitPricePaise: RS(40) }],
   });
   await w.setup("Finalise INV-003", "POST", "/invoices/inv-003/finalize", {});
-  const exp = (await w.setup(`Event 16: fair stall rent paid in cash ${rs(RS(2_000))} plus 18% GST, ${d("2025-10-21")}`, "POST", "/expenses", {
+  const exp = (await w.setup(`Event 16: project stall rent paid in cash ${rs(RS(2_000))} plus 18% GST, ${d("2025-10-21")}`, "POST", "/expenses", {
     businessId: w.businessId, number: "EXP-001", expenseDate: "2025-10-21", description: "Fair stall rent", amountPaise: RS(2_000),
-    paymentAccount: "CASH", moneyAccount: "CASH", taxType: "CGST_SGST", taxRateBasisPoints: 1800, fairId: fair,
+    paymentAccount: "CASH", moneyAccount: "CASH", taxType: "CGST_SGST", taxRateBasisPoints: 1800, projectId: project,
   })).id;
   await w.setup("Finalise the stall rent expense", "POST", `/expenses/${exp}/finalize`, {});
   await w.setup(`Event 17: 5 Novel A returned on INV-002 and ${rs(RS(1_000))} given back in cash, ${d("2025-10-22")} (credit note and refund together)`, "POST", "/credit-notes/return-and-refund", {
@@ -406,7 +406,7 @@ async function buildOctober(w: World): Promise<{ hdfc: string; cashAccount: stri
     lines: [{ itemId: novel, description: "Novel A", quantity: 5, unitPricePaise: RS(200) }],
   });
   await w.setup(`Event 18: INV-004 to Sunrise School on credit, 20 Novel A at ${rs(RS(250))}, ${d("2025-10-22")}`, "POST", "/invoices", {
-    id: "inv-004", businessId: w.businessId, customerId: sunrise, paymentAccount: "RECEIVABLES", fairId: fair,
+    id: "inv-004", businessId: w.businessId, customerId: sunrise, paymentAccount: "RECEIVABLES", projectId: project,
     invoiceDate: "2025-10-22", taxType: "NONE", taxRateBasisPoints: 0, lines: [{ itemId: novel, description: "Novel A", quantity: 20, unitPricePaise: RS(250) }],
   });
   await w.setup("Finalise INV-004", "POST", "/invoices/inv-004/finalize", {});

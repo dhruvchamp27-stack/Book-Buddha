@@ -10,10 +10,10 @@ export interface CustomerOption {
   gstin?: string | null;
   active: boolean;
 }
-export interface FairOption {
+export interface ProjectOption {
   id: string;
   name: string;
-  hostCustomerId: string;
+  customerId: string;
   active: boolean;
 }
 export interface ItemOption {
@@ -73,10 +73,10 @@ export function useCustomers(companyId: string | null) {
   });
 }
 
-export function useFairs(companyId: string | null) {
+export function useProjects(companyId: string | null) {
   return useQuery({
-    queryKey: ["fairs", companyId],
-    queryFn: () => apiGet<FairOption[]>("/fairs", ORDER_COMPANY(companyId)),
+    queryKey: ["projects", companyId],
+    queryFn: () => apiGet<ProjectOption[]>("/projects", ORDER_COMPANY(companyId)),
     enabled: companyId !== null,
   });
 }

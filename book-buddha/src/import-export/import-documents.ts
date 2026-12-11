@@ -9,14 +9,14 @@
  *
  * Fields per kind (labels match the exports so an exported file imports straight back):
  *  - invoices:          Number*, Invoice date*, Due date, Customer*, Status, Item, Description,
- *                       Quantity*, Unit price*, Discount, Extra charge, Tax type, Tax rate, Fair, Notes
+ *                       Quantity*, Unit price*, Discount, Extra charge, Tax type, Tax rate, Project, Notes
  *  - purchase-bills:    Number*, Supplier invoice number, Bill date*, Due date, Supplier*, Status, Item,
  *                       Description, Quantity*, Unit price*, Discount, Extra charge, Tax type, Tax rate,
- *                       Payment account, Fair, Notes
+ *                       Payment account, Project, Notes
  *  - credit-notes:      Number*, Invoice number*, Note date*, Reason*, Item, Description, Quantity*,
  *                       Unit price*   (the export calls the date "Credit note date"; a synonym)
  *  - expenses:          Number*, Expense date*, Supplier, Category, Status, Description*, Amount*, Tax type,
- *                       Tax rate, Payment account, Money account, Payment mode, Reference, Fair
+ *                       Tax rate, Payment account, Money account, Payment mode, Reference, Project
  *                       (grouped by Number; lines are folded into one expense - see expensesKind)
  *  - payments:          Invoice number*, Amount*, Paid on*, Status
  *  - supplier-payments: Bill number*, Amount*, Paid on*, Status
@@ -172,7 +172,7 @@ interface Lookups {
   customer(name: string): { id: string };
   supplier(name: string): { id: string };
   item(name: string): { id: string; name: string };
-  fair(name: string): { id: string };
+  project(name: string): { id: string };
   category(name: string): { id: string };
 }
 
@@ -185,7 +185,7 @@ interface RunCache {
   expenses?: Map<string, NumberedRef>;
   creditNotes?: Set<string>;
   openingDate?: { value: string | undefined };
-  lists?: Partial<Record<"customers" | "suppliers" | "items" | "fairs" | "categories", Map<string, NamedRef[]>>>;
+  lists?: Partial<Record<"customers" | "suppliers" | "items" | "projects" | "categories", Map<string, NamedRef[]>>>;
   /** Payments: per document, live equal-payment counts as they stood BEFORE this run touched it. */
   paymentSnapshots?: Map<string, Map<string, number>>;
   /** Payments: how many equal rows of this file have been seen so far, per document|amount|day. */
@@ -245,7 +245,7 @@ function creditNoteIndex(context: ImportContext, businessId: string): Set<string
 
 function lookups(context: ImportContext): Lookups {
   const r = context.repository;
-  const one = (which: "customers" | "suppliers" | "items" | "fairs" | "categories", kindName: string, load: () => readonly NamedRef[], name: string): NamedRef => {
+  const one = (which: "customers" | "suppliers" | "items" | "projects" | "categories", kindName: string, load: () => readonly NamedRef[], name: string): NamedRef => {
     const cache = cacheOf(context);
     cache.lists ??= {};
     let byName = cache.lists[which];
@@ -266,7 +266,7 @@ function lookups(context: ImportContext): Lookups {
     customer: (n) => one("customers", "Customer", () => r.listCustomers(context.companyId), n),
     supplier: (n) => one("suppliers", "Supplier", () => r.listSuppliers(context.companyId), n),
     item: (n) => one("items", "Item", () => r.listItems(context.companyId), n),
-    fair: (n) => one("fairs", "Fair", () => r.listFairs(context.companyId), n),
+    project: (n) => one("projects", "Project", () => r.listProjects(context.companyId), n),
     category: (n) => one("categories", "Expense category", () => r.listExpenseCategories(context.companyId), n),
   };
 }
@@ -307,6 +307,9 @@ const created = (reference: string, message?: string): UnitOutcome =>
 const skipped = (reference: string, message: string): UnitOutcome => ({ status: "SKIPPED", reference, message });
 
 // ---------------------------------------------------------------- invoices
+/** Files exported before the fair -> project rename carry a "Fair" column: it still maps to Project. */
+const LEGACY_FAIR_HEADER: readonly string[] = ["Fair"];
+
 const INVOICE_FIELDS: readonly ImportField[] = [
   field("number", "Number", true, ["Invoice number", "Invoice no", "Invoice #"]),
   field("invoiceDate", "Invoice date", true, ["Date"]),
@@ -324,11 +327,11 @@ const INVOICE_FIELDS: readonly ImportField[] = [
   field("lineTaxRate", "Line tax rate", false, ["Line GST rate", "Line GST %", "Line tax %"]),
   // I-Q5: the invoice's rupee round-off is computed when it is finalized, so an exported value is accepted and ignored.
   field("roundOff", "Round-off", false, ["Round off"]),
-  field("fair", "Fair", false, ["Project"]),
+  field("project", "Project", false, LEGACY_FAIR_HEADER),
   field("notes", "Notes", false, ["Remarks"]),
   BEFORE_OPENING_FIELD,
 ];
-const INVOICE_HEADER_KEYS = ["customer", "invoiceDate", "dueDate", "discount", "extraCharge", "taxType", "taxRate", "fair"];
+const INVOICE_HEADER_KEYS = ["customer", "invoiceDate", "dueDate", "discount", "extraCharge", "taxType", "taxRate", "project"];
 
 const invoicesKind: ImportKindDefinition = {
   kind: "invoices",
@@ -352,8 +355,8 @@ const invoicesKind: ImportKindDefinition = {
     const dueText = val(first, "dueDate");
     const dueDate = dueText === "" ? undefined : parsed(first, "Due date", dueText, (t) => parseDate(t, context.dateFormat));
     assertAfterOpening(context, businessId, invoiceDate);
-    const fairName = val(first, "fair");
-    const fair = fairName === "" ? undefined : look.fair(fairName);
+    const projectName = val(first, "project");
+    const project = projectName === "" ? undefined : look.project(projectName);
     const taxType = parseTaxType(first, val(first, "taxType"));
     const notes = val(first, "notes");
     const lines = readLines(rows, look);
@@ -371,7 +374,7 @@ const invoicesKind: ImportKindDefinition = {
       ...(notes === "" ? {} : { notes }),
       taxType,
       taxRateBasisPoints: optionalRate(first),
-      ...(fair === undefined ? {} : { fairId: fair.id }),
+      ...(project === undefined ? {} : { projectId: project.id }),
       paymentAccount: "RECEIVABLES",
       status: "DRAFT",
       lines,
@@ -407,13 +410,13 @@ const BILL_FIELDS: readonly ImportField[] = [
   field("moneyAccount", "Money account", false, ["Paid from", "Bank account"]),
   field("paymentMode", "Payment mode", false, ["Mode"]),
   field("paymentReference", "Reference", false, ["Payment reference", "UTR", "Cheque number"]),
-  field("fair", "Fair", false, ["Project"]),
+  field("project", "Project", false, LEGACY_FAIR_HEADER),
   field("notes", "Notes", false, ["Remarks"]),
   BEFORE_OPENING_FIELD,
 ];
 const BILL_HEADER_KEYS = [
   "supplier", "billDate", "dueDate", "supplierInvoiceNumber", "discount", "extraCharge", "taxType", "taxRate", "roundOff", "paymentAccount",
-  "moneyAccount", "paymentMode", "paymentReference", "fair",
+  "moneyAccount", "paymentMode", "paymentReference", "project",
 ];
 
 const purchaseBillsKind: ImportKindDefinition = {
@@ -438,8 +441,8 @@ const purchaseBillsKind: ImportKindDefinition = {
     const dueText = val(first, "dueDate");
     const dueDate = dueText === "" ? undefined : parsed(first, "Due date", dueText, (t) => parseDate(t, context.dateFormat));
     assertAfterOpening(context, businessId, billDate);
-    const fairName = val(first, "fair");
-    const fair = fairName === "" ? undefined : look.fair(fairName);
+    const projectName = val(first, "project");
+    const project = projectName === "" ? undefined : look.project(projectName);
     const taxType = parseTaxType(first, val(first, "taxType"));
     const accountText = val(first, "paymentAccount").toUpperCase();
     if (accountText !== "" && accountText !== "CASH" && accountText !== "PAYABLES") {
@@ -470,7 +473,7 @@ const purchaseBillsKind: ImportKindDefinition = {
       extraChargePaise: optionalMoney(first, "extraCharge", "Extra charge"),
       roundOffPaise: val(first, "roundOff") === "" ? 0 : parsed(first, "Round-off", val(first, "roundOff"), (t) => parseRupeesToPaise(t, { allowNegative: true })),
       paymentAccount,
-      ...(fair === undefined ? {} : { fairId: fair.id }),
+      ...(project === undefined ? {} : { projectId: project.id }),
       lines,
     });
     repo.finalizePurchaseBill(bill.id, { confirmBackdatedMonth: true });
@@ -501,10 +504,10 @@ const EXPENSE_FIELDS: readonly ImportField[] = [
   field("moneyAccount", "Money account", false, ["Paid from", "Bank account"]),
   field("paymentMode", "Payment mode", false, ["Mode"]),
   field("paymentReference", "Reference", false, ["Payment reference", "UTR", "Cheque number"]),
-  field("fair", "Fair", false, ["Project"]),
+  field("project", "Project", false, LEGACY_FAIR_HEADER),
 ];
 const EXPENSE_HEADER_KEYS = [
-  "expenseDate", "supplier", "category", "taxType", "taxRate", "paymentAccount", "moneyAccount", "paymentMode", "paymentReference", "fair",
+  "expenseDate", "supplier", "category", "taxType", "taxRate", "paymentAccount", "moneyAccount", "paymentMode", "paymentReference", "project",
 ];
 
 const expensesKind: ImportKindDefinition = {
@@ -530,8 +533,8 @@ const expensesKind: ImportKindDefinition = {
     const category = categoryName === "" ? undefined : look.category(categoryName);
     const expenseDate = parsed(first, "Expense date", requireValue(first, "expenseDate", "Expense date"), (t) => parseDate(t, context.dateFormat));
     assertAfterOpening(context, businessId, expenseDate);
-    const fairName = val(first, "fair");
-    const fair = fairName === "" ? undefined : look.fair(fairName);
+    const projectName = val(first, "project");
+    const project = projectName === "" ? undefined : look.project(projectName);
     const taxType = parseTaxType(first, val(first, "taxType"));
     const accountText = val(first, "paymentAccount").toUpperCase();
     if (accountText !== "" && accountText !== "CASH" && accountText !== "PAYABLES") {
@@ -556,7 +559,7 @@ const expensesKind: ImportKindDefinition = {
       businessId,
       ...(supplier === undefined ? {} : { supplierId: supplier.id }),
       ...(category === undefined ? {} : { categoryId: category.id }),
-      ...(fair === undefined ? {} : { fairId: fair.id }),
+      ...(project === undefined ? {} : { projectId: project.id }),
       number,
       expenseDate,
       description: descriptions.join("; "),

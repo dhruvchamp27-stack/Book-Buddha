@@ -14,9 +14,9 @@ import { DocumentStatusChip } from "@/components/ui/status-chip";
 import { useBusinessesQuery, useCurrentBusiness } from "../../../app/BusinessSwitcher.js";
 import { ApiError } from "../../../lib/api.js";
 import {
-  useBankAccounts, useCustomers, useDebounced, useFairs, useItemOptions, usePaymentModes, useTotalsPreview,
+  useBankAccounts, useCustomers, useDebounced, useProjects, useItemOptions, usePaymentModes, useTotalsPreview,
 } from "./editor-api.js";
-import { FairPicker } from "./FairPicker.js";
+import { ProjectPicker } from "./ProjectPicker.js";
 import { blankLine, previewBody, TAX_TYPE_LABELS, dueFor, type Errors, type FormState, type LineState, type TaxType, type TermsKey } from "./form-state.js";
 import { LineItemsGrid } from "./LineItemsGrid.js";
 import { PartyPicker } from "./PartyPicker.js";
@@ -66,7 +66,7 @@ export function EditorForm(props: {
   }, [focusId]);
 
   const customers = useCustomers(companyId).data ?? [];
-  const fairs = useFairs(companyId).data ?? [];
+  const projects = useProjects(companyId).data ?? [];
   const items = useItemOptions(companyId).data ?? [];
   const banks = useBankAccounts(companyId).data ?? [];
   const modes = usePaymentModes(companyId).data ?? [];
@@ -81,21 +81,21 @@ export function EditorForm(props: {
     if (form.businessId === "" && businesses.length === 1) patch({ businessId: businesses[0]!.id });
   }, [form.businessId, businesses]);
 
-  const fair = fairs.find((x) => x.id === form.fairId);
-  function pickFair(fairId: string): void {
-    const f = fairs.find((x) => x.id === fairId);
-    if (f === undefined) patch({ fairId: "", buyerName: "", buyerContact: "" });
-    else patch({ fairId, customerId: f.hostCustomerId });
+  const project = projects.find((x) => x.id === form.projectId);
+  function pickProject(projectId: string): void {
+    const f = projects.find((x) => x.id === projectId);
+    if (f === undefined) patch({ projectId: "", buyerName: "", buyerContact: "" });
+    else patch({ projectId, customerId: f.customerId });
   }
-  // ?fairId= prefill, once the fairs are known.
+  // ?projectId= prefill, once the projects are known.
   const prefilled = useRef(false);
   useEffect(() => {
-    const id = params.get("fairId");
-    if (prefilled.current || id === null || props.existing !== undefined || fairs.length === 0) return;
+    const id = params.get("projectId");
+    if (prefilled.current || id === null || props.existing !== undefined || projects.length === 0) return;
     prefilled.current = true;
-    pickFair(id);
+    pickProject(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fairs]);
+  }, [projects]);
 
   function setTerms(key: TermsKey): void {
     const due = dueFor(key, form.invoiceDate);
@@ -173,7 +173,7 @@ export function EditorForm(props: {
   }
 
   const number = target.current.number;
-  const lockedToHost = fair !== undefined;
+  const lockedToProject = project !== undefined;
   const title = quotation ? (props.existing ? "Edit quotation" : "New quotation") : props.existing ? "Edit invoice" : "New invoice";
   return (
     <div className="flex min-w-0 flex-col gap-ds-6" onSubmit={(e) => e.preventDefault()}>
@@ -206,10 +206,10 @@ export function EditorForm(props: {
             {errors["inv-business"] !== undefined && <p className="text-small text-danger">{errors["inv-business"]}</p>}
           </div>
         )}
-        {!quotation && <FairPicker id="inv-fair" fairs={fairs} value={form.fairId} onChange={pickFair} />}
+        {!quotation && <ProjectPicker id="inv-project" projects={projects} value={form.projectId} onChange={pickProject} />}
         <PartyPicker
-          id="inv-customer" customers={customers} value={form.customerId} disabled={lockedToHost}
-          error={errors["inv-customer"]} note={lockedToHost ? "Fair invoices go to the host customer" : undefined}
+          id="inv-customer" customers={customers} value={form.customerId} disabled={lockedToProject}
+          error={errors["inv-customer"]} note={lockedToProject ? "Project invoices go to the project's customer" : undefined}
           onChange={(id) => patch({ customerId: id })}
         />
         <DateInput id="inv-date" label={quotation ? "Quotation date" : "Invoice date"} value={form.invoiceDate} today={today} onChange={setInvoiceDate} />
@@ -235,7 +235,7 @@ export function EditorForm(props: {
           </div>
         )}
       </div>
-      {lockedToHost && (
+      {lockedToProject && (
         <div className="flex flex-wrap gap-ds-4">
           <div className="flex w-[240px] flex-col gap-1">
             <label htmlFor="inv-buyer-name" className="text-small text-text-muted">Buyer name</label>

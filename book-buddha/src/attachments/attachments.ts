@@ -11,7 +11,7 @@ export const ATTACHMENT_ENTITY_TYPES = [
   "EXPENSE",
   "CUSTOMER",
   "SUPPLIER",
-  "FAIR",
+  "PROJECT",
   // v47 (7.8): Receipt/Payment vouchers and internal transfers.
   "VOUCHER",
   "INTERNAL_TRANSFER",

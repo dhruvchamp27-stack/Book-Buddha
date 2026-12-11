@@ -520,11 +520,16 @@ describe("R12b money through any cash/bank account", () => {
         INSERT INTO credit_note_refunds (id, credit_note_id, amount_paise, refunded_on, payment_account, created_at) VALUES ('rf-bank', 'cn', 500, '2026-01-09', 'BANK', '${NOW}');
         INSERT INTO credit_note_refunds (id, credit_note_id, amount_paise, refunded_on, payment_account, created_at) VALUES ('rf-cash', 'cn', 700, '2026-01-09', 'CASH', '${NOW}');
       `);
-      const post = (id: string, lines: Array<[string, number, number]>, source: NonNullable<JournalEntry["sourceType"]> = "INVOICE") =>
-        postJournalEntry(db, {
-          id, sourceId: "inv", sourceType: source, description: id, isReversal: false,
-          lines: lines.map(([account, debitPaise, creditPaise]) => ({ account, debitPaise, creditPaise })),
-        }, { businessId: "bu", entryDate: "2026-01-06" });
+      // Raw inserts, not postJournalEntry: this database is at v23 and the posting code writes the current
+      // (post-v48) column names. The rows are exactly what the ledger would write for these entries.
+      const post = (id: string, lines: Array<[string, number, number]>, source: NonNullable<JournalEntry["sourceType"]> = "INVOICE") => {
+        db.prepare(
+          "INSERT INTO journal_entries (id, source_id, description, is_reversal, created_at, source_type, business_id, entry_date) VALUES (?, 'inv', ?, 0, ?, ?, 'bu', '2026-01-06')",
+        ).run(id, id, NOW, source);
+        for (const [account, debitPaise, creditPaise] of lines) {
+          db.prepare("INSERT INTO journal_lines (journal_entry_id, account, debit_paise, credit_paise) VALUES (?, ?, ?, ?)").run(id, account, debitPaise, creditPaise);
+        }
+      };
       post("je-inv", [["RECEIVABLES", 20000, 0], ["SALES", 0, 20000]]);
       post("je-payment-pay1", [["CASH", 12345, 0], ["RECEIVABLES", 0, 12345]]);
       post("je-refund-rf-bank", [["CUSTOMER_CREDITS", 500, 0], ["BANK", 0, 500]]);

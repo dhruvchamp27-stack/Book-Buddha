@@ -23,9 +23,9 @@ import { datedStockLayers, type StockLayerDateBasis } from "./stock-layers.js";
  * stock value minus that. Costs are fixed when a movement is INSERTED, so a purchase back-dated behind
  * a later sale leaves the layers and the ledger apart; the difference makes that visible.
  *
- * NO FAIR OR BUSINESS FILTER, deliberately. A layer has no business dimension (items belong to a
- * company, and `stock_movements.fair_id` is a reporting tag that FIFO never reads); inventing one
- * here would be a second idea of which stock belongs to which fair. See "Known limitations" in the
+ * NO PROJECT OR BUSINESS FILTER, deliberately. A layer has no business dimension (items belong to a
+ * company, and `stock_movements.project_id` is a reporting tag that FIFO never reads); inventing one
+ * here would be a second idea of which stock belongs to which project. See "Known limitations" in the
  * report definitions.
  */
 

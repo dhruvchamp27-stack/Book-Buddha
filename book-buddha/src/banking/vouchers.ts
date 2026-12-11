@@ -31,7 +31,7 @@ export interface Voucher {
   readonly id: string;
   readonly companyId: string;
   readonly businessId: string;
-  readonly fairId: string | null;
+  readonly projectId: string | null;
   readonly kind: VoucherKind;
   readonly number: string;
   readonly voucherDate: string;
@@ -60,7 +60,7 @@ export interface CreateVoucherInput {
   readonly paymentReference?: string | undefined;
   readonly partyName?: string | undefined;
   readonly narration?: string | undefined;
-  readonly fairId?: string | undefined;
+  readonly projectId?: string | undefined;
   /** Q12: confirm a date in an earlier month than today changes figures already reported. */
   readonly confirmBackdatedMonth?: boolean | undefined;
 }
@@ -70,7 +70,7 @@ export interface ListVouchersFilter extends ListMovementsFilter {
 }
 
 interface Row {
-  id: string; company_id: string; business_id: string; fair_id: string | null; kind: VoucherKind; number: string;
+  id: string; company_id: string; business_id: string; project_id: string | null; kind: VoucherKind; number: string;
   voucher_date: string; money_account: string; payment_mode: string | null; payment_reference: string | null;
   party_name: string | null; narration: string | null; total_paise: number; status: "POSTED" | "CANCELLED";
   journal_entry_id: string; reversal_entry_id: string | null; created_at: string; cancelled_at: string | null;
@@ -111,7 +111,7 @@ function toVoucher(db: Database.Database, r: Row): Voucher {
     .prepare("SELECT line_no, account, amount_paise, description FROM voucher_lines WHERE voucher_id = ? ORDER BY line_no")
     .all(r.id) as Array<{ line_no: number; account: string; amount_paise: number; description: string | null }>;
   return {
-    id: r.id, companyId: r.company_id, businessId: r.business_id, fairId: r.fair_id, kind: r.kind, number: r.number,
+    id: r.id, companyId: r.company_id, businessId: r.business_id, projectId: r.project_id, kind: r.kind, number: r.number,
     voucherDate: r.voucher_date, moneyAccount: r.money_account, paymentMode: r.payment_mode,
     paymentReference: r.payment_reference, partyName: r.party_name, narration: r.narration,
     totalPaise: r.total_paise, status: r.status, journalEntryId: r.journal_entry_id,
@@ -195,15 +195,15 @@ export function createVoucher(db: Database.Database, input: CreateVoucherInput):
               : { account: l.account, debitPaise: l.amountPaise, creditPaise: 0 }),
         ],
       },
-      { businessId: input.businessId, entryDate: input.date, ...(input.fairId === undefined ? {} : { fairId: input.fairId }) },
+      { businessId: input.businessId, entryDate: input.date, ...(input.projectId === undefined ? {} : { projectId: input.projectId }) },
     );
     db.prepare(
       `INSERT INTO vouchers
-         (id, company_id, business_id, fair_id, kind, number, voucher_date, money_account, payment_mode,
+         (id, company_id, business_id, project_id, kind, number, voucher_date, money_account, payment_mode,
           payment_reference, party_name, narration, total_paise, status, journal_entry_id, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'POSTED', ?, ?)`,
     ).run(
-      id, companyId, input.businessId, input.fairId ?? null, input.kind, number, input.date, input.moneyAccount,
+      id, companyId, input.businessId, input.projectId ?? null, input.kind, number, input.date, input.moneyAccount,
       input.paymentMode ?? null, optionalText(input.paymentReference), optionalText(input.partyName),
       optionalText(input.narration), total, journalEntryId, now,
     );
@@ -257,7 +257,7 @@ export function cancelVoucher(db: Database.Database, id: string, reason: string)
     postJournalEntry(
       db,
       reversalOf(db, before.journalEntryId, reversalId, before.id, "MONEY_VOUCHER", `Cancelled voucher ${before.number}`),
-      { businessId: before.businessId, entryDate: cancelledOn, ...(before.fairId === null ? {} : { fairId: before.fairId }) },
+      { businessId: before.businessId, entryDate: cancelledOn, ...(before.projectId === null ? {} : { projectId: before.projectId }) },
     );
     const now = new Date().toISOString();
     db.prepare(

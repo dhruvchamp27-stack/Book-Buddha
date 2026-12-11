@@ -47,7 +47,7 @@ interface Detail { header: { id: string; beginningBalancePaise: number; status: 
 describe("ACCEPTANCE R12 set one: HDFC October, end to end over HTTP", () => {
   it("books 72,320; statement 84,066; tick four -> -354; Rs 354 charge -> 0; books 71,966; November begins 84,066", async () => {
     // ---- Set-up: company, business, customer, supplier, a bank-charges expense account.
-    const { id: companyId } = await post<{ id: string }>("/companies", { name: "Fair Books", accountingBasis: "ACCRUAL" });
+    const { id: companyId } = await post<{ id: string }>("/companies", { name: "Project Books", accountingBasis: "ACCRUAL" });
     const { id: businessId } = await post<{ id: string }>("/businesses", { companyId, name: "Book Fair" });
     const { id: customerId } = await post<{ id: string }>("/customers", { companyId, name: "Asha School" });
     const { id: supplierId } = await post<{ id: string }>("/suppliers", { companyId, name: "Paper Co" });
@@ -66,7 +66,7 @@ describe("ACCEPTANCE R12 set one: HDFC October, end to end over HTTP", () => {
       lines: [{ account: HDFC, debitPaise: RS(50_000), creditPaise: 0 }, { account: "CASH", debitPaise: RS(20_000), creditPaise: 0 }],
     });
 
-    // ---- 3 Oct: fair cash banked, an Internal Transfer CASH -> HDFC Rs 12,000 (12c).
+    // ---- 3 Oct: project cash banked, an Internal Transfer CASH -> HDFC Rs 12,000 (12c).
     const trf = await post<{ number: string }>("/internal-transfers", {
       businessId, date: "2025-10-03", fromAccount: "CASH", toAccount: HDFC, amountPaise: RS(12_000), paymentMode: "CASH", memo: "Fair cash banked",
     });

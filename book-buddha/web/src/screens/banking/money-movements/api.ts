@@ -12,7 +12,7 @@ export interface VoucherRecord {
   id: string;
   companyId: string;
   businessId: string;
-  fairId: string | null;
+  projectId: string | null;
   kind: VoucherKind;
   number: string;
   voucherDate: string;
@@ -36,7 +36,7 @@ export interface TransferRecord {
   id: string;
   companyId: string;
   businessId: string;
-  fairId: string | null;
+  projectId: string | null;
   number: string;
   transferDate: string;
   fromAccount: string;

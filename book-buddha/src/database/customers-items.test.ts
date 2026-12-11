@@ -129,11 +129,11 @@ describe("customer profile, duplicates, active, delete", () => {
     }
   });
 
-  it("refuses to delete a customer hosting a fair", () => {
+  it("refuses to delete a customer hosting a project", () => {
     const { repository, companyId } = setup();
     try {
       const host = repository.createCustomer({ companyId, name: "Host" });
-      repository.createFair({ companyId, hostCustomerId: host, name: "Fair" });
+      repository.createProject({ companyId, customerId: host, name: "Project" });
       expect(() => repository.deleteCustomer(host)).toThrow("inactive");
     } finally {
       repository.close();

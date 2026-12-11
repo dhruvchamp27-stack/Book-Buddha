@@ -11,6 +11,8 @@ import { SEED_ACCOUNTS, V11_SEED_ACCOUNTS, V13_ADDED_ACCOUNTS, V15_ADDED_ACCOUNT
  *
  */
 const at = (version: number) => migrations.filter((m) => m.version <= version);
+/** v48 renames INTER_FAIR_CLEARING, so these v15 tests run the chain as it stood BEFORE v48. */
+const to47 = at(47);
 
 type ChartRow = { code: string; company_id: string | null; name: string; type: string; role: string | null; parent_code: string | null; active: number; created_at: string; updated_at: string };
 let db: Database.Database;
@@ -40,7 +42,7 @@ describe("the v15 seed list is frozen", () => {
     // being in SOME frozen list -- the v11 trap -- still fails here.
     expect(SEED_ACCOUNTS.map((a) => a.code).filter((c) => !V11_SEED_ACCOUNTS.some((a) => a.code === c))).toEqual([
       ...V13_ADDED_ACCOUNTS.map((a) => a.code),
-      ...V15_ADDED_ACCOUNTS.map((a) => a.code),
+      "INTER_PROJECT_CLEARING", // V15's account, renamed by v48 (V48_RENAMED_ACCOUNTS)
       ...V18_ADDED_ACCOUNTS.map((a) => a.code),
       ...V19_ADDED_ACCOUNTS.map((a) => a.code),
       ...V21_ADDED_ACCOUNTS.map((a) => a.code),
@@ -61,8 +63,8 @@ describe("v15 seeding from a database built to v14", () => {
     const before = chart();
     const triggersBefore = objectsSql("trigger");
 
-    const ran = runMigrations(db, migrations);
-    expect(ran).toEqual(migrations.filter((m) => m.version > 14).map((m) => m.version));
+    const ran = runMigrations(db, to47);
+    expect(ran).toEqual(to47.filter((m) => m.version > 14).map((m) => m.version));
 
     const after = chart();
     for (const row of before) expect(after.find((r) => r.code === row.code)).toEqual(row);
@@ -80,13 +82,13 @@ describe("v15 seeding from a database built to v14", () => {
     // existed before must still be here, byte-identical, and nothing else may have appeared.
     expect((objectsSql("trigger") as Array<{ name: string }>).filter((t) => !/^trg_\w+_money_account_(insert|update)$/.test(t.name))).toEqual(triggersBefore);
     expect(db.pragma("foreign_key_check")).toEqual([]);
-    expect(versions()).toEqual(migrations.map((m) => m.version));
+    expect(versions()).toEqual(to47.map((m) => m.version));
   });
 
   it("is a clean no-op the second time", () => {
-    runMigrations(db, migrations);
+    runMigrations(db, to47);
     const rows = chart();
-    expect(runMigrations(db, migrations)).toEqual([]);
+    expect(runMigrations(db, to47)).toEqual([]);
     applyInterFairClearingSchema(db);
     expect(chart()).toEqual(rows);
   });
@@ -102,7 +104,7 @@ describe("v15 seeding from a database built to v14", () => {
     const triggersBefore = objectsSql("trigger");
     const indexesBefore = objectsSql("index");
 
-    expect(() => runMigrations(db, migrations)).toThrow(
+    expect(() => runMigrations(db, to47)).toThrow(
       /found account INTER_FAIR_CLEARING as INCOME\/null but expected ASSET\/null.*rolled back/,
     );
 

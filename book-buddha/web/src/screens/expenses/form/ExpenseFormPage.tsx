@@ -11,9 +11,9 @@ import { Select } from "@/components/ui/select";
 import { StickyActionBar } from "@/components/ui/sticky-action-bar";
 import { useBusinessesQuery, useCurrentBusiness } from "../../../app/BusinessSwitcher.js";
 import { ApiError, apiGet } from "../../../lib/api.js";
-import { useBankAccounts, useDebounced, useFairs, usePaymentModes, type InvoiceTotals } from "../../invoices/editor/editor-api.js";
+import { useBankAccounts, useDebounced, useProjects, usePaymentModes, type InvoiceTotals } from "../../invoices/editor/editor-api.js";
 import { createExpense, finalizeExpense, useExpenseCategories, useExpensePreview, useSuppliers } from "../api.js";
-import { FairPicker } from "../../invoices/editor/FairPicker.js";
+import { ProjectPicker } from "../../invoices/editor/ProjectPicker.js";
 import { TAX_TYPE_LABELS, type TaxType } from "../../invoices/editor/form-state.js";
 import { TotalsPanel } from "../../invoices/editor/TotalsPanel.js";
 import { newExpenseForm, previewBody, validate, type Errors, type ExpenseForm } from "./form-state.js";
@@ -52,7 +52,7 @@ function ExpenseForm_({ today, initialBusinessId }: { today: string; initialBusi
   const [form, setForm] = useState<ExpenseForm>(() => ({
     ...newExpenseForm({ businessId: initialBusinessId, today }),
     supplierId: params.get("supplierId") ?? "",
-    fairId: params.get("fairId") ?? "",
+    projectId: params.get("projectId") ?? "",
   }));
   const [baseline] = useState(() => JSON.stringify(form));
   const [errors, setErrors] = useState<Errors>({});
@@ -79,7 +79,7 @@ function ExpenseForm_({ today, initialBusinessId }: { today: string; initialBusi
 
   const suppliers = (useSuppliers(companyId).data ?? []).filter((s) => s.active !== false || s.id === form.supplierId);
   const categories = (useExpenseCategories(companyId).data ?? []).filter((c) => c.active !== false || c.id === form.categoryId);
-  const fairs = useFairs(companyId).data ?? [];
+  const projects = useProjects(companyId).data ?? [];
   const banks = useBankAccounts(companyId).data ?? [];
   const modes = usePaymentModes(companyId).data ?? [];
   const businesses = useBusinessesQuery(companyId).data ?? [];
@@ -201,7 +201,7 @@ function ExpenseForm_({ today, initialBusinessId }: { today: string; initialBusi
               {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </Select>
           </Field>
-          <FairPicker id="exp-fair" fairs={fairs} value={form.fairId} onChange={(fairId) => patch({ fairId })} />
+          <ProjectPicker id="exp-project" projects={projects} value={form.projectId} onChange={(projectId) => patch({ projectId })} />
         </div>
 
         <div className="flex flex-wrap items-start gap-x-ds-4 gap-y-ds-4">

@@ -1,6 +1,6 @@
 /**
  * DEV DATA SEED (Task 6, "Dev data"). Builds a SEPARATE dev database with the October 2025 world of
- * src/e2e/october.e2e.test.ts (company, business, customers, fair, openings, INV-001..INV-004) plus a few
+ * src/e2e/october.e2e.test.ts (company, business, customers, project, openings, INV-001..INV-004) plus a few
  * extra dummy invoices so every status of the Invoice list shows. Driven only through the API (in-process,
  * app.inject, auth ON). Dummy details only.
  *
@@ -74,7 +74,7 @@ try {
   const notebook = await id("/items", { companyId, name: "Notebook", unit: "each", trackStock: true });
   const magazine = await id("/items", { companyId, name: "Monthly Magazine", unit: "copy", trackStock: false });
   const bank = (await call<{ bankAccount: { code: string } }>("POST", "/bank-accounts", { companyId, name: "HDFC Current", kind: "CURRENT" }, 201)).bankAccount.code;
-  const fairId = await id("/fairs", { companyId, hostCustomerId: sunrise, name: "Pune Book Fair", startsAt: "2025-10-20", endsAt: "2025-10-22" });
+  const projectId = await id("/projects", { companyId, customerId: sunrise, name: "Pune Book Fair", startsAt: "2025-10-20", endsAt: "2025-10-22" });
 
   // Openings (events 1, 2 and 4). Stock is larger than the e2e's 150 so the extra invoices have books to sell.
   await call("POST", "/opening-balances", { businessId, asAt: "2025-10-01", lines: [{ account: bank, debitPaise: RS(50_000), creditPaise: 0 }, { account: "CASH", debitPaise: RS(20_000), creditPaise: 0 }] }, 201);
@@ -90,14 +90,14 @@ try {
   await issue("inv-001");
   await call("POST", "/invoices/inv-001/payments", { amountPaise: RS(10_000), paidOn: "2025-10-15", moneyAccount: bank, paymentMode: "CHEQUE", paymentReference: "CHQ 000123" }, 201);
 
-  // INV-002 / INV-003 (events 14, 15): fair walk-in sales, paid in cash at once.
-  await call("POST", "/invoices", { id: "inv-002", businessId, customerId: sunrise, buyerName: "Walk-in buyer", paymentAccount: "CASH", moneyAccount: "CASH", fairId, invoiceDate: "2025-10-21", taxType: "NONE", taxRateBasisPoints: 0, lines: novelLine(30, 200) }, 201);
+  // INV-002 / INV-003 (events 14, 15): project walk-in sales, paid in cash at once.
+  await call("POST", "/invoices", { id: "inv-002", businessId, customerId: sunrise, buyerName: "Walk-in buyer", paymentAccount: "CASH", moneyAccount: "CASH", projectId, invoiceDate: "2025-10-21", taxType: "NONE", taxRateBasisPoints: 0, lines: novelLine(30, 200) }, 201);
   await issue("inv-002");
-  await call("POST", "/invoices", { id: "inv-003", businessId, customerId: sunrise, buyerName: "Walk-in buyer", paymentAccount: "CASH", moneyAccount: "CASH", fairId, invoiceDate: "2025-10-21", taxType: "CGST_SGST", taxRateBasisPoints: 1800, lines: [{ itemId: notebook, description: "Notebook", quantity: 50, unitPricePaise: RS(40) }] }, 201);
+  await call("POST", "/invoices", { id: "inv-003", businessId, customerId: sunrise, buyerName: "Walk-in buyer", paymentAccount: "CASH", moneyAccount: "CASH", projectId, invoiceDate: "2025-10-21", taxType: "CGST_SGST", taxRateBasisPoints: 1800, lines: [{ itemId: notebook, description: "Notebook", quantity: 50, unitPricePaise: RS(40) }] }, 201);
   await issue("inv-003");
 
   // INV-004 (event 18): Sunrise on credit, 20 x 250 = 5,000, due 25 Oct, unpaid -> issued and overdue.
-  await call("POST", "/invoices", { id: "inv-004", businessId, customerId: sunrise, paymentAccount: "RECEIVABLES", fairId, invoiceDate: "2025-10-22", dueDate: "2025-10-25", taxType: "NONE", taxRateBasisPoints: 0, lines: novelLine(20, 250) }, 201);
+  await call("POST", "/invoices", { id: "inv-004", businessId, customerId: sunrise, paymentAccount: "RECEIVABLES", projectId, invoiceDate: "2025-10-22", dueDate: "2025-10-25", taxType: "NONE", taxRateBasisPoints: 0, lines: novelLine(20, 250) }, 201);
   await issue("inv-004");
 
   // Extra dummy invoices so every status shows (not in the e2e):

@@ -38,7 +38,7 @@ beforeEach(async () => {
   repository = new AccountingRepository(":memory:", todayAt("2025-10-01"));
   app = buildApi(repository, { __unsafeDisableAuthForTests: true });
   await app.ready();
-  companyId = (await call<{ id: string }>("/companies", { name: "Fair Books", accountingBasis: "ACCRUAL" }, 201)).id;
+  companyId = (await call<{ id: string }>("/companies", { name: "Project Books", accountingBasis: "ACCRUAL" }, 201)).id;
   businessId = (await call<{ id: string }>("/businesses", { companyId, name: "Book Fair" }, 201)).id;
   await call("/accounts", { companyId, code: "BANK_CHARGES", name: "Bank Charges", type: "EXPENSE" }, 201);
   HDFC = (await call<{ bankAccount: { code: string } }>("/bank-accounts", { companyId, name: "HDFC Current", kind: "CURRENT" }, 201)).bankAccount.code;

@@ -53,7 +53,7 @@ beforeEach(() => {
       if (path === "/settings/today") return json({ today: "2025-10-22", source: "setting" });
       if (path === "/suppliers") return json([{ id: "s1", name: "Om Publishers", active: true }, { id: "s2", name: "Old Supplier", active: false }]);
       if (path === "/expense-categories") return json([{ id: "cat1", name: "Rent", active: true }]);
-      if (path === "/fairs") return json([{ id: "f1", name: "Book fair Oct", hostCustomerId: "c2", active: true }]);
+      if (path === "/projects") return json([{ id: "f1", name: "Book fair Oct", customerId: "c2", active: true }]);
       if (path === "/bank-accounts") return json({ bankAccounts: [{ code: "HDFC", name: "HDFC Current", type: "ASSET", active: true }] });
       if (path === "/payment-modes") return json({ paymentModes: [{ code: "UPI", label: "UPI", active: true }] });
       return json({}, 404);
@@ -100,18 +100,18 @@ async function ready() {
   const user = userEvent.setup();
   await screen.findByLabelText("Expense no.");
   await waitFor(() => expect(within(screen.getByLabelText(/^Supplier/)).queryByText("Om Publishers")).toBeTruthy());
-  await waitFor(() => expect(within(screen.getByLabelText(/^Fair/)).queryByText("Book fair Oct")).toBeTruthy());
+  await waitFor(() => expect(within(screen.getByLabelText(/^Project/)).queryByText("Book fair Oct")).toBeTruthy());
   return { router, user };
 }
 
-/** EXP-001: "Fair stall rent", 2,000 + GST 18% (CGST + SGST), paid in cash, on the fair. */
+/** EXP-001: "Fair stall rent", 2,000 + GST 18% (CGST + SGST), paid in cash, on the project. */
 async function fillExp001(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText("Expense no."), "EXP-001");
   await user.type(screen.getByLabelText("What was it for?"), "Fair stall rent");
   await user.type(screen.getByLabelText(/^Amount/), "2000");
   await user.selectOptions(screen.getByLabelText("GST"), "CGST_SGST");
   await user.type(screen.getByLabelText("GST %"), "18");
-  await user.selectOptions(screen.getByLabelText(/^Fair/), "f1");
+  await user.selectOptions(screen.getByLabelText(/^Project/), "f1");
 }
 
 const writes = (): Call[] => calls.filter((c) => c.method !== "GET" && c.path !== "/expenses/preview");
@@ -135,7 +135,7 @@ describe("Expense form", () => {
     const preview = calls.filter((c) => c.path === "/expenses/preview").at(-1)!;
     expect(preview.body).toEqual({
       businessId: "b1", number: "EXP-001", expenseDate: "2025-10-22", description: "Fair stall rent", amountPaise: 200000,
-      paymentAccount: "CASH", moneyAccount: "CASH", taxType: "CGST_SGST", taxRateBasisPoints: 1800, fairId: "f1",
+      paymentAccount: "CASH", moneyAccount: "CASH", taxType: "CGST_SGST", taxRateBasisPoints: 1800, projectId: "f1",
     });
 
     await user.dblClick(screen.getByRole("button", { name: "Save and post" }));
@@ -143,7 +143,7 @@ describe("Expense form", () => {
     expect(writes().map((c) => `${c.method} ${c.path}`)).toEqual(["POST /expenses", "POST /expenses/e1/finalize"]);
     expect(writes()[0]!.body).toEqual({
       id: expect.any(String), businessId: "b1", number: "EXP-001", expenseDate: "2025-10-22", description: "Fair stall rent",
-      amountPaise: 200000, paymentAccount: "CASH", moneyAccount: "CASH", taxType: "CGST_SGST", taxRateBasisPoints: 1800, fairId: "f1",
+      amountPaise: 200000, paymentAccount: "CASH", moneyAccount: "CASH", taxType: "CGST_SGST", taxRateBasisPoints: 1800, projectId: "f1",
     });
     expect(router.state.location.state).toEqual({ posted: "EXP-001" });
   });

@@ -275,6 +275,33 @@ auto-reply in thread 56c913b2 claims "version 3" fixed it; NOT verified; he said
   branch, wait for that" — slice 3 (non-GST) builds on `Prototype`; no `slice3-gst` branch.
 - **S44-2 (9 Dec):** "Keep full rename": supplier returns read "Debit note to supplier" on every label (R12), bill
   button "New debit note". Words "Phase" (this folder) and "Stage" (roadmap) = the same thing; say **Phase**.
+- **S46-1 (10 Dec) — FAIRS RENAMED TO PROJECTS.** His words: "rename this full functionality as Projects feature of QBO
+  and call it by that name only and not by fairs." Phase 8 is the Projects phase. How deep (screens only, or API and
+  database too) is for that session to put to him.
+- **S46-2 (10 Dec) — PHASE 8 PLAN: P8-Q2..Q7 AGREED** ("Agreed on rest"), plan `plan/Frontend - Phase 8 Projects build
+  plan (10 Dec 2026).md`: four statuses + notes (migration v48 proposed), Canceled instead of delete · `/projects/summary`
+  + project filter on invoice/bill/expense lists · page tabs Overview/Transactions/Details/Files with an interim
+  profitability statement · "Projects" own sidebar item, "Stock & fairs" → "Stock" · incentive = expense, subscriptions
+  deferred · he hand-checks the Pune figures (accrual 12,000 − 8,650 = 3,350; cash 7,000 − 5,750 = 1,250).
+  The "where we differ" list was explained in plain words (own Project field, Canceled not delete, no time/budgets).
+  QBO study notes: `context/design/qbo-review/08-projects.md`.
+- **S46-3 (10 Dec) — P8-Q1: FULL RENAME NOW** (his words: "Rename everything now", chosen over (a) visible-only):
+  database, API, code and screens say project, not fair. How (migration, audit history, acceptance test) to be put to
+  him before any build.
+- **S46-4 (10 Dec) — RENAME QUESTIONS ANSWERED** (plan "Full rename"): R-Q1 "Accept" — old audit entries keep "fair"
+  (hash seal) · R-Q2 "Allowed name edits" — ACCEPTANCE tests (8 + `acceptance/` runners) get names-only edits, no
+  figure changed, diff shown to him · R-Q3 "Rename code" — `INTER_FAIR_CLEARING` → `INTER_PROJECT_CLEARING` + name ·
+  R-Q4 yes — v48 rename, v49 status + notes · R-Q5 yes — old backups upgrade, import accepts old "Fair" header ·
+  R-Q6 "Works, if this session can make the changes on the backend … itself" — THIS session writes the backend
+  (`book-buddha/src` on `Prototype`), no extra session; `Desktop\Book Buddha` is an older copy (v42) and is not touched ·
+  R-Q7 yes — read the S35 rulings in `Desktop\Book Buddha\context\decisions.md` before 8.R1.
+- **S46-5 (10 Dec) — CLOSED by S47-1:** R-Q3 was approved on "a plain link", but posted lines are also held by
+  guard triggers (`journal_lines_no_update`, `chart_accounts_no_delete`). As built, v48 drops both, moves the lines'
+  account label, restores them byte-identical (tested). Alternative: retire the old account, new code for new postings
+  only (leaves a dead "Inter-fair Clearing" in every install).
+- **S47-1 (11 Dec) — RELABEL OLD CLEARING LINES** (his words: "Relabel old entries"): v48 stays as built — inside the
+  migration only, the 2 guard triggers are dropped, posted lines move to `INTER_PROJECT_CLEARING`, triggers restored
+  byte-identical. No retired account left behind. Unblocks the rename commit.
 - **S45 (10 Dec) — PHASE 7 BANK, frontend session.**
   - S45-1 **Fairs = QBO's Projects feature** (his words: "Fairs = QBO Projects feature"): model and screens follow QBO Projects.
   - S45-2 **Reports: study AppFolio** for report screen presentation and navigation ("their navigation too"); not yet done.

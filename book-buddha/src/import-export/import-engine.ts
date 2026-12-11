@@ -189,10 +189,21 @@ function describeError(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/**
+ * A column map saved or sent before the fair -> project rename keys the Project column as "fair";
+ * the field key is now "project". Old maps keep working (only when "project" is not also given).
+ */
+function withLegacyProjectKey(columnMap: Readonly<Record<string, string>>): Record<string, string> {
+  const { fair, ...rest } = columnMap;
+  if (fair === undefined || rest.project !== undefined) return { ...columnMap };
+  return { ...rest, project: fair };
+}
+
 export function runImport(input: RunImportInput): ImportResult {
   const definition = input.definition ?? getImportKind(input.kind);
   const { repository, parsed } = input;
-  validateColumnMap(definition, parsed.headers, input.columnMap);
+  const columnMap = definition.fields.some((f) => f.key === "project") ? withLegacyProjectKey(input.columnMap) : input.columnMap;
+  validateColumnMap(definition, parsed.headers, columnMap);
   if (definition.scope === "BUSINESS" && (input.businessId === undefined || input.businessId === "")) {
     throw new RepositoryValidationError(`Importing ${definition.kind} needs a business: choose which business these records belong to.`);
   }
@@ -203,7 +214,7 @@ export function runImport(input: RunImportInput): ImportResult {
   const rows: MappedRow[] = parsed.rows.map((row) => {
     const values: Record<string, string> = {};
     for (const field of definition.fields) {
-      const header = input.columnMap[field.key];
+      const header = columnMap[field.key];
       const index = header === undefined ? undefined : indexOf.get(header);
       values[field.key] = index === undefined ? "" : stripFormulaGuard((row.cells[index] ?? "").trim());
     }

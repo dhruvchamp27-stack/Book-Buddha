@@ -12,8 +12,8 @@ import { useBusinessesQuery, useCurrentBusiness } from "../../app/BusinessSwitch
 import { ApiError } from "../../lib/api.js";
 import { formatDateShort } from "../../lib/date-entry.js";
 import { useAppToday } from "../invoices/api.js";
-import { useCustomers, useDebounced, useFairs, useItemOptions, useTotalsPreview } from "../invoices/editor/editor-api.js";
-import { FairPicker } from "../invoices/editor/FairPicker.js";
+import { useCustomers, useDebounced, useProjects, useItemOptions, useTotalsPreview } from "../invoices/editor/editor-api.js";
+import { ProjectPicker } from "../invoices/editor/ProjectPicker.js";
 import {
   blankLine, newForm, previewBody, TAX_TYPE_LABELS, validate, type Errors, type FormState, type LineState, type TaxType, type TermsKey,
 } from "../invoices/editor/form-state.js";
@@ -47,7 +47,7 @@ function Form({ today }: { today: string }): ReactElement {
   const create = useCreateTemplate();
 
   const customers = useCustomers(companyId).data ?? [];
-  const fairs = useFairs(companyId).data ?? [];
+  const projects = useProjects(companyId).data ?? [];
   const items = useItemOptions(companyId).data ?? [];
   const businesses = useBusinessesQuery(companyId).data ?? [];
 
@@ -64,11 +64,11 @@ function Form({ today }: { today: string }): ReactElement {
   const patch = (p: Partial<FormState>): void => setForm((f) => ({ ...f, ...p }));
   const patchLine = (key: string, p: Partial<LineState>): void =>
     setForm((f) => ({ ...f, lines: f.lines.map((l) => (l.key === key ? { ...l, ...p } : l)) }));
-  const fair = fairs.find((x) => x.id === form.fairId);
-  function pickFair(fairId: string): void {
-    const f = fairs.find((x) => x.id === fairId);
-    if (f === undefined) patch({ fairId: "", buyerName: "", buyerContact: "" });
-    else patch({ fairId, customerId: f.hostCustomerId });
+  const project = projects.find((x) => x.id === form.projectId);
+  function pickProject(projectId: string): void {
+    const f = projects.find((x) => x.id === projectId);
+    if (f === undefined) patch({ projectId: "", buyerName: "", buyerContact: "" });
+    else patch({ projectId, customerId: f.customerId });
   }
 
   // Totals come from the server's invoice preview; nothing is added up here.
@@ -126,7 +126,7 @@ function Form({ today }: { today: string }): ReactElement {
       startDate: sched.start,
       lines: b.lines,
     };
-    if (b.fairId !== undefined) body.fairId = b.fairId;
+    if (b.projectId !== undefined) body.projectId = b.projectId;
     if (b.buyerName !== undefined) body.buyerName = b.buyerName;
     if (b.buyerContact !== undefined) body.buyerContact = b.buyerContact;
     if (b.notes !== undefined) body.notes = b.notes;
@@ -161,10 +161,10 @@ function Form({ today }: { today: string }): ReactElement {
             {errors["inv-business"] !== undefined && <p className="text-small text-danger">{errors["inv-business"]}</p>}
           </div>
         )}
-        <FairPicker id="inv-fair" fairs={fairs} value={form.fairId} onChange={pickFair} />
+        <ProjectPicker id="inv-project" projects={projects} value={form.projectId} onChange={pickProject} />
         <PartyPicker
-          id="inv-customer" customers={customers} value={form.customerId} disabled={fair !== undefined}
-          error={errors["inv-customer"]} note={fair !== undefined ? "Fair invoices go to the host customer" : undefined}
+          id="inv-customer" customers={customers} value={form.customerId} disabled={project !== undefined}
+          error={errors["inv-customer"]} note={project !== undefined ? "Project invoices go to the project's customer" : undefined}
           onChange={(id) => patch({ customerId: id })}
         />
         <TermsSelect id="rec-terms" value={form.terms} onChange={(k: TermsKey) => patch({ terms: k })} />
@@ -183,7 +183,7 @@ function Form({ today }: { today: string }): ReactElement {
           </div>
         )}
       </div>
-      {fair !== undefined && (
+      {project !== undefined && (
         <div className="flex flex-wrap gap-ds-4">
           <div className="flex w-[240px] flex-col gap-1">
             <label htmlFor="inv-buyer-name" className="text-small text-text-muted">Buyer name</label>

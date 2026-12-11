@@ -10,7 +10,7 @@ export interface ExpenseForm {
   description: string;
   supplierId: string;
   categoryId: string;
-  fairId: string;
+  projectId: string;
   amount: string;
   taxType: ExpenseTaxType;
   rate: string;
@@ -24,7 +24,7 @@ export type Errors = Record<string, string>;
 
 export function newExpenseForm(init: { businessId: string; today: string }): ExpenseForm {
   return {
-    businessId: init.businessId, number: "", expenseDate: init.today, description: "", supplierId: "", categoryId: "", fairId: "",
+    businessId: init.businessId, number: "", expenseDate: init.today, description: "", supplierId: "", categoryId: "", projectId: "",
     amount: "", taxType: "NONE", rate: "", payNow: true, moneyAccount: "CASH", paymentMode: "", paymentReference: "",
   };
 }
@@ -45,7 +45,7 @@ function bodyOf(f: ExpenseForm, rate: number): ExpenseBody | null {
   if (f.number.trim() !== "") body.number = f.number.trim();
   if (f.supplierId !== "") body.supplierId = f.supplierId;
   if (f.categoryId !== "") body.categoryId = f.categoryId;
-  if (f.fairId !== "") body.fairId = f.fairId;
+  if (f.projectId !== "") body.projectId = f.projectId;
   if (f.payNow) {
     if (f.moneyAccount !== "") body.moneyAccount = f.moneyAccount;
     if (f.paymentMode !== "") body.paymentMode = f.paymentMode;

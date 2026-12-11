@@ -16,7 +16,7 @@ export interface StatementLine {
   reference: string | null;
   amountPaise: number;
   businessId: string | null;
-  fairId: string | null;
+  projectId: string | null;
   status: LineStatus;
   createdAt?: string;
   rowNumber?: number | null;
@@ -39,7 +39,7 @@ export interface Suggestion {
   action: "ADD" | "TRANSFER";
   accountCode: string;
   businessId: string | null;
-  fairId: string | null;
+  projectId: string | null;
   partyName: string | null;
   memo: string | null;
 }
@@ -173,7 +173,7 @@ export function useRefreshAfterChange(companyId: string | null, code: string): (
 
 const lineUrl = (id: string): string => `/bank-feed/lines/${encodeURIComponent(id)}`;
 
-export const patchLine = (id: string, body: { businessId?: string | null; fairId?: string | null }) =>
+export const patchLine = (id: string, body: { businessId?: string | null; projectId?: string | null }) =>
   apiPatch<{ line: StatementLine }>(lineUrl(id), body);
 export const postAdd = (id: string, body: AddBody & { confirm: boolean; confirmBackdatedMonth?: boolean }) =>
   apiPost<ReviewReply>(`${lineUrl(id)}/add`, body);

@@ -35,7 +35,7 @@ let previewReply: { status: number; body: unknown };
 const json = (body: unknown, status = 200): Response => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
 const PAYMENT: VoucherRecord = {
-  id: "v1", companyId: "co1", businessId: "b1", fairId: null, kind: "PAYMENT", number: "PV-001", voucherDate: "2025-10-22",
+  id: "v1", companyId: "co1", businessId: "b1", projectId: null, kind: "PAYMENT", number: "PV-001", voucherDate: "2025-10-22",
   moneyAccount: "HDFC", paymentMode: null, paymentReference: null, partyName: "Sharma Press", narration: "Flyers", totalPaise: 118000,
   status: "POSTED", journalEntryId: "j1", reversalEntryId: null, createdAt: "2025-10-22T05:00:00Z", cancelledAt: null, cancellationReason: null,
   lines: [
@@ -47,7 +47,7 @@ const RECEIPT: VoucherRecord = {
   ...PAYMENT, id: "v2", kind: "RECEIPT", number: "RV-001", moneyAccount: "HDFC", partyName: "Bank interest", totalPaise: 25000, lines: [{ lineNo: 1, account: "INTEREST", amountPaise: 25000, description: null }],
 };
 const TRANSFER: TransferRecord = {
-  id: "t1", companyId: "co1", businessId: "b1", fairId: null, number: "TRF-001", transferDate: "2025-10-21", fromAccount: "HDFC", toAccount: "CASH",
+  id: "t1", companyId: "co1", businessId: "b1", projectId: null, number: "TRF-001", transferDate: "2025-10-21", fromAccount: "HDFC", toAccount: "CASH",
   amountPaise: 500000, paymentMode: null, paymentReference: null, memo: "Petty cash", status: "POSTED", journalEntryId: "j2", reversalEntryId: null,
   createdAt: "2025-10-21T05:00:00Z", cancelledAt: null, cancellationReason: null,
 };

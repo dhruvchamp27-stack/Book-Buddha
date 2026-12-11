@@ -397,7 +397,7 @@ describe("the two stock reports are reachable over HTTP", () => {
       // A FIFO lot has no business dimension. Accepting `businessId` here and quietly dropping it
       // would answer a different question than the one asked, so `strict()` rejects it.
       expect((await http("/reports/stock-ageing?businessId=b-1")).statusCode).toBe(400);
-      expect((await http("/reports/inventory-valuation-detail?fairId=f-1")).statusCode).toBe(400);
+      expect((await http("/reports/inventory-valuation-detail?projectId=f-1")).statusCode).toBe(400);
     } finally {
       w.repository.close();
     }

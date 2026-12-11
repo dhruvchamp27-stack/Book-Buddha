@@ -16,7 +16,7 @@ const OCT_STATEMENT = [
 ].join("\r\n");
 
 /** Builds the whole October 2025 month (events 1-23) through the routes. "Today" is 31 Oct 2025. */
-interface Built { hdfc: string; cashAccount: string; fy: string; fair: string; raman: string; sunrise: string; om: string; pb001: string; marks: Record<string, number>; fifoBeforeInv004: any }
+interface Built { hdfc: string; cashAccount: string; fy: string; project: string; raman: string; sunrise: string; om: string; pb001: string; marks: Record<string, number>; fifoBeforeInv004: any }
 async function buildOctoberUntilCharges(w: World): Promise<Built> {
   const marks: Record<string, number> = {};
   let fifoBeforeInv004: any = null;
@@ -31,8 +31,8 @@ async function buildOctoberUntilCharges(w: World): Promise<Built> {
   await w.setup('Add expense account "Printing"', "POST", "/accounts", { companyId: w.companyId, code: "PRINTING", name: "Printing", type: "EXPENSE" });
   await w.setup('Add expense account "Bank Charges"', "POST", "/accounts", { companyId: w.companyId, code: "BANK_CHARGES", name: "Bank Charges", type: "EXPENSE" });
   const hdfc = await w.bank("HDFC Current");
-  const fair = (await w.setup('Create the fair "Pune Book Fair" (20-22 Oct 2025), hosted by Sunrise School', "POST", "/fairs",
-    { companyId: w.companyId, hostCustomerId: sunrise, name: "Pune Book Fair", startsAt: "2025-10-20", endsAt: "2025-10-22" })).id;
+  const project = (await w.setup('Create the project "Pune Book Fair" (20-22 Oct 2025), hosted by Sunrise School', "POST", "/projects",
+    { companyId: w.companyId, customerId: sunrise, name: "Pune Book Fair", startsAt: "2025-10-20", endsAt: "2025-10-22" })).id;
 
   // Events 1-4 (1 Oct): opening cash and bank, Raman owes 5,900, we owe Om 3,000, opening stock.
   await w.setup(`Event 1: opening balances at ${d("2025-10-01")}: HDFC ${rs(RS(50_000))}, Cash ${rs(RS(20_000))}`, "POST", "/opening-balances",
@@ -52,7 +52,7 @@ async function buildOctoberUntilCharges(w: World): Promise<Built> {
   });
   await w.setup("Finalise INV-001", "POST", "/invoices/inv-001/finalize", {});
   marks.afterInv001 = w.entryCount();
-  await w.setup(`Event 6: fair cash banked, ${rs(RS(12_000))} moved from Cash to HDFC on ${d("2025-10-03")}`, "POST", "/internal-transfers",
+  await w.setup(`Event 6: project cash banked, ${rs(RS(12_000))} moved from Cash to HDFC on ${d("2025-10-03")}`, "POST", "/internal-transfers",
     { businessId: w.businessId, date: "2025-10-03", fromAccount: "CASH", toAccount: hdfc, amountPaise: RS(12_000), memo: "Fair cash banked" });
   marks.afterEvent6 = w.entryCount();
   await w.setup(`Event 7: the opening balance owed to Om Publishers paid in cash, ${rs(RS(3_000))}, ${d("2025-10-06")}`, "POST", `/opening-supplier-balances/${openOm}/settlements`,
@@ -101,19 +101,19 @@ async function buildOctoberUntilCharges(w: World): Promise<Built> {
     splits: [{ accountCode: "PRINTING", amountPaise: RS(1_000) }, { accountCode: "INPUT_CGST", amountPaise: RS(90) }, { accountCode: "INPUT_SGST", amountPaise: RS(90) }],
     partyName: "Printing House", paymentMode: "UPI", confirm: true,
   });
-  await w.setup(`Event 14: fair cash sale INV-002, 30 Novel A at ${rs(RS(200))}, ${d("2025-10-21")}`, "POST", "/invoices", {
-    id: "inv-002", businessId: w.businessId, customerId: sunrise, buyerName: "Walk-in buyer", paymentAccount: "CASH", moneyAccount: "CASH", fairId: fair,
+  await w.setup(`Event 14: project cash sale INV-002, 30 Novel A at ${rs(RS(200))}, ${d("2025-10-21")}`, "POST", "/invoices", {
+    id: "inv-002", businessId: w.businessId, customerId: sunrise, buyerName: "Walk-in buyer", paymentAccount: "CASH", moneyAccount: "CASH", projectId: project,
     invoiceDate: "2025-10-21", taxType: "NONE", taxRateBasisPoints: 0, lines: [{ itemId: novel, description: "Novel A", quantity: 30, unitPricePaise: RS(200) }],
   });
   await w.setup("Finalise INV-002", "POST", "/invoices/inv-002/finalize", {});
-  await w.setup(`Event 15: fair cash sale INV-003, 50 Notebooks at ${rs(RS(40))} plus 18% GST, ${d("2025-10-21")}`, "POST", "/invoices", {
-    id: "inv-003", businessId: w.businessId, customerId: sunrise, buyerName: "Walk-in buyer", paymentAccount: "CASH", moneyAccount: "CASH", fairId: fair,
+  await w.setup(`Event 15: project cash sale INV-003, 50 Notebooks at ${rs(RS(40))} plus 18% GST, ${d("2025-10-21")}`, "POST", "/invoices", {
+    id: "inv-003", businessId: w.businessId, customerId: sunrise, buyerName: "Walk-in buyer", paymentAccount: "CASH", moneyAccount: "CASH", projectId: project,
     invoiceDate: "2025-10-21", taxType: "CGST_SGST", taxRateBasisPoints: 1800, lines: [{ itemId: notebook, description: "Notebook", quantity: 50, unitPricePaise: RS(40) }],
   });
   await w.setup("Finalise INV-003", "POST", "/invoices/inv-003/finalize", {});
-  const exp = (await w.setup(`Event 16: fair stall rent paid in cash ${rs(RS(2_000))} plus 18% GST, ${d("2025-10-21")}`, "POST", "/expenses", {
+  const exp = (await w.setup(`Event 16: project stall rent paid in cash ${rs(RS(2_000))} plus 18% GST, ${d("2025-10-21")}`, "POST", "/expenses", {
     businessId: w.businessId, number: "EXP-001", expenseDate: "2025-10-21", description: "Fair stall rent", amountPaise: RS(2_000),
-    paymentAccount: "CASH", moneyAccount: "CASH", taxType: "CGST_SGST", taxRateBasisPoints: 1800, fairId: fair,
+    paymentAccount: "CASH", moneyAccount: "CASH", taxType: "CGST_SGST", taxRateBasisPoints: 1800, projectId: project,
   })).id;
   await w.setup("Finalise the stall rent expense", "POST", `/expenses/${exp}/finalize`, {});
   await w.setup(`Event 17: 5 Novel A returned on INV-002 and ${rs(RS(1_000))} given back in cash, ${d("2025-10-22")} (credit note and refund together)`, "POST", "/credit-notes/return-and-refund", {
@@ -122,7 +122,7 @@ async function buildOctoberUntilCharges(w: World): Promise<Built> {
   });
   fifoBeforeInv004 = await w.read('FIFO stock layers as at 22 Oct 2025, before INV-004 is made', '/reports/inventory-valuation-detail?asAtDate=2025-10-22');
   await w.setup(`Event 18: INV-004 to Sunrise School on credit, 20 Novel A at ${rs(RS(250))}, ${d("2025-10-22")}`, "POST", "/invoices", {
-    id: "inv-004", businessId: w.businessId, customerId: sunrise, paymentAccount: "RECEIVABLES", fairId: fair,
+    id: "inv-004", businessId: w.businessId, customerId: sunrise, paymentAccount: "RECEIVABLES", projectId: project,
     invoiceDate: "2025-10-22", taxType: "NONE", taxRateBasisPoints: 0, lines: [{ itemId: novel, description: "Novel A", quantity: 20, unitPricePaise: RS(250) }],
   });
   await w.setup("Finalise INV-004", "POST", "/invoices/inv-004/finalize", {});
@@ -136,7 +136,7 @@ async function buildOctoberUntilCharges(w: World): Promise<Built> {
   // Event 22 (31 Oct)
   await w.setup(`Event 22: the ${d("2025-10-25")} payment of ${rs(RS(5_000))} cancelled by reversal (today is ${d("2025-10-31")})`, "POST", `/payments/${pay}/cancel`, { reason: "Recorded in error" });
   // Event 23 (the 354 bank charges) is NOT done here: the cards post it themselves.
-  return { hdfc, cashAccount: "CASH", fy, fair, raman, sunrise, om, pb001, marks, fifoBeforeInv004 };
+  return { hdfc, cashAccount: "CASH", fy, project, raman, sunrise, om, pb001, marks, fifoBeforeInv004 };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -431,7 +431,7 @@ card("TST-R12-5", async (rec) => {
   const w = rec.world("2025-10-31");
   try {
     rec.how("API (a cheque payment recorded by hand, matched to a bank statement line, then cancelled from its own document)");
-    await w.company("Fair Books");
+    await w.company("Project Books");
     await w.setup("Add the financial year 2025-26", "POST", "/financial-years", { businessId: w.businessId, startsOn: "2025-04-01", endsOn: "2026-03-31" });
     const hdfc = await w.bank("HDFC Current");
     await w.setup("Opening balances at 1 Oct 2025: HDFC Rs 50,000", "POST", "/opening-balances",

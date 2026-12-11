@@ -30,7 +30,7 @@ function Fact({ label, children }: { label: string; children: string }): ReactEl
 export function InvoiceDocument(props: {
   invoice: InvoiceDetail;
   customerName: string | undefined;
-  fairName: string | undefined;
+  projectName: string | undefined;
   accountWords: string;
   modeWords: string;
 }): ReactElement {
@@ -55,7 +55,7 @@ export function InvoiceDocument(props: {
       </header>
       <dl className="m-0 flex flex-wrap gap-ds-6">
         <Fact label="Customer">{props.customerName ?? "—"}</Fact>
-        {props.fairName !== undefined && <Fact label="Fair">{props.fairName}</Fact>}
+        {props.projectName !== undefined && <Fact label="Project">{props.projectName}</Fact>}
         {buyer !== "" && <Fact label="Buyer">{buyer}</Fact>}
       </dl>
 

@@ -52,20 +52,20 @@ describe("inactivating a master is refused while anything is open on it", () => 
     }
   });
 
-  it("fair: needs a passed end date; customer hosting an active fair cannot go inactive", () => {
+  it("project: needs a passed end date; customer hosting an active project cannot go inactive", () => {
     const { repository, companyId, customerId } = setup();
     try {
-      const noEnd = repository.createFair({ companyId, hostCustomerId: customerId, name: "No end" });
-      expect(() => repository.setFairActive(noEnd, false)).toThrow("no end date");
-      const future = repository.createFair({ companyId, hostCustomerId: customerId, name: "Future", endsAt: "2027-01-01" });
-      expect(() => repository.setFairActive(future, false)).toThrow("has not ended yet");
-      const over = repository.createFair({ companyId, hostCustomerId: customerId, name: "Over", endsAt: "2025-01-01" });
+      const noEnd = repository.createProject({ companyId, customerId: customerId, name: "No end" });
+      expect(() => repository.setProjectActive(noEnd, false)).toThrow("no end date");
+      const future = repository.createProject({ companyId, customerId: customerId, name: "Future", endsAt: "2027-01-01" });
+      expect(() => repository.setProjectActive(future, false)).toThrow("has not ended yet");
+      const over = repository.createProject({ companyId, customerId: customerId, name: "Over", endsAt: "2025-01-01" });
       expect(() => repository.setCustomerActive(customerId, false)).toThrow("cannot be made inactive yet");
-      repository.setFairActive(over, false);
-      expect(repository.listFairs(companyId, { activeOnly: true }).map((f) => f.id)).not.toContain(over);
-      expect(repository.listFairs(companyId).map((f) => f.id)).toContain(over);
-      repository.setFairActive(over, true);
-      expect(repository.listFairs(companyId, { activeOnly: true }).map((f) => f.id)).toContain(over);
+      repository.setProjectActive(over, false);
+      expect(repository.listProjects(companyId, { activeOnly: true }).map((f) => f.id)).not.toContain(over);
+      expect(repository.listProjects(companyId).map((f) => f.id)).toContain(over);
+      repository.setProjectActive(over, true);
+      expect(repository.listProjects(companyId, { activeOnly: true }).map((f) => f.id)).toContain(over);
     } finally {
       repository.close();
     }

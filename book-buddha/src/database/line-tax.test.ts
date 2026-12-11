@@ -715,7 +715,7 @@ describe("I-2 rate tags survive every cancel path, and the report counts", () =>
     try {
       finalizedInvoice(w, "inv1", HAND_LINES);
       expect(w.repository.getSalesByCustomer().totals.invoicedPaise).toBe(RS(1079.29));
-      expect(w.repository.getFairSales()).toEqual([]);
+      expect(w.repository.getProjectSales()).toEqual([]);
       expect(w.repository.getProfitAndLoss().totalIncomePaise ?? w.repository.getProfitAndLoss()).toBeDefined();
     } finally {
       w.repository.close();

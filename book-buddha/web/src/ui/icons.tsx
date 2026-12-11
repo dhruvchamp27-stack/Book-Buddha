@@ -38,7 +38,7 @@ export const ChallansIcon = make(<><path d="M3 6h11v10H3z" /><path d="M14 10h4l3
 export const RecurringIcon = make(<><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8" /><path d="M4 4v4h4" /><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16" /><path d="M20 20v-4h-4" /></>);
 export const PaymentsIcon = make(<><rect x="3" y="6" width="18" height="13" rx="2" /><path d="M3 10h18" /><path d="M16 15h2" /></>);
 export const StockIcon = make(<><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z" /><path d="M3 7.5 12 12l9-4.5" /><path d="M12 12v9" /></>);
-export const FairsIcon = make(<><path d="M12 3 3 20h18z" /><path d="M12 3v17" /><path d="M9 20l3-6 3 6" /></>);
+export const ProjectsIcon = make(<><path d="M12 3 3 20h18z" /><path d="M12 3v17" /><path d="M9 20l3-6 3 6" /></>);
 export const BillsIcon = make(<><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" /><path d="M9 8h6M9 12h6" /></>);
 export const PurchaseOrdersIcon = make(<><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4V3h6v1" /><path d="M9 10h6M9 14h6M9 18h3" /></>);
 export const ReportsIcon = make(<><path d="M4 20h16" /><path d="M7 16v-5M12 16V6M17 16v-8" /></>);

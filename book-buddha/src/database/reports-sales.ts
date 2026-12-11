@@ -1,6 +1,6 @@
 import type Database from "better-sqlite3";
 import { RepositoryValidationError } from "./errors.js";
-import { assertReportFairExists, reportConditions } from "./report-filters-sql.js";
+import { assertReportProjectExists, reportConditions } from "./report-filters-sql.js";
 
 /**
  * R7 part one: the sales and credit-note reports (spec section 13).
@@ -21,13 +21,13 @@ import { assertReportFairExists, reportConditions } from "./report-filters-sql.j
  *   - everything is dated and filtered on journal_entries.entry_date (the transaction date),
  *     never on created_at (the posting timestamp).
  *
- * FILTERS are applied in SQL. `reportConditions` (alias `je`) supplies business, fair and dates;
+ * FILTERS are applied in SQL. `reportConditions` (alias `je`) supplies business, project and dates;
  * customer and item are added here as further bound conditions in the same shape.
  */
 
 export interface SalesReportFilter {
   readonly businessId?: string;
-  readonly fairId?: string;
+  readonly projectId?: string;
   readonly customerId?: string;
   readonly fromDate?: string;
   readonly toDate?: string;
@@ -46,7 +46,7 @@ export interface SalesTotals {
 
 export interface SalesByCustomerRow extends SalesTotals { readonly customerId: string | null; readonly customerName: string }
 export interface SalesByBusinessRow extends SalesTotals { readonly businessId: string | null; readonly businessName: string }
-export interface SalesByFairRow extends SalesTotals { readonly fairId: string | null; readonly fairName: string }
+export interface SalesByProjectRow extends SalesTotals { readonly projectId: string | null; readonly projectName: string }
 export interface SalesByTaxRow extends SalesTotals {
   /** NONE, CGST_SGST, IGST (an invoice with a zero rate is NONE) or UNATTRIBUTED (no invoice behind the entry). */
   readonly taxType: string;
@@ -73,7 +73,7 @@ export interface CreditNoteReportRow {
   readonly customerId: string;
   readonly customerName: string;
   readonly businessId: string | null;
-  readonly fairId: string | null;
+  readonly projectId: string | null;
   readonly taxablePaise: number;
   readonly taxPaise: number;
   /** Everything the note takes off the books, GST included. */
@@ -141,11 +141,11 @@ function refuseItemFilter(reportName: string, filter: object): void {
 }
 
 /**
- * reportConditions (business, fair, dates - all on `je`) plus extra fixed conditions and their
+ * reportConditions (business, project, dates - all on `je`) plus extra fixed conditions and their
  * parameters, in that order. reportConditions validates the dates, so none of that is repeated here.
  */
 function withConditions(db: Database.Database, filter: SalesReportFilter, extras: ReadonlyArray<{ sql: string; param?: string }>): { where: string; params: string[] } {
-  assertReportFairExists(db, filter.fairId);
+  assertReportProjectExists(db, filter.projectId);
   const base = reportConditions(filter);
   const sql = extras.map((extra) => extra.sql);
   const params = [...base.params, ...extras.flatMap((extra) => (extra.param === undefined ? [] : [extra.param]))];
@@ -250,16 +250,16 @@ export function salesByBusiness(db: Database.Database, filter: SalesReportFilter
   return { rows, totals: sumTotals(rows) };
 }
 
-/** Net sales per fair, with sales that carry no fair shown as their own "(No fair)" row, last. */
-export function salesByFair(db: Database.Database, filter: SalesReportFilter = {}): SalesReport<SalesByFairRow> {
-  refuseItemFilter("Sales by fair", filter);
+/** Net sales per project, with sales that carry no project shown as their own "(No project)" row, last. */
+export function salesByProject(db: Database.Database, filter: SalesReportFilter = {}): SalesReport<SalesByProjectRow> {
+  refuseItemFilter("Sales by project", filter);
   const rows = aggregate(db, filter, {
-    select: "je.fair_id AS group_id, COALESCE(f.name, '(No fair)') AS group_name",
-    joins: "LEFT JOIN fairs f ON f.id = je.fair_id",
-    groupBy: "je.fair_id",
-    orderBy: "je.fair_id IS NULL, group_name, je.fair_id",
+    select: "je.project_id AS group_id, COALESCE(f.name, '(No project)') AS group_name",
+    joins: "LEFT JOIN projects f ON f.id = je.project_id",
+    groupBy: "je.project_id",
+    orderBy: "je.project_id IS NULL, group_name, je.project_id",
     includeTax: false,
-  }).map((row) => ({ fairId: row.group_id, fairName: row.group_name ?? "(No fair)", ...totalsOf(row) }));
+  }).map((row) => ({ projectId: row.group_id, projectName: row.group_name ?? "(No project)", ...totalsOf(row) }));
   return { rows, totals: sumTotals(rows) };
 }
 
@@ -308,7 +308,7 @@ interface NoteRow {
   refundable_paise: number;
   entry_date: string;
   business_id: string | null;
-  fair_id: string | null;
+  project_id: string | null;
   invoice_id: string;
   invoice_number: string;
   customer_id: string;
@@ -340,7 +340,7 @@ export function creditNoteReport(db: Database.Database, filter: CreditNoteReport
     `(SELECT COALESCE(SUM(${expression}), 0) FROM journal_lines jl JOIN chart_accounts ca ON ca.code = jl.account WHERE jl.journal_entry_id = je.id AND ${test})`;
   const rows = (db.prepare(
     `SELECT cn.id, cn.number, cn.status, cn.reason, cn.refundable_paise,
-            je.entry_date, je.business_id, je.fair_id,
+            je.entry_date, je.business_id, je.project_id,
             i.id AS invoice_id, i.number AS invoice_number, i.customer_id, c.name AS customer_name,
             -- what was credited back: the debits, less any round-off the note CREDITED (a negative invoice round-off)
             (SELECT COALESCE(SUM(jl.debit_paise), 0) - COALESCE(SUM(CASE WHEN jl.account = 'ROUND_OFF' THEN jl.credit_paise ELSE 0 END), 0)
@@ -366,7 +366,7 @@ export function creditNoteReport(db: Database.Database, filter: CreditNoteReport
     customerId: row.customer_id,
     customerName: row.customer_name,
     businessId: row.business_id,
-    fairId: row.fair_id,
+    projectId: row.project_id,
     taxablePaise: row.taxable_paise,
     taxPaise: row.tax_paise,
     valuePaise: row.value_paise,
@@ -469,10 +469,10 @@ export interface SalesByItemRow {
  *
  * Unlike every other report in this file this one reads DOCUMENT LINES, not the journal, because
  * the journal has no item dimension (see the file header). To keep it in the same world as the
- * journal reports, its business, fair and date filters come from the invoice's OWN POSTED ENTRY,
- * joined as `je` - so `sales-by-item?fairId=X` covers exactly the invoices that
- * `sales-by-fair?fairId=X` counts, rather than a second, privately-invented idea of which
- * invoices belong to a fair.
+ * journal reports, its business, project and date filters come from the invoice's OWN POSTED ENTRY,
+ * joined as `je` - so `sales-by-item?projectId=X` covers exactly the invoices that
+ * `sales-by-project?projectId=X` counts, rather than a second, privately-invented idea of which
+ * invoices belong to a project.
  *
  * An invoice posts up to TWO entries (the sale, and COGS when a line tracks stock) under the same
  * source_id with the same dimensions, so they are collapsed with GROUP BY source_id before the
@@ -499,7 +499,7 @@ export function salesByItem(db: Database.Database, filter: CreditNoteReportFilte
             SUM(il.quantity) AS quantity, SUM(il.quantity * il.unit_price_paise) AS sales_paise
        FROM invoice_lines il
        JOIN invoices inv ON inv.id = il.invoice_id
-       JOIN (SELECT source_id AS id, MIN(entry_date) AS entry_date, business_id, fair_id
+       JOIN (SELECT source_id AS id, MIN(entry_date) AS entry_date, business_id, project_id
                FROM journal_entries
               WHERE source_type = 'INVOICE' AND is_reversal = 0
               GROUP BY source_id) je ON je.id = inv.id
@@ -525,7 +525,7 @@ export function salesByItem(db: Database.Database, filter: CreditNoteReportFilte
   for (const row of salesReturnReport(db, filter).byItem) {
     const key = keyOf(row.itemId, row.itemName);
     // A return whose item was never invoiced inside the filter still belongs in the report: it is
-    // stock coming back. Dropping it would hide a return behind a date or fair filter.
+    // stock coming back. Dropping it would hide a return behind a date or project filter.
     const existing = merged.get(key) ?? { itemId: row.itemId, itemName: row.itemName, quantity: 0, salesPaise: 0, returnedQuantity: 0, returnsPaise: 0 };
     merged.set(key, { ...existing, returnedQuantity: existing.returnedQuantity + row.quantity, returnsPaise: existing.returnsPaise + row.valuePaise });
   }

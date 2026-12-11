@@ -109,8 +109,11 @@ describe("v11 rebuild over a realistic chart", () => {
     expect(chartIndexesBefore.length).toBeGreaterThan(0);
 
     // The real path: the whole list, so v11 runs from runMigrations like it will for the owner.
-    const ran = runMigrations(db, migrations);
-    expect(ran).toEqual(migrations.filter((m) => m.version > 10).map((m) => m.version));
+    // Up to v47: v48 renames fair_id and INTER_FAIR_CLEARING and has its own test, so the byte-identical
+    // comparison of the ledger below is about v11 and the migrations after it, not the project rename.
+    const to47 = migrations.filter((m) => m.version <= 47);
+    const ran = runMigrations(db, to47);
+    expect(ran).toEqual(to47.filter((m) => m.version > 10).map((m) => m.version));
 
     // Rebuilt: the widened CHECK is present.
     expect(tableSql("chart_accounts")).toContain("'CUSTOMER_CREDITS'");
@@ -133,7 +136,8 @@ describe("v11 rebuild over a realistic chart", () => {
     // DERIVED, not a literal: the literal went stale at v13 and would again at every later
     // migration that adds an account, and said nothing about v11. It stays an exact comparison.
     const addedCodes = rowsAfter.filter((r) => !rowsBefore.some((b) => b.code === r.code)).map((r) => r.code);
-    const expectedAdded = SEED_ACCOUNTS.map((a) => a.code).filter((c) => !V9_SEED_ACCOUNTS.some((a) => a.code === c));
+    // SEED_ACCOUNTS is the chart after v48; this database stops at v47, where the clearing account still has its old code.
+    const expectedAdded = SEED_ACCOUNTS.map((a) => (a.code === "INTER_PROJECT_CLEARING" ? "INTER_FAIR_CLEARING" : a.code)).filter((c) => !V9_SEED_ACCOUNTS.some((a) => a.code === c));
     expect(expectedAdded).toContain("CUSTOMER_CREDITS"); // guard: the derivation is not vacuously empty
     expect(addedCodes.sort()).toEqual([...expectedAdded].sort());
 

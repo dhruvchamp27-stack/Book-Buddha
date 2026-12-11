@@ -13,8 +13,8 @@ import { StickyActionBar } from "@/components/ui/sticky-action-bar";
 import { Textarea } from "@/components/ui/textarea";
 import { useBusinessesQuery, useCurrentBusiness } from "../../../app/BusinessSwitcher.js";
 import { ApiError, apiGet } from "../../../lib/api.js";
-import { useBankAccounts, useDebounced, useFairs, useItemOptions, usePaymentModes } from "../../invoices/editor/editor-api.js";
-import { FairPicker } from "../../invoices/editor/FairPicker.js";
+import { useBankAccounts, useDebounced, useProjects, useItemOptions, usePaymentModes } from "../../invoices/editor/editor-api.js";
+import { ProjectPicker } from "../../invoices/editor/ProjectPicker.js";
 import { TAX_TYPE_LABELS, type LineState, type TaxType } from "../../invoices/editor/form-state.js";
 import { LineItemsGrid } from "../../invoices/editor/LineItemsGrid.js";
 import { PartyPicker } from "../../invoices/editor/PartyPicker.js";
@@ -62,7 +62,7 @@ function BillEditor({ today, initialBusinessId }: { today: string; initialBusine
   const [params] = useSearchParams();
   const { companyId, businessId: currentBusiness } = useCurrentBusiness();
   const [form, setForm] = useState<BillForm>(() =>
-    newBillForm({ businessId: initialBusinessId, today, supplierId: params.get("supplierId") ?? "", fairId: params.get("fairId") ?? "" }),
+    newBillForm({ businessId: initialBusinessId, today, supplierId: params.get("supplierId") ?? "", projectId: params.get("projectId") ?? "" }),
   );
   const [baseline, setBaseline] = useState(() => JSON.stringify(form));
   const [errors, setErrors] = useState<Errors>({});
@@ -89,7 +89,7 @@ function BillEditor({ today, initialBusinessId }: { today: string; initialBusine
   }, [focusId]);
 
   const suppliers = useSuppliers(companyId).data ?? [];
-  const fairs = useFairs(companyId).data ?? [];
+  const projects = useProjects(companyId).data ?? [];
   const items = useItemOptions(companyId).data ?? [];
   const banks = useBankAccounts(companyId).data ?? [];
   const modes = usePaymentModes(companyId).data ?? [];
@@ -229,7 +229,7 @@ function BillEditor({ today, initialBusinessId }: { today: string; initialBusine
             id="bill-due" label="Due date" value={form.dueDate} today={today} min={form.billDate || undefined}
             error={errors["bill-due"]} onChange={(iso) => iso !== form.dueDate && patch({ dueDate: iso })}
           />
-          <FairPicker id="bill-fair" fairs={fairs} value={form.fairId} onChange={(fairId) => patch({ fairId })} />
+          <ProjectPicker id="bill-project" projects={projects} value={form.projectId} onChange={(projectId) => patch({ projectId })} />
           <div className="flex w-[200px] flex-col gap-1">
             <label htmlFor="bill-tax-type" className="text-small text-text-muted">GST</label>
             <Select id="bill-tax-type" value={form.taxType} onChange={(e) => { setTaxNote(false); patch({ taxType: e.target.value as TaxType }); }}>

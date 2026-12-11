@@ -712,7 +712,7 @@ card("TST-A2-11", async (rec) => {
     await w.setup("Create ledger account Printing", "POST", "/accounts", { companyId: w.companyId, code: "PRINTING", name: "Printing", type: "EXPENSE" });
     await w.setup("Create ledger account Bank Charges", "POST", "/accounts", { companyId: w.companyId, code: "BANK_CHARGES", name: "Bank Charges", type: "EXPENSE" });
     const hdfc = await w.bank("HDFC Current");
-    const fair = await w.setup("Create the Pune Book Fair (host: Sunrise School)", "POST", "/fairs", { companyId: w.companyId, hostCustomerId: sunrise, name: "Pune Book Fair", startsAt: "2025-10-20", endsAt: "2025-10-22" });
+    const project = await w.setup("Create the Pune Book Fair (host: Sunrise School)", "POST", "/projects", { companyId: w.companyId, customerId: sunrise, name: "Pune Book Fair", startsAt: "2025-10-20", endsAt: "2025-10-22" });
 
     const ev = async (label: string, fn: () => Promise<void>): Promise<void> => {
       const m = w.entryCount();
@@ -741,7 +741,7 @@ card("TST-A2-11", async (rec) => {
       });
       await w.setup("Finalise INV-001", "POST", `/invoices/${inv1.id}/finalize`, {});
     });
-    await ev("Event 6: fair cash banked", async () => {
+    await ev("Event 6: project cash banked", async () => {
       await w.setup("Event 6 (3 Oct): Internal Transfer Cash to HDFC, Rs 12,000", "POST", "/internal-transfers", { businessId: w.businessId, date: "2025-10-03", fromAccount: "CASH", toAccount: hdfc, amountPaise: RS(12_000), memo: "Fair cash banked" });
     });
     await ev("Event 7: opening supplier balance paid", async () => {
@@ -796,23 +796,23 @@ card("TST-A2-11", async (rec) => {
       });
     });
     await ev("Event 14: INV-002", async () => {
-      await w.setup("Event 14 (21 Oct): draft INV-002, fair walk-in paid in cash, 30 Novel A at Rs 200", "POST", "/invoices", {
-        id: "inv-002", businessId: w.businessId, customerId: sunrise, buyerName: "Walk-in buyer", paymentAccount: "CASH", moneyAccount: "CASH", fairId: fair.id,
+      await w.setup("Event 14 (21 Oct): draft INV-002, project walk-in paid in cash, 30 Novel A at Rs 200", "POST", "/invoices", {
+        id: "inv-002", businessId: w.businessId, customerId: sunrise, buyerName: "Walk-in buyer", paymentAccount: "CASH", moneyAccount: "CASH", projectId: project.id,
         invoiceDate: "2025-10-21", taxType: "NONE", taxRateBasisPoints: 0, lines: [{ itemId: novel, description: "Novel A", quantity: 30, unitPricePaise: RS(200) }],
       });
       await w.setup("Finalise INV-002", "POST", "/invoices/inv-002/finalize", {});
     });
     await ev("Event 15: INV-003", async () => {
-      await w.setup("Event 15 (21 Oct): draft INV-003, fair walk-in paid in cash, 50 Notebooks at Rs 40 + 18% GST", "POST", "/invoices", {
-        id: "inv-003", businessId: w.businessId, customerId: sunrise, buyerName: "Walk-in buyer", paymentAccount: "CASH", moneyAccount: "CASH", fairId: fair.id,
+      await w.setup("Event 15 (21 Oct): draft INV-003, project walk-in paid in cash, 50 Notebooks at Rs 40 + 18% GST", "POST", "/invoices", {
+        id: "inv-003", businessId: w.businessId, customerId: sunrise, buyerName: "Walk-in buyer", paymentAccount: "CASH", moneyAccount: "CASH", projectId: project.id,
         invoiceDate: "2025-10-21", taxType: "CGST_SGST", taxRateBasisPoints: 1800, lines: [{ itemId: notebook, description: "Notebook", quantity: 50, unitPricePaise: RS(40) }],
       });
       await w.setup("Finalise INV-003", "POST", "/invoices/inv-003/finalize", {});
     });
     await ev("Event 16: stall rent", async () => {
-      const exp = await w.setup("Event 16 (21 Oct): draft EXP-001 fair stall rent paid in cash, Rs 2,000 + 18% GST", "POST", "/expenses", {
+      const exp = await w.setup("Event 16 (21 Oct): draft EXP-001 project stall rent paid in cash, Rs 2,000 + 18% GST", "POST", "/expenses", {
         businessId: w.businessId, number: "EXP-001", expenseDate: "2025-10-21", description: "Fair stall rent", amountPaise: RS(2_000), paymentAccount: "CASH", moneyAccount: "CASH",
-        taxType: "CGST_SGST", taxRateBasisPoints: 1800, fairId: fair.id,
+        taxType: "CGST_SGST", taxRateBasisPoints: 1800, projectId: project.id,
       });
       await w.setup("Finalise EXP-001", "POST", `/expenses/${exp.id}/finalize`, {});
     });
@@ -826,8 +826,8 @@ card("TST-A2-11", async (rec) => {
     w.journalsSince(m17, "Event 17: Return and refund now");
     if (cn.ok) rec.got("Event 17: credit note balance", paiseFields(cn.body.balance));
     await ev("Event 18: INV-004", async () => {
-      await w.setup("Event 18 (22 Oct): draft INV-004 to Sunrise School on credit at the fair, 20 Novel A at Rs 250", "POST", "/invoices", {
-        id: "inv-004", businessId: w.businessId, customerId: sunrise, paymentAccount: "RECEIVABLES", fairId: fair.id,
+      await w.setup("Event 18 (22 Oct): draft INV-004 to Sunrise School on credit at the project, 20 Novel A at Rs 250", "POST", "/invoices", {
+        id: "inv-004", businessId: w.businessId, customerId: sunrise, paymentAccount: "RECEIVABLES", projectId: project.id,
         invoiceDate: "2025-10-22", taxType: "NONE", taxRateBasisPoints: 0, lines: [{ itemId: novel, description: "Novel A", quantity: 20, unitPricePaise: RS(250) }],
       });
       await w.setup("Finalise INV-004", "POST", "/invoices/inv-004/finalize", {});

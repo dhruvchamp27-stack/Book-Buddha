@@ -10,9 +10,9 @@ import { stockMovementReport, transactionDetailByAccount, transactionListByDate 
  * THE WORKED WORLD (Rs). Items: Atlas and Banyan, both stock-tracked. Only `Date` is faked.
  *   01 Mar  Opening stock: Atlas 10 @ 50 = 500 (Books A), Banyan 5 @ 20 = 100 (Books B)
  *   05 Mar  Purchase of Atlas 5 @ 60                            (stock only - the bill posts GL)
- *   10 Mar  INV-S1  Alpha, Books A, Fair One: 4 Atlas @ 100 = 400. Cost 4 x 50 = 200.
- *   11 Mar  INV-S2  Beta, Books B, no fair:   2 Banyan @ 40 = 80.  Cost 2 x 20 = 40.
- *   12 Mar  Adjustment: +2 Atlas @ 55 = 110, Books A, tagged Fair One. Alpha pays 150 on INV-S1.
+ *   10 Mar  INV-S1  Alpha, Books A, Project One: 4 Atlas @ 100 = 400. Cost 4 x 50 = 200.
+ *   11 Mar  INV-S2  Beta, Books B, no project:   2 Banyan @ 40 = 80.  Cost 2 x 20 = 40.
+ *   12 Mar  Adjustment: +2 Atlas @ 55 = 110, Books A, tagged Project One. Alpha pays 150 on INV-S1.
  *   15 Mar  CN-S1 on INV-S1 returns 1 Atlas @ 100 (stock back at its cost of 50).
  * TEN journal entries result: invoice + cost for each sale, the payment, the note + its stock
  * (seven), and - new in R4c - the two opening-stock entries and the adjustment. A bare PURCHASE
@@ -38,11 +38,11 @@ function world() {
   const beta = repository.createCustomer({ companyId, name: "Beta School" });
   const atlas = repository.createItem({ companyId, name: "Atlas", unit: "each", trackStock: true });
   const banyan = repository.createItem({ companyId, name: "Banyan", unit: "each", trackStock: true });
-  const fair1 = repository.createFair({ companyId, hostCustomerId: alpha, name: "Fair One" });
-  const invoice = (id: string, businessId: string, customerId: string, itemId: string, quantity: number, unit: number, date: string, fairId?: string): void => {
+  const project1 = repository.createProject({ companyId, customerId: alpha, name: "Project One" });
+  const invoice = (id: string, businessId: string, customerId: string, itemId: string, quantity: number, unit: number, date: string, projectId?: string): void => {
     repository.saveDraft({
       id, number: id, businessId, customerId, invoiceDate: date, status: "DRAFT", paymentAccount: "RECEIVABLES",
-      taxType: "NONE", taxRateBasisPoints: 0, ...(fairId === undefined ? {} : { fairId }),
+      taxType: "NONE", taxRateBasisPoints: 0, ...(projectId === undefined ? {} : { projectId }),
       lines: [{ itemId, description: "Goods", quantity, unitPricePaise: PAISE(unit) }],
     });
     repository.finalizeInvoice(id);
@@ -58,11 +58,11 @@ function world() {
     .prepare("INSERT INTO stock_movements (id, item_id, source_id, movement_type, quantity_delta, unit_cost_paise, occurred_at) VALUES ('legacy-purchase', ?, NULL, 'PURCHASE', 5, ?, ?)")
     .run(atlas, PAISE(60), new Date().toISOString());
   at("2026-03-10");
-  invoice("INV-S1", bizA, alpha, atlas, 4, 100, "2026-03-10", fair1);
+  invoice("INV-S1", bizA, alpha, atlas, 4, 100, "2026-03-10", project1);
   at("2026-03-11");
   invoice("INV-S2", bizB, beta, banyan, 2, 40, "2026-03-11");
   at("2026-03-12");
-  repository.addStockMovement({ itemId: atlas, movementType: "ADJUSTMENT", quantity: 2, unitCostPaise: PAISE(55), fairId: fair1, businessId: bizA });
+  repository.addStockMovement({ itemId: atlas, movementType: "ADJUSTMENT", quantity: 2, unitCostPaise: PAISE(55), projectId: project1, businessId: bizA });
   repository.recordPayment("INV-S1", PAISE(150), "2026-03-12");
   at("2026-03-15");
   repository.saveCreditNote({
@@ -70,7 +70,7 @@ function world() {
     lines: [{ itemId: atlas, description: "Returned", quantity: 1, unitPricePaise: PAISE(100) }],
   });
   repository.finalizeCreditNote("CN-S1");
-  return { repository, companyId, bizA, bizB, alpha, beta, atlas, banyan, fair1 };
+  return { repository, companyId, bizA, bizB, alpha, beta, atlas, banyan, project1 };
 }
 
 /** Wraps a database so every SELECT is recorded with its bound parameters and the rows SQLite handed back. */
@@ -107,22 +107,22 @@ describe("transactionListByDate", () => {
   it("lists every posted entry once, in date order, with its total value", () => {
     const w = world();
     const rows = transactionListByDate(w.repository.db);
-    expect(rows.map((r) => [r.date, r.entryId.replace(/payment-.*/, "payment-*").replace(/stock-movement-.*/, "stock-movement-*"), r.description, r.sourceType, r.businessName, r.fairName, r.totalPaise])).toEqual([
+    expect(rows.map((r) => [r.date, r.entryId.replace(/payment-.*/, "payment-*").replace(/stock-movement-.*/, "stock-movement-*"), r.description, r.sourceType, r.businessName, r.projectName, r.totalPaise])).toEqual([
       // R4c: opening stock and the recount now appear here, because they are now posted entries.
       // They are listed under the business they were entered for, on their own transaction date.
-      ["2026-03-01", "je-stock-movement-*", "Opening stock as at 2026-03-01", "STOCK_MOVEMENT", "Books A", "(No fair)", PAISE(500)],
-      ["2026-03-01", "je-stock-movement-*", "Opening stock as at 2026-03-01", "STOCK_MOVEMENT", "Books B", "(No fair)", PAISE(100)],
-      ["2026-03-10", "je-INV-S1", "Invoice INV-S1", "INVOICE", "Books A", "Fair One", PAISE(400)],
-      ["2026-03-10", "je-inventory-INV-S1", expect.any(String), "INVOICE", "Books A", "Fair One", PAISE(200)],
-      ["2026-03-11", "je-INV-S2", "Invoice INV-S2", "INVOICE", "Books B", "(No fair)", PAISE(80)],
-      ["2026-03-11", "je-inventory-INV-S2", expect.any(String), "INVOICE", "Books B", "(No fair)", PAISE(40)],
-      ["2026-03-12", "je-stock-movement-*", "Stock adjustment as at 2026-03-12", "STOCK_MOVEMENT", "Books A", "Fair One", PAISE(110)],
-      ["2026-03-12", "je-payment-*", expect.any(String), "INVOICE", "Books A", "Fair One", PAISE(150)],
-      ["2026-03-15", "je-credit-note-CN-S1", expect.any(String), "INVOICE", "Books A", "Fair One", PAISE(100)],
-      ["2026-03-15", "je-credit-note-inventory-CN-S1", expect.any(String), "INVOICE", "Books A", "Fair One", PAISE(50)],
+      ["2026-03-01", "je-stock-movement-*", "Opening stock as at 2026-03-01", "STOCK_MOVEMENT", "Books A", "(No project)", PAISE(500)],
+      ["2026-03-01", "je-stock-movement-*", "Opening stock as at 2026-03-01", "STOCK_MOVEMENT", "Books B", "(No project)", PAISE(100)],
+      ["2026-03-10", "je-INV-S1", "Invoice INV-S1", "INVOICE", "Books A", "Project One", PAISE(400)],
+      ["2026-03-10", "je-inventory-INV-S1", expect.any(String), "INVOICE", "Books A", "Project One", PAISE(200)],
+      ["2026-03-11", "je-INV-S2", "Invoice INV-S2", "INVOICE", "Books B", "(No project)", PAISE(80)],
+      ["2026-03-11", "je-inventory-INV-S2", expect.any(String), "INVOICE", "Books B", "(No project)", PAISE(40)],
+      ["2026-03-12", "je-stock-movement-*", "Stock adjustment as at 2026-03-12", "STOCK_MOVEMENT", "Books A", "Project One", PAISE(110)],
+      ["2026-03-12", "je-payment-*", expect.any(String), "INVOICE", "Books A", "Project One", PAISE(150)],
+      ["2026-03-15", "je-credit-note-CN-S1", expect.any(String), "INVOICE", "Books A", "Project One", PAISE(100)],
+      ["2026-03-15", "je-credit-note-inventory-CN-S1", expect.any(String), "INVOICE", "Books A", "Project One", PAISE(50)],
     ]);
     // Was rows[2] before R4c put the two opening-stock entries ahead of the invoices.
-    expect(rows[4]).toMatchObject({ businessId: w.bizB, fairId: null, isReversal: false, sourceId: "INV-S2" });
+    expect(rows[4]).toMatchObject({ businessId: w.bizB, projectId: null, isReversal: false, sourceId: "INV-S2" });
   });
 
   it("orders on the transaction date, not the posting timestamp", () => {
@@ -144,7 +144,7 @@ describe("transactionListByDate", () => {
     // 7 before R4c; the two opening-stock entries and the adjustment make 10.
     expect(by({})).toBe(10);
     expect(by({ businessId: w.bizB })).toBe(3); // + Banyan's opening stock
-    expect(by({ fairId: w.fair1 })).toBe(6); // + the adjustment, which is tagged Fair One
+    expect(by({ projectId: w.project1 })).toBe(6); // + the adjustment, which is tagged Project One
     expect(by({ customerId: w.beta })).toBe(2); // a customer filter cannot match stock entries
     expect(by({ customerId: w.alpha })).toBe(5);
     expect(by({ fromDate: "2026-03-12" })).toBe(4); // + the adjustment on 12 Mar
@@ -209,10 +209,10 @@ describe("transactionDetailByAccount", () => {
     expect(receivables?.openingBalancePaise).toBe(PAISE(480));
     expect(receivables?.rows.map((r) => r.balancePaise)).toEqual([PAISE(330), PAISE(230)]);
     expect(receivables?.closingBalancePaise).toBe(PAISE(230));
-    // The opening balance honours the other filters: Fair One only had 400 owed before 12 Mar.
-    const fairOne = transactionDetailByAccount(w.repository.db, { fromDate: "2026-03-12", fairId: w.fair1 });
-    expect(account(fairOne, "RECEIVABLES")?.openingBalancePaise).toBe(PAISE(400));
-    expect(account(fairOne, "RECEIVABLES")?.closingBalancePaise).toBe(PAISE(150));
+    // The opening balance honours the other filters: Project One only had 400 owed before 12 Mar.
+    const projectOne = transactionDetailByAccount(w.repository.db, { fromDate: "2026-03-12", projectId: w.project1 });
+    expect(account(projectOne, "RECEIVABLES")?.openingBalancePaise).toBe(PAISE(400));
+    expect(account(projectOne, "RECEIVABLES")?.closingBalancePaise).toBe(PAISE(150));
   });
 
   it("each filter narrows it; omitting every filter returns everything", () => {
@@ -223,7 +223,7 @@ describe("transactionDetailByAccount", () => {
     // 14 before R4c; the three new entries are two lines each, so 20.
     expect(all).toBe(20);
     expect(lines({ businessId: w.bizB })).toBe(6); // + Banyan's opening stock (2 lines)
-    expect(lines({ fairId: w.fair1 })).toBe(12); // + the adjustment, tagged Fair One
+    expect(lines({ projectId: w.project1 })).toBe(12); // + the adjustment, tagged Project One
     expect(lines({ customerId: w.beta })).toBe(4); // unchanged: no customer behind a stock entry
     expect(lines({ toDate: "2026-03-10" })).toBe(8); // + both opening entries on 1 Mar
     expect(lines({ fromDate: "2026-03-15" })).toBe(4);
@@ -233,9 +233,9 @@ describe("transactionDetailByAccount", () => {
     const w = world();
     w.repository.createAccount({ companyId: w.companyId, code: "TRAVEL", name: "Travel", type: "EXPENSE" });
     postJournalEntry(w.repository.db, {
-      id: "je-travel", sourceId: "INV-S1", description: "Fair travel", isReversal: false,
+      id: "je-travel", sourceId: "INV-S1", description: "Project travel", isReversal: false,
       lines: [{ account: "TRAVEL", debitPaise: PAISE(30), creditPaise: 0 }, { account: "CASH", debitPaise: 0, creditPaise: PAISE(30) }],
-    }, { businessId: w.bizA, entryDate: "2026-03-13", fairId: w.fair1 });
+    }, { businessId: w.bizA, entryDate: "2026-03-13", projectId: w.project1 });
     const groups = transactionDetailByAccount(w.repository.db);
     expect(account(groups, "TRAVEL")).toMatchObject({ accountName: "Travel", type: "EXPENSE", closingBalancePaise: PAISE(30) });
     expect(account(groups, "CASH")?.closingBalancePaise).toBe(PAISE(120));
@@ -250,7 +250,7 @@ describe("transactionDetailByAccount", () => {
     expect(detail?.params).toContain("2026-03-12");
     expect(detail?.params).toContain(w.alpha);
     expect(detail?.rows).toBe(shown);
-    // The opening-balance query is bounded by the same business/fair/customer scope but looks BEFORE the date.
+    // The opening-balance query is bounded by the same business/project/customer scope but looks BEFORE the date.
     const opening = probe.log.find((entry) => entry.sql.includes("je.entry_date < ?"));
     expect(opening?.params).toContain(w.alpha);
   });
@@ -283,7 +283,7 @@ describe("stockMovementReport", () => {
     const by = (f: Parameters<typeof stockMovementReport>[1]) => stockMovementReport(w.repository.db, f);
     expect(by({})).toHaveLength(7);
     expect(by({ itemId: w.banyan })).toHaveLength(2);
-    expect(by({ fairId: w.fair1 }).map((r) => r.movementType)).toEqual(["SALE", "ADJUSTMENT", "SALE_REVERSAL"]);
+    expect(by({ projectId: w.project1 }).map((r) => r.movementType)).toEqual(["SALE", "ADJUSTMENT", "SALE_REVERSAL"]);
     expect(by({ customerId: w.alpha }).map((r) => r.movementType)).toEqual(["SALE", "SALE_REVERSAL"]);
     expect(by({ customerId: w.beta }).map((r) => r.itemName)).toEqual(["Banyan"]);
     expect(by({ toDate: "2026-03-04" })).toHaveLength(2);

@@ -11,9 +11,9 @@ import { todayAt } from "./test-clock.js";
  * THE WORLD
  *   Atlas (tracked)  3 @ Rs 50.00 (opening, 2026-04-02) then 10 @ Rs 60.00 (2026-04-10)
  *   Design (service, not tracked)
- *   INV-1  Fair One  2026-05-10  Atlas 5 @ Rs 90 = Rs 450. FIFO: 3 @ 50 + 2 @ 60 = Rs 270 cost (TWO layers)
- *   INV-2  Fair Two  2026-06-10  Atlas 2 @ Rs 90 = Rs 180 (cost 2 @ 60 = Rs 120) + Design 1 @ Rs 1,000
- *   INV-3  no fair   2026-06-15  Atlas 1 @ Rs 90 (cost Rs 60) - then CANCELLED today. Counts for nothing.
+ *   INV-1  Project One  2026-05-10  Atlas 5 @ Rs 90 = Rs 450. FIFO: 3 @ 50 + 2 @ 60 = Rs 270 cost (TWO layers)
+ *   INV-2  Project Two  2026-06-10  Atlas 2 @ Rs 90 = Rs 180 (cost 2 @ 60 = Rs 120) + Design 1 @ Rs 1,000
+ *   INV-3  no project   2026-06-15  Atlas 1 @ Rs 90 (cost Rs 60) - then CANCELLED today. Counts for nothing.
  *   CN-1   on INV-1  2026-06-20  returns 2 Atlas, finalized. Stock goes back at the layers INV-1 took
  *                                them from: 2 @ Rs 50 = Rs 100. Revenue back: 2 @ Rs 90 = Rs 180.
  *   CN-2   on INV-2  2026-06-25  returns 1 Atlas (cost Rs 60), finalized, then CANCELLED. Its
@@ -37,17 +37,17 @@ function world() {
   const customerId = repository.createCustomer({ companyId, name: "Host School" });
   const atlas = repository.createItem({ companyId, name: "Atlas", unit: "each", trackStock: true });
   const design = repository.createItem({ companyId, name: "Design", unit: "job", trackStock: false });
-  const fair1 = repository.createFair({ companyId, hostCustomerId: customerId, name: "Fair One" });
-  const fair2 = repository.createFair({ companyId, hostCustomerId: customerId, name: "Fair Two" });
+  const project1 = repository.createProject({ companyId, customerId: customerId, name: "Project One" });
+  const project2 = repository.createProject({ companyId, customerId: customerId, name: "Project Two" });
 
   repository.addStockMovement({ itemId: atlas, movementType: "OPENING", quantity: 3, unitCostPaise: 5000, occurredOn: "2026-04-02", confirmBackdatedMonth: true });
   repository.addStockMovement({ itemId: atlas, movementType: "OPENING", quantity: 10, unitCostPaise: 6000, occurredOn: "2026-04-10", confirmBackdatedMonth: true });
 
-  const sell = (id: string, date: string, lines: Array<{ itemId: string; quantity: number; unitPricePaise: number }>, fairId?: string): void => {
+  const sell = (id: string, date: string, lines: Array<{ itemId: string; quantity: number; unitPricePaise: number }>, projectId?: string): void => {
     repository.saveDraft({
       id, number: id, businessId, customerId, invoiceDate: date, paymentAccount: "RECEIVABLES", status: "DRAFT",
       taxType: "NONE", taxRateBasisPoints: 0,
-      ...(fairId === undefined ? {} : { fairId }),
+      ...(projectId === undefined ? {} : { projectId }),
       lines: lines.map((line) => ({ ...line, description: "Line" })),
     });
     repository.finalizeInvoice(id, { confirmBackdatedMonth: true });
@@ -59,17 +59,17 @@ function world() {
     });
     repository.finalizeCreditNote(noteId, { confirmBackdatedMonth: true });
   };
-  return { repository, businessId, atlas, design, fair1, fair2, sell, returnGoods };
+  return { repository, businessId, atlas, design, project1, project2, sell, returnGoods };
 }
 type World = ReturnType<typeof world>;
 
 function fullWorld(): World {
   const w = world();
-  w.sell("INV-1", "2026-05-10", [{ itemId: w.atlas, quantity: 5, unitPricePaise: 9000 }], w.fair1);
+  w.sell("INV-1", "2026-05-10", [{ itemId: w.atlas, quantity: 5, unitPricePaise: 9000 }], w.project1);
   w.sell("INV-2", "2026-06-10", [
     { itemId: w.atlas, quantity: 2, unitPricePaise: 9000 },
     { itemId: w.design, quantity: 1, unitPricePaise: 100000 },
-  ], w.fair2);
+  ], w.project2);
   w.sell("INV-3", "2026-06-15", [{ itemId: w.atlas, quantity: 1, unitPricePaise: 9000 }]);
   w.repository.cancelInvoice("INV-3");
   w.returnGoods("CN-1", "INV-1", "2026-06-20", 2);
@@ -106,7 +106,7 @@ describe("item profitability", () => {
   it("TIE-OUT: each row's net sales equals salesByItem for the same filter", () => {
     const w = fullWorld();
     try {
-      for (const filter of [{}, { fairId: w.fair1 }, { fairId: w.fair2 }, { fromDate: "2026-06-01", toDate: "2026-06-30" }, { businessId: w.businessId }]) {
+      for (const filter of [{}, { projectId: w.project1 }, { projectId: w.project2 }, { fromDate: "2026-06-01", toDate: "2026-06-30" }, { businessId: w.businessId }]) {
         const report = itemProfitability(w.repository.db, filter);
         const sales = salesByItem(w.repository.db, filter);
         for (const row of report.rows) {
@@ -227,36 +227,36 @@ describe("item profitability", () => {
     }
   });
 
-  it("fair filter: each fair's own figures; an unknown fair THROWS", () => {
+  it("project filter: each project's own figures; an unknown project THROWS", () => {
     const w = fullWorld();
     try {
-      // Fair One: INV-1 and the finalized note CN-1 (dated from the note's own entry, on INV-1's fair).
-      const one = itemProfitability(w.repository.db, { fairId: w.fair1 });
+      // Project One: INV-1 and the finalized note CN-1 (dated from the note's own entry, on INV-1's project).
+      const one = itemProfitability(w.repository.db, { projectId: w.project1 });
       expect(one.rows).toHaveLength(1);
       expect(rowOf(one, w.atlas)).toMatchObject({ cogsPaise: 27000 - 10000, netSalesPaise: 45000 - 18000, netQuantity: 3 });
 
-      // Fair Two: INV-2 (Atlas 2, Design) and the cancelled CN-2, which nets to nothing.
-      const two = itemProfitability(w.repository.db, { fairId: w.fair2 });
+      // Project Two: INV-2 (Atlas 2, Design) and the cancelled CN-2, which nets to nothing.
+      const two = itemProfitability(w.repository.db, { projectId: w.project2 });
       expect(rowOf(two, w.atlas)).toMatchObject({ cogsPaise: 12000, netSalesPaise: 18000, netQuantity: 2 });
       expect(rowOf(two, w.design)).toMatchObject({ cogsPaise: 0, netSalesPaise: 100000 });
 
-      // The unassigned (cancelled) invoice is in neither; the fairs add up to the consolidated total.
+      // The unassigned (cancelled) invoice is in neither; the projects add up to the consolidated total.
       const all = itemProfitability(w.repository.db);
       expect(one.totals.cogsPaise + two.totals.cogsPaise).toBe(all.totals.cogsPaise);
       expect(one.totals.netSalesPaise + two.totals.netSalesPaise).toBe(all.totals.netSalesPaise);
 
-      expect(() => itemProfitability(w.repository.db, { fairId: "no-such-fair" })).toThrow(RepositoryValidationError);
+      expect(() => itemProfitability(w.repository.db, { projectId: "no-such-project" })).toThrow(RepositoryValidationError);
     } finally {
       w.repository.close();
     }
   });
 
-  it("an invoice on no fair appears only in the consolidated view", () => {
+  it("an invoice on no project appears only in the consolidated view", () => {
     const w = world();
     try {
       w.sell("INV-9", "2026-06-15", [{ itemId: w.atlas, quantity: 1, unitPricePaise: 9000 }]);
       expect(rowOf(itemProfitability(w.repository.db), w.atlas).cogsPaise).toBe(5000);
-      expect(itemProfitability(w.repository.db, { fairId: w.fair1 }).rows).toEqual([]);
+      expect(itemProfitability(w.repository.db, { projectId: w.project1 }).rows).toEqual([]);
     } finally {
       w.repository.close();
     }

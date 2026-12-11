@@ -73,14 +73,14 @@ beforeEach(() => { w = world(); });
 afterEach(() => { vi.useRealTimers(); w.r.close(); });
 
 describe("internal transfers (R12c)", () => {
-  it("fair cash banked: CASH to HDFC Rs 12,000 moves the two balances and no profit figure", () => {
+  it("project cash banked: CASH to HDFC Rs 12,000 moves the two balances and no profit figure", () => {
     seed(w, "seed-cash", "CASH", "CAPITAL", rs(50_000));
     const accrualBefore = w.r.getProfitAndLoss({ basis: "ACCRUAL" });
     const cashBefore = w.r.getProfitAndLoss({ basis: "CASH" });
 
     const t = createInternalTransfer(w.r.db, {
       businessId: w.bizX, date: "2025-10-10", fromAccount: "CASH", toAccount: "HDFC", amountPaise: rs(12_000),
-      paymentMode: "CASH", memo: "Fair takings banked",
+      paymentMode: "CASH", memo: "Project takings banked",
     });
 
     expect(balance(w.r, "CASH")).toBe(rs(50_000 - 12_000));

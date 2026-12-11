@@ -177,7 +177,7 @@ describe("report exports (Q18)", () => {
     expect(cashJson.rows.find((r) => r["Section"] === "Basis")?.["Account"]).toBe("CASH");
   });
 
-  it("balance-sheet: header and the report's totals; a fairId is refused like the report refuses it", async () => {
+  it("balance-sheet: header and the report's totals; a projectId is refused like the report refuses it", async () => {
     const report = repo.getBalanceSheet({ businessId, asAtDate: "2026-04-30" });
     const url = `/exports/balance-sheet?businessId=${businessId}&asAtDate=2026-04-30`;
     const csv = await csvOf(url);
@@ -186,7 +186,7 @@ describe("report exports (Q18)", () => {
     expect(csv.lines.find((l) => l[1] === "Total assets")?.[4]).toBe(rupees(report.totalAssetsPaise));
     const json = await jsonOf(url);
     expect(json.rows.find((r) => r["Account"] === "Total equity")?.["Amount"]).toBe(rupees(report.totalEquityPaise));
-    expect((await server.inject({ method: "GET", url: `/exports/balance-sheet?fairId=x` })).statusCode).toBe(400);
+    expect((await server.inject({ method: "GET", url: `/exports/balance-sheet?projectId=x` })).statusCode).toBe(400);
   });
 
   it("customer-statement: header, the closing balance, and 400 without a customer", async () => {
@@ -207,7 +207,7 @@ describe("report exports (Q18)", () => {
     const url = `/exports/customer-balance-detail?businessId=${businessId}&asAtDate=2026-06-01`;
     const csv = await csvOf(url);
     expect(csv.contentType).toContain("text/csv");
-    expect(csv.header).toEqual(["Customer", "Kind", "Number", "Date", "Due date", "Fair", "Total", "Settled", "Outstanding"]);
+    expect(csv.header).toEqual(["Customer", "Kind", "Number", "Date", "Due date", "Project", "Total", "Settled", "Outstanding"]);
     expect(csv.lines.find((l) => l[1] === "INVOICE")?.slice(2, 5)).toEqual(["INV-1", "2026-04-15", "2026-05-01"]);
     expect(csv.lines.find((l) => l[1] === "SUBTOTAL")?.[8]).toBe(rupees(report.groups[0]?.subtotalPaise ?? -1));
     const json = await jsonOf(url);

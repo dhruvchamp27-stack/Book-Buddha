@@ -36,7 +36,7 @@ export interface StatementLine {
   readonly balancePaise: number | null;
   readonly fingerprint: string;
   readonly businessId: string | null;
-  readonly fairId: string | null;
+  readonly projectId: string | null;
   readonly status: StatementLineStatus;
   readonly resolvedAt: string | null;
   readonly createdAt: string;
@@ -65,7 +65,7 @@ export interface LineSuggestion {
   readonly action: "ADD" | "TRANSFER";
   readonly accountCode: string;
   readonly businessId: string | null;
-  readonly fairId: string | null;
+  readonly projectId: string | null;
   readonly partyName: string | null;
   readonly memo: string | null;
 }
@@ -97,7 +97,7 @@ export interface InsertStatementLineInput {
   readonly amountPaise: number;
   readonly balancePaise?: number | null;
   readonly businessId?: string | null;
-  readonly fairId?: string | null;
+  readonly projectId?: string | null;
 }
 
 /**
@@ -119,7 +119,7 @@ export function insertStatementLine(db: Database.Database, input: InsertStatemen
   db.prepare(
     `INSERT INTO bank_statement_lines
        (id, company_id, account_code, import_id, row_number, txn_date, description, reference, amount_paise,
-        balance_paise, fingerprint, business_id, fair_id, status, created_at)
+        balance_paise, fingerprint, business_id, project_id, status, created_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'FOR_REVIEW', ?)`,
   ).run(
     id,
@@ -134,7 +134,7 @@ export function insertStatementLine(db: Database.Database, input: InsertStatemen
     input.balancePaise ?? null,
     fingerprintOf(input),
     input.businessId ?? null,
-    input.fairId ?? null,
+    input.projectId ?? null,
     now,
   );
   return getStatementLine(db, id);
@@ -153,7 +153,7 @@ interface LineRow {
   balance_paise: number | null;
   fingerprint: string;
   business_id: string | null;
-  fair_id: string | null;
+  project_id: string | null;
   status: StatementLineStatus;
   resolved_at: string | null;
   created_at: string;
@@ -258,7 +258,7 @@ function toLine(r: LineRow): StatementLine {
     balancePaise: r.balance_paise,
     fingerprint: r.fingerprint,
     businessId: r.business_id,
-    fairId: r.fair_id,
+    projectId: r.project_id,
     status: r.status,
     resolvedAt: r.resolved_at,
     createdAt: r.created_at,

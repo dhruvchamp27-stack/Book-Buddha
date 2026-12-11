@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { usePostingConfirm } from "@/components/ui/posting-confirm";
 import { useCurrentBusiness } from "../../../app/BusinessSwitcher.js";
 import { ApiError } from "../../../lib/api.js";
-import { dayDiff, useAppToday, useFairNames } from "../../invoices/api.js";
+import { dayDiff, useAppToday, useProjectNames } from "../../invoices/api.js";
 import { useMoneyWords } from "../../invoices/view/api.js";
 import { billState, finalizeBill, refreshAfterBillChange, useBill, useSupplierNames } from "../api.js";
 import { BillStatusChip } from "../BillStatusChip.js";
@@ -76,7 +76,7 @@ export function BillViewPage({
   const { companyId } = useCurrentBusiness();
   const bill = useBill(id);
   const suppliers = useSupplierNames(companyId);
-  const fairs = useFairNames(companyId);
+  const projects = useProjectNames(companyId);
   const today = useAppToday();
   const words = useMoneyWords(companyId);
   const posting = usePostingConfirm();
@@ -140,7 +140,7 @@ export function BillViewPage({
         <BillDocument
           bill={data}
           supplierName={suppliers.get(data.supplierId)}
-          fairName={data.fairId ? fairs.get(data.fairId) : undefined}
+          projectName={data.projectId ? projects.get(data.projectId) : undefined}
           accountWords={words.account(data.moneyAccount)}
           modeWords={words.mode(data.paymentMode)}
         />

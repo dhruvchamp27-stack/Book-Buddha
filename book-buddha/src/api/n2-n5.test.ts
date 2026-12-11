@@ -168,36 +168,36 @@ describe("N2-N5 backend additions", () => {
     });
   });
 
-  describe("N5 fairs and payments list", () => {
-    it("gets a fair, refuses unknown, edits with validation and audit", async () => {
+  describe("N5 projects and payments list", () => {
+    it("gets a project, refuses unknown, edits with validation and audit", async () => {
       const { companyId, customerId } = await world();
       const host2 = (await call("POST", "/customers", { companyId, name: "Host Two" })).body.id;
-      const fairId = (await call("POST", "/fairs", { companyId, hostCustomerId: customerId, name: "Fair", startsAt: "2026-01-10", endsAt: "2026-01-20" })).body.id;
-      expect((await call("GET", `/fairs/${fairId}`)).body).toMatchObject({ id: fairId, name: "Fair", hostCustomerId: customerId, active: true });
-      const missing = await call("GET", "/fairs/nope");
+      const projectId = (await call("POST", "/projects", { companyId, customerId: customerId, name: "Project", startsAt: "2026-01-10", endsAt: "2026-01-20" })).body.id;
+      expect((await call("GET", `/projects/${projectId}`)).body).toMatchObject({ id: projectId, name: "Project", customerId: customerId, active: true });
+      const missing = await call("GET", "/projects/nope");
       expect(missing.status).toBe(400); // the app's convention: a not-found repository refusal answers 400 { error }
       expect(missing.body.error).toMatch(/not found/);
 
-      expect((await call("PATCH", `/fairs/${fairId}`, { name: "Fair 2", hostCustomerId: host2, endsAt: "2026-01-25" })).status).toBe(200);
-      expect((await call("GET", `/fairs/${fairId}`)).body).toMatchObject({ name: "Fair 2", hostCustomerId: host2, endsAt: "2026-01-25", startsAt: "2026-01-10" });
-      expect((await call("PATCH", `/fairs/${fairId}`, { endsAt: "2026-01-05" })).status).toBe(400);
-      expect((await call("PATCH", `/fairs/${fairId}`, { startsAt: "2026-02-01" })).status).toBe(400);
-      expect((await call("PATCH", `/fairs/${fairId}`, { name: "" })).status).toBe(400);
-      expect((await call("PATCH", `/fairs/${fairId}`, { bogus: 1 })).status).toBe(400);
-      expect((await call("PATCH", "/fairs/nope", { name: "x" })).status).toBe(400);
-      expect(repo.db.prepare("SELECT 1 FROM audit_events WHERE entity_id = ? AND action = 'fair.updated'").all(fairId)).toHaveLength(1);
+      expect((await call("PATCH", `/projects/${projectId}`, { name: "Project 2", customerId: host2, endsAt: "2026-01-25" })).status).toBe(200);
+      expect((await call("GET", `/projects/${projectId}`)).body).toMatchObject({ name: "Project 2", customerId: host2, endsAt: "2026-01-25", startsAt: "2026-01-10" });
+      expect((await call("PATCH", `/projects/${projectId}`, { endsAt: "2026-01-05" })).status).toBe(400);
+      expect((await call("PATCH", `/projects/${projectId}`, { startsAt: "2026-02-01" })).status).toBe(400);
+      expect((await call("PATCH", `/projects/${projectId}`, { name: "" })).status).toBe(400);
+      expect((await call("PATCH", `/projects/${projectId}`, { bogus: 1 })).status).toBe(400);
+      expect((await call("PATCH", "/projects/nope", { name: "x" })).status).toBe(400);
+      expect(repo.db.prepare("SELECT 1 FROM audit_events WHERE entity_id = ? AND action = 'project.updated'").all(projectId)).toHaveLength(1);
 
       const host3 = (await call("POST", "/customers", { companyId, name: "Host Three" })).body.id;
       await call("POST", `/customers/${host3}/active`, { active: false });
-      const refused = await call("PATCH", `/fairs/${fairId}`, { hostCustomerId: host3 });
+      const refused = await call("PATCH", `/projects/${projectId}`, { customerId: host3 });
       expect(refused.status).toBe(400);
       expect(refused.body.error).toMatch(/inactive/);
 
-      repo.setFairActive(fairId, false);
-      const frozen = await call("PATCH", `/fairs/${fairId}`, { name: "Nope" });
+      repo.setProjectActive(projectId, false);
+      const frozen = await call("PATCH", `/projects/${projectId}`, { name: "Nope" });
       expect(frozen.status).toBe(400);
       expect(frozen.body.error).toMatch(/inactive/);
-      expect((await call("GET", `/fairs/${fairId}`)).body.name).toBe("Fair 2");
+      expect((await call("GET", `/projects/${projectId}`)).body.name).toBe("Project 2");
     });
 
     it("lists payments newest first with cancelled flagged, and supplier payments by kind", async () => {

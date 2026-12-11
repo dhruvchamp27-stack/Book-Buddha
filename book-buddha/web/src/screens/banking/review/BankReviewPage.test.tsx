@@ -31,17 +31,17 @@ const json = (body: unknown, status = 200): Response => new Response(JSON.string
 
 const line = (id: string, description: string, amountPaise: number, over: Record<string, unknown> = {}) => ({
   id, companyId: "co1", accountCode: "HDFC", txnDate: "2025-10-20", description, reference: null, amountPaise,
-  businessId: "b1", fairId: null, status: "FOR_REVIEW", ...over,
+  businessId: "b1", projectId: null, status: "FOR_REVIEW", ...over,
 });
 const WILL_POST = [{ description: "Payment voucher", entryDate: "2025-10-20", lines: [
   { account: "PRINTING", accountName: "Printing", debitPaise: 118000, creditPaise: 0 },
   { account: "HDFC", accountName: "HDFC Current", debitPaise: 0, creditPaise: 118000 },
 ] }];
 
-const L1 = { line: line("l1", "UPI-PRINTING HOUSE", -118000), links: [], suggestion: { ruleId: "r1", ruleName: "UPI", action: "ADD", accountCode: "PRINTING", businessId: null, fairId: null, partyName: "Printing House", memo: null } };
+const L1 = { line: line("l1", "UPI-PRINTING HOUSE", -118000), links: [], suggestion: { ruleId: "r1", ruleName: "UPI", action: "ADD", accountCode: "PRINTING", businessId: null, projectId: null, partyName: "Printing House", memo: null } };
 const L2 = { line: line("l2", "NEFT CR-ASHA SCHOOL", 2360000, { txnDate: "2025-10-08" }), links: [], suggestion: null };
 const L3 = { line: line("l3", "CHGS INCL GST", -35400, { businessId: null }), links: [], suggestion: null };
-const L4 = { line: line("l4", "CASH DEPOSIT-FAIR", 1200000, { status: "ADDED" }), links: [{ lineId: "l4", journalLineId: 5, journalEntryId: "je5", linkKind: "VOUCHER", documentId: "v1", postedByFeed: true }], suggestion: null };
+const L4 = { line: line("l4", "CASH DEPOSIT-PROJECT", 1200000, { status: "ADDED" }), links: [{ lineId: "l4", journalLineId: 5, journalEntryId: "je5", linkKind: "VOUCHER", documentId: "v1", postedByFeed: true }], suggestion: null };
 const L5 = { line: line("l5", "OLD CHEQUE", -5000, { status: "MATCHED" }), links: [{ lineId: "l5", journalLineId: 6, journalEntryId: "je6", linkKind: "EXISTING", documentId: null, postedByFeed: false }], suggestion: null };
 const L6 = { line: line("l6", "DUPLICATE ROW", -100, { status: "EXCLUDED" }), links: [], suggestion: null };
 
@@ -136,7 +136,7 @@ describe("BankReviewPage", () => {
     expect(await screen.findByRole("tab", { name: "To review (3)" })).toBeTruthy();
     expect(calls.some((c) => c.path.includes("status=FOR_REVIEW"))).toBe(true);
     await user.click(screen.getByRole("tab", { name: "Posted" }));
-    await screen.findByRole("button", { name: "Undo CASH DEPOSIT-FAIR" });
+    await screen.findByRole("button", { name: "Undo CASH DEPOSIT-PROJECT" });
     for (const s of ["ADDED", "MATCHED", "TRANSFERRED"]) expect(calls.some((c) => c.path.includes(`status=${s}`))).toBe(true);
     expect(await screen.findByRole("link", { name: "Voucher RV-001" })).toBeTruthy();
     await user.click(screen.getByRole("tab", { name: "Excluded" }));
@@ -343,7 +343,7 @@ describe("BankReviewPage", () => {
     const user = userEvent.setup();
     setup();
     await user.click(await screen.findByRole("tab", { name: /Posted/ }));
-    await user.click(await screen.findByRole("button", { name: "Undo CASH DEPOSIT-FAIR" }));
+    await user.click(await screen.findByRole("button", { name: "Undo CASH DEPOSIT-PROJECT" }));
     const dialog = await screen.findByRole("dialog", { name: "Undo this line?" });
     expect(within(dialog).getByText(/This cancels Voucher RV-001 by posting a reversal\. The line goes back to To review\./)).toBeTruthy();
     await waitFor(() => expect(within(dialog).getByText(/Reversal of RV-001/)).toBeTruthy());

@@ -270,35 +270,35 @@ describe("AccountingRepository", () => {
     expect(cash).toEqual(accrual);
   });
 
-  it("links fairs to their host customer and invoice", () => {
+  it("links projects to their project's customer and invoice", () => {
     const repository = createRepository();
     try {
-      const companyId = repository.createCompany({ name: "Fair Company" });
-      const businessId = repository.createBusiness({ companyId, name: "Fair Business" });
-      const customerId = repository.createCustomer({ companyId, name: "Fair Host" });
-      const fairId = repository.createFair({
+      const companyId = repository.createCompany({ name: "Project Company" });
+      const businessId = repository.createBusiness({ companyId, name: "Project Business" });
+      const customerId = repository.createCustomer({ companyId, name: "Project Host" });
+      const projectId = repository.createProject({
         companyId,
-        hostCustomerId: customerId,
+        customerId: customerId,
         name: "Winter Book Fair",
       });
       repository.saveDraft({
-        id: "fair-invoice",
+        id: "project-invoice",
         number: "INV-FAIR",
         businessId,
         customerId,
-        fairId,
+        projectId,
         buyerName: "Buyer One",
         buyerContact: "buyer@example.test",
         paymentAccount: "CASH",
         status: "DRAFT",
         lines: [{ description: "Book", quantity: 1, unitPricePaise: 1000 }],
       });
-      expect(repository.listFairs(companyId)[0]).toMatchObject({
-        id: fairId,
-        hostCustomerId: customerId,
+      expect(repository.listProjects(companyId)[0]).toMatchObject({
+        id: projectId,
+        customerId: customerId,
       });
-      expect(repository.getInvoice("fair-invoice")).toMatchObject({
-        fairId,
+      expect(repository.getInvoice("project-invoice")).toMatchObject({
+        projectId,
         buyerName: "Buyer One",
         buyerContact: "buyer@example.test",
       });
