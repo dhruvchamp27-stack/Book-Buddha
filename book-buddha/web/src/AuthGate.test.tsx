@@ -94,6 +94,22 @@ describe("AuthGate", () => {
     expect(calls.find((c) => c.url === "/api/auth/login")?.body).toEqual({ password: "abc12345" });
   });
 
+  it("reload (S47-4): a sign-in kept for this browser session opens the app without asking again", async () => {
+    setAuthToken("kept");
+    routes["/api/auth/session"] = { body: { ok: true } };
+    renderGate();
+    expect(await screen.findByText("The books")).toBeTruthy();
+    expect(screen.queryByLabelText("Password")).toBeNull();
+  });
+
+  it("reload (S47-4): a kept sign-in the server no longer accepts is dropped and the sign-in shows", async () => {
+    setAuthToken("stale");
+    routes["/api/auth/session"] = { status: 401, body: { error: "Your session has expired. Please sign in again." } };
+    renderGate();
+    expect(await screen.findByLabelText("Password")).toBeTruthy();
+    expect(sessionStorage.getItem("bb.session")).toBeNull();
+  });
+
   it("login: a wrong password shows the server's text and clears the field", async () => {
     routes["/api/auth/login"] = { status: 401, body: { error: "That password is not right." } };
     renderGate();

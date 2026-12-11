@@ -12,7 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { onSessionEnded, setAuthToken } from "./session.js";
+import { authHeaders, hasSession, onSessionEnded, setAuthToken } from "./session.js";
 
 /**
  * The sign-in gate: nothing in the app renders until someone has signed in.
@@ -141,6 +141,15 @@ export function AuthGate({ children }: { children: ReactNode }): ReactElement {
         return;
       }
       const status = (await response.json()) as AuthStatus;
+      // S47-4: a sign-in kept from before a reload is trusted only once the server accepts it.
+      if (status.configured && hasSession()) {
+        const kept = await fetch("/api/auth/session", { headers: authHeaders() });
+        if (kept.ok) {
+          setPhase((current) => (current === "recover" || current === "code" ? current : "ready"));
+          return;
+        }
+        setAuthToken(null);
+      }
       setLockedUntil(status.locked ? (status.lockedUntil ?? null) : null);
       setPhase((current) => {
         if (!status.configured) return "setup";
