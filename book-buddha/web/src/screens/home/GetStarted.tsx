@@ -17,7 +17,8 @@ export function useFirstSteps(): { steps: Step[]; loaded: boolean } {
   const banks = useBankAccountCards(companyId);
   const steps: Step[] = [
     { key: "customer", label: "Add a customer", to: "/customers/new", done: (customers.data?.length ?? 0) > 0 },
-    { key: "invoice", label: "Create your first invoice", to: "/invoices/new", done: (invoices.data?.length ?? 0) > 0 },
+    { key: "invoice", label: "Create your first invoice", to: "/invoices/new", // A draft or a quotation is not an invoice yet: the step ticks once one is issued (seen in the 11.3 fresh walk).
+      done: (invoices.data ?? []).some((i) => i.status !== "DRAFT" && i.status !== "QUOTATION") },
     { key: "bank", label: "Set up your bank account", to: "/banking/accounts/new", done: (banks.data ?? []).some((a) => !a.isSystem) },
   ];
   return { steps, loaded: customers.isSuccess && invoices.isSuccess && banks.isSuccess };

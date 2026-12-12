@@ -248,6 +248,20 @@ describe("Get started", () => {
     expect(within(items[2]!).queryByText("Done")).not.toBeNull();
   });
 
+  it("a draft or a quotation does not tick 'Create your first invoice'; an issued one does", async () => {
+    dash = { ...dash, isFresh: true };
+    invoices = [{ id: "d1", status: "DRAFT" }, { id: "q1", status: "QUOTATION" }];
+    renderHome();
+    const card = await screen.findByRole("region", { name: "Get started" });
+    await waitFor(() => expect(within(card).getAllByText("Done")).toHaveLength(2));
+    expect(within(within(card).getAllByRole("listitem")[1]!).queryByText("Done")).toBeNull();
+    cleanup();
+    invoices = [{ id: "d1", status: "DRAFT" }, { id: "i2", status: "ISSUED" }];
+    renderHome();
+    const again = await screen.findByRole("region", { name: "Get started" });
+    await waitFor(() => expect(within(within(again).getAllByRole("listitem")[1]!).queryByText("Done")).not.toBeNull());
+  });
+
   it("after posting, the normal home shows with Get started on top until all three are done", async () => {
     invoices = [];
     renderHome();
