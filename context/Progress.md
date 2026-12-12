@@ -57,4 +57,4 @@
 <!-- END OF SUMMARY: session-start reads only above this line -->
 ## Working area (live briefs, one or two lines each)
 - P11 (S51-9): 11.0 `GET /dashboard` ✅ 0d762f2 · 11.1 Home ✅ 008c821 · 11.2 invoice quick-add ✅ 6492e7c (web 1,009 / 96).
-  Next: 11.3 navigation review; his first-run questions (setup chart-of-accounts step, opening cash/bank).
+  11.3 nav review ✅ 5ae1ce4 (1,014 / 96). Phase 11 built; his walk + his calls pending (HOT NEXT STEP).
