@@ -403,6 +403,10 @@ auto-reply in thread 56c913b2 claims "version 3" fixed it; NOT verified; he said
   area = `bg-surface` (white); the sidebar keeps grey-green `--bg` as the frame. Sticky page headers follow (white).
   **REVERTED same day** ("You made it whole white, please reverse that to original"): grey-green `--bg` stays. Next
   session ASK what he meant (likely only the input boxes white, they are `bg-transparent` today) before any change.
+- **S51-9 (12 Dec) — PHASE 11 PLAN APPROVED** ("Yes to all seven"): P11-Q1..Q7 as recommended (4 tiles + Needs
+  attention + Profit card, no chart; Home = landing; fresh company = 3 first steps; exact figures; dead menu entries greyed).
+- **S51-10 (12 Dec) — OTHER-DEVICE INVOICING STAYS PHASE 2, AFTER THE MVP** ("Yes, after the MVP"): invoicing-only users on
+  phones/tablets over the LAN (DD §2.4) are not pulled into Phases 11–14; PC layouts only until then.
 - **S45 (10 Dec) — PHASE 7 BANK, frontend session.**
   - S45-1 **Fairs = QBO's Projects feature** (his words: "Fairs = QBO Projects feature"): model and screens follow QBO Projects.
   - S45-2 **Reports: study AppFolio** for report screen presentation and navigation ("their navigation too"); not yet done.

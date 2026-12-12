@@ -56,4 +56,5 @@
   checked) + QBO grid + date pill removed, uncommitted. Plans: line grid (5 questions open), bank picker.
 <!-- END OF SUMMARY: session-start reads only above this line -->
 ## Working area (live briefs, one or two lines each)
-- (no live briefs: S51 workers closed and checked)
+- P11 plan APPROVED (S51-9). 11.0 `GET /dashboard` ✅ 0d762f2 (checked: 2,078 / 174; Oct owed 5,000 · cash 80,516 · profit 13,850).
+  Next 11.1 Home screen + 11.2 first-run fixes (walk found: editor has no "+ New customer/item") — after his Phase 9 walk.
