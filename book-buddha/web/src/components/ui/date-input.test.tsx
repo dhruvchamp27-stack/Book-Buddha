@@ -45,7 +45,7 @@ describe("DateInput", () => {
     render(<Harness />);
     await user.type(box(), "31/04/25");
     await user.tab();
-    expect(screen.getByText("Enter a date like 22/10/25.")).toBeTruthy();
+    expect(screen.getByText("Enter a date like 22/10/26, or just 2210.")).toBeTruthy();
     expect(box().getAttribute("aria-invalid")).toBe("true");
     expect(box().getAttribute("aria-describedby")).toContain("d-error");
     expect(latest).toBe("");

@@ -1,4 +1,8 @@
-/** Typed date text <-> ISO "YYYY-MM-DD". Calendar arithmetic only: no Date object, no PC clock, no time zones. */
+/**
+ * Typed date text <-> ISO "YYYY-MM-DD". Calendar arithmetic only, no time zones. The one use of the PC clock: a date
+ * typed WITHOUT a year (3112, 31/12) takes this calendar year from the computer, not the app's settable "today"
+ * (S50-4: "always catch 26 when no year is mentioned"). T and M still follow the app's "today".
+ */
 
 function pad(n: number, width = 2): string {
   return String(n).padStart(width, "0");
@@ -33,10 +37,10 @@ function fullYear(text: string): number | null {
 
 /**
  * Typed text -> ISO date, or null when it is not a real date.
- * Accepts DD/MM/YY, DD/MM/YYYY, D/M (year of `todayIso`), DDMMYY, DDMMYYYY, DDMM; separators / - . ;
- * "t" = today, "m" = first day of today's month. Two-digit years are 20YY.
+ * Accepts DD/MM/YY, DD/MM/YYYY, D/M and DDMM (year = `yearWhenMissing`, by default this calendar year on the PC),
+ * DDMMYY, DDMMYYYY; separators / - . ; "t" = today, "m" = first day of today's month. Two-digit years are 20YY.
  */
-export function parseDateEntry(text: string, todayIso: string): string | null {
+export function parseDateEntry(text: string, todayIso: string, yearWhenMissing: number = new Date().getFullYear()): string | null {
   const today = splitIso(todayIso);
   if (today === null) return null;
   const t = text.trim().toLowerCase();
@@ -57,7 +61,7 @@ export function parseDateEntry(text: string, todayIso: string): string | null {
     [d, m, y] = [parts[0] ?? "", parts[1] ?? "", parts[2]];
   } else return null;
   if (d.length > 2 || m.length > 2) return null;
-  const year = y === undefined ? today.y : fullYear(y);
+  const year = y === undefined ? yearWhenMissing : fullYear(y);
   if (year === null) return null;
   return build(year, Number(m), Number(d));
 }

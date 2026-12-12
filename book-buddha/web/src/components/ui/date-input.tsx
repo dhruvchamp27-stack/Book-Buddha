@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactElement } from "react";
 import { Input } from "@/components/ui/input";
 import { formatDateShort, parseDateEntry } from "../../lib/date-entry.js";
 
-export const DATE_ERROR = "Enter a date like 22/10/25.";
+export const DATE_ERROR = "Enter a date like 22/10/26, or just 2210.";
 
 /** A compact date box: type 22/10/25 (or 22102025, 22-10, T = today, M = start of this month); tidied to DD/MM/YY when you leave it. */
 export function DateInput(props: {
