@@ -5,6 +5,9 @@ import { Link, useParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Tip } from "../../../components/ui/tooltip.js";
 import { useBusinesses, useCompany, useCurrentBusiness } from "../../../app/BusinessSwitcher.js";
+import { useCustomers } from "../../customers/api.js";
+import { useItems } from "../../items/api.js";
+import { useSuppliers } from "../../suppliers/api.js";
 import { useChartAccounts } from "../../settings/api.js";
 import { useNamed, useServerToday } from "../../settings/export/api.js";
 import { findReport } from "../catalogue.js";
@@ -69,7 +72,8 @@ export function ReportViewerPage(): ReactElement {
       </div>
     );
   }
-  return <Viewer reportKey={def.key} today={todayQuery.data.today} />;
+  // key: switching report starts the controls (and Customize) afresh, so a customer picked on one report never leaks into the next.
+  return <Viewer key={def.key} reportKey={def.key} today={todayQuery.data.today} />;
 }
 
 function BackLink(): ReactElement {
@@ -87,6 +91,12 @@ function Viewer({ reportKey, today }: { reportKey: string; today: string }): Rea
   const businesses = useBusinesses(companyId) ?? [];
   const projectsQuery = useNamed("projects", companyId, def?.filters.project === true);
   const accountsQuery = useChartAccounts(companyId);
+  // Lists load only for the pickers this report shows (a null company keeps the query switched off).
+  const customersQuery = useCustomers(def?.filters.customer === true ? companyId : null);
+  const suppliersQuery = useSuppliers(def?.filters.supplier === true ? companyId : null);
+  const itemsQuery = useItems(def?.filters.item === true ? companyId : null);
+  const byName = (rows: ReadonlyArray<{ id: string; name: string }> | undefined): Array<{ id: string; name: string }> =>
+    [...(rows ?? [])].sort((a, b) => a.name.localeCompare(b.name)).map((r) => ({ id: r.id, name: r.name }));
 
   const [controlsOpen, setControlsOpen] = useState(true);
   const [state, setState] = useState<ControlState>({
@@ -96,6 +106,9 @@ function Viewer({ reportKey, today }: { reportKey: string; today: string }): Rea
     asAt: today,
     businessId: globalBusinessId,
     projectId: null,
+    customerId: null,
+    supplierId: null,
+    itemId: null,
     basis: "ACCRUAL",
   });
   const [format, setFormat] = useState<ReportFormat>(() => loadFormat(reportKey));
@@ -126,6 +139,9 @@ function Viewer({ reportKey, today }: { reportKey: string; today: string }): Rea
     asAtDate: def.control === "asAt" ? state.asAt : "",
     businessId: def.filters.business ? state.businessId : null,
     projectId: def.filters.project ? state.projectId : null,
+    customerId: def.filters.customer ? state.customerId : null,
+    supplierId: def.filters.supplier ? state.supplierId : null,
+    itemId: def.filters.item ? state.itemId : null,
     basis: def.basisToggle ? state.basis : "ACCRUAL",
     nonZeroOnly: format.showRows === "non-zero",
   };
@@ -177,6 +193,9 @@ function Viewer({ reportKey, today }: { reportKey: string; today: string }): Rea
             today={today}
             businesses={businesses}
             projects={projectsQuery.data ?? []}
+            customers={byName(customersQuery.data)}
+            suppliers={byName(suppliersQuery.data)}
+            items={byName(itemsQuery.data)}
           />
         )}
         <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-ds-2 border-b border-border bg-bg py-ds-2">

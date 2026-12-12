@@ -1,8 +1,7 @@
 import type { ReactElement } from "react";
-import { useState } from "react";
 import { ReportMoney } from "../viewer/customize/ReportMoney.js";
 import type { ReportRendererProps } from "../viewer/types.js";
-import { PartyFilter, QueryGate, TD, TD_RIGHT, TH, TH_RIGHT, baseQuery, useReportData, type PartyKind } from "./shared.js";
+import { QueryGate, TD, TD_RIGHT, TH, TH_RIGHT, baseQuery, useReportData, type PartyKind } from "./shared.js";
 
 interface Bucket {
   label: string;
@@ -21,13 +20,11 @@ const COPY: Record<PartyKind, { key: string; path: string; party: string; empty:
 };
 
 function Ageing({ kind, params }: ReportRendererProps & { kind: PartyKind }): ReactElement {
-  const [partyId, setPartyId] = useState("");
   const copy = COPY[kind];
   // The ageing routes take no project (their query is strict), so none is sent.
-  const q = useReportData<AgeingResponse>(copy.key, copy.path, baseQuery(params, kind, partyId, false));
+  const q = useReportData<AgeingResponse>(copy.key, copy.path, baseQuery(params, kind, false));
   return (
     <div>
-      <PartyFilter kind={kind} value={partyId} onChange={setPartyId} />
       <QueryGate q={q} isEmpty={(d) => d.rows.length === 0} emptyText={copy.empty}>
         {(data) => {
           const labels = data.buckets.map((b) => b.label);

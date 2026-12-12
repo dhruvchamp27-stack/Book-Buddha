@@ -4,7 +4,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AccountDrillPage } from "./AccountDrillPage.js";
-import { GeneralLedgerRenderer } from "./LedgerRenderers.js";
+import { GeneralLedgerRenderer, TransactionListRenderer } from "./LedgerRenderers.js";
 import { documentPath } from "./ledgerShared.js";
 import type { ReportRendererProps } from "../viewer/types.js";
 
@@ -34,6 +34,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn(async (url: string) => {
     urls.push(url);
     if (url.startsWith("/api/reports/transaction-detail")) return json([RENT, SALES]);
+    if (url.startsWith("/api/reports/transactions/totals")) return json({ totalPaise: 620000, count: 2 });
     if (url.startsWith("/api/reports/transactions")) return json(TX);
     return json({}, 404);
   }));
@@ -94,6 +95,28 @@ describe("General ledger renderer", () => {
     expect(await screen.findByRole("region", { name: "Sales (4000)" })).toBeTruthy();
     expect(screen.getByRole("region", { name: "Rent (5100)" })).toBeTruthy();
     expect(screen.getAllByText("Closing balance")).toHaveLength(2);
+  });
+});
+
+describe("Transaction list renderer", () => {
+  const props = (customerId: string | null) => ({
+    params: { fromDate: "2025-10-01", toDate: "2025-10-31", asAtDate: "", businessId: null, projectId: null, customerId, supplierId: null, itemId: null, basis: "ACCRUAL", nonZeroOnly: false },
+    expandSignal: { mode: "expand", n: 0 }, accountNames: undefined,
+  }) as unknown as ReportRendererProps;
+
+  it("shows the server's total under the list and sends the picked customer to both routes", async () => {
+    wrap(<TransactionListRenderer {...props("c1")} />, "/reports/transactions", "/reports/:key");
+    const total = await screen.findByRole("row", { name: /^Total/ });
+    expect(total.textContent).toContain("6,200.00");
+    const sent = urls.filter((u) => u.startsWith("/api/reports/transactions"));
+    expect(sent).toHaveLength(2);
+    for (const u of sent) expect(new URL(u, "http://x").searchParams.get("customerId")).toBe("c1");
+  });
+
+  it("sends no customer when none is picked", async () => {
+    wrap(<TransactionListRenderer {...props(null)} />, "/reports/transactions", "/reports/:key");
+    await screen.findByRole("row", { name: /^Total/ });
+    expect(urls.some((u) => u.includes("customerId"))).toBe(false);
   });
 });
 

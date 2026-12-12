@@ -11,6 +11,8 @@ import type { ReportDef } from "../catalogue.js";
 import { ToolbarButton } from "./ToolbarButton.js";
 import type { ReportParams } from "./types.js";
 
+const NO_DATE_DATASETS: ReadonlySet<string> = new Set(["inventory-valuation", "low-stock"]);
+
 /**
  * The query the server gets for this report's export: only the filters the report takes.
  * (The server refuses filters a dataset does not accept, so a Balance Sheet never gets a project.)
@@ -20,9 +22,15 @@ export function buildReportExportQuery(def: ReportDef, params: ReportParams, com
   if (companyId !== null) q["companyId"] = companyId;
   if (def.filters.business && params.businessId !== null) q["businessId"] = params.businessId;
   if (def.filters.project && params.projectId !== null) q["projectId"] = params.projectId;
+  // Who/what the report is about. The catalogue flags match the server's export rules (a test checks every report).
+  if (def.filters.customer && params.customerId !== null) q["customerId"] = params.customerId;
+  if (def.filters.supplier && params.supplierId !== null) q["supplierId"] = params.supplierId;
+  if (def.filters.item && params.itemId !== null) q["itemId"] = params.itemId;
   if (def.control === "asAt") {
-    if (params.asAtDate !== "") q["asAtDate"] = params.asAtDate;
-  } else {
+    // Current stock and low stock are "as of now": their datasets take no date at all.
+    if (params.asAtDate !== "" && !NO_DATE_DATASETS.has(def.exportDataset ?? "")) q["asAtDate"] = params.asAtDate;
+  } else if (def.control === "period") {
+    // A statement ("party+period") is not dated on the server: it takes no dates, so none are sent.
     if (params.fromDate !== "") q["fromDate"] = params.fromDate;
     if (params.toDate !== "") q["toDate"] = params.toDate;
   }

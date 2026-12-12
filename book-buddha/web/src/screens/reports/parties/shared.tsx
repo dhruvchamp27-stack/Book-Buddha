@@ -2,7 +2,6 @@ import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import type { ReactElement, ReactNode } from "react";
 import { Link } from "react-router";
 import { useCompany } from "../../../app/BusinessSwitcher.js";
-import { Select } from "../../../components/ui/select.js";
 import { ApiError, apiGet } from "../../../lib/api.js";
 import { useCustomers } from "../../customers/api.js";
 import { useSuppliers } from "../../suppliers/api.js";
@@ -17,8 +16,12 @@ export const TD_RIGHT = "py-ds-1 pl-ds-4 text-right";
 
 export type PartyKind = "customer" | "supplier";
 
-/** The query every party report shares. Empty strings and nulls are left out. */
-export function baseQuery(params: ReportParams, partyKind: PartyKind, partyId: string, withProject: boolean): Record<string, string | undefined> {
+/**
+ * The query every party report shares. The one party filter is the control bar's (params.customerId / supplierId).
+ * Empty strings and nulls are left out; a project is sent only where the route takes one.
+ */
+export function baseQuery(params: ReportParams, partyKind: PartyKind, withProject: boolean): Record<string, string | undefined> {
+  const partyId = (partyKind === "customer" ? params.customerId : params.supplierId) ?? "";
   return {
     asAtDate: params.asAtDate !== "" ? params.asAtDate : undefined,
     businessId: params.businessId ?? undefined,
@@ -60,28 +63,6 @@ export function useParties(kind: PartyKind): Party[] | undefined {
 
 export function partyNameMap(parties: Party[] | undefined): ReadonlyMap<string, string> {
   return new Map((parties ?? []).map((p) => [p.id, p.name]));
-}
-
-const WORDS: Record<PartyKind, { all: string; label: string }> = {
-  customer: { all: "All customers", label: "Customer" },
-  supplier: { all: "All suppliers", label: "Supplier" },
-};
-
-/** "All customers" / one customer. */
-export function PartyFilter({ kind, value, onChange }: { kind: PartyKind; value: string; onChange: (id: string) => void }): ReactElement {
-  const parties = useParties(kind);
-  return (
-    <div className="report-no-print mb-ds-4 max-w-xs">
-      <Select aria-label={WORDS[kind].label} value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value="">{WORDS[kind].all}</option>
-        {(parties ?? []).map((p) => (
-          <option key={p.id} value={p.id}>
-            {p.name}
-          </option>
-        ))}
-      </Select>
-    </div>
-  );
 }
 
 const TYPE_WORDS: Record<string, string> = {

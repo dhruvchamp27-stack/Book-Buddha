@@ -2,7 +2,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { Link, MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BusinessProvider } from "../../../app/BusinessSwitcher.js";
 import { presetPeriod } from "./periods.js";
@@ -37,6 +37,11 @@ beforeEach(() => {
     if (url.startsWith("/api/settings/today")) return json({ today: "2025-10-31", source: "test" });
     if (url.startsWith("/api/accounts")) return json([{ code: "4000", name: "Sales", type: "INCOME", companyId: null, role: null, parentCode: null, active: true, system: true }, { code: "5100", name: "Rent", type: "EXPENSE", companyId: null, role: null, parentCode: null, active: true, system: true }]);
     if (url.startsWith("/api/projects")) return json([]);
+    if (url.startsWith("/api/customers")) return json([{ id: "c1", name: "Asha Traders", active: true }, { id: "c2", name: "Bharat Books", active: true }]);
+    if (url.startsWith("/api/suppliers")) return json([{ id: "s1", name: "Paper Mill", active: true }]);
+    if (url.startsWith("/api/items")) return json([{ id: "i1", name: "Notebook A5", unit: "pcs", active: true }]);
+    if (url.startsWith("/api/reports/sales-by-customer")) return json({ rows: [], totals: { invoicedPaise: 0, creditNotesPaise: 0, netSalesPaise: 0, invoiceCount: 0, creditNoteCount: 0 } });
+    if (url.startsWith("/api/reports/sales-by-item")) return json([]);
     if (url.startsWith("/api/reports/profit-and-loss")) return json(PNL);
     if (url.includes("/pdf-check")) return json(pdfCheck);
     if (url.startsWith("/api/exports/")) return new Response("data", { status: 200, headers: { "content-disposition": 'attachment; filename="profit-and-loss.pdf"' } });
@@ -56,7 +61,7 @@ function renderAt(path: string): void {
       <BusinessProvider>
         <MemoryRouter initialEntries={[path]}>
           <Routes>
-            <Route path="/reports/:key" element={<ReportViewerPage />} />
+            <Route path="/reports/:key" element={<><Link to="/reports/sales-by-item">go to sales by item</Link><ReportViewerPage /></>} />
           </Routes>
         </MemoryRouter>
       </BusinessProvider>
@@ -157,6 +162,27 @@ describe("Report viewer", () => {
     await user.click(await screen.findByRole("button", { name: /Export/ }));
     expect(screen.getByRole("menuitem", { name: "Excel" }).getAttribute("aria-disabled")).toBe("true");
     expect(screen.getByRole("menuitem", { name: "PDF" }).getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("picking a customer refetches sales by customer with customerId, carries into Export, and resets on another report", async () => {
+    const user = userEvent.setup();
+    renderAt("/reports/sales-by-customer");
+    const picker = await screen.findByLabelText("Customer");
+    await screen.findByRole("option", { name: "Bharat Books" });
+    expect(screen.queryByLabelText("Item")).toBeNull(); // this route takes no item
+    expect(screen.queryByLabelText("Supplier")).toBeNull();
+    const salesUrls = (): URLSearchParams[] => urls.filter((u) => u.startsWith("/api/reports/sales-by-customer")).map((u) => new URL(u, "http://x").searchParams);
+    expect(salesUrls().every((p) => !p.has("customerId"))).toBe(true);
+    await user.selectOptions(picker, "c2");
+    await waitFor(() => expect(salesUrls().some((p) => p.get("customerId") === "c2")).toBe(true));
+    await user.click(screen.getByRole("button", { name: /Export/ }));
+    await user.click(screen.getByRole("menuitem", { name: "Excel" }));
+    await waitFor(() => expect(urls.some((u) => u.startsWith("/api/exports/sales-by-customer") && u.includes("customerId=c2"))).toBe(true));
+    // Another report starts with every filter cleared.
+    await user.click(screen.getByRole("link", { name: "go to sales by item" }));
+    const customer = (await screen.findByLabelText("Customer")) as HTMLSelectElement;
+    expect(await screen.findByLabelText("Item")).toBeTruthy();
+    expect(customer.value).toBe("");
   });
 
   it("Refresh fetches the report again", async () => {

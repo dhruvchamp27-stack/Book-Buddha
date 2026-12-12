@@ -1,8 +1,8 @@
-import { useState, type ReactElement } from "react";
+import type { ReactElement } from "react";
 import { ReportMoney } from "../viewer/customize/ReportMoney.js";
 import { formatDate } from "../../../lib/format.js";
 import type { ReportRendererProps } from "../viewer/types.js";
-import { DocLink, PartyFilter, QueryGate, TD, TD_RIGHT, TH, TH_RIGHT, baseQuery, typeWord, useReportData } from "./shared.js";
+import { DocLink, QueryGate, TD, TD_RIGHT, TH, TH_RIGHT, baseQuery, typeWord, useReportData } from "./shared.js";
 
 /** GET /reports/collections: overdue documents, oldest first. */
 export interface CollectionsResponse {
@@ -23,11 +23,9 @@ export interface CollectionsResponse {
 }
 
 export function CollectionsRenderer({ params }: ReportRendererProps): ReactElement {
-  const [partyId, setPartyId] = useState("");
-  const q = useReportData<CollectionsResponse>("collections", "/reports/collections", baseQuery(params, "customer", partyId, true));
+  const q = useReportData<CollectionsResponse>("collections", "/reports/collections", baseQuery(params, "customer", true));
   return (
     <div>
-      <PartyFilter kind="customer" value={partyId} onChange={setPartyId} />
       <QueryGate q={q} isEmpty={(d) => d.rows.length === 0} emptyText="Nothing is overdue.">
         {(data) => (
           <table className="w-full border-collapse text-body">

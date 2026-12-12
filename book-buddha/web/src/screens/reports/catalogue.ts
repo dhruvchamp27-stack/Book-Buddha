@@ -64,7 +64,9 @@ export interface ReportDef {
 const NONE: ReportFilters = { business: false, project: false, customer: false, supplier: false, item: false };
 const BIZ: ReportFilters = { ...NONE, business: true };
 const BIZ_PROJECT: ReportFilters = { ...BIZ, project: true };
-const SALES: ReportFilters = { ...BIZ_PROJECT, customer: true, item: true };
+/** Sales reports: business, project and customer. Only some also take an item (SALES_ITEM): see server.ts salesReportQuery vs creditNoteReportQuery. */
+const SALES: ReportFilters = { ...BIZ_PROJECT, customer: true };
+const SALES_ITEM: ReportFilters = { ...SALES, item: true };
 
 function def(
   key: string,
@@ -115,14 +117,14 @@ export const REPORTS: readonly ReportDef[] = [
   def("supplier-balance-detail", "Supplier Balance Detail", "What you owe each supplier, bill by bill.", "What you owe", "/reports/supplier-balance-detail", "asAt", { ...BIZ, supplier: true }, "supplier-balance-detail", true),
   def("payables", "Open Bills", "Every unpaid supplier bill and how much is still due.", "What you owe", "/reports/payables", "asAt", { ...BIZ, supplier: true }, "payables", false),
   def("payables-ageing", "Payables Ageing", "How overdue your bills are: 0-30, 31-60, 61-90 and over 90 days.", "What you owe", "/reports/payables-ageing", "asAt", { ...BIZ, supplier: true }, "payables-ageing", true),
-  def("supplier-statement", "Supplier Statement", "One supplier's bills and payments. Pick the supplier first.", "What you owe", "/reports/supplier-statement", "party+period", { ...BIZ, supplier: true }, "supplier-statement", true, { partyKind: "supplier" }),
+  def("supplier-statement", "Supplier Statement", "One supplier's bills and payments. Pick the supplier first.", "What you owe", "/reports/supplier-statement", "party+period", { ...NONE, supplier: true }, "supplier-statement", true, { partyKind: "supplier" }),
 
   // Sales
   def("sales-by-customer", "Sales by Customer", "How much you sold to each customer.", "Sales", "/reports/sales-by-customer", "period", SALES, "sales-by-customer", false),
-  def("sales-by-item", "Sales by Item", "How much of each item you sold.", "Sales", "/reports/sales-by-item", "period", SALES, "sales-by-item", false),
+  def("sales-by-item", "Sales by Item", "How much of each item you sold.", "Sales", "/reports/sales-by-item", "period", SALES_ITEM, "sales-by-item", false),
   def("sales-by-business", "Sales by Business", "Sales for each of your businesses side by side.", "Sales", "/reports/sales-by-business", "period", SALES, null, false),
-  def("credit-notes", "Credit Notes", "Credits you gave to customers in the period.", "Sales", "/reports/credit-notes", "period", SALES, "credit-notes-report", false),
-  def("sales-returns", "Sales Returns", "Goods customers sent back in the period.", "Sales", "/reports/sales-returns", "period", SALES, "sales-returns", false),
+  def("credit-notes", "Credit Notes", "Credits you gave to customers in the period.", "Sales", "/reports/credit-notes", "period", SALES_ITEM, "credit-notes-report", false),
+  def("sales-returns", "Sales Returns", "Goods customers sent back in the period.", "Sales", "/reports/sales-returns", "period", SALES_ITEM, "sales-returns", false),
   def("upcoming-recurring-invoices", "Upcoming Recurring Invoices", "Invoices that will be made automatically soon.", "Sales", "/reports/upcoming-recurring-invoices", "asAt", NONE, null, false),
 
   // Stock
@@ -143,7 +145,7 @@ export const REPORTS: readonly ReportDef[] = [
 
   // For my accountant
   def("general-ledger", "General Ledger", "Every account with all its entries for the period.", "For my accountant", "/reports/general-ledger", "period", BIZ_PROJECT, "general-ledger", true),
-  def("transaction-detail", "Transaction Detail by Account", "Per account: opening balance, each entry with a running balance, closing balance.", "For my accountant", "/reports/transaction-detail", "period", { ...SALES }, "transaction-detail", true),
+  def("transaction-detail", "Transaction Detail by Account", "Per account: opening balance, each entry with a running balance, closing balance.", "For my accountant", "/reports/transaction-detail", "period", SALES, "transaction-detail", true),
   def("transactions", "Transaction List", "A plain list of every transaction in the period.", "For my accountant", "/reports/transactions", "period", SALES, "transactions", false),
 ];
 

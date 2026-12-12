@@ -47,6 +47,8 @@ export interface LedgerQuery {
   toDate?: string | undefined;
   businessId?: string | undefined;
   projectId?: string | undefined;
+  /** Only the Transaction Detail and Transaction List routes take a customer. */
+  customerId?: string | undefined;
 }
 
 const TYPE_WORDS: Record<string, string> = {
@@ -89,6 +91,7 @@ function cleanQuery(q: LedgerQuery): Record<string, string | undefined> {
     toDate: q.toDate || undefined,
     businessId: q.businessId || undefined,
     projectId: q.projectId || undefined,
+    customerId: q.customerId || undefined,
   };
 }
 
@@ -106,6 +109,21 @@ export function useTransactionList(q: LedgerQuery, enabled = true) {
     queryKey: ["reports", "transactions", query],
     queryFn: () => apiGet<TransactionListRow[]>("/reports/transactions", query),
     enabled,
+  });
+}
+
+/** GET /reports/transactions/totals: the server's own sum of the list's rows. */
+export interface TransactionListTotals {
+  totalPaise: number;
+  count: number;
+}
+
+/** Same query as the list, so the total cannot disagree with it. Under "reports" so Refresh refetches it. */
+export function useTransactionTotals(q: LedgerQuery) {
+  const query = cleanQuery(q);
+  return useQuery({
+    queryKey: ["reports", "transactions", "totals", query],
+    queryFn: () => apiGet<TransactionListTotals>("/reports/transactions/totals", query),
   });
 }
 

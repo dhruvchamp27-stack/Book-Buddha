@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { findReport } from "../catalogue.js";
@@ -10,7 +10,7 @@ import { CashFlowRenderer } from "./CashFlowRenderer.js";
 import { TrialBalanceRenderer } from "./TrialBalanceRenderer.js";
 
 const json = (body: unknown, status = 200): Response => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
-const params: ReportParams = { fromDate: "2025-10-01", toDate: "2025-10-31", asAtDate: "2025-10-31", businessId: null, projectId: null, basis: "ACCRUAL", nonZeroOnly: false };
+const params: ReportParams = { fromDate: "2025-10-01", toDate: "2025-10-31", asAtDate: "2025-10-31", businessId: null, projectId: null, customerId: null, supplierId: null, itemId: null, basis: "ACCRUAL", nonZeroOnly: false };
 const names = new Map([["1000", "Bank"], ["2000", "Payables"], ["3000", "Capital"], ["4000", "Sales"], ["5100", "Rent"]]);
 
 const BS = (over: Record<string, unknown> = {}) => ({
@@ -96,22 +96,66 @@ describe("Balance Sheet", () => {
   });
 });
 
+const TB_ROWS = [
+  { account: "1000", debitPaise: 10211000, creditPaise: 0 },
+  { account: "4000", debitPaise: 0, creditPaise: 5000000 },
+];
+
+/** Rows from /reports/trial-balance, the server's sums from /reports/trial-balance/totals. */
+function mountTb(totals: unknown, urls: string[] = [], totalsStatus = 200): void {
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    urls.push(url);
+    return url.startsWith("/api/reports/trial-balance/totals") ? json(totals, totalsStatus) : json(TB_ROWS);
+  }));
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const def = findReport("trial-balance");
+  if (def === undefined) throw new Error("catalogue");
+  render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter>
+        <TrialBalanceRenderer def={def} params={params} expandSignal={{ mode: "expand", n: 0 }} accountNames={names} />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
 describe("Trial Balance", () => {
-  it("lists account names with debit and credit sides and no invented totals", async () => {
-    mount(
-      [
-        { account: "1000", debitPaise: 10211000, creditPaise: 0 },
-        { account: "4000", debitPaise: 0, creditPaise: 5000000 },
-      ],
-      TrialBalanceRenderer,
-    );
+  it("shows the server's Total row and a green 'Debits = Credits' line when balanced", async () => {
+    const urls: string[] = [];
+    mountTb({ totalDebitPaise: 10211000, totalCreditPaise: 10211000, balanced: true }, urls);
+    const total = (await screen.findByRole("row", { name: /^Total/ })).textContent ?? "";
+    expect(total).toContain("1,02,110.00");
+    const status = await screen.findByRole("status");
+    expect(status.textContent).toContain("Debits = Credits");
+    expect(status.className).toContain("text-success");
+    expect(screen.queryByRole("alert")).toBeNull();
+    // Same query as the report (as-at date), so the figures cannot disagree.
+    expect(urls).toContain("/api/reports/trial-balance/totals?asAtDate=2025-10-31");
+  });
+
+  it("warns in plain words (no tick) when the server says the sides differ", async () => {
+    mountTb({ totalDebitPaise: 10211000, totalCreditPaise: 5000000, balanced: false });
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("do not match");
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.getByRole("row", { name: /^Total/ }).textContent).toContain("50,000.00");
+  });
+
+  it("still shows the accounts, without a Total row, when the totals could not be fetched", async () => {
+    mountTb({ message: "Something broke." }, [], 500);
+    expect(await screen.findByText("Bank")).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole("row", { name: /^Total/ })).toBeNull());
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("lists account names with debit and credit sides", async () => {
+    mountTb({ totalDebitPaise: 10211000, totalCreditPaise: 10211000, balanced: true });
     const bank = (await screen.findByText("Bank")).closest("tr");
     expect(bank?.textContent).toContain("1,02,110.00");
     const sales = screen.getByText("Sales").closest("tr");
     expect(sales?.textContent).toContain("50,000.00");
     expect(sales?.textContent).not.toContain("(");
     expect(screen.getAllByRole("columnheader").map((c) => c.textContent)).toEqual(["Account", "Debit", "Credit"]);
-    expect(screen.queryByText(/total/i)).toBeNull();
   });
 });
 

@@ -10,7 +10,7 @@ import type { ReportParams, ReportRendererProps } from "../viewer/types.js";
 import { PayablesAgeingRenderer, ReceivablesAgeingRenderer } from "./AgeingRenderer.js";
 import { CustomerBalanceDetailRenderer, SupplierBalanceDetailRenderer } from "./BalanceDetailRenderer.js";
 import { CollectionsRenderer } from "./CollectionsRenderer.js";
-import { OpenInvoicesRenderer } from "./OpenItemsRenderer.js";
+import { OpenBillsRenderer, OpenInvoicesRenderer } from "./OpenItemsRenderer.js";
 import { CustomerStatementRenderer } from "./StatementPickerRenderer.js";
 import "./register.js";
 
@@ -39,7 +39,8 @@ const AGEING = {
   totalOutstandingPaise: 600,
   dueDateBasis: "DUE_DATE",
 };
-const RECEIVABLES = [{ kind: "INVOICE", invoiceId: "i1", invoiceNumber: "INV-1", customerId: "c1", invoiceDate: "2025-10-05", totalPaise: 100000, paidPaise: 20000, creditedPaise: 0, outstandingPaise: 80000, ageDays: 26 }];
+const RECEIVABLES = [{ kind: "INVOICE", invoiceId: "i1", invoiceNumber: "INV-1", customerId: "c1", customerName: "Asha Traders (from server)", invoiceDate: "2025-10-05", totalPaise: 100000, paidPaise: 20000, creditedPaise: 0, outstandingPaise: 80000, ageDays: 26 }];
+const PAYABLES = [{ documentType: "BILL", documentId: "b1", documentNumber: "BILL-1", supplierId: "s1", supplierName: "Paper Mill (from server)", documentDate: "2025-10-05", totalPaise: 80000, paidPaise: 0, outstandingPaise: 80000, ageDays: 26 }];
 const COLLECTIONS = {
   asAtDate: "2025-10-31",
   rows: [{ documentId: "i1", kind: "INVOICE", number: "INV-1", customerId: "c1", customerName: "Asha Traders", email: null, phone: "98200 00000", phone2: null, date: "2025-09-01", dueOn: "2025-09-30", dueDateBasis: "DUE_DATE", daysOverdue: 31, totalPaise: 100000, outstandingPaise: 80000, projectId: null }],
@@ -58,7 +59,10 @@ beforeEach(() => {
     if (url.startsWith("/api/reports/customer-balance-detail")) return json(CUSTOMER_DETAIL);
     if (url.startsWith("/api/reports/supplier-balance-detail")) return json(SUPPLIER_DETAIL);
     if (url.startsWith("/api/reports/receivables-ageing") || url.startsWith("/api/reports/payables-ageing")) return json(AGEING);
+    if (url.startsWith("/api/reports/receivables/totals")) return json({ totalPaise: 80000, count: 1 });
+    if (url.startsWith("/api/reports/payables/totals")) return json({ totalPaise: 80000, count: 1 });
     if (url.startsWith("/api/reports/receivables")) return json(RECEIVABLES);
+    if (url.startsWith("/api/reports/payables")) return json(PAYABLES);
     if (url.startsWith("/api/reports/collections")) return json(COLLECTIONS);
     return json({}, 404);
   }));
@@ -68,7 +72,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const params: ReportParams = { fromDate: "", toDate: "", asAtDate: "2025-10-31", businessId: null, projectId: null, basis: "ACCRUAL", nonZeroOnly: false };
+const params: ReportParams = { fromDate: "", toDate: "", asAtDate: "2025-10-31", businessId: null, projectId: null, customerId: null, supplierId: null, itemId: null, basis: "ACCRUAL", nonZeroOnly: false };
 const props = (key: string): ReportRendererProps => ({ def: REPORTS.find((r) => r.key === key)!, params, expandSignal: { mode: "expand", n: 0 }, accountNames: undefined });
 
 function Where(): ReactElement {
@@ -106,14 +110,42 @@ describe("Party reports", () => {
     expect(urls.some((u) => u.startsWith("/api/reports/customer-balance-detail?asAtDate=2025-10-31"))).toBe(true);
   });
 
-  it("balance detail: a group closes and the party filter sends customerId", async () => {
+  it("balance detail: a group closes; the control bar's customer is the one party filter (no dropdown of its own)", async () => {
     const user = userEvent.setup();
     show(<CustomerBalanceDetailRenderer {...props("customer-balance-detail")} />);
     await user.click(await screen.findByRole("button", { name: "Asha Traders" }));
     expect(screen.queryByText("INV-1")).toBeNull();
-    await screen.findByRole("option", { name: "Bharat Books" });
-    await user.selectOptions(screen.getByLabelText("Customer"), "c2");
-    await vi.waitFor(() => expect(urls.some((u) => u.includes("customerId=c2"))).toBe(true));
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(urls.some((u) => u.includes("customerId"))).toBe(false);
+    cleanup();
+    urls.length = 0;
+    show(<CustomerBalanceDetailRenderer {...props("customer-balance-detail")} params={{ ...params, customerId: "c2" }} />);
+    await screen.findByRole("button", { name: "Asha Traders" });
+    expect(urls.some((u) => u.startsWith("/api/reports/customer-balance-detail") && u.includes("customerId=c2"))).toBe(true);
+  });
+
+  it("each party report sends only the party and project the route takes", async () => {
+    const sent = async (key: string, Comp: (p: ReportRendererProps) => ReactElement, p: ReportParams): Promise<URLSearchParams> => {
+      urls.length = 0;
+      show(<Comp {...props(key)} params={p} />);
+      await vi.waitFor(() => expect(urls.some((u) => u.startsWith(`/api/reports/${key}`))).toBe(true));
+      cleanup();
+      return new URL(urls.find((u) => u.startsWith(`/api/reports/${key}`)) ?? "", "http://x").searchParams;
+    };
+    const both = { ...params, customerId: "c1", supplierId: "s1", itemId: "i1", projectId: "p1" };
+    const ageing = await sent("receivables-ageing", ReceivablesAgeingRenderer, both);
+    expect(ageing.get("customerId")).toBe("c1");
+    for (const k of ["supplierId", "itemId", "projectId"]) expect(ageing.has(k), k).toBe(false);
+    const payAgeing = await sent("payables-ageing", PayablesAgeingRenderer, both);
+    expect(payAgeing.get("supplierId")).toBe("s1");
+    for (const k of ["customerId", "itemId", "projectId"]) expect(payAgeing.has(k), k).toBe(false);
+    const coll = await sent("collections", CollectionsRenderer, both);
+    expect(coll.get("customerId")).toBe("c1");
+    expect(coll.get("projectId")).toBe("p1");
+    expect(coll.has("supplierId")).toBe(false);
+    const supp = await sent("supplier-balance-detail", SupplierBalanceDetailRenderer, both);
+    expect(supp.get("supplierId")).toBe("s1");
+    for (const k of ["customerId", "projectId"]) expect(supp.has(k), k).toBe(false);
   });
 
   it("supplier balance detail uses supplier wording and bill links", async () => {
@@ -121,7 +153,6 @@ describe("Party reports", () => {
     expect(await screen.findByRole("button", { name: "Paper Mill" })).toBeTruthy();
     expect(screen.getByText("Total owed to suppliers").closest("tr")?.textContent).toContain("₹ 800.00");
     expect(screen.getByText("BILL-1").getAttribute("href")).toBe("/bills/b1");
-    expect(screen.getByLabelText("Supplier")).toBeTruthy();
     expect(screen.queryByText(/customer/i)).toBeNull();
     expect(urls.some((u) => u.startsWith("/api/reports/supplier-balance-detail"))).toBe(true);
   });
@@ -144,12 +175,36 @@ describe("Party reports", () => {
   it("open invoices and collections show the server rows; collections shows the server total", async () => {
     show(<OpenInvoicesRenderer {...props("receivables")} />);
     expect(await screen.findByText("INV-1")).toBeTruthy();
-    expect(await screen.findByText("Asha Traders", { selector: "td" })).toBeTruthy();
+    // The name comes with the row from the server, not from the customer list.
+    expect(await screen.findByText("Asha Traders (from server)", { selector: "td" })).toBeTruthy();
+    // The total is the server's own (/receivables/totals), keyed with the same query as the rows.
+    const total = await screen.findByText("Total open", { selector: "th" });
+    expect(total.closest("tr")?.textContent).toContain("₹ 800.00");
+    expect(urls).toContain("/api/reports/receivables/totals?asAtDate=2025-10-31");
     cleanup();
     show(<CollectionsRenderer {...props("collections")} />);
     expect(await screen.findByText("Total overdue")).toBeTruthy();
     expect(screen.getByText("Total overdue").closest("tr")?.textContent).toContain("₹ 800.00");
     expect(screen.getByText("98200 00000")).toBeTruthy();
+  });
+
+  it("open bills show the supplier name and total from the server", async () => {
+    show(<OpenBillsRenderer {...props("payables")} />);
+    expect(await screen.findByText("Paper Mill (from server)", { selector: "td" })).toBeTruthy();
+    expect((await screen.findByText("Total open", { selector: "th" })).closest("tr")?.textContent).toContain("₹ 800.00");
+    expect(urls).toContain("/api/reports/payables/totals?asAtDate=2025-10-31");
+  });
+
+  it("open invoices fall back to the customer list when the server sends no name", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      if (url.startsWith("/api/companies")) return json([{ id: "co1", name: "Lotus Books", accountingBasis: "accrual" }]);
+      if (url.startsWith("/api/customers")) return json([{ id: "c1", name: "Asha Traders", active: true }]);
+      if (url.startsWith("/api/reports/receivables/totals")) return json({ totalPaise: 80000, count: 1 });
+      if (url.startsWith("/api/reports/receivables")) return json(RECEIVABLES.map(({ customerName: _n, ...rest }) => rest));
+      return json({}, 404);
+    }));
+    show(<OpenInvoicesRenderer {...props("receivables")} />);
+    expect(await screen.findByText("Asha Traders", { selector: "td" })).toBeTruthy();
   });
 
   it("customer statement: picking a customer opens /customers/<id>/statement", async () => {

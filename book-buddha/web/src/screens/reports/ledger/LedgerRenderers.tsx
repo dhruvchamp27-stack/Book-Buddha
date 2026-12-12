@@ -5,13 +5,14 @@ import { ApiError } from "../../../lib/api.js";
 import { formatDate } from "../../../lib/format.js";
 import { ReportEmpty, ReportError, ReportSkeleton } from "../viewer/ReportTable.js";
 import type { ReportRendererProps } from "../viewer/types.js";
-import { AccountLedgerTable, documentPath, documentTypeLabel, linkLookup, useTransactionDetail, useTransactionList, type LedgerQuery } from "./ledgerShared.js";
+import { AccountLedgerTable, documentPath, documentTypeLabel, linkLookup, useTransactionDetail, useTransactionList, useTransactionTotals, type LedgerQuery } from "./ledgerShared.js";
 
 const queryOf = (p: ReportRendererProps["params"]): LedgerQuery => ({
   fromDate: p.fromDate,
   toDate: p.toDate,
   businessId: p.businessId ?? undefined,
   projectId: p.projectId ?? undefined,
+  customerId: p.customerId ?? undefined,
 });
 
 const errorText = (e: unknown): string => (e instanceof ApiError ? e.message : "The report could not be loaded.");
@@ -37,6 +38,7 @@ export function GeneralLedgerRenderer({ params }: ReportRendererProps): ReactEle
 /** Transaction List: a plain list of every transaction in the period. */
 export function TransactionListRenderer({ params }: ReportRendererProps): ReactElement {
   const list = useTransactionList(queryOf(params));
+  const totals = useTransactionTotals(queryOf(params));
   if (list.isPending) return <ReportSkeleton />;
   if (list.isError) return <ReportError message={errorText(list.error)} onRetry={() => void list.refetch()} />;
   if (list.data.length === 0) return <ReportEmpty />;
@@ -69,6 +71,14 @@ export function TransactionListRenderer({ params }: ReportRendererProps): ReactE
           );
         })}
       </tbody>
+      {totals.data !== undefined && (
+        <tfoot>
+          <tr className="border-t-2 border-border-strong">
+            <th scope="row" colSpan={4} className={`${TH} text-left`}>Total</th>
+            <td className="py-ds-2 text-right text-body-strong"><ReportMoney paise={totals.data.totalPaise} /></td>
+          </tr>
+        </tfoot>
+      )}
     </table>
   );
 }

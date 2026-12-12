@@ -6,11 +6,11 @@ export const money = (value: unknown): Cell => ({ kind: "money", value: typeof v
 export const qty = (value: unknown): Cell => ({ kind: "qty", value: typeof value === "number" ? value : null });
 export const count = (value: unknown): Cell => ({ kind: "count", value: typeof value === "number" ? value : null });
 export const date = (value: unknown): Cell => ({ kind: "date", value: typeof value === "string" ? value : null });
-/** A share worked out from two server figures (never a sum of money). */
-export const percent = (part: unknown, whole: unknown): Cell => ({
-  kind: "percent",
-  value: typeof part === "number" && typeof whole === "number" && whole !== 0 ? (part / whole) * 100 : null,
-});
+/** A percentage the server sent as basis points (100 = 1%); null (no sales) shows as a dash. Nothing is divided from money here. */
+export const marginPercent = (basisPoints: unknown): Cell => ({ kind: "percent", value: typeof basisPoints === "number" ? basisPoints / 100 : null });
+
+// Cells of a totals row, from the server's /totals answer (the TOTAL label and blanks are defined below).
+type Totals = Record<string, unknown>;
 
 const L = (label: string): Column => ({ label });
 const R = (label: string): Column => ({ label, align: "right" });
@@ -53,13 +53,13 @@ export const salesByCustomerModel = salesReport("sales-by-customer", "Customer",
 export const salesByBusinessModel = salesReport("sales-by-business", "Business", "businessName", () => undefined);
 export const salesByProjectModel = salesReport("sales-by-project", "Project", "projectName", (r) => projectLink(r.projectId));
 
-/** GET /reports/project-sales: a plain array, no totals row from the server. */
+/** GET /reports/project-sales: a plain array; its totals come from /reports/project-sales/totals. */
 export function projectSalesModel(data: unknown): TableModel {
   const body = rows(data).map((r) => [text(str(r.projectName), projectLink(r.projectId)), ...salesCells(r)]);
   return one("project-sales", salesColumns("Project"), body);
 }
 
-/** GET /reports/sales-by-item: a plain array, no totals row from the server. */
+/** GET /reports/sales-by-item: a plain array; its totals come from /reports/sales-by-item/totals. */
 export function salesByItemModel(data: unknown): TableModel {
   const body = rows(data).map((r) => [
     text(str(r.itemName), itemLink(r.itemId)),
@@ -169,7 +169,7 @@ export function transactionsModel(data: unknown): TableModel {
 
 // ---- Stock ----
 
-/** GET /reports/inventory-valuation: a plain array, no totals row from the server. */
+/** GET /reports/inventory-valuation: a plain array; its totals come from /reports/inventory-valuation/totals. */
 export function inventoryValuationModel(data: unknown): TableModel {
   const body = rows(data).map((r) => [text(str(r.itemName), itemLink(r.itemId)), text(str(r.unit)), qty(r.quantity), money(r.valuePaise)]);
   return one("inventory-valuation", [L("Item"), L("Unit"), R("In stock"), R("Value")], body);
@@ -248,14 +248,22 @@ export function itemProfitabilityModel(data: unknown): TableModel {
     money(r.netSalesPaise),
     money(r.cogsPaise),
     money(r.grossMarginPaise),
-    percent(r.grossMarginPaise, r.netSalesPaise),
+    marginPercent(r.marginBasisPoints),
   ]);
   const t = isRec(d.totals) ? d.totals : undefined;
-  const totals = t === undefined ? undefined : [TOTAL, blank, blank, money(t.netSalesPaise), money(t.cogsPaise), money(t.grossMarginPaise), percent(t.grossMarginPaise, t.netSalesPaise)];
+  const totals = t === undefined ? undefined : [TOTAL, blank, blank, money(t.netSalesPaise), money(t.cogsPaise), money(t.grossMarginPaise), marginPercent(t.marginBasisPoints)];
   const model = one("item-profitability", [L("Item"), L("Unit"), R("Net quantity"), R("Net sales"), R("Cost of goods"), R("Profit"), R("Margin")], body, totals);
   const notes = Array.isArray(d.notes) ? d.notes.filter((n): n is string => typeof n === "string") : [];
   return notes.length > 0 ? { ...model, notes } : model;
 }
+
+// ---- Totals rows from the server's /totals routes (column order matches the models above) ----
+
+export const inventoryValuationTotalsCells = (t: Totals): Cell[] => [TOTAL, blank, qty(t.totalQuantity), money(t.totalValuePaise)];
+export const salesByItemTotalsCells = (t: Totals): Cell[] => [TOTAL, blank, qty(t.totalQuantity), money(t.totalSalesPaise), qty(t.totalReturnedQuantity), money(t.totalReturnsPaise), qty(t.totalNetQuantity), money(t.totalNetSalesPaise)];
+export const projectSalesTotalsCells = (t: Totals): Cell[] => [TOTAL, count(t.totalInvoiceCount), count(t.totalCreditNoteCount), money(t.totalInvoicedPaise), money(t.totalCreditNotesPaise), money(t.totalNetSalesPaise)];
+export const transactionsTotalsCells = (t: Totals): Cell[] => [TOTAL, blank, blank, blank, blank, money(t.totalPaise)];
+export const stockMovementsTotalsCells = (t: Totals): Cell[] => [TOTAL, blank, blank, qty(t.totalQuantityIn), qty(t.totalQuantityOut), blank, money(t.netValuePaise), blank];
 
 /** True when the model has nothing to show (an unknown or empty response). */
 export const isEmptyModel = (m: TableModel): boolean => m.sections.every((s) => s.rows.length === 0);

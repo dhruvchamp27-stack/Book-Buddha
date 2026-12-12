@@ -12,6 +12,9 @@ export interface ControlState {
   asAt: string;
   businessId: string | null;
   projectId: string | null;
+  customerId: string | null;
+  supplierId: string | null;
+  itemId: string | null;
   basis: Basis;
 }
 
@@ -27,6 +30,9 @@ interface Props {
   today: string;
   businesses: Named[];
   projects: Named[];
+  customers?: Named[];
+  suppliers?: Named[];
+  items?: Named[];
 }
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
@@ -42,8 +48,24 @@ function Field({ id, label, children }: { id: string; label: string; children: R
   );
 }
 
+/** "All …" or one named record. */
+function PickField({ id, label, all, value, options, onPick }: { id: string; label: string; all: string; value: string | null; options: Named[]; onPick: (id: string | null) => void }): ReactElement {
+  return (
+    <Field id={id} label={label}>
+      <Select id={id} value={value ?? ""} onChange={(e) => onPick(e.target.value === "" ? null : e.target.value)}>
+        <option value="">{all}</option>
+        {options.map((o) => (
+          <option key={o.id} value={o.id}>
+            {o.name}
+          </option>
+        ))}
+      </Select>
+    </Field>
+  );
+}
+
 /** The report's controls (plan Q2): period or "As at", business, project, Cash | Accrual, (which rows show lives in Customize). */
-export function ControlBar({ def, state, onChange, today, businesses, projects }: Props): ReactElement {
+export function ControlBar({ def, state, onChange, today, businesses, projects, customers = [], suppliers = [], items = [] }: Props): ReactElement {
   return (
     <div className="flex flex-wrap items-end gap-ds-4 rounded-lg border border-border bg-surface p-ds-4">
       {def.control === "asAt" ? (
@@ -90,6 +112,15 @@ export function ControlBar({ def, state, onChange, today, businesses, projects }
             ))}
           </Select>
         </Field>
+      )}
+      {def.filters.customer && (
+        <PickField id="report-customer" label="Customer" all="All customers" value={state.customerId} options={customers} onPick={(customerId) => onChange({ customerId })} />
+      )}
+      {def.filters.supplier && (
+        <PickField id="report-supplier" label="Supplier" all="All suppliers" value={state.supplierId} options={suppliers} onPick={(supplierId) => onChange({ supplierId })} />
+      )}
+      {def.filters.item && (
+        <PickField id="report-item" label="Item" all="All items" value={state.itemId} options={items} onPick={(itemId) => onChange({ itemId })} />
       )}
       {def.basisToggle && (
         <div className="flex flex-col gap-1">

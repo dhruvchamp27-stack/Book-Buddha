@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { Check } from "lucide-react";
 import type { ReactElement } from "react";
 import { ReportMoney } from "../viewer/customize/ReportMoney.js";
 import { ApiError, apiGet } from "../../../lib/api.js";
@@ -18,6 +19,13 @@ function Side({ paise }: { paise: number }): ReactElement {
   return paise === 0 ? <ReportMoney paise={0} zeroAsEmpty className="text-text-muted" /> : <ReportMoney paise={paise} />;
 }
 
+/** GET /reports/trial-balance/totals: the server's own sums and its balance check. */
+export interface TrialBalanceTotals {
+  totalDebitPaise: number;
+  totalCreditPaise: number;
+  balanced: boolean;
+}
+
 export function TrialBalanceRenderer({ params, accountNames }: ReportRendererProps): ReactElement {
   const { hideRow } = useReportFormat();
   const query = { asAtDate: params.asAtDate || undefined, businessId: params.businessId ?? undefined, projectId: params.projectId ?? undefined };
@@ -25,6 +33,13 @@ export function TrialBalanceRenderer({ params, accountNames }: ReportRendererPro
     queryKey: ["reports", "trial-balance", query],
     queryFn: () => apiGet<TrialBalanceRow[]>("/reports/trial-balance", query),
   });
+
+  // Same query as the report; under "reports" so the toolbar Refresh refetches it too.
+  const totalsQ = useQuery({
+    queryKey: ["reports", "trial-balance", "totals", query],
+    queryFn: () => apiGet<TrialBalanceTotals>("/reports/trial-balance/totals", query),
+  });
+  const totals = totalsQ.data;
 
   if (q.isPending) return <ReportSkeleton />;
   if (q.isError || q.data === undefined) {
@@ -37,8 +52,8 @@ export function TrialBalanceRenderer({ params, accountNames }: ReportRendererPro
   });
   if (rows.length === 0) return <ReportEmpty />;
 
-  // The server sends no totals for this report, so none are shown (nothing is added up in the browser).
   return (
+    <div className="flex flex-col gap-ds-4">
     <table className="w-full border-collapse text-body">
       <thead>
         <tr className="border-b border-border-strong">
@@ -56,6 +71,26 @@ export function TrialBalanceRenderer({ params, accountNames }: ReportRendererPro
           </tr>
         ))}
       </tbody>
+      {totals !== undefined && (
+        <tfoot>
+          <tr className="border-t-2 border-border-strong">
+            <th scope="row" className="py-ds-2 pr-ds-4 text-left text-body-strong">Total</th>
+            <td className="py-ds-2 pl-ds-4 text-right text-body-strong"><ReportMoney paise={totals.totalDebitPaise} /></td>
+            <td className="py-ds-2 pl-ds-4 text-right text-body-strong"><ReportMoney paise={totals.totalCreditPaise} /></td>
+          </tr>
+        </tfoot>
+      )}
     </table>
+    {totals !== undefined &&
+      (totals.balanced ? (
+        <p role="status" className="m-0 flex items-center gap-ds-2 text-body text-success">
+          <Check size={16} aria-hidden="true" /> Debits = Credits
+        </p>
+      ) : (
+        <p role="alert" className="m-0 text-body text-danger">
+          Debits and credits do not match. Check your entries.
+        </p>
+      ))}
+    </div>
   );
 }

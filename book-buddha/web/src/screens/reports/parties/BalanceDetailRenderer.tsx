@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState, type ReactElement } from "react";
 import { ReportMoney } from "../viewer/customize/ReportMoney.js";
 import { formatDate } from "../../../lib/format.js";
 import type { ReportRendererProps } from "../viewer/types.js";
-import { DocLink, FOCUS, PartyFilter, QueryGate, TD, TD_RIGHT, TH, TH_RIGHT, baseQuery, typeWord, useReportData, type PartyKind } from "./shared.js";
+import { DocLink, FOCUS, QueryGate, TD, TD_RIGHT, TH, TH_RIGHT, baseQuery, typeWord, useReportData, type PartyKind } from "./shared.js";
 
 interface Line {
   documentId: string;
@@ -48,10 +48,9 @@ const COPY: Record<PartyKind, { key: string; path: string; empty: string }> = {
 };
 
 function BalanceDetail({ kind, params, expandSignal }: ReportRendererProps & { kind: PartyKind }): ReactElement {
-  const [partyId, setPartyId] = useState("");
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
   const copy = COPY[kind];
-  const query = baseQuery(params, kind, partyId, kind === "customer");
+  const query = baseQuery(params, kind, kind === "customer");
   const q = useReportData<CustomerBalanceResponse | SupplierBalanceResponse>(copy.key, copy.path, query);
   const groups = useMemo(() => (q.data === undefined ? [] : toGroups(kind, q.data)), [kind, q.data]);
 
@@ -73,7 +72,6 @@ function BalanceDetail({ kind, params, expandSignal }: ReportRendererProps & { k
 
   return (
     <div>
-      <PartyFilter kind={kind} value={partyId} onChange={setPartyId} />
       <QueryGate q={q} isEmpty={(d) => d.groups.length === 0} emptyText={copy.empty}>
         {(data) => (
           <table className="w-full border-collapse text-body">

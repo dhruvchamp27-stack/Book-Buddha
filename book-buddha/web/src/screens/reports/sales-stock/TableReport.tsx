@@ -55,7 +55,7 @@ function CellContent({ cell }: { cell: Cell }): ReactElement {
       inner = <span className="tabular-nums">{typeof cell.value === "number" ? formatQty(cell.value) : dash}</span>;
       break;
     case "percent":
-      inner = <span className="tabular-nums">{typeof cell.value === "number" ? `${cell.value.toFixed(1)}%` : dash}</span>;
+      inner = <span className="tabular-nums">{typeof cell.value === "number" ? `${cell.value.toFixed(2)}%` : dash}</span>;
       break;
     case "date":
       inner = <>{formatDate(typeof cell.value === "string" ? cell.value : null)}</>;

@@ -10,6 +10,10 @@ export interface ReportParams {
   asAtDate: string;
   businessId: string | null;
   projectId: string | null;
+  /** Picked in the control bar; null = all. Only set for a report whose catalogue entry has that filter. */
+  customerId: string | null;
+  supplierId: string | null;
+  itemId: string | null;
   basis: Basis;
   /** Hide rows whose figure is 0 (display only). */
   nonZeroOnly: boolean;
