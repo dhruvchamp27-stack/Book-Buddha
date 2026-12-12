@@ -3,7 +3,7 @@
 
 ## Start here next session
 - **Frontend (`Prototype`):** Phases 1–10 committed; **Phase 9 built + checked (S51: 9.8b/9.8b+/9.8c, gates 2,060 / 173
-  + 983 / 94; 05a9ca0, b1d4193; not pushed).** Next: his October walk of Phase 9, then his new plan (HOT NEXT STEP).
+  + 984 / 94; 05a9ca0, b1d4193, 0836be0; not pushed).** Next: his October walk of Phase 9, then his new plan (HOT NEXT STEP).
 - **Slice 3 (Batch A):** GST parked for MVP (S44-1); non-GST parts build on `Prototype` (S44-3) when he picks it.
 
 ## Development — by slice
@@ -37,7 +37,7 @@
 | Phase 7 Bank (S45) | Accounts home + add/edit, register, import, review queue, rules, reconcile, vouchers/transfers, files (v47) | ✅ 7.0b–7.9 | backend 1,901 · web 696 | his walk pending (HOT) |
 | Phase 8 Projects (S48) | v49 status/notes, summary, projectId filters; list, panel, project page 4 tabs, Add to project | ✅ 36790cf, 7cb40b5 | backend 1,951 · web 831 | figures ✅ (S48-3); walk pending |
 | Phase 10 Control (S48–49) | v50 address; audit timeline, books check, business edit; Settings 10 sections, tamper banner | ✅ 53ffd56, fa8721e | 1,972 · 857 | walked S49 at 1280 (1024 partly) |
-| Phase 9 Reports (S50–51) | Hub, viewer, 31 reports + 9 presets, drill-down, Customize, columns/compare/%, Save As (v51), PDF follows Customize, ledger doc links | ✅ 9.0b–9.8c (8ac6ccd, 05a9ca0, b1d4193) | 2,060 · 983 | his Oct walk pending |
+| Phase 9 Reports (S50–51) | Hub, viewer, 31 reports + 9 presets, drill-down, Customize, columns/compare/%, Save As (v51), PDF follows Customize, ledger doc links | ✅ 9.0b–9.8c (8ac6ccd, 05a9ca0, b1d4193, 0836be0) | 2,060 · 984 | his Oct walk pending |
 | Bank party picker (S49-4) | One "Supplier/Customer" picker; pays open invoices/bills oldest first; over-payment refused; QBO grid | ✅ 1ad60a0 | +10 server, +8 web | walk pending |
 | R15 | Bill/expense OCR → checked proposal → draft + attachment; confirm new supplier; Gujarati second read (S24-1/2) | ✅ (1fbddb2, f498a4c) | 113 | ✅ hand-checked S24 (2199 PDF + scan, GST photo) |
 
@@ -45,7 +45,7 @@
 - FIX-4 done S22; RC-6 deferred. DEF-1..4 (500-on-bad-input, error format, statement range, thin audit list) planned (backend plan Part 3).
 - Purchase lines keep no MRP/discount % (net price is booked) — a possible small extra if he wants it.
 - PDF fonts in `book-buddha/assets/fonts`, OCR models in `assets/ocr-models`: ship both beside `dist` (SETUP.md).
-- Push: origin at 9bd2f1b; S51 commits 05a9ca0, b1d4193 + docs local only (push needs his yes).
+- Push: origin at 9bd2f1b; S51 commits 05a9ca0, b1d4193, 0836be0 + docs local only (push needs his yes).
 
 ## Last 3 sessions
 - **Session 51 (12 Dec):** Phase 9 finished by 2 workers + my checks on a fresh Oct DB: columns/compare/% + 9 presets,

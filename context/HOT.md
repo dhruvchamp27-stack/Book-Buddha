@@ -6,13 +6,14 @@ FRONTEND and BACKEND FIXES run in PARALLEL as two sessions. HOW to work fast + w
 ## Last session
 Session 51 (12 Dec): **Phase 9 build finished** (2 Sonnet workers, all checked by me on a fresh Oct DB): 9.8b screens
 (columns by, compare, % columns, account filters, 9 hub presets) · 9.8b+ PDF follows Customize · 9.8c Save As (v51) ·
-TB columns export · ledger document links (CN/PR/refunds open their own doc) · stock reports "As of now". 2 commits.
+TB columns export · ledger document links (CN/PR/refunds open their own doc) · stock reports "As of now" · live-check fix
+(saved report no longer changes the plain report's look; wide statements print landscape). 3 commits + docs.
 
-## State now — FRONTEND (this folder, branch `Prototype`, migration **v51**; 05a9ca0 + b1d4193 + docs NOT pushed)
+## State now — FRONTEND (this folder, branch `Prototype`, migration **v51**; 05a9ca0, b1d4193, 0836be0 + docs NOT pushed)
 - Phases 1–10 committed; Phase 9 built. S51: 05a9ca0 server (`src/**`: export-routes, pdf-report, saved-reports*,
   journal-document.ts, reports-transactions) · b1d4193 screens (`web/src/screens/reports/**`: viewer/choices.ts = ReportChoices
   URL shape, ColumnsTable, SaveControls, hub/SavedReportsCard, ledgerShared rowDocument).
-- Gates S51: backend **2,060 / 173**, web **983 / 94**, tsc 0, vite OK. Oct DB: `web/e2e/seed-october.ts` (figures matched).
+- Gates S51: backend **2,060 / 173**, web **984 / 94**, tsc 0, vite OK. Oct DB: `web/e2e/seed-october.ts` (figures matched).
 - Untracked, NOT ours to stage without asking: `.claude/launch.json` (S51 added bb-api-s51 :3002 + bb-web-s51 :5175),
   `.claude/skills/*`, `context/design/*`, other `plan/*` files, `AGENTS.md`, `CLAUDE.local.md`, `orca.yaml`, `tools/`, `.agents/`,
   `.claude/CLAUDE.md` edits, `web/src/app/AppShell.tsx` (empty diff). **NEVER stage `.claude/settings.local.json`.**
@@ -23,7 +24,9 @@ TB columns export · ledger document links (CN/PR/refunds open their own doc) ·
    server dashboard route; 12 = October through the screens in one Playwright test + his TST walk; ask: 12 before 13/14?).
 2. Ask: move the dev-only Agentation toolbar (covers "Apply changes"; `app/providers.tsx`) or leave it. Push needs his yes.
 3. Gaps kept: P&L columns/filters by customer/supplier/item refused (journal has no party/item); Cash Flow has no columns;
-   pdf-check ignores `display`; BS columns has no A = L + E check line. 4. Line grid Q1, Q3–Q5 · S49-2 · "form white" (S50-12).
+   pdf-check ignores `display`; BS columns no A = L + E line; full-year by-month PDF refused (15 cols > 12 cap, plain msg →
+   xlsx); landscape print NOT checked on paper; transaction exports lack documentType; doc resolver proven on Oct kinds
+   only. His calls: presets listed in "Business overview"; account-type filter = Income/Expense only; Low Stock empty text. 4. Line grid Q1, Q3–Q5 · S49-2 · "form white" (S50-12).
 
 ## Waiting on him
 1. **Phase 7 + bank table acceptance walk** on October HDFC data: NEFT 23,600 matched, UPI 1,180 = 1,000 + 180,
