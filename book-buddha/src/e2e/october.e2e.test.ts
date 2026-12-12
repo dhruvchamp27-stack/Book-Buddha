@@ -41,6 +41,7 @@ interface QueueEntry { line: StatementLine; links: Array<{ journalLineId: number
 interface RecDetail { header: { id: string; status: string }; candidates: Array<{ journalLineId: number; entryDate: string; inPaise: number; outPaise: number; ticked: boolean }>; clearedBalancePaise: number; differencePaise: number }
 interface ReportRow { account: string; debitPaise: number; creditPaise: number; balancePaise: number }
 interface PnL { gstOnSalesPaise: number; income: ReportRow[]; expenses: ReportRow[]; totalIncomePaise: number; totalExpensesPaise: number; netProfitPaise: number; basis: string }
+interface GrossProfitFields { costOfSales: ReportRow[]; otherExpenses: ReportRow[]; totalCostOfSalesPaise: number; grossProfitPaise: number; totalOtherExpensesPaise: number }
 interface TbRow { account: string; debitPaise: number; creditPaise: number }
 interface RegisterRow { entryDate: string; inPaise: number; outPaise: number; runningBalancePaise: number }
 interface Register { rows: RegisterRow[]; closingBalancePaise: number }
@@ -448,6 +449,14 @@ describe("ACCEPTANCE: October 2025 end to end (E2E-WORKINGS.md, ruling S16-5)", 
     const expenses = Object.fromEntries(pnl.expenses.filter((r) => r.balancePaise !== 0).map((r) => [r.account, r.balancePaise]));
     expect(income).toEqual({ SALES: RS(35_600) });
     expect(expenses).toEqual({ COGS: RS(18_450), EXPENSE: RS(2_000), PRINTING: RS(1_000), BANK_CHARGES: RS(300) });
+    // Phase 9 Q5 (added fields only): income 35,600 - cost of sales 18,450 = gross profit 17,150; other expenses 3,300.
+    const gp = pnl as unknown as GrossProfitFields;
+    expect(gp.totalCostOfSalesPaise).toBe(RS(18_450));
+    expect(gp.grossProfitPaise).toBe(RS(17_150));
+    expect(gp.totalOtherExpensesPaise).toBe(RS(3_300));
+    expect(gp.grossProfitPaise - gp.totalOtherExpensesPaise).toBe(pnl.netProfitPaise);
+    expect(gp.costOfSales.map((r) => r.account)).toEqual(["COGS"]);
+    expect(gp.otherExpenses.map((r) => r.account)).not.toContain("COGS");
   });
 
   // Was a known disagreement (S16-6): the cash view refused these books with a 400 because of PR-001, a
@@ -463,6 +472,27 @@ describe("ACCEPTANCE: October 2025 end to end (E2E-WORKINGS.md, ruling S16-5)", 
     const expenses = Object.fromEntries(pnl.expenses.filter((r) => r.balancePaise !== 0).map((r) => [r.account, r.balancePaise]));
     expect(income).toEqual({ SALES: RS(30_600) });
     expect(expenses).toEqual({ COGS: RS(15_550), EXPENSE: RS(2_000), PRINTING: RS(1_000), BANK_CHARGES: RS(300) });
+    // Phase 9 Q5, cash basis follows the same rule: cost of sales 15,550, gross profit 15,050, other expenses 3,300.
+    const gp = pnl as unknown as GrossProfitFields;
+    expect(gp.totalCostOfSalesPaise).toBe(RS(15_550));
+    expect(gp.grossProfitPaise).toBe(RS(15_050));
+    expect(gp.totalOtherExpensesPaise).toBe(RS(3_300));
+    expect(gp.grossProfitPaise - gp.totalOtherExpensesPaise).toBe(pnl.netProfitPaise);
+  });
+
+  it("Phase 9 (9.0b): an account's transaction detail closes at its trial-balance figure; unknown account is a 400", async () => {
+    interface Block { account: string; openingBalancePaise: number; rows: Array<{ balancePaise: number }>; closingBalancePaise: number }
+    const tb = await getTb();
+    for (const code of ["CASH", "SALES", "COGS", "INVENTORY", "RECEIVABLES"]) {
+      const blocks = await call<Block[]>("GET", `/reports/transaction-detail?businessId=${w.businessId}&toDate=2025-10-31&account=${code}`);
+      expect(blocks.map((b) => b.account), code).toEqual([code]);
+      const net = tb.filter((r) => r.account === code).reduce((t, r) => t + r.debitPaise - r.creditPaise, 0);
+      expect(Math.abs(blocks[0]!.closingBalancePaise), code).toBe(Math.abs(net));
+      if (blocks[0]!.rows.length > 0) expect(blocks[0]!.rows[blocks[0]!.rows.length - 1]!.balancePaise).toBe(blocks[0]!.closingBalancePaise);
+    }
+    const res = await app.inject({ method: "GET", url: "/reports/transaction-detail?account=NO_SUCH_ACCOUNT" });
+    expect(res.statusCode).toBe(400);
+    expect(res.json<{ error: string }>().error).toContain("NO_SUCH_ACCOUNT");
   });
 
   it("EXTRA, NOT IN THE APPROVED WORKINGS (my derivation from section 2): Pune Book Fair CASH basis sales 7,000, COGS 3,750, rent 2,000, net 1,250", async () => {
@@ -508,6 +538,21 @@ describe("ACCEPTANCE: October 2025 end to end (E2E-WORKINGS.md, ruling S16-5)", 
     expect(bs.totalLiabilitiesPaise + bs.totalEquityPaise).toBe(RS(102_110));
     expect(bs.totalAssetsPaise).toBe(bs.totalLiabilitiesPaise + bs.totalEquityPaise);
   });
+
+  it("Phase 9 (9.0d): Trial Balance totals balance on the October world, equal the rows' sums, and receivables/payables totals tie", async () => {
+    const q = `?businessId=${w.businessId}&asAtDate=2025-10-31`;
+    const rows = await getTb();
+    const totals = await call<{ totalDebitPaise: number; totalCreditPaise: number; balanced: boolean }>("GET", `/reports/trial-balance/totals${q}`);
+    expect(totals.totalDebitPaise).toBe(rows.reduce((t, r) => t + r.debitPaise, 0));
+    expect(totals.totalCreditPaise).toBe(rows.reduce((t, r) => t + r.creditPaise, 0));
+    expect(totals.totalDebitPaise).toBe(totals.totalCreditPaise);
+    expect(totals.balanced).toBe(true);
+    for (const kind of ["receivables", "payables"]) {
+      const list = await call<Array<{ outstandingPaise: number }>>("GET", `/reports/${kind}?businessId=${w.businessId}&asAtDate=2025-10-31`);
+      const t = await call<{ totalPaise: number; count: number }>("GET", `/reports/${kind}/totals?businessId=${w.businessId}&asAtDate=2025-10-31`);
+      expect(t).toEqual({ totalPaise: list.reduce((a, r) => a + r.outstandingPaise, 0), count: list.length });
+    }
+  }, TIMEOUT);
 
   it("Receivables, Payables, Inventory valuation agree with their accounts (section 4)", async () => {
     const receivables = await call<Array<{ invoiceNumber: string; customerId: string; outstandingPaise: number }>>("GET", `/reports/receivables?businessId=${w.businessId}`);

@@ -61,6 +61,20 @@ export interface ItemProfitabilityRow {
   readonly cogsPaise: number;
   /** netSalesPaise - cogsPaise. The percentage is derived by the screen, never stored. */
   readonly grossMarginPaise: number;
+  /** Gross margin as basis points of net sales (1 bp = 0.01%), rounded half-up by the server; null when net sales is 0. */
+  readonly marginBasisPoints: number | null;
+}
+
+/**
+ * profit / netSales x 10000 as an integer, rounded half-up (ties go toward +infinity), null when netSales is 0.
+ * Pure integer arithmetic, so 2791.5 is always 2792 and never depends on float representation.
+ */
+export function marginBasisPoints(profitPaise: number, netSalesPaise: number): number | null {
+  if (netSalesPaise === 0) return null;
+  const sign = netSalesPaise < 0 ? -1 : 1;
+  const profit = profitPaise * sign;
+  const net = netSalesPaise * sign;
+  return Math.floor((profit * 20000 + net) / (2 * net));
 }
 
 export interface ItemProfitabilityReport {
@@ -69,6 +83,7 @@ export interface ItemProfitabilityReport {
     readonly netSalesPaise: number;
     readonly cogsPaise: number;
     readonly grossMarginPaise: number;
+    readonly marginBasisPoints: number | null;
   };
   readonly notes: readonly string[];
 }
@@ -132,10 +147,14 @@ export function itemProfitability(db: Database.Database, filter: ItemProfitabili
   const rows = [...merged.values()]
     // A row that nets to nothing on every measure (e.g. only a cancelled note's pair of stock rows) says nothing.
     .filter((row) => row.netQuantity !== 0 || row.netSalesPaise !== 0 || row.cogsPaise !== 0)
-    .map((row): ItemProfitabilityRow => ({ ...row, grossMarginPaise: row.netSalesPaise - row.cogsPaise }))
+    .map((row): ItemProfitabilityRow => ({
+      ...row,
+      grossMarginPaise: row.netSalesPaise - row.cogsPaise,
+      marginBasisPoints: marginBasisPoints(row.netSalesPaise - row.cogsPaise, row.netSalesPaise),
+    }))
     .sort((left, right) => left.itemName.localeCompare(right.itemName) || (left.itemId ?? "").localeCompare(right.itemId ?? ""));
 
   const netSalesPaise = rows.reduce((sum, row) => sum + row.netSalesPaise, 0);
   const cogsPaise = rows.reduce((sum, row) => sum + row.cogsPaise, 0);
-  return { rows, totals: { netSalesPaise, cogsPaise, grossMarginPaise: netSalesPaise - cogsPaise }, notes: NOTES };
+  return { rows, totals: { netSalesPaise, cogsPaise, grossMarginPaise: netSalesPaise - cogsPaise, marginBasisPoints: marginBasisPoints(netSalesPaise - cogsPaise, netSalesPaise) }, notes: NOTES };
 }

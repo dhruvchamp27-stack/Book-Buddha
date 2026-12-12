@@ -53,13 +53,20 @@
  * columns and the same strings but is NOT prefixed: it is for programs, which do not execute formulas,
  * and it stays exactly what is in the books.
  */
-import { RepositoryValidationError, type AccountingRepository, type ReportAccountRow } from "../database/repository.js";
+import { getCashFlow } from "../database/cash-flow.js";
+import { RepositoryValidationError, type AccountingRepository, type AgeingReport, type ReportAccountRow } from "../database/repository.js";
 
 export const EXPORT_DATASETS = [
   "customers", "suppliers", "items", "invoices", "credit-notes", "payments",
   "purchase-bills", "supplier-payments", "stock-movements", "journal-entries", "trial-balance",
   "profit-and-loss", "balance-sheet", "customer-statement", "customer-balance-detail", "collections",
   "stock-ageing", "inventory-valuation-detail", "item-profitability",
+  // Phase 9 (Q3, Q6): one dataset per report the Reports viewer shows. `credit-notes` and `stock-movements`
+  // above are the importer-style data lists and keep their meaning, so their report forms are named *-report.
+  "supplier-balance-detail", "cash-flow", "general-ledger", "transaction-detail", "supplier-statement",
+  "receivables", "receivables-ageing", "payables", "payables-ageing",
+  "sales-by-customer", "sales-by-item", "sales-by-project", "credit-notes-report", "sales-returns",
+  "transactions", "inventory-valuation", "low-stock", "stock-movements-report",
 ] as const;
 export type ExportDataset = (typeof EXPORT_DATASETS)[number];
 
@@ -69,7 +76,10 @@ export interface ExportScope {
   /** Report filters (the report datasets only; see REPORT_PARAMS for who takes which). */
   readonly projectId?: string;
   readonly customerId?: string;
+  readonly supplierId?: string;
   readonly itemId?: string;
+  /** transaction-detail only: one account code. */
+  readonly account?: string;
   readonly fromDate?: string;
   readonly toDate?: string;
   readonly asAtDate?: string;
@@ -356,7 +366,7 @@ function trialBalanceTable(repository: AccountingRepository, scope: ExportScope)
 // more than one company it must come with the business it belongs to (a report is read for one
 // business or all of them).
 
-type ReportParam = "businessId" | "projectId" | "customerId" | "itemId" | "fromDate" | "toDate" | "asAtDate" | "basis";
+type ReportParam = "businessId" | "projectId" | "customerId" | "supplierId" | "itemId" | "account" | "fromDate" | "toDate" | "asAtDate" | "basis";
 
 const REPORT_PARAMS: Readonly<Record<string, readonly ReportParam[]>> = {
   "trial-balance": ["businessId", "projectId", "asAtDate"],
@@ -368,6 +378,24 @@ const REPORT_PARAMS: Readonly<Record<string, readonly ReportParam[]>> = {
   "stock-ageing": ["asAtDate"],
   "inventory-valuation-detail": ["asAtDate"],
   "item-profitability": ["businessId", "projectId", "itemId", "fromDate", "toDate"],
+  "supplier-balance-detail": ["businessId", "supplierId", "asAtDate"],
+  "cash-flow": ["businessId", "projectId", "fromDate", "toDate"],
+  "general-ledger": ["businessId", "projectId", "fromDate", "toDate"],
+  "transaction-detail": ["businessId", "projectId", "customerId", "account", "fromDate", "toDate"],
+  "supplier-statement": ["supplierId"],
+  "receivables": ["businessId", "customerId", "projectId", "asAtDate"],
+  "receivables-ageing": ["businessId", "customerId", "asAtDate"],
+  "payables": ["businessId", "supplierId", "asAtDate"],
+  "payables-ageing": ["businessId", "supplierId", "asAtDate"],
+  "sales-by-customer": ["businessId", "projectId", "customerId", "fromDate", "toDate"],
+  "sales-by-project": ["businessId", "projectId", "customerId", "fromDate", "toDate"],
+  "sales-by-item": ["businessId", "projectId", "customerId", "itemId", "fromDate", "toDate"],
+  "credit-notes-report": ["businessId", "projectId", "customerId", "itemId", "fromDate", "toDate"],
+  "sales-returns": ["businessId", "projectId", "customerId", "itemId", "fromDate", "toDate"],
+  "transactions": ["businessId", "projectId", "customerId", "fromDate", "toDate"],
+  "inventory-valuation": [],
+  "low-stock": [],
+  "stock-movements-report": ["itemId", "projectId", "customerId", "fromDate", "toDate"],
 };
 
 /** The filters the dataset takes, as a plain object with no undefined values. Refuses the ones it does not take. */
@@ -386,7 +414,8 @@ function reportFilter(dataset: string, scope: ExportScope, repository: Accountin
   }
   const allowed = REPORT_PARAMS[dataset] ?? [];
   const given: Record<ReportParam, string | undefined> = {
-    businessId: scope.businessId, projectId: scope.projectId, customerId: scope.customerId, itemId: scope.itemId,
+    businessId: scope.businessId, projectId: scope.projectId, customerId: scope.customerId, supplierId: scope.supplierId,
+    itemId: scope.itemId, account: scope.account,
     fromDate: scope.fromDate, toDate: scope.toDate, asAtDate: scope.asAtDate, basis: scope.basis,
   };
   const out: Record<string, string> = {};
@@ -531,6 +560,211 @@ function itemProfitabilityTable(repository: AccountingRepository, scope: ExportS
   return table(["Item", "Unit", "Net quantity", "Net sales", "Cost of goods sold", "Gross margin"], rows, ["Net quantity", "Net sales", "Cost of goods sold", "Gross margin"]);
 }
 
+// ---- Phase 9 report datasets (Q3, Q6) ---------------------------------------------------------
+//
+// Same rules as above: built from the repository method behind the matching /reports route, each taking only the
+// filters that route takes, totals as rows whose label is TOTAL / Total (so the PDF prints them bold).
+
+function sum(values: readonly number[]): number {
+  return values.reduce((a, b) => a + b, 0);
+}
+
+function supplierBalanceDetailTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
+  const report = repository.getSupplierBalanceDetail(reportFilter("supplier-balance-detail", scope, repository));
+  const kindLabel = (kind: string): string => (kind === "DEBIT_NOTE" ? "Debit note" : kind);
+  const rows: string[][] = [];
+  for (const group of report.groups) {
+    for (const i of group.items) {
+      rows.push([group.supplierName, kindLabel(i.kind), i.number, i.date, isoDay(i.dueDate), money(i.totalPaise), money(i.settledPaise), money(i.outstandingPaise)]);
+    }
+    rows.push([group.supplierName, "SUBTOTAL", "Subtotal", "", "", "", "", money(group.subtotalPaise)]);
+  }
+  rows.push(["", "TOTAL", "Report total", "", "", "", "", money(report.totalPaise)]);
+  rows.push(["", "TOTAL", "Of which opening credits (minus lines)", "", "", "", "", money(report.openingCreditsPaise)]);
+  rows.push(["", "TOTAL", "Of which debit notes not yet refunded (minus lines)", "", "", "", "", money(report.debitNoteCreditsPaise)]);
+  return table(["Supplier", "Kind", "Number", "Date", "Due date", "Total", "Settled", "Outstanding"], rows, ["Date", "Due date", "Total", "Settled", "Outstanding"]);
+}
+
+function cashFlowTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
+  const filter = reportFilter("cash-flow", scope, repository);
+  const report = getCashFlow(repository.db, {
+    businessId: filter["businessId"], projectId: filter["projectId"], from: filter["fromDate"], to: filter["toDate"],
+  });
+  const rows: string[][] = [["Memo", "Opening cash", "", "", money(report.openingCashPaise)]];
+  const sections = [
+    ["Operating", report.sections.operating, report.totals.operating],
+    ["Investing", report.sections.investing, report.totals.investing],
+    ["Financing", report.sections.financing, report.totals.financing],
+  ] as const;
+  for (const [name, lines, totals] of sections) {
+    for (const l of lines) rows.push([name, l.label, money(l.inflowPaise), money(l.outflowPaise), money(l.netPaise)]);
+    rows.push(["Total", `Net cash from ${name.toLowerCase()} activities`, money(totals.inflowPaise), money(totals.outflowPaise), money(totals.netPaise)]);
+  }
+  rows.push(["Total", "Net change in cash", "", "", money(report.netChangePaise)]);
+  rows.push(["Total", "Closing cash", "", "", money(report.closingCashPaise)]);
+  rows.push(["Memo", "Closing cash from the ledger", "", "", money(report.tie.closingFromLedgerPaise)]);
+  return table(["Section", "Line", "Inflow", "Outflow", "Net"], rows, ["Inflow", "Outflow", "Net"]);
+}
+
+function generalLedgerTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
+  const ledger = repository.getGeneralLedger(reportFilter("general-ledger", scope, repository));
+  const rows: string[][] = ledger.map((r) => [
+    r.entryDate, r.journalEntryId, r.sourceType, r.sourceId, r.description, yesNo(r.isReversal), r.account, money(r.debitPaise), money(r.creditPaise),
+  ]);
+  rows.push(["Total", "", "", "", "", "", "", money(sum(ledger.map((r) => r.debitPaise))), money(sum(ledger.map((r) => r.creditPaise)))]);
+  return table(
+    ["Entry date", "Entry ID", "Source type", "Source ID", "Description", "Reversal", "Account", "Debit", "Credit"], rows,
+    ["Entry date", "Reversal", "Debit", "Credit"],
+  );
+}
+
+function transactionDetailTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
+  const blocks = repository.getTransactionDetailByAccount(reportFilter("transaction-detail", scope, repository));
+  const rows: string[][] = [];
+  for (const b of blocks) {
+    rows.push([b.account, b.accountName, "", "", "OPENING", "Opening balance", "", "", money(b.openingBalancePaise)]);
+    for (const r of b.rows) {
+      rows.push([b.account, b.accountName, r.date, r.entryId, r.sourceType, r.description, money(r.debitPaise), money(r.creditPaise), money(r.balancePaise)]);
+    }
+    rows.push([b.account, b.accountName, "", "", "TOTAL", "Closing balance", money(b.totalDebitPaise), money(b.totalCreditPaise), money(b.closingBalancePaise)]);
+  }
+  return table(
+    ["Account", "Account name", "Date", "Entry ID", "Source type", "Description", "Debit", "Credit", "Balance"], rows,
+    ["Date", "Debit", "Credit", "Balance"],
+  );
+}
+
+function supplierStatementTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
+  const filter = reportFilter("supplier-statement", scope, repository);
+  if (filter["supplierId"] === undefined) throw new RepositoryValidationError("The supplier-statement export needs a supplierId.");
+  const report = repository.getSupplierStatement(filter["supplierId"]);
+  const rows: string[][] = report.rows.map((r) => [report.supplierName, r.date, r.type, r.reference, money(r.amountPaise), money(r.balancePaise)]);
+  rows.push([report.supplierName, "", "TOTAL", "Closing balance (what we owe the supplier)", "", money(report.closingBalancePaise)]);
+  return table(["Supplier", "Date", "Type", "Reference", "Amount", "Balance"], rows, ["Date", "Amount", "Balance"]);
+}
+
+function receivablesTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
+  const list = repository.getReceivables(reportFilter("receivables", scope, repository));
+  const names = lookups(repository).customers;
+  const rows: string[][] = list.map((r) => [
+    names.get(r.customerId) ?? "", r.kind, r.invoiceNumber, r.invoiceDate, money(r.totalPaise), money(r.paidPaise), money(r.creditedPaise), money(r.outstandingPaise), int(r.ageDays),
+  ]);
+  rows.push(["Total", "", "", "", money(sum(list.map((r) => r.totalPaise))), money(sum(list.map((r) => r.paidPaise))), money(sum(list.map((r) => r.creditedPaise))), money(sum(list.map((r) => r.outstandingPaise))), ""]);
+  return table(["Customer", "Kind", "Number", "Date", "Total", "Paid", "Credited", "Outstanding", "Age days"], rows, ["Date", "Total", "Paid", "Credited", "Outstanding", "Age days"]);
+}
+
+function payablesTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
+  const list = repository.getPayables(reportFilter("payables", scope, repository));
+  const names = lookups(repository).suppliers;
+  const rows: string[][] = list.map((r) => [
+    names.get(r.supplierId) ?? "", r.documentType, r.documentNumber, r.documentDate, money(r.totalPaise), money(r.paidPaise), money(r.outstandingPaise), int(r.ageDays),
+  ]);
+  rows.push(["Total", "", "", "", money(sum(list.map((r) => r.totalPaise))), money(sum(list.map((r) => r.paidPaise))), money(sum(list.map((r) => r.outstandingPaise))), ""]);
+  return table(["Supplier", "Kind", "Number", "Date", "Total", "Paid", "Outstanding", "Age days"], rows, ["Date", "Total", "Paid", "Outstanding", "Age days"]);
+}
+
+function ageingExportTable(party: "Customer" | "Supplier", report: AgeingReport): ExportTable {
+  const bands = report.buckets.map((b) => b.label);
+  const columns = ["As at", party, ...bands, "Total"];
+  const rows: string[][] = report.rows.map((r) => [report.asAtDate, r.partyName, ...r.buckets.map((b) => money(b.outstandingPaise)), money(r.outstandingPaise)]);
+  rows.push([report.asAtDate, "Total", ...report.buckets.map((b) => money(b.outstandingPaise)), money(report.totalOutstandingPaise)]);
+  return table(columns, rows, columns.filter((c) => c !== party));
+}
+
+function receivablesAgeingTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
+  return ageingExportTable("Customer", repository.getReceivablesAgeing(reportFilter("receivables-ageing", scope, repository)));
+}
+
+function payablesAgeingTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
+  return ageingExportTable("Supplier", repository.getPayablesAgeing(reportFilter("payables-ageing", scope, repository)));
+}
+
+const SALES_COLUMNS = ["Invoiced", "Credit notes", "Net sales", "Invoices", "Credit note count"];
+const salesCells = (r: { invoicedPaise: number; creditNotesPaise: number; netSalesPaise: number; invoiceCount: number; creditNoteCount: number }): string[] => [
+  money(r.invoicedPaise), money(r.creditNotesPaise), money(r.netSalesPaise), int(r.invoiceCount), int(r.creditNoteCount),
+];
+
+function salesByCustomerTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
+  const report = repository.getSalesByCustomer(reportFilter("sales-by-customer", scope, repository));
+  const rows = report.rows.map((r) => [r.customerName, ...salesCells(r)]);
+  rows.push(["Total", ...salesCells(report.totals)]);
+  return table(["Customer", ...SALES_COLUMNS], rows, SALES_COLUMNS);
+}
+
+function salesByProjectTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
+  const report = repository.getSalesByProjectReport(reportFilter("sales-by-project", scope, repository));
+  const rows = report.rows.map((r) => [r.projectName, ...salesCells(r)]);
+  rows.push(["Total", ...salesCells(report.totals)]);
+  return table(["Project", ...SALES_COLUMNS], rows, SALES_COLUMNS);
+}
+
+function salesByItemTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
+  const list = repository.getSalesByItem(reportFilter("sales-by-item", scope, repository));
+  const rows: string[][] = list.map((r) => [
+    r.itemName, text(r.unit), int(r.quantity), money(r.salesPaise), int(r.returnedQuantity), money(r.returnsPaise), int(r.netQuantity), money(r.netSalesPaise),
+  ]);
+  rows.push([
+    "Total", "", int(sum(list.map((r) => r.quantity))), money(sum(list.map((r) => r.salesPaise))), int(sum(list.map((r) => r.returnedQuantity))),
+    money(sum(list.map((r) => r.returnsPaise))), int(sum(list.map((r) => r.netQuantity))), money(sum(list.map((r) => r.netSalesPaise))),
+  ]);
+  const columns = ["Item", "Unit", "Quantity", "Sales", "Returned quantity", "Returns", "Net quantity", "Net sales"];
+  return table(columns, rows, columns.filter((c) => c !== "Item" && c !== "Unit"));
+}
+
+function creditNotesReportTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
+  const report = repository.getCreditNoteReport(reportFilter("credit-notes-report", scope, repository));
+  const rows: string[][] = report.rows.map((r) => [
+    r.number, r.status, r.date, r.invoiceNumber, r.customerName, r.reason, money(r.taxablePaise), money(r.taxPaise), money(r.valuePaise),
+    money(r.offsetPaise), money(r.refundablePaise), money(r.refundedPaise), money(r.appliedPaise), money(r.outstandingPaise),
+  ]);
+  const t = report.totals;
+  rows.push(["Total", "", "", "", "", "", "", "", money(t.valuePaise), money(t.offsetPaise), "", money(t.refundedPaise), money(t.appliedPaise), money(t.outstandingPaise)]);
+  const columns = ["Number", "Status", "Date", "Invoice number", "Customer", "Reason", "Taxable", "Tax", "Value", "Offset", "Refundable", "Refunded", "Applied", "Outstanding"];
+  return table(columns, rows, ["Date", "Taxable", "Tax", "Value", "Offset", "Refundable", "Refunded", "Applied", "Outstanding"]);
+}
+
+function salesReturnsTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
+  const report = repository.getSalesReturnReport(reportFilter("sales-returns", scope, repository));
+  const rows: string[][] = report.rows.map((r) => [
+    r.creditNoteNumber, r.date, r.invoiceNumber, r.customerName, r.itemName, int(r.quantity), money(r.unitPricePaise), money(r.valuePaise),
+  ]);
+  rows.push(["Total", "", "", "", "", "", "", money(report.totalValuePaise)]);
+  return table(
+    ["Credit note", "Date", "Invoice number", "Customer", "Item", "Quantity", "Unit price", "Value"], rows, ["Date", "Quantity", "Unit price", "Value"],
+  );
+}
+
+function transactionsTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
+  const list = repository.getTransactionList(reportFilter("transactions", scope, repository));
+  const rows: string[][] = list.map((r) => [r.date, r.entryId, r.description, r.sourceType, r.sourceId, yesNo(r.isReversal), r.businessName, r.projectName, money(r.totalPaise)]);
+  return table(["Date", "Entry ID", "Description", "Source type", "Source ID", "Reversal", "Business", "Project", "Amount"], rows, ["Date", "Reversal", "Amount"]);
+}
+
+function inventoryValuationTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
+  reportFilter("inventory-valuation", scope, repository);
+  const list = repository.getInventoryValuation();
+  const rows: string[][] = list.map((r) => [r.itemName, r.unit, int(r.quantity), money(r.valuePaise)]);
+  rows.push(["Total", "", int(sum(list.map((r) => r.quantity))), money(sum(list.map((r) => r.valuePaise)))]);
+  return table(["Item", "Unit", "Quantity", "Value"], rows, ["Quantity", "Value"]);
+}
+
+function lowStockTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
+  reportFilter("low-stock", scope, repository);
+  const rows: string[][] = repository.getLowStockItems().map((r) => [r.itemName, r.unit, int(r.quantity), int(r.reorderThreshold)]);
+  return table(["Item", "Unit", "Quantity", "Reorder level"], rows, ["Quantity", "Reorder level"]);
+}
+
+function stockMovementsReportTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
+  const list = repository.getStockMovementReport(reportFilter("stock-movements-report", scope, repository));
+  const projects = lookups(repository).projects;
+  const rows: string[][] = list.map((r) => [
+    r.date, r.itemName, r.unit, r.movementType, text(r.sourceId), r.projectId === null ? "" : projects.get(r.projectId) ?? "",
+    int(r.quantityIn), int(r.quantityOut), money(r.unitCostPaise), money(r.valuePaise), int(r.quantityOnHand),
+  ]);
+  const columns = ["Date", "Item", "Unit", "Movement type", "Source ID", "Project", "Quantity in", "Quantity out", "Unit cost", "Value", "Quantity on hand"];
+  return table(columns, rows, ["Date", "Quantity in", "Quantity out", "Unit cost", "Value", "Quantity on hand"]);
+}
+
 export function buildExport(repository: AccountingRepository, dataset: ExportDataset, scope: ExportScope = {}): ExportTable {
   switch (dataset) {
     case "customers": return customersTable(repository, scope);
@@ -552,6 +786,24 @@ export function buildExport(repository: AccountingRepository, dataset: ExportDat
     case "stock-ageing": return stockAgeingTable(repository, scope);
     case "inventory-valuation-detail": return inventoryValuationDetailTable(repository, scope);
     case "item-profitability": return itemProfitabilityTable(repository, scope);
+    case "supplier-balance-detail": return supplierBalanceDetailTable(repository, scope);
+    case "cash-flow": return cashFlowTable(repository, scope);
+    case "general-ledger": return generalLedgerTable(repository, scope);
+    case "transaction-detail": return transactionDetailTable(repository, scope);
+    case "supplier-statement": return supplierStatementTable(repository, scope);
+    case "receivables": return receivablesTable(repository, scope);
+    case "receivables-ageing": return receivablesAgeingTable(repository, scope);
+    case "payables": return payablesTable(repository, scope);
+    case "payables-ageing": return payablesAgeingTable(repository, scope);
+    case "sales-by-customer": return salesByCustomerTable(repository, scope);
+    case "sales-by-item": return salesByItemTable(repository, scope);
+    case "sales-by-project": return salesByProjectTable(repository, scope);
+    case "credit-notes-report": return creditNotesReportTable(repository, scope);
+    case "sales-returns": return salesReturnsTable(repository, scope);
+    case "transactions": return transactionsTable(repository, scope);
+    case "inventory-valuation": return inventoryValuationTable(repository, scope);
+    case "low-stock": return lowStockTable(repository, scope);
+    case "stock-movements-report": return stockMovementsReportTable(repository, scope);
   }
 }
 

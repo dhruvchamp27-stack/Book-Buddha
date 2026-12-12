@@ -24,8 +24,8 @@ describe("pdf helpers", () => {
     expect(formatRs("999.00")).toBe("Rs 999.00");
     expect(pdfSafe("₹ 5.00 and ₹5")).toBe("Rs 5.00 and Rs 5");
   });
-  it("knows exactly the nine reports", () => {
-    expect(Object.keys(PDF_REPORT_TITLES)).toHaveLength(9);
+  it("knows exactly the sixteen reports (the nine of Q16-b plus the seven of Phase 9)", () => {
+    expect(Object.keys(PDF_REPORT_TITLES)).toHaveLength(16);
     expect(isPdfReport("items")).toBe(false);
     expect(isPdfReport("trial-balance")).toBe(true);
   });
@@ -58,7 +58,9 @@ describe("report PDFs", () => {
     return amounts[amounts.length - 1] ?? "";
   };
 
-  for (const dataset of Object.keys(PDF_REPORT_TITLES) as PdfReportDataset[]) {
+  // The Phase 9 PDFs are exercised end to end in src/api/phase9-backend.test.ts.
+  const PHASE_9_PDFS = ["supplier-balance-detail", "cash-flow", "general-ledger", "transaction-detail", "supplier-statement", "receivables-ageing", "payables-ageing"];
+  for (const dataset of (Object.keys(PDF_REPORT_TITLES) as PdfReportDataset[]).filter((d) => !PHASE_9_PDFS.includes(d))) {
     it(`${dataset}: a well-formed PDF with the title, Rs, no rupee sign and its total`, async () => {
       const table = buildExport(repository, dataset, scopeFor(dataset));
       const pdf = await renderReportPdf({

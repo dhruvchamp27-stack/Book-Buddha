@@ -1,3 +1,4 @@
+import { inventoryValuationTotals, openItemTotals, projectSalesTotals, salesByItemTotals, stockMovementTotals, transactionListTotals, trialBalanceTotals } from "../database/report-totals.js";
 import Fastify, { type FastifyContextConfig, type FastifyInstance } from "fastify";
 import { randomUUID } from "node:crypto";
 import os from "node:os";
@@ -602,6 +603,15 @@ const creditNoteReportQuery = z.object({
 }).strict().transform((value) => definedOnly(value));
 /** R7b. The day book and account detail. */
 const transactionReportQuery = salesReportQuery;
+/** Phase 9 Q4. Transaction detail alone also takes one account code (the day book above does not). */
+const transactionDetailQuery = z.object({
+  businessId: id.optional(),
+  projectId: id.optional(),
+  customerId: id.optional(),
+  fromDate: reportDate.optional(),
+  toDate: reportDate.optional(),
+  account: id.optional(),
+}).strict().transform((value) => definedOnly(value));
 /**
  * R7b. What is still owed, and its ageing. `asAtDate` is the date everything is aged against;
  * omitted means today. It is passed IN rather than read from the clock so the same books asked
@@ -2034,8 +2044,14 @@ export function buildApi(
     }),
   );
 
-  app.get("/reports/payables", async (request) =>
-    repository.getPayables(parseBody(openItemsQuery, request.query)));
+  // 9.0d. Each row gains the supplier's name (additive); /totals sums the same rows.
+  app.get("/reports/payables", async (request) => {
+    const names = new Map(repository.listSuppliers().map((s) => [s.id, s.name]));
+    return repository.getPayables(parseBody(openItemsQuery, request.query))
+      .map((row) => ({ ...row, supplierName: names.get(row.supplierId) ?? "" }));
+  });
+  app.get("/reports/payables/totals", async (request) =>
+    openItemTotals(repository.getPayables(parseBody(openItemsQuery, request.query))));
   // R7b. Ageing, read from the same open-items query as the two reports above, so what is
   // outstanding has ONE definition and cannot drift from the Balance Sheet control account.
   app.get("/reports/receivables-ageing", async (request) =>
@@ -2099,6 +2115,9 @@ export function buildApi(
   app.get("/journal-entries", async () => repository.listJournalEntries());
 
   app.get("/reports/inventory-valuation", async () => repository.getInventoryValuation());
+  // 9.0d. Totals siblings: same query as the report they sit beside, sums of that report's own rows.
+  // /reports/low-stock has none: its rows are items below a threshold, of mixed units, with no money.
+  app.get("/reports/inventory-valuation/totals", async () => inventoryValuationTotals(repository.getInventoryValuation()));
   // Session 12. The §13 reports that were specified and never built. Both are the valuation's own
   // FIFO replay grouped differently, so neither can disagree with /reports/inventory-valuation.
   app.get("/reports/stock-ageing", async (request) =>
@@ -2120,9 +2139,13 @@ export function buildApi(
   // the credit-note query because an item filter IS meaningful on a per-item report.
   app.get("/reports/sales-by-item", async (request) =>
     repository.getSalesByItem(parseBody(creditNoteReportQuery, request.query)));
+  app.get("/reports/sales-by-item/totals", async (request) =>
+    salesByItemTotals(repository.getSalesByItem(parseBody(creditNoteReportQuery, request.query))));
   // Optional report filters. No query string = consolidated, all dates (unchanged behaviour).
   app.get("/reports/trial-balance", async (request) =>
     repository.getTrialBalance(parseBody(trialBalanceQuery, request.query)));
+  app.get("/reports/trial-balance/totals", async (request) =>
+    trialBalanceTotals(repository.getTrialBalance(parseBody(trialBalanceQuery, request.query))));
   app.get("/reports/profit-and-loss", async (request) =>
     repository.getProfitAndLoss(parseBody(profitAndLossQuery, request.query)));
   app.get("/reports/balance-sheet", async (request) =>
@@ -2146,15 +2169,29 @@ export function buildApi(
     repository.getSalesReturnReport(parseBody(creditNoteReportQuery, request.query)));
   app.get("/reports/transactions", async (request) =>
     repository.getTransactionList(parseBody(transactionReportQuery, request.query)));
+  app.get("/reports/transactions/totals", async (request) =>
+    transactionListTotals(repository.getTransactionList(parseBody(transactionReportQuery, request.query))));
   app.get("/reports/transaction-detail", async (request) =>
-    repository.getTransactionDetailByAccount(parseBody(transactionReportQuery, request.query)));
+    repository.getTransactionDetailByAccount(parseBody(transactionDetailQuery, request.query)));
+  app.get("/reports/supplier-balance-detail", async (request) =>
+    repository.getSupplierBalanceDetail(parseBody(openItemsQuery, request.query)));
   app.get("/reports/stock-movements", async (request) =>
     repository.getStockMovementReport(parseBody(stockMovementQuery, request.query)));
-  app.get("/reports/receivables", async (request) =>
-    repository.getReceivables(parseBody(receivablesQuery, request.query)));
+  app.get("/reports/stock-movements/totals", async (request) =>
+    stockMovementTotals(repository.getStockMovementReport(parseBody(stockMovementQuery, request.query))));
+  // 9.0d. Each row gains the customer's name (additive); /totals sums the same rows.
+  app.get("/reports/receivables", async (request) => {
+    const names = new Map(repository.listCustomers().map((c) => [c.id, c.name]));
+    return repository.getReceivables(parseBody(receivablesQuery, request.query))
+      .map((row) => ({ ...row, customerName: names.get(row.customerId) ?? "" }));
+  });
+  app.get("/reports/receivables/totals", async (request) =>
+    openItemTotals(repository.getReceivables(parseBody(receivablesQuery, request.query))));
   app.get("/reports/upcoming-recurring-invoices", async () => repository.getUpcomingRecurringInvoices());
   app.get("/reports/project-sales", async (request) =>
     repository.getProjectSales(parseBody(salesReportQuery, request.query)));
+  app.get("/reports/project-sales/totals", async (request) =>
+    projectSalesTotals(repository.getProjectSales(parseBody(salesReportQuery, request.query))));
 
   // ---- Attachments (R9). Their own file: they are the only routes that touch the file system.
   registerAttachmentRoutes(app, {

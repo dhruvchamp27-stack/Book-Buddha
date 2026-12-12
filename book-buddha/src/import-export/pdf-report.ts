@@ -27,6 +27,13 @@ export const PDF_REPORT_TITLES = {
   "stock-ageing": "Stock Ageing",
   "inventory-valuation-detail": "Inventory Valuation Detail",
   "item-profitability": "Item Profitability",
+  "supplier-balance-detail": "Supplier Balance Detail",
+  "cash-flow": "Cash Flow Statement",
+  "general-ledger": "General Ledger",
+  "transaction-detail": "Transaction Detail by Account",
+  "supplier-statement": "Supplier Statement",
+  "receivables-ageing": "Receivables Ageing",
+  "payables-ageing": "Payables Ageing",
 } as const;
 export type PdfReportDataset = keyof typeof PDF_REPORT_TITLES;
 

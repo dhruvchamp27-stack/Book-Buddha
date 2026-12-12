@@ -25,6 +25,8 @@ const query = z.object({
   // Report filters: the same names the /reports routes take. Each report refuses the ones it does not take.
   projectId: z.string().trim().min(1).optional(),
   customerId: z.string().trim().min(1).optional(),
+  supplierId: z.string().trim().min(1).optional(),
+  account: z.string().trim().min(1).optional(),
   itemId: z.string().trim().min(1).optional(),
   fromDate: z.string().trim().min(1).optional(),
   toDate: z.string().trim().min(1).optional(),

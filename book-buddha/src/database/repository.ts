@@ -54,6 +54,8 @@ import {
   type CustomerStatement, type CustomerStatementFilter,
 } from "./reports-customers.js";
 import { itemProfitability, type ItemProfitabilityFilter, type ItemProfitabilityReport } from "./reports-profitability.js";
+import { buildSupplierBalanceDetail, type SupplierBalanceDetail, type SupplierBalanceFilter } from "./reports-suppliers.js";
+export type { SupplierBalanceDetail, SupplierBalanceFilter, SupplierBalanceGroup, SupplierBalanceItem } from "./reports-suppliers.js";
 import { datedStockLayers, type DatedStockLayer } from "./stock-layers.js";
 import { advanceRunDate, isValidIsoDate, type RecurrenceFrequency } from "../accounting/recurrence.js";
 import { runMigrations } from "./migrations.js";
@@ -501,12 +503,23 @@ export interface ClassifiedReportAccountRow extends ReportAccountRow {
   readonly role: AccountRole | null;
 }
 
+/** Phase 9 Q5: the expense accounts shown as "Cost of sales" above gross profit. One place to extend. */
+export const COST_OF_SALES_ACCOUNT_CODES: readonly string[] = ["COGS"];
+
 export interface ProfitAndLossReport {
   readonly income: readonly ReportAccountRow[];
   readonly expenses: readonly ReportAccountRow[];
   readonly totalIncomePaise: number;
   readonly totalExpensesPaise: number;
   readonly netProfitPaise: number;
+  /** Q5, added fields: the part of `expenses` whose code is in COST_OF_SALES_ACCOUNT_CODES (same rows, same basis rule). */
+  readonly costOfSales: readonly ReportAccountRow[];
+  readonly totalCostOfSalesPaise: number;
+  /** totalIncomePaise less totalCostOfSalesPaise. */
+  readonly grossProfitPaise: number;
+  /** The rest of `expenses`; grossProfit less totalOtherExpenses = netProfit. */
+  readonly otherExpenses: readonly ReportAccountRow[];
+  readonly totalOtherExpensesPaise: number;
   /** Which view this report is: the books as posted (ACCRUAL) or the derived cash view (CASH). */
   readonly basis: AccountingBasis;
   /**
@@ -4644,12 +4657,20 @@ export class AccountingRepository {
     const grossSalesPaise = derivation === undefined
       ? totalIncomePaise + gstOnSalesPaise
       : derivation.invoiceCollections.reduce((total, row) => total + row.amountPaise, 0);
+    const costOfSales = expenses.filter((row) => COST_OF_SALES_ACCOUNT_CODES.includes(row.account));
+    const otherExpenses = expenses.filter((row) => !COST_OF_SALES_ACCOUNT_CODES.includes(row.account));
+    const totalCostOfSalesPaise = costOfSales.reduce((total, row) => total + row.debitPaise - row.creditPaise, 0);
     return {
       income,
       expenses,
       totalIncomePaise,
       totalExpensesPaise,
       netProfitPaise: totalIncomePaise - totalExpensesPaise,
+      costOfSales,
+      totalCostOfSalesPaise,
+      grossProfitPaise: totalIncomePaise - totalCostOfSalesPaise,
+      otherExpenses,
+      totalOtherExpensesPaise: totalExpensesPaise - totalCostOfSalesPaise,
       basis,
       grossSalesPaise,
       gstOnSalesPaise,
@@ -8596,6 +8617,15 @@ export class AccountingRepository {
       outstandingPaise: item.outstandingPaise,
       ageDays: Math.max(0, Math.floor((now - Date.parse(`${item.date}T00:00:00.000Z`)) / 86400000)),
     }));
+  }
+
+  /** Phase 9 Q3. The supplier mirror of getCustomerBalanceDetail; its total is getPayables less unused supplier credits. */
+  public getSupplierBalanceDetail(filter: SupplierBalanceFilter = {}): SupplierBalanceDetail {
+    const items = this.openSupplierItemRows({
+      ...(filter.businessId === undefined ? {} : { businessId: filter.businessId }),
+      ...(filter.supplierId === undefined ? {} : { supplierId: filter.supplierId }),
+    });
+    return buildSupplierBalanceDetail(this.db, items, filter);
   }
 
   public getSupplierStatement(supplierId: string): SupplierStatement {

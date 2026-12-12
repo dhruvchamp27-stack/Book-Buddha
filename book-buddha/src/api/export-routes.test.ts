@@ -258,7 +258,7 @@ describe("report exports (Q18)", () => {
     const csv = await csvOf(url);
     expect(csv.contentType).toContain("text/csv");
     expect(csv.header).toEqual(["Item", "Unit", "Net quantity", "Net sales", "Cost of goods sold", "Gross margin"]);
-    expect(report.totals).toEqual({ netSalesPaise: 200_000, cogsPaise: 80_000, grossMarginPaise: 120_000 });
+    expect(report.totals).toEqual({ netSalesPaise: 200_000, cogsPaise: 80_000, grossMarginPaise: 120_000, marginBasisPoints: 6000 });
     expect(csv.lines.find((l) => l[0] === "Atlas")?.slice(2)).toEqual(["2", "2000.00", "800.00", "1200.00"]);
     const json = await jsonOf(url);
     expect(json.rows.find((r) => r["Item"] === "Total")?.["Gross margin"]).toBe(rupees(report.totals.grossMarginPaise));

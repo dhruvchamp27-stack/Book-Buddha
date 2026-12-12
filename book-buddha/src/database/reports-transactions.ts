@@ -25,6 +25,8 @@ export interface TransactionReportFilter {
   readonly customerId?: string;
   readonly fromDate?: string;
   readonly toDate?: string;
+  /** Transaction detail only: one account code. Gives just that account's block, even with no lines in the period. */
+  readonly account?: string;
 }
 
 export interface TransactionListRow {
@@ -175,8 +177,18 @@ export function transactionDetailByAccount(db: Database.Database, filter: Transa
   refuseFilter("The transaction detail", filter, "itemId", "item", "journal lines are posted per document, not per item. Use the stock movement report.");
   assertReportProjectExists(db, filter.projectId);
   const customer = customerCondition(filter);
+  let accountInfo: { name: string; type: string; role: string | null } | undefined;
+  if (filter.account !== undefined) {
+    const found = db.prepare("SELECT name, type, role FROM chart_accounts WHERE code = ?").get(filter.account) as
+      { name: string; type: string; role: string | null } | undefined;
+    if (found === undefined) throw new RepositoryValidationError(`Account ${filter.account} was not found.`);
+    accountInfo = found;
+  }
   // reportConditions validates the dates (and refuses from > to) once, for the whole filter.
-  const { where, params } = appendConditions(reportConditions(filter), customer);
+  const { where, params } = appendConditions(
+    reportConditions(filter),
+    [...customer, ...(filter.account === undefined ? [] : [{ sql: "jl.account = ?", param: filter.account }])],
+  );
   const lines = db.prepare(
     `SELECT jl.account, ca.name AS account_name, ca.type, ca.role,
             je.entry_date, je.id AS entry_id, je.description, je.source_type, je.business_id, je.project_id,
@@ -244,6 +256,16 @@ export function transactionDetailByAccount(db: Database.Database, filter: Transa
     });
   }
   close();
+  // An asked-for account always gets its block: with no lines in the period it is the carried-in balance, unchanged.
+  if (filter.account !== undefined && accountInfo !== undefined && groups.length === 0) {
+    const carried = opening.get(filter.account) ?? { debit: 0, credit: 0 };
+    const natural = DEBIT_NATURAL.has(accountInfo.type) ? 1 : -1;
+    const openingBalance = natural * (carried.debit - carried.credit);
+    groups.push({
+      account: filter.account, accountName: accountInfo.name, type: accountInfo.type, role: accountInfo.role,
+      openingBalancePaise: openingBalance, rows: [], totalDebitPaise: 0, totalCreditPaise: 0, closingBalancePaise: openingBalance,
+    });
+  }
   return groups;
 }
 

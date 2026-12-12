@@ -163,7 +163,7 @@ describe("item profitability", () => {
       w.repository.cancelInvoice("INV-3");
       const report = itemProfitability(w.repository.db);
       expect(report.rows).toEqual([]);
-      expect(report.totals).toEqual({ netSalesPaise: 0, cogsPaise: 0, grossMarginPaise: 0 });
+      expect(report.totals).toEqual({ netSalesPaise: 0, cogsPaise: 0, grossMarginPaise: 0, marginBasisPoints: null });
       // The journal agrees: the sale and its reversal net to nothing.
       expect(cogsLedger(w)).toBe(0);
     } finally {

@@ -95,11 +95,18 @@ describe("fixed headers", () => {
       "profit-and-loss", "balance-sheet", "customer-statement", "customer-balance-detail", "collections",
       "stock-ageing", "inventory-valuation-detail", "item-profitability",
     ]);
+    // Phase 9 report datasets (src/api/phase9-backend.test.ts covers their content): here, only that they build
+    // and are as wide as their header. supplier-statement needs a supplierId.
+    const phase9 = new Set<string>([
+      "supplier-balance-detail", "cash-flow", "general-ledger", "transaction-detail", "receivables", "receivables-ageing",
+      "payables", "payables-ageing", "sales-by-customer", "sales-by-item", "sales-by-project", "credit-notes-report",
+      "sales-returns", "transactions", "inventory-valuation", "low-stock", "stock-movements-report",
+    ]);
     for (const dataset of EXPORT_DATASETS) {
-      if (dataset === "customer-statement") continue;
+      if (dataset === "customer-statement" || dataset === "supplier-statement") continue;
       const t = buildExport(repo, dataset);
       expect(t.columns.length).toBeGreaterThan(0);
-      if (reportDatasets.has(dataset)) {
+      if (reportDatasets.has(dataset) || phase9.has(dataset)) {
         for (const row of t.rows) expect(row, dataset).toHaveLength(t.columns.length);
       } else if (dataset === "trial-balance") {
         expect(t.rows).toEqual([["Total", "0.00", "0.00"]]); // S21-2: the export carries its own Total row
@@ -109,9 +116,9 @@ describe("fixed headers", () => {
     }
     seedBooks();
     for (const dataset of EXPORT_DATASETS) {
-      if (dataset === "customer-statement") continue;
+      if (dataset === "customer-statement" || dataset === "supplier-statement") continue;
       const t = buildExport(repo, dataset);
-      expect(t.rows.length, dataset).toBeGreaterThan(0);
+      if (!phase9.has(dataset)) expect(t.rows.length, dataset).toBeGreaterThan(0);
       for (const row of t.rows) expect(row, dataset).toHaveLength(t.columns.length);
     }
   });
