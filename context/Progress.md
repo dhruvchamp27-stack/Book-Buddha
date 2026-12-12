@@ -3,7 +3,7 @@
 
 ## Start here next session
 - **Frontend (`Prototype`):** Phases 1–11 committed; **Phases 9 and 11 built + checked (S51; gates 2,078 / 174 + 1,015 / 96;
-  not pushed).** Next: his walks of Phase 9 and 11, his calls, then plan Phase 12 (HOT NEXT STEP).
+  pushed).** **Phase 12 plan approved (S52-1); build begun, paused** → resume Phase 12 (HOT NEXT STEP).
 - **Slice 3 (Batch A):** GST parked for MVP (S44-1); non-GST parts build on `Prototype` (S44-3) when he picks it.
 
 ## Development — by slice
@@ -49,13 +49,12 @@
 - Pushed through S51 (origin at 8490346, 13 Dec).
 
 ## Last 3 sessions
+- **Session 52 (13 Dec):** pushed S51; Phase 12 Proof planned + approved; 2 workers started, stopped at his pause.
 - **Session 51 (12 Dec):** Phase 9 finished by 2 workers + my checks on a fresh Oct DB: columns/compare/% + 9 presets,
   PDF follows Customize, Save As (v51), ledger CN/PR links · then Phase 11 built (plan S51-9) + 2 first-run walks. Not pushed.
 - **Session 50 (12 Dec):** Phase 9 planned on QBO, approved, built by 12 workers, all checked + committed (7, by phase);
   his fixes S50-3..7; Customize 9.8a done, 9.8b/c planned (S50-8: server gaps first). Pushed.
-- **Session 49 (11 Dec):** Phase 10 walked + fixed, theme/hover, line errors, 4 commits → bank party picker (2 workers,
-  checked) + QBO grid + date pill removed, uncommitted. Plans: line grid (5 questions open), bank picker.
 <!-- END OF SUMMARY: session-start reads only above this line -->
 ## Working area (live briefs, one or two lines each)
-- P12 (S52-1): W-HARNESS 12.0 (playwright.config, `web/e2e/*.story.ts`, vite proxy port) · W-OPEN 12.2 G1/G2 (`screens/opening/**`)
-  · me 12.1 dry walk on a fresh DB. Then 12.3 storyline worker.
+- P12 (S52-1), PAUSED: W-HARNESS 12.0 + W-OPEN 12.2 stopped mid-way, partial files uncommitted and unchecked (HOT);
+  12.1 dry walk: only the admin password set on dry.db. Next: re-brief both, check, then 12.1 → 12.3.
