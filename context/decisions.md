@@ -405,6 +405,11 @@ auto-reply in thread 56c913b2 claims "version 3" fixed it; NOT verified; he said
   session ASK what he meant (likely only the input boxes white, they are `bg-transparent` today) before any change.
 - **S51-9 (12 Dec) — PHASE 11 PLAN APPROVED** ("Yes to all seven"): P11-Q1..Q7 as recommended (4 tiles + Needs
   attention + Profit card, no chart; Home = landing; fresh company = 3 first steps; exact figures; dead menu entries greyed).
+- **S52-2 (13 Dec) — ORDER BEFORE HIS WALKTHROUGH** (his words: "I'll first take with the walkthrough is changes that I
+  want, but before that merging the frontend and backend both will take place and other things too, like mobile version or
+  tab version"): his walkthrough (Phases 9/11 walks + the changes he wants) comes AFTER (a) merging the frontend and backend
+  work together and (b) other things such as a mobile and a tablet version. OPEN: confirm the mobile/tablet version is now in
+  scope before the MVP walkthrough — it differs from S51-10 (other-device invoicing after the MVP). Phase 12 resumes first (his pause).
 - **S52-1 (13 Dec) — PHASE 12 PROOF PLAN APPROVED** ("Yes, as recommended"; plan file 13 Dec): Phase 12 runs BEFORE 13 and
   14 · build the 2 missing screens G1 (receive a customer's opening balance) + G2 (pay a supplier's opening balance) inside
   Phase 12, as "Receive payment" / "Pay" on the party's row in Opening balances · the October storyline (Playwright) runs before

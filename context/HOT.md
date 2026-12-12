@@ -21,7 +21,7 @@ Phase 12 Proof build plan (13 Dec 2026).md` (06dc34f). Two workers started then 
 1. Re-brief W-HARNESS (12.0) and W-OPEN (12.2 G1 "Receive payment" / G2 "Pay" on Opening balances rows) on the
    partial files above; check each myself. 2. 12.1 my dry walk of October through the screens on a fresh DB (only setup
    began; bb-api-dry :3005 / bb-web-dry :5178) → snag list for him. 3. 12.3 storyline test → 12.4 gate → 12.5 his TST walk.
-   QBO test drive gave HTTP 500 on 13 Dec (G1/G2 follow QBO's known "Opening balance" item pattern).
+   **S52-2:** his walkthrough + wanted changes come AFTER the frontend/backend merge and a mobile/tablet version (ask: vs S51-10).
 4. Gaps kept (9): P&L by party/item refused; Cash Flow no columns; pdf-check ignores `display`; BS columns no A = L + E;
    by-month PDF > 12 cols refused; print unchecked on paper; no documentType in exports; doc links proven on Oct only.
 
