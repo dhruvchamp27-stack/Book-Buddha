@@ -22,6 +22,7 @@ import { registerStatementImportRoutes } from "./statement-import-routes.js";
 import { registerBankRuleRoutes } from "./bank-rules-routes.js";
 import { registerReviewQueueRoutes } from "./review-queue-routes.js";
 import { registerCashFlowRoutes } from "./cash-flow-routes.js";
+import { registerDashboardRoutes } from "./dashboard-routes.js";
 import { registerDocumentReadRoutes } from "./document-read-routes.js";
 import { invoiceWithTotals, listInvoiceRows, storedCreditNoteTotals, withPaymentModes } from "../database/document-reads.js";
 import { suggestFor } from "../banking/bank-rules.js";
@@ -2236,6 +2237,8 @@ export function buildApi(
   registerReviewQueueRoutes(app, { repository, suggest: (line) => suggestFor(repository.db, line) });
   // R13 (S17-6): direct-method Cash Flow Statement + per-account cash-flow section.
   registerCashFlowRoutes(app, { repository });
+  // Slice 11.0: the Home screen's figures, one read-only route.
+  registerDashboardRoutes(app, { repository });
   // Read-only document reads for the invoice / credit-note screens (previews, summary, returnable, customer credits).
   registerDocumentReadRoutes(app, {
     repository,

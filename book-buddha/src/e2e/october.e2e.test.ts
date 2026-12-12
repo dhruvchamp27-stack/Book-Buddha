@@ -928,6 +928,27 @@ describe("ACCEPTANCE: October 2025 end to end (E2E-WORKINGS.md, ruling S16-5)", 
     expect(valuation.reduce((t, r) => t + r.valuePaise, 0)).toBe(RS(15_550));
   });
 
+  it("Slice 11.0: the Home figures on October: owed 5,000, nothing overdue, owe 0, cash 80,516 (HDFC 71,966 + Cash 8,550), October profit 13,850", async () => {
+    type Dash = {
+      today: string; isFresh: boolean;
+      receivables: { ok: boolean; owedPaise: number; overduePaise: number; overdueCount: number };
+      payables: { ok: boolean; owePaise: number; overduePaise: number };
+      cash: { ok: boolean; totalPaise: number; accounts: Array<{ code: string; balancePaise: number }> };
+      profit: { ok: boolean; fromDate: string; toDate: string; netPaise: number };
+    };
+    const d = await call<Dash>("GET", `/dashboard?businessId=${w.businessId}`);
+    expect(d.today).toBe("2025-10-31");
+    expect(d.isFresh).toBe(false);
+    expect(d.receivables).toMatchObject({ ok: true, owedPaise: RS(5_000), overduePaise: 0, overdueCount: 0 });
+    expect(d.payables).toMatchObject({ ok: true, owePaise: 0, overduePaise: 0 });
+    expect(d.cash.ok).toBe(true);
+    expect(d.cash.totalPaise).toBe(RS(80_516));
+    expect(Object.fromEntries(d.cash.accounts.map((a) => [a.code, a.balancePaise]))).toMatchObject({ [w.HDFC]: RS(71_966), CASH: RS(8_550) });
+    expect(d.profit).toMatchObject({ ok: true, fromDate: "2025-10-01", toDate: "2025-10-31", netPaise: RS(13_850) });
+    const flow = await call<{ closingCashPaise: number }>("GET", `/reports/cash-flow?businessId=${w.businessId}&to=2025-10-31`);
+    expect(d.cash.totalPaise).toBe(flow.closingCashPaise);
+  });
+
   it("Sales by project and by item (section 4)", async () => {
     const byProject = await call<{ rows: SalesTotalsRow[]; totals: SalesTotalsRow }>("GET", `/reports/sales-by-project?businessId=${w.businessId}`);
     const pune = byProject.rows.find((r) => r.projectName === "Pune Book Fair");
