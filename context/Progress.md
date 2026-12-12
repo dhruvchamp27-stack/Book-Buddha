@@ -46,7 +46,7 @@
 - FIX-4 done S22; RC-6 deferred. DEF-1..4 (500-on-bad-input, error format, statement range, thin audit list) planned (backend plan Part 3).
 - Purchase lines keep no MRP/discount % (net price is booked) — a possible small extra if he wants it.
 - PDF fonts in `book-buddha/assets/fonts`, OCR models in `assets/ocr-models`: ship both beside `dist` (SETUP.md).
-- Pushed through S51 (origin at 8490346, 13 Dec).
+- Pushed through S52 (origin at c16f5f9, 13 Dec).
 
 ## Last 3 sessions
 - **Session 52 (13 Dec):** pushed S51; Phase 12 Proof planned + approved; 2 workers started, stopped at his pause.

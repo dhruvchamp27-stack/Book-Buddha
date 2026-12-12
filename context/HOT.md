@@ -7,7 +7,7 @@ FRONTEND and BACKEND FIXES run in PARALLEL as two sessions. HOW to work fast + w
 Session 52 (13 Dec): pushed all S51 work (origin 8490346). **Phase 12 Proof plan approved (S52-1)**: `plan/Frontend -
 Phase 12 Proof build plan (13 Dec 2026).md` (06dc34f). Two workers started then STOPPED at his pause (unchecked, see below).
 
-## State now — FRONTEND (this folder, branch `Prototype`, migration **v51**; pushed through 8490346; 06dc34f + docs local)
+## State now — FRONTEND (this folder, branch `Prototype`, migration **v51**; pushed through c16f5f9, 13 Dec)
 - Phases 1–11 committed (9, 11 await his walk). Phase 12: plan approved, build started only.
 - Gates S51 end: backend **2,078 / 174**, web **1,015 / 96**, tsc 0, vite OK. Oct DB: `web/e2e/seed-october.ts`.
 - **Uncommitted, UNCHECKED partial worker output (S52):** 12.0 harness → `playwright.config.ts`, `web/e2e/story/`,
