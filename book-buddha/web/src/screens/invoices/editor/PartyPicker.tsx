@@ -1,9 +1,17 @@
-import { useState, type ReactElement } from "react";
+import { useEffect, useState, type ReactElement } from "react";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { CustomerForm } from "../../customers/CustomerFormPage.js";
 import type { CustomerOption } from "./editor-api.js";
 
 const SEARCH_FROM = 10;
+/** The value of the "+ New customer" choice. Never stored; it only opens the form. */
+const NEW = "__new__";
+
+/** After the form closes, put focus back on the list. Radix's own restore points at nothing here (the form was opened from code), so this runs after it. */
+export function refocus(id: string): void {
+  window.setTimeout(() => document.getElementById(id)?.focus(), 50);
+}
 
 /** Picks a customer. Inactive customers are hidden (the one already chosen stays visible). A search box shows when the list is long. */
 export function PartyPicker(props: {
@@ -16,10 +24,24 @@ export function PartyPicker(props: {
   note?: string | undefined;
   /** Who is being picked. Default "customer"; the bill editor passes "supplier". */
   noun?: "customer" | "supplier";
+  /** Adds a first "+ New customer" choice that opens the customer form. Customers only. */
+  allowNew?: boolean;
 }): ReactElement {
   const noun = props.noun ?? "customer";
   const Noun = noun === "supplier" ? "Supplier" : "Customer";
   const [search, setSearch] = useState("");
+  const canAdd = props.allowNew === true && noun === "customer";
+  const [creating, setCreating] = useState(false);
+  // The id just saved: chosen once the refreshed list has it.
+  const [justAdded, setJustAdded] = useState<string | null>(null);
+  const { customers, onChange } = props;
+  useEffect(() => {
+    if (justAdded !== null && customers.some((c) => c.id === justAdded)) {
+      onChange(justAdded);
+      setSearch("");
+      setJustAdded(null);
+    }
+  }, [justAdded, customers, onChange]);
   const q = search.trim().toLowerCase();
   const options = props.customers.filter(
     (c) => (c.active || c.id === props.value) && (q === "" || c.name.toLowerCase().includes(q) || c.id === props.value),
@@ -43,8 +65,13 @@ export function PartyPicker(props: {
         aria-required={true}
         aria-invalid={props.error !== undefined}
         aria-describedby={describedBy === "" ? undefined : describedBy}
-        onChange={(e) => props.onChange(e.target.value)}
+        onChange={(e) => {
+          // The select never stays on "+ New customer": it is still showing the previous choice (the value is ours).
+          if (e.target.value === NEW) setCreating(true);
+          else props.onChange(e.target.value);
+        }}
       >
+        {canAdd && <option value={NEW}>+ New customer</option>}
         <option value="">{`Choose a ${noun}`}</option>
         {options.map((c) => (
           <option key={c.id} value={c.id}>
@@ -62,6 +89,20 @@ export function PartyPicker(props: {
         <p id={errorId} className="text-small text-danger">
           {props.error}
         </p>
+      )}
+      {creating && (
+        <CustomerForm
+          existing={undefined}
+          onClose={() => {
+            setCreating(false);
+            refocus(props.id);
+          }}
+          onSaved={(id) => {
+            setCreating(false);
+            refocus(props.id);
+            setJustAdded(id);
+          }}
+        />
       )}
     </div>
   );

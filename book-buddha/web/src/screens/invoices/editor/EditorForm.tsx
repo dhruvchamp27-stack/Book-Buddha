@@ -210,7 +210,7 @@ export function EditorForm(props: {
         )}
         {!quotation && <ProjectPicker id="inv-project" projects={projects} value={form.projectId} onChange={pickProject} />}
         <PartyPicker
-          id="inv-customer" customers={customers} value={form.customerId} disabled={lockedToProject}
+          id="inv-customer" customers={customers} value={form.customerId} disabled={lockedToProject} allowNew
           error={errors["inv-customer"]} note={lockedToProject ? "Project invoices go to the project's customer" : undefined}
           onChange={(id) => patch({ customerId: id })}
         />
@@ -251,7 +251,7 @@ export function EditorForm(props: {
       )}
 
       <LineItemsGrid
-        lines={form.lines} items={items} errors={errors} amounts={amounts} dimmed={loading}
+        lines={form.lines} items={items} errors={errors} amounts={amounts} dimmed={loading} allowNewItem
         onChange={patchLine} onAdd={addLine}
         onItemPicked={(item) => {
           const rate = item.defaultTaxRateBasisPoints ?? 0;

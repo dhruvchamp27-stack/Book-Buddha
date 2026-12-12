@@ -163,7 +163,7 @@ function Form({ today }: { today: string }): ReactElement {
         )}
         <ProjectPicker id="inv-project" projects={projects} value={form.projectId} onChange={pickProject} />
         <PartyPicker
-          id="inv-customer" customers={customers} value={form.customerId} disabled={project !== undefined}
+          id="inv-customer" customers={customers} value={form.customerId} disabled={project !== undefined} allowNew
           error={errors["inv-customer"]} note={project !== undefined ? "Project invoices go to the project's customer" : undefined}
           onChange={(id) => patch({ customerId: id })}
         />
@@ -197,7 +197,7 @@ function Form({ today }: { today: string }): ReactElement {
       )}
 
       <LineItemsGrid
-        lines={form.lines} items={items} errors={errors} amounts={amounts} dimmed={loading}
+        lines={form.lines} items={items} errors={errors} amounts={amounts} dimmed={loading} allowNewItem
         onChange={patchLine}
         onAdd={() => setForm((f) => ({ ...f, lines: [...f.lines, blankLine()] }))}
         onItemPicked={(item) => {

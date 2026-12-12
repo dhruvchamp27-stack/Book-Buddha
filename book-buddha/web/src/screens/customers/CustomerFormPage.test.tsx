@@ -52,6 +52,17 @@ describe("New customer form", () => {
     expect(document.activeElement).toBe(screen.getByLabelText(/^Name/));
   });
 
+  it("shows words with the numbering codes and still sends the bare code", async () => {
+    const user = userEvent.setup();
+    await renderCustomers("/customers/new");
+    const select = screen.getByLabelText(/^Numbering category/) as HTMLSelectElement;
+    expect(within(select).getAllByRole("option").map((o) => o.textContent)).toEqual([
+      "Select…", "School (SCH)", "Library (LIB)", "College (CLG)", "Retail (RET)", "General (GEN)",
+    ]);
+    await user.selectOptions(select, "Library (LIB)");
+    expect(select.value).toBe("LIB");
+  });
+
   it("checks the email before sending", async () => {
     const user = userEvent.setup();
     await renderCustomers("/customers/new");

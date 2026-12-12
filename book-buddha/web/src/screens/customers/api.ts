@@ -32,6 +32,16 @@ export const CUSTOMER_CLASSIFICATIONS = [
   "Other",
 ] as const;
 export const CUSTOMER_NUMBERING_CATEGORIES = ["SCH", "LIB", "CLG", "RET", "GEN"] as const;
+/** Words shown beside each code. The stored value is still the bare code. */
+export const NUMBERING_CATEGORY_NAMES: Record<(typeof CUSTOMER_NUMBERING_CATEGORIES)[number], string> = {
+  SCH: "School",
+  LIB: "Library",
+  CLG: "College",
+  RET: "Retail",
+  GEN: "General",
+};
+export const numberingCategoryLabel = (code: (typeof CUSTOMER_NUMBERING_CATEGORIES)[number]): string =>
+  `${NUMBERING_CATEGORY_NAMES[code]} (${code})`;
 
 export type StatusFilter = "active" | "inactive" | "all";
 export const STATUS_LABELS: ReadonlyArray<readonly [StatusFilter, string]> = [

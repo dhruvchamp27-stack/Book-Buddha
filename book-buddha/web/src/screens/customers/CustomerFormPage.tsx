@@ -13,6 +13,7 @@ import {
   CUSTOMER_NUMBERING_CATEGORIES,
   findDuplicates,
   messageOf,
+  numberingCategoryLabel,
   patchCustomer,
   setCustomerActive,
   useCustomers,
@@ -111,7 +112,20 @@ function filledFields(values: Values): Record<string, string> {
   return body;
 }
 
-function CustomerForm({ existing }: { existing: CustomerRow | undefined }): ReactElement {
+/**
+ * The customer form body (same fields, checks and save as the `/customers/new` page).
+ * `onSaved` and `onClose` are for use inside another screen, such as the invoice editor's "+ New customer":
+ * saving then calls `onSaved(id)` and closing calls `onClose()`, instead of going back to the customer list.
+ */
+export function CustomerForm({
+  existing,
+  onSaved,
+  onClose,
+}: {
+  existing: CustomerRow | undefined;
+  onSaved?: (id: string) => void;
+  onClose?: () => void;
+}): ReactElement {
   const { companyId } = useCurrentBusiness();
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -135,7 +149,7 @@ function CustomerForm({ existing }: { existing: CustomerRow | undefined }): Reac
     setDuplicates(null);
   };
 
-  const back = (): void => void navigate("/customers");
+  const back = (): void => (onClose !== undefined ? onClose() : void navigate("/customers"));
 
   const save = async (skipDuplicateCheck: boolean): Promise<void> => {
     if (busy.current) return;
@@ -155,6 +169,7 @@ function CustomerForm({ existing }: { existing: CustomerRow | undefined }): Reac
     // After a successful save the form stays locked ("Saving…") until the page changes, so a late second click does nothing.
     let leaving = false;
     try {
+      let savedId = existing?.id ?? "";
       if (existing !== undefined) {
         const patch = changedFields(toSend, existing);
         if (Object.keys(patch).length > 0) await patchCustomer(existing.id, patch);
@@ -173,11 +188,12 @@ function CustomerForm({ existing }: { existing: CustomerRow | undefined }): Reac
             return;
           }
         }
-        await createCustomer({ companyId, ...filledFields(toSend) });
+        savedId = (await createCustomer({ companyId, ...filledFields(toSend) })).id;
       }
       leaving = true;
       await qc.invalidateQueries({ queryKey: ["customers"] });
-      back();
+      if (onSaved !== undefined) onSaved(savedId);
+      else back();
     } catch (e) {
       leaving = false;
       setServerError(messageOf(e));
@@ -312,7 +328,7 @@ function CustomerForm({ existing }: { existing: CustomerRow | undefined }): Reac
                 <option value="">Select…</option>
                 {CUSTOMER_NUMBERING_CATEGORIES.map((c) => (
                   <option key={c} value={c}>
-                    {c}
+                    {numberingCategoryLabel(c)}
                   </option>
                 ))}
               </Select>

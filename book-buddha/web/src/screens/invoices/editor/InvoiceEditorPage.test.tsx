@@ -29,6 +29,9 @@ interface Fake {
   invoices: Record<string, Record<string, unknown>>;
 }
 let fake: Fake;
+// Lists the fake serves; "+ New customer" and "+ New item" add to them, like the real server.
+let customerList: Array<Record<string, unknown>>;
+let itemList: Array<Record<string, unknown>>;
 
 const json = (body: unknown, status = 200): Response => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 const TOTALS = {
@@ -40,6 +43,10 @@ const TOTALS = {
 beforeEach(() => {
   localStorage.clear();
   fake = { calls: [], stored: undefined, previewStatus: 200, finalize: [], invoices: {} };
+  customerList = [
+    { id: "c1", name: "Raman", active: true }, { id: "c2", name: "Sunrise School", active: true }, { id: "c3", name: "Old Co", active: false },
+  ];
+  itemList = [{ id: "it1", name: "Atlas of India", description: null, sellingPricePaise: 45000, defaultTaxRateBasisPoints: 1200, active: true }];
   vi.stubGlobal("fetch", vi.fn(async (input: string, init?: RequestInit) => {
     const url = new URL(input, "http://x");
     const path = url.pathname.replace(/^\/api/, "");
@@ -50,11 +57,10 @@ beforeEach(() => {
       if (path === "/companies") return json([{ id: "co1", name: "Lotus Books", accountingBasis: "ACCRUAL" }]);
       if (path === "/businesses") return json([{ id: "b1", companyId: "co1", name: "Lotus Books" }]);
       if (path === "/settings/today") return json({ today: "2025-10-22", source: "setting" });
-      if (path === "/customers") return json([
-        { id: "c1", name: "Raman", active: true }, { id: "c2", name: "Sunrise School", active: true }, { id: "c3", name: "Old Co", active: false },
-      ]);
+      if (path === "/customers/duplicates") return json([]);
+      if (path === "/customers") return json(customerList);
       if (path === "/projects") return json([{ id: "f1", name: "Book fair Oct", customerId: "c2", active: true }]);
-      if (path === "/items") return json([{ id: "it1", name: "Atlas of India", description: null, sellingPricePaise: 45000, defaultTaxRateBasisPoints: 1200, active: true }]);
+      if (path === "/items") return json(itemList);
       if (path === "/bank-accounts") return json({ bankAccounts: [{ code: "BANK", name: "Bank", type: "ASSET", active: true }] });
       if (path === "/payment-modes") return json({ paymentModes: [{ code: "UPI", label: "UPI", active: true }] });
       const m = /^\/invoices\/([^/]+)$/.exec(path);
@@ -63,6 +69,17 @@ beforeEach(() => {
         return inv === undefined ? json({ error: "not found" }, 404) : json(inv);
       }
       return json({}, 404);
+    }
+    if (method === "POST" && path === "/customers") {
+      customerList.push({ id: "c9", name: String(body?.name), active: true });
+      return json({ id: "c9" }, 201);
+    }
+    if (method === "POST" && path === "/items") {
+      itemList.push({
+        id: "it9", name: String(body?.name), description: null, sellingPricePaise: body?.sellingPricePaise ?? null,
+        defaultTaxRateBasisPoints: null, active: true,
+      });
+      return json({ id: "it9" }, 201);
     }
     if (path === "/invoices/preview") return fake.previewStatus === 200 ? json(TOTALS) : json({ error: "gone" }, fake.previewStatus);
     if (method === "POST" && path === "/invoices") {
@@ -326,5 +343,66 @@ describe("Invoice editor", () => {
     expect(screen.getByRole("textbox", { name: "Quotation date" })).toBeTruthy();
     expect(screen.getByRole("textbox", { name: "Due date" })).toBeTruthy();
     expect(screen.queryByRole("group", { name: "Payment" })).toBeNull();
+  });
+
+  it("+ New customer opens the customer form; saving picks the new customer and keeps the lines typed", async () => {
+    const { user } = await ready();
+    await user.type(screen.getByLabelText("Description, line 1"), "Atlas");
+    await user.selectOptions(screen.getByLabelText(/^Customer/), "__new__");
+    const dialog = await screen.findByRole("dialog", { name: "New customer" });
+    await user.type(within(dialog).getByLabelText(/^Name/), "Dhruv Stationers");
+    await user.selectOptions(within(dialog).getByLabelText(/^Classification/), "Business");
+    await user.selectOptions(within(dialog).getByLabelText(/^Numbering category/), "RET");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "New customer" })).toBeNull());
+    await waitFor(() => expect((screen.getByLabelText(/^Customer/) as HTMLSelectElement).value).toBe("c9"));
+    expect((screen.getByLabelText("Description, line 1") as HTMLInputElement).value).toBe("Atlas");
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText(/^Customer/)));
+    expect(fake.calls.find((c) => c.method === "POST" && c.path === "/customers")?.body).toMatchObject({
+      name: "Dhruv Stationers", numberingCategory: "RET",
+    });
+  });
+
+  it("cancelling + New customer leaves the previous customer chosen", async () => {
+    const { user } = await ready();
+    await user.selectOptions(screen.getByLabelText(/^Customer/), "c1");
+    await user.selectOptions(screen.getByLabelText(/^Customer/), "__new__");
+    const dialog = await screen.findByRole("dialog", { name: "New customer" });
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "New customer" })).toBeNull());
+    expect((screen.getByLabelText(/^Customer/) as HTMLSelectElement).value).toBe("c1");
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText(/^Customer/)));
+    expect(fake.calls.some((c) => c.method === "POST" && c.path === "/customers")).toBe(false);
+  });
+
+  it("+ New item on line 2 puts the saved item and its price on line 2 only", async () => {
+    const { user } = await ready();
+    await user.type(screen.getByLabelText("Description, line 1"), "First");
+    await user.click(screen.getByRole("button", { name: "+ Add line" }));
+    await user.selectOptions(screen.getByLabelText("Item, line 2"), "__new__");
+    const dialog = await screen.findByRole("dialog", { name: "New item" });
+    expect(within(dialog).getByText(/set now and cannot be changed later/)).toBeTruthy();
+    await user.type(within(dialog).getByLabelText(/^Name/), "Globe");
+    await user.type(within(dialog).getByLabelText("Selling price"), "250");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "New item" })).toBeNull());
+    await waitFor(() => expect((screen.getByLabelText("Item, line 2") as HTMLSelectElement).value).toBe("it9"));
+    expect((screen.getByLabelText("Description, line 2") as HTMLInputElement).value).toBe("Globe");
+    expect((screen.getByLabelText("Rate, line 2") as HTMLInputElement).value).toBe("250.00");
+    expect((screen.getByLabelText("Item, line 1") as HTMLSelectElement).value).toBe("");
+    expect((screen.getByLabelText("Description, line 1") as HTMLInputElement).value).toBe("First");
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Item, line 2")));
+  });
+
+  it("cancelling + New item changes nothing on the line", async () => {
+    const { user } = await ready();
+    await user.selectOptions(screen.getByLabelText("Item, line 1"), "it1");
+    await user.selectOptions(screen.getByLabelText("Item, line 1"), "__new__");
+    const dialog = await screen.findByRole("dialog", { name: "New item" });
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "New item" })).toBeNull());
+    expect((screen.getByLabelText("Item, line 1") as HTMLSelectElement).value).toBe("it1");
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Item, line 1")));
+    expect(fake.calls.some((c) => c.method === "POST" && c.path === "/items")).toBe(false);
   });
 });

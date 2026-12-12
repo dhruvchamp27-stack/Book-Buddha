@@ -1,4 +1,4 @@
-import type { KeyboardEvent, ReactElement } from "react";
+import { useEffect, useState, type KeyboardEvent, type ReactElement } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -7,6 +7,11 @@ import { MoneyText } from "@/components/ui/money-text";
 import { formatRupees } from "../../../lib/format.js";
 import { bpToPercent, type Errors, type LineState } from "./form-state.js";
 import type { ItemOption } from "./editor-api.js";
+import { NewItemDialog } from "./NewItemDialog.js";
+import { refocus } from "./PartyPicker.js";
+
+/** The value of the "+ New item" choice. Never stored; it only opens the form. */
+const NEW = "__new__";
 
 const TH = "px-ds-2 py-ds-2 text-left text-small font-medium text-text-muted";
 const TD = "px-ds-1 py-1 align-top";
@@ -37,9 +42,21 @@ export function LineItemsGrid(props: {
   caption?: string;
   /** The rate (paise) an item fills in when picked. Default: its selling price. */
   rateFor?: (item: ItemOption) => number | null;
+  /** Adds a first "+ New item" choice to each line's item list; it opens the item form and puts the saved item on that line. */
+  allowNewItem?: boolean;
 }): ReactElement {
   const { lines, errors } = props;
   const activeItems = props.items.filter((i) => i.active);
+  // The line a new item is being made for, and the item just saved (picked once the refreshed list has it).
+  const [creatingFor, setCreatingFor] = useState<string | null>(null);
+  const [justAdded, setJustAdded] = useState<{ key: string; itemId: string } | null>(null);
+  useEffect(() => {
+    if (justAdded === null) return;
+    if (!props.items.some((i) => i.id === justAdded.itemId)) return;
+    pick(justAdded.key, justAdded.itemId);
+    setJustAdded(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [justAdded, props.items]);
 
   function pick(key: string, itemId: string): void {
     const item = props.items.find((i) => i.id === itemId);
@@ -110,8 +127,13 @@ export function LineItemsGrid(props: {
                     aria-label={`Item, line ${n}`}
                     className="h-8"
                     value={l.itemId}
-                    onChange={(e) => pick(l.key, e.target.value)}
+                    onChange={(e) => {
+                      // The select never stays on "+ New item": its value is ours, so it keeps showing the previous choice.
+                      if (e.target.value === NEW) setCreatingFor(l.key);
+                      else pick(l.key, e.target.value);
+                    }}
                   >
+                    {props.allowNewItem === true && <option value={NEW}>+ New item</option>}
                     <option value="">No item</option>
                     {activeItems.map((it) => (
                       <option key={it.id} value={it.id}>
@@ -197,6 +219,19 @@ export function LineItemsGrid(props: {
           + Add line
         </Button>
       </div>
+      {creatingFor !== null && (
+        <NewItemDialog
+          onCancel={() => {
+            refocus(`line-${creatingFor}-item`);
+            setCreatingFor(null);
+          }}
+          onSaved={(itemId) => {
+            refocus(`line-${creatingFor}-item`);
+            setJustAdded({ key: creatingFor, itemId });
+            setCreatingFor(null);
+          }}
+        />
+      )}
     </div>
   );
 }

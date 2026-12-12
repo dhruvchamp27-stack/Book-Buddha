@@ -206,15 +206,21 @@ interface LocationNotices {
   notices?: string[];
 }
 
-/** `list` is the loaded item list; names are compared against it, barcodes are checked on the server. */
-function ItemForm({
+/**
+ * `list` is the loaded item list; names are compared against it, barcodes are checked on the server.
+ * `embedded` is for a new item made from inside another screen (the invoice editor's "+ New item"):
+ * the same fields, checks and save, but no page header, and a save calls `onSaved(id)` instead of leaving the page.
+ */
+export function ItemForm({
   existing,
   list,
   initialNotices,
+  embedded,
 }: {
   existing: ItemRow | undefined;
   list: readonly ItemRow[] | undefined;
   initialNotices: string[];
+  embedded?: { onSaved: (id: string) => void; onCancel: () => void };
 }): ReactElement {
   const { companyId } = useCurrentBusiness();
   const navigate = useNavigate();
@@ -289,6 +295,13 @@ function ItemForm({
       }
 
       await refreshAll();
+      if (embedded !== undefined) {
+        // Made from inside another screen: tell it which item was saved; anything the server said is shown as a note.
+        leaving = true;
+        for (const w of warnings) toast.info(w.message);
+        embedded.onSaved(savedId);
+        return;
+      }
       if (existing !== undefined) toast.success("Saved.");
       // What the server stored (a valid ISBN-10 is kept as its 13-digit form).
       const stored = qc.getQueryData<ItemRow[]>(["items", companyId])?.find((i) => i.id === savedId);
@@ -360,26 +373,34 @@ function ItemForm({
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex min-w-0 flex-col gap-ds-6">
-      <header className="sticky top-0 z-20 -mx-ds-4 -mt-ds-6 flex flex-wrap items-center justify-between gap-x-ds-4 gap-y-ds-2 border-b border-border bg-bg px-ds-4 py-ds-3 md:-mx-ds-6 md:px-ds-6 xl:-mx-ds-8 xl:px-ds-8">
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <Link to="/items" className={`w-fit rounded-sm text-small text-text-muted hover:text-text ${FOCUS_RING}`}>
-            <span aria-hidden="true">‹ </span>Items &amp; stock
-          </Link>
-          <div className="flex min-w-0 flex-wrap items-center gap-ds-3">
-            <h1 className="truncate text-h1">{existing !== undefined ? existing.name : "New item"}</h1>
-            {existing !== undefined && (
-              <>
-                {existing.active ? <Chip tone="success">Active</Chip> : <Chip tone="neutral" hollow>Inactive</Chip>}
-                {existing.trackStock ? <Chip tone="info">Tracked</Chip> : <Chip tone="neutral" hollow>Not tracked</Chip>}
-              </>
-            )}
+      <header
+        className={
+          embedded !== undefined
+            ? "flex flex-wrap items-center justify-end gap-ds-2"
+            : "sticky top-0 z-20 -mx-ds-4 -mt-ds-6 flex flex-wrap items-center justify-between gap-x-ds-4 gap-y-ds-2 border-b border-border bg-bg px-ds-4 py-ds-3 md:-mx-ds-6 md:px-ds-6 xl:-mx-ds-8 xl:px-ds-8"
+        }
+      >
+        {embedded === undefined && (
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <Link to="/items" className={`w-fit rounded-sm text-small text-text-muted hover:text-text ${FOCUS_RING}`}>
+              <span aria-hidden="true">‹ </span>Items &amp; stock
+            </Link>
+            <div className="flex min-w-0 flex-wrap items-center gap-ds-3">
+              <h1 className="truncate text-h1">{existing !== undefined ? existing.name : "New item"}</h1>
+              {existing !== undefined && (
+                <>
+                  {existing.active ? <Chip tone="success">Active</Chip> : <Chip tone="neutral" hollow>Inactive</Chip>}
+                  {existing.trackStock ? <Chip tone="info">Tracked</Chip> : <Chip tone="neutral" hollow>Not tracked</Chip>}
+                </>
+              )}
+            </div>
           </div>
-        </div>
+        )}
         <div className="flex flex-wrap items-center gap-ds-2">
-          <Button type="button" variant="outline" onClick={back} disabled={saving}>
+          <Button type="button" variant="outline" onClick={embedded !== undefined ? embedded.onCancel : back} disabled={saving}>
             Cancel
           </Button>
-          {existing === undefined && (
+          {existing === undefined && embedded === undefined && (
             <Button type="button" variant="outline" onClick={() => void save(false, true)} disabled={saving}>
               Save and add another
             </Button>
@@ -451,7 +472,7 @@ function ItemForm({
         </div>
       )}
 
-      <div className="grid min-w-0 items-start gap-ds-6 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
+      <div className={`grid min-w-0 items-start gap-ds-6 ${embedded === undefined ? "lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]" : ""}`}>
         <section aria-label="Item details" className={`${PANEL} flex min-w-0 flex-col gap-ds-6`}>
           <Section title="Basics" first>
             <div className="flex flex-wrap items-start gap-x-ds-4 gap-y-ds-4">
@@ -532,7 +553,7 @@ function ItemForm({
           </Section>
         </section>
 
-        <aside className="flex min-w-0 flex-col gap-ds-4">
+        {embedded === undefined && <aside className="flex min-w-0 flex-col gap-ds-4">
           {existing === undefined ? <StockHelpPanel /> : existing.trackStock ? <StockSummary item={existing} /> : <NotTrackedPanel />}
 
           {existing !== undefined && (
@@ -560,7 +581,7 @@ function ItemForm({
               )}
             </section>
           )}
-        </aside>
+        </aside>}
       </div>
     </form>
   );
