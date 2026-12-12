@@ -14,7 +14,7 @@ import {
 import { Popover } from "radix-ui";
 import { Tip } from "../components/ui/tooltip.js";
 import { apiGet } from "../lib/api.js";
-import { BusinessIcon, CheckIcon, ChevronDownIcon } from "../ui/icons.js";
+import { CheckIcon, ChevronDownIcon } from "../ui/icons.js";
 
 export interface Company {
   id: string;
@@ -106,7 +106,8 @@ export function useCurrentBusiness(): CurrentBusiness {
   return ctx;
 }
 
-export function BusinessSwitcher({ collapsed }: { collapsed: boolean }): ReactElement {
+/** The company / business switcher: plain text with a chevron, at the far left of the top bar. */
+export function BusinessSwitcher(): ReactElement {
   const { companyId, businessId, setBusinessId } = useCurrentBusiness();
   const company = useCompany();
   const companyQuery = useCompanyQuery();
@@ -168,61 +169,48 @@ export function BusinessSwitcher({ collapsed }: { collapsed: boolean }): ReactEl
 
   const optionClass = `flex min-h-9 w-full items-center gap-2 rounded-md px-3 text-left text-body hover:bg-hover-tint ${FOCUS_RING}`;
 
-  const triggerLabel = collapsed ? `${company?.name ?? "Business"}: ${currentName}` : undefined;
-
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
-      <div className="relative">
-        <Tip label={triggerLabel} side="right">
-          <Popover.Anchor asChild>
-            <button
-              ref={triggerRef}
-              type="button"
-              aria-label={`Switch business: ${currentName}`}
-              aria-haspopup="listbox"
-              aria-expanded={open}
-              onClick={() => setOpen((o) => !o)}
-              className={`flex items-center gap-2 rounded-md border text-left text-text ${FOCUS_RING} ${
-                collapsed
-                  ? "size-8 justify-center border-transparent bg-transparent hover:bg-hover-tint"
-                  : "w-full border-border bg-bg px-3 py-2"
-              }`}
-            >
-              <BusinessIcon size={16} />
-              {!collapsed && (
-                <>
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    {company && !companyQuery.isError && (
-                      <Tip whenTruncated label={company.name}>
-                        <span className="truncate text-caption text-text-muted">{company.name}</span>
-                      </Tip>
-                    )}
-                    <Tip whenTruncated label={currentName}>
-                      <span className="truncate text-body-medium">{currentName}</span>
-                    </Tip>
-                  </span>
-                  <ChevronDownIcon size={16} />
-                </>
+      <div className="relative flex min-w-0 items-center gap-2">
+        <Popover.Anchor asChild>
+          <button
+            ref={triggerRef}
+            type="button"
+            aria-label={`Switch business: ${currentName}`}
+            aria-haspopup="listbox"
+            aria-expanded={open}
+            onClick={() => setOpen((o) => !o)}
+            className={`flex h-10 min-w-0 items-center gap-2 rounded-md border-0 bg-transparent px-2 text-left text-text hover:bg-hover-tint ${FOCUS_RING}`}
+          >
+            <span className="flex min-w-0 flex-col">
+              {company && !companyQuery.isError && (
+                <Tip whenTruncated label={company.name}>
+                  <span className="truncate text-body font-semibold leading-5">{company.name}</span>
+                </Tip>
               )}
-            </button>
-          </Popover.Anchor>
-        </Tip>
+              <Tip whenTruncated label={currentName}>
+                <span className="truncate text-caption leading-4 text-text-muted">{currentName}</span>
+              </Tip>
+            </span>
+            <ChevronDownIcon size={16} className="shrink-0 text-text-muted" />
+          </button>
+        </Popover.Anchor>
         {failed && (
           <Tip label="Couldn't load your businesses">
             <button
               type="button"
               onClick={retry}
               aria-label="Retry loading businesses"
-              className={`mt-1 w-full rounded-md px-3 text-left text-small text-danger underline hover:bg-hover-tint ${FOCUS_RING}`}
+              className={`shrink-0 rounded-md px-2 text-left text-small text-danger underline hover:bg-hover-tint ${FOCUS_RING}`}
             >
-              {collapsed ? "Retry" : "Couldn't load businesses. Retry"}
+              Retry
             </button>
           </Tip>
         )}
       </div>
       <Popover.Portal>
         <Popover.Content
-          side={collapsed ? "right" : "bottom"}
+          side="bottom"
           align="start"
           sideOffset={4}
           onOpenAutoFocus={focusFirst}

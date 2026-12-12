@@ -27,7 +27,7 @@ import {
   SupplierPaymentsIcon,
   TransfersIcon,
 } from "../ui/icons.js";
-import { BusinessSwitcher, FOCUS_RING } from "./BusinessSwitcher.js";
+import { FOCUS_RING } from "./BusinessSwitcher.js";
 
 interface Item {
   label: string;
@@ -85,7 +85,7 @@ const GROUPS: Group[] = [
       { label: "Transfers and vouchers", to: "/banking/movements", icon: <TransfersIcon motion="transfer" />, activeOn: /^\/banking\/(movements|vouchers|transfers)(\/|$)/ },
     ],
   },
-  { title: "Insights", items: [{ label: "Reports", to: soon("reports"), icon: <ReportsIcon motion="reports" /> }] },
+  { title: "Insights", items: [{ label: "Reports", to: "/reports", icon: <ReportsIcon motion="reports" /> }] },
 ];
 
 const FOOTER: Item[] = [
@@ -149,7 +149,6 @@ export function Sidebar({
           </Tip>
         )}
       </div>
-      <BusinessSwitcher collapsed={collapsed} />
       <nav
         aria-label="Sections"
         className={`mt-2 flex flex-1 flex-col ${collapsed ? "items-center gap-1" : "gap-0.5"}`}

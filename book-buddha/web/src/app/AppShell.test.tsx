@@ -220,6 +220,24 @@ describe("AppShell", () => {
     expect(screen.queryByRole("listbox")).toBeNull();
   });
 
+  it("puts the business switcher in the top bar, before the search box, and not in the sidebar", async () => {
+    const user = userEvent.setup();
+    renderShell();
+    const bar = screen.getByRole("banner");
+    const trigger = await within(bar).findByRole("button", { name: /Switch business: All businesses/ });
+    const search = within(bar).getByRole("searchbox");
+    expect(trigger.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(screen.getByRole("complementary", { name: "Main menu" })).queryByRole("button", { name: /Switch business/ })).toBeNull();
+    await waitFor(() => expect(trigger.textContent).toContain("Lotus Books & Co."));
+    // plain text: no border, no filled box
+    expect(trigger.className).toContain("border-0");
+    expect(trigger.className).toContain("bg-transparent");
+    await user.click(trigger);
+    await user.click(within(screen.getByRole("listbox", { name: "Businesses" })).getByRole("option", { name: "Main Store" }));
+    expect(localStorage.getItem("bb.businessId")).toBe("b1");
+    expect(within(bar).getByRole("button", { name: /Switch business: Main Store/ })).toBeTruthy();
+  });
+
   it("shows no date chip in the top bar (S49: removed, not needed)", async () => {
     renderShell();
     await screen.findByRole("button", { name: "Lock the app" });

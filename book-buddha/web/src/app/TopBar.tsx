@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactElement } from "react";
 import { apiPost } from "../lib/api.js";
 import { endSession } from "../session.js";
 import { HelpIcon, LockIcon, MenuIcon, SearchIcon } from "../ui/icons.js";
-import { FOCUS_RING } from "./BusinessSwitcher.js";
+import { BusinessSwitcher, FOCUS_RING } from "./BusinessSwitcher.js";
 import { IdleSignOut } from "./IdleSignOut.js";
 
 /** India financial year (April to March) for an ISO date: "FY 2025-26" for 1 Apr 2025 to 31 Mar 2026. */
@@ -44,14 +44,17 @@ export function TopBar({ onOpenMenu }: { onOpenMenu?: () => void }): ReactElemen
   };
 
   return (
-    <header className="sticky top-0 z-20 flex flex-wrap items-center gap-4 border-b border-border bg-bg px-ds-4 py-3 md:px-ds-6 xl:px-ds-8">
+    <header className="sticky top-0 z-20 grid h-14 grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] items-center gap-ds-4 border-b border-border bg-bg px-ds-4 md:px-ds-6 xl:px-ds-8">
       <IdleSignOut />
-      {onOpenMenu && (
-        <button type="button" aria-label="Open menu" onClick={onOpenMenu} className={iconButton}>
-          <MenuIcon />
-        </button>
-      )}
-      <div className="relative flex max-w-[560px] flex-[1_1_320px]">
+      <div className="flex min-w-0 items-center gap-ds-2">
+        {onOpenMenu && (
+          <button type="button" aria-label="Open menu" onClick={onOpenMenu} className={`${iconButton} shrink-0`}>
+            <MenuIcon />
+          </button>
+        )}
+        <BusinessSwitcher />
+      </div>
+      <div className="relative flex w-full max-w-[560px] justify-self-center">
         <label className="flex h-9 w-full items-center gap-2 rounded-md border border-border-strong bg-surface px-3 text-text-muted shadow-sm focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary">
           <SearchIcon size={16} />
           <span className="sr-only">Search everything</span>
@@ -82,7 +85,7 @@ export function TopBar({ onOpenMenu }: { onOpenMenu?: () => void }): ReactElemen
           </div>
         )}
       </div>
-      <div className="ml-auto flex items-center gap-2">
+      <div className="flex items-center justify-end gap-2">
         <button type="button" aria-label="Help" className={iconButton}>
           <HelpIcon />
         </button>
