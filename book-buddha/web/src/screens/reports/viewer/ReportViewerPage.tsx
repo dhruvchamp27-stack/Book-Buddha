@@ -37,6 +37,11 @@ const PRINT_CSS = `
   .report-scroll { overflow: visible !important; }
   .report-sheet { position: absolute; left: 0; top: 0; width: 100%; max-width: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; }
   .report-no-print { display: none !important; }
+  /* A many-column statement (by month, compare, %) prints on landscape A4 in a smaller size, so no column is cut off. */
+  .report-sheet[data-wide="on"] { page: report-wide; }
+  .report-sheet[data-wide="on"] table { font-size: 8pt; }
+  .report-sheet[data-wide="on"] th, .report-sheet[data-wide="on"] td { padding-left: 2px !important; padding-right: 4px !important; }
+  @page report-wide { size: A4 landscape; margin: 10mm; }
 }
 /* Customize (9.8a): gridlines and banded rows. They apply on screen and in print, because print shows the same sheet. */
 .report-sheet { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
@@ -274,6 +279,7 @@ function Viewer({ reportKey, today }: { reportKey: string; today: string }): Rea
       <article
         aria-label={title}
         data-grid={format.gridlines}
+        data-wide={wide ? "on" : "off"}
         data-band={format.bandedRows ? "on" : "off"}
         className={`report-sheet mx-auto w-full min-w-0 rounded-lg border border-border bg-surface p-ds-8 ${wide ? "max-w-full" : "max-w-[860px]"}`}
       >
@@ -308,7 +314,9 @@ function Viewer({ reportKey, today }: { reportKey: string; today: string }): Rea
             })}
         onApply={(next, server) => {
           setFormat(next);
-          saveFormat(baseKey, next);
+          // A saved report keeps its look in its own saved choices (Save writes it); it must not change how the plain
+          // report looks on this PC.
+          if (savedId === null) saveFormat(baseKey, next);
           if (server !== undefined) setState((s) => ({ ...s, percent: def.columnsOptions === "pnl" ? server.percent : "none", account: server.account, accountType: server.accountType }));
           setCustomizeOpen(false);
         }}

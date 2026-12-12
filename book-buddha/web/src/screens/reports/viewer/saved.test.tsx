@@ -158,6 +158,18 @@ describe("Opening a saved report", () => {
     expect(screen.getByRole("button", { name: "Save as new…" })).toBeTruthy();
   });
 
+  it("Customize inside a saved report does not change the plain report's look on this PC", async () => {
+    const user = userEvent.setup();
+    localStorage.removeItem("bb.reports.customize.profit-and-loss");
+    renderAt(link());
+    await screen.findByRole("row", { name: /Net profit/ }, T);
+    await user.click(screen.getByRole("button", { name: "Customize" }));
+    await user.click(await screen.findByLabelText("Divide by 1000"));
+    await user.click(screen.getByRole("button", { name: "Apply changes" }));
+    await waitFor(() => expect(screen.getByRole("article").textContent).toContain("Figures in thousands"));
+    expect(localStorage.getItem("bb.reports.customize.profit-and-loss")).toBeNull();
+  });
+
   it("an id the server does not know opens the plain report with a small note", async () => {
     saved = [];
     renderAt("/reports/profit-and-loss?saved=gone");
