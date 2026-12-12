@@ -390,6 +390,19 @@ auto-reply in thread 56c913b2 claims "version 3" fixed it; NOT verified; he said
   or not, and we just not build on frontend"**: before every frontend slice, list the server gaps first, and never fake a
   missing server part in the browser. C-Q2 statements get everything (recommended) · C-Q3 calculated fields after
   Phase 12 · C-Q4 Save As yes, no logo tick yet, ÷1000/rounding with a "Figures rounded" footer.
+- **S50-9 (12 Dec) — NEW PHASE 14 "DOCUMENT LAYOUTS"** ("Add a new phase for deciding the layouts of Documents like
+  invoices, quotes and all other such documents, just like QBO or like appfolio, that appears when their doc is exported
+  either in PDF or in excel any format"): QBO "Custom form styles" model; master plan row 14. Planned after Phase 9; its
+  own plan, approved by him before code. Note: logo/GSTIN fields wait with GST (S44-1) unless he lifts that for layouts.
+- **S50-10 (12 Dec) — BARCODE SCAN + OCR UPLOAD go in PHASE 13** ("Add the barcode scan and OCR upload part in the
+  phase 13"): server parts exist (`/items/by-barcode`, R15 `/bills/scan` + `/save`); screens only. Master plan row 13.
+- **S50-11 (12 Dec) — LINE GRID Q2 ANSWERED: book sales NET of the line discount** ("Yes this way! Can we mould it to
+  allow both way?"): net = default (Indian practice); offer gross + "Discount Allowed" as a ONE company-level setting
+  (not per invoice, so reports stay comparable), changeable only for future documents. Line grid Q1, Q3–Q5 still open.
+- **S50-12 (12 Dec) — WORK AREA WHITE** ("let the working space or working form on any page be white"): top bar + page
+  area = `bg-surface` (white); the sidebar keeps grey-green `--bg` as the frame. Sticky page headers follow (white).
+  **REVERTED same day** ("You made it whole white, please reverse that to original"): grey-green `--bg` stays. Next
+  session ASK what he meant (likely only the input boxes white, they are `bg-transparent` today) before any change.
 - **S45 (10 Dec) — PHASE 7 BANK, frontend session.**
   - S45-1 **Fairs = QBO's Projects feature** (his words: "Fairs = QBO Projects feature"): model and screens follow QBO Projects.
   - S45-2 **Reports: study AppFolio** for report screen presentation and navigation ("their navigation too"); not yet done.

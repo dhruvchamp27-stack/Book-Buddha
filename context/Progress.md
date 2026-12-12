@@ -3,7 +3,7 @@
 
 ## Start here next session
 - **Frontend (`Prototype`):** Phases 1–8 + 10 committed (unpushed). **Phase 9 built (9.0b–9.6, 9.8a), checked, gates
-  2,030 / 170 + 915 / 90, committed (S50), unpushed.** Next: 9.8b server options → 9.8c Save As (HOT NEXT STEP).
+  2,030 / 170 + 915 / 90, committed + pushed (S50).** Next: 9.8b server options → 9.8c Save As (HOT NEXT STEP).
 - **Slice 3 (Batch A):** GST parked for MVP (S44-1); non-GST parts build on `Prototype` (S44-3) when he picks it.
 
 ## Development — by slice
@@ -43,18 +43,18 @@
 
 ## Known issues / review items
 - FIX-4 done S22; RC-6 deferred. DEF-1..4 (500-on-bad-input, error format, statement range, thin audit list) planned (backend plan Part 3).
-- OCR models (OCRia 48 MB + tessdata eng/guj 24 MB) live in `book-buddha/assets/ocr-models` (gitignored): ship beside `dist`.
-  Purchase lines keep no MRP/discount % (net price is booked) — a possible small extra if he wants it.
-- PDF fonts live in `book-buddha/assets/fonts`: ship that folder next to `dist` (written into SETUP.md, S23).
-- Push: 39 unpushed; origin's 4 S18 commits superseded; `merge -s ours` would drop c730051 hooks fix — re-apply on his yes.
+- Purchase lines keep no MRP/discount % (net price is booked) — a possible small extra if he wants it.
+- PDF fonts in `book-buddha/assets/fonts`, OCR models in `assets/ocr-models`: ship both beside `dist` (SETUP.md).
+- Push: Prototype pushed S50 (28262df), in step with origin.
 
 ## Last 3 sessions
 - **Session 50 (12 Dec):** Phase 9 planned on QBO, approved, built by 12 workers, all checked + committed (7, by phase);
-  his fixes S50-3..7; Customize 9.8a done, 9.8b/c planned (S50-8: server gaps first). Unpushed.
+  his fixes S50-3..7; Customize 9.8a done, 9.8b/c planned (S50-8: server gaps first). Pushed.
 - **Session 49 (11 Dec):** Phase 10 walked + fixed, theme/hover, line errors, 4 commits → bank party picker (2 workers,
   checked) + QBO grid + date pill removed, uncommitted. Plans: line grid (5 questions open), bank picker.
 - **Session 48 (11 Dec):** Phase 8 built by 4 workers + checked (Pune figures = his) and committed → Phase 9 held, Phase 10
   planned/approved and built (7 workers), gates green, uncommitted → Phase 13 polish phase added (demo shown, S48-5).
 <!-- END OF SUMMARY: session-start reads only above this line -->
 ## Working area (live briefs, one or two lines each)
-- S50 closed: 12 workers (9.0b, 9.0c, 9.0d, 9.1–9.6, 9.8a, top bar, toolbar, invoice menu) all done and checked.
+- S50 live: totals + customer/supplier/item filters DONE + checked (76/76, TB total 1,50,160 = 1,50,160 in browser),
+  committed · white work area tried + reverted (S50-12) · W-S 9.8b server `src/**` RUNNING at close, unchecked.
