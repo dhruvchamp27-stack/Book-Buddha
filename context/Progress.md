@@ -56,5 +56,5 @@
   checked) + QBO grid + date pill removed, uncommitted. Plans: line grid (5 questions open), bank picker.
 <!-- END OF SUMMARY: session-start reads only above this line -->
 ## Working area (live briefs, one or two lines each)
-- P11 plan APPROVED (S51-9). 11.0 `GET /dashboard` ✅ 0d762f2 (checked: 2,078 / 174; Oct owed 5,000 · cash 80,516 · profit 13,850).
-  Next 11.1 Home screen + 11.2 first-run fixes (walk found: editor has no "+ New customer/item") — after his Phase 9 walk.
+- P11 (S51-9): 11.0 `GET /dashboard` ✅ 0d762f2 · 11.1 Home ✅ 008c821 · 11.2 invoice quick-add ✅ 6492e7c (web 1,009 / 96).
+  Next: 11.3 navigation review; his first-run questions (setup chart-of-accounts step, opening cash/bank).
