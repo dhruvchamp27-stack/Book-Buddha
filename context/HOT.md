@@ -17,7 +17,7 @@ TB columns export · ledger document links (CN/PR/refunds open their own doc) ·
 - Gates S51 end: backend **2,078 / 174**, web **1,014 / 96**, tsc 0, vite OK. Blank first-run DB: bb-api-blank :3003 + bb-web-blank :5176. Oct DB: `web/e2e/seed-october.ts` (figures matched).
 - Untracked, NOT ours to stage without asking: `.claude/launch.json` (S51 added bb-api-s51 :3002 + bb-web-s51 :5175),
   `.claude/skills/*`, `context/design/*`, other `plan/*` files, `AGENTS.md`, `CLAUDE.local.md`, `orca.yaml`, `tools/`, `.agents/`,
-  `.claude/CLAUDE.md` edits, `web/src/app/AppShell.tsx` (empty diff). **NEVER stage `.claude/settings.local.json`.**
+  `.claude/CLAUDE.md` edits, `web/src/app/AppShell.tsx` (empty diff). **NEVER stage `.claude/settings.local.json`.** **NO real DB (S11-16).**
 
 ## NEXT STEP — resume here (session 52)
 1. **His Oct walk of Phase 9 — he deferred it** → on OK say "Phase 9 done"; then his Phase 11 walk; then plan 12 (12 before
@@ -32,8 +32,8 @@ TB columns export · ledger document links (CN/PR/refunds open their own doc) ·
 ## Waiting on him
 1. **Phase 7 + bank table acceptance walk** on October HDFC data: NEFT 23,600 matched, UPI 1,180 = 1,000 + 180,
    bank charge 354, reconcile → 0, register ends 71,966. Needs a fresh scratch DB with an OPEN 23,600 invoice.
-2. Polish: register memo ISO date; Debit/Credit in post confirm; "Receipt voucher reversal"; combobox. 3. **LATER (S45-6): Gmail SMTP email module**; customer advances (QBO unapplied credit) — own slice.
-4. 4 stray gitignored `.xlsx` in `acceptance/results/files/` — delete only on his OK. **NO real DB (S11-16).**
+2. Polish: register memo ISO date; Debit/Credit in post confirm; "Receipt voucher reversal"; combobox. 3. **LATER (S45-6):
+   Gmail SMTP email**; customer advances — own slice. 4. 4 stray `.xlsx` in `acceptance/results/files/`: delete on his OK only.
 
 ## Corrections that must not be re-inherited
 `getTrialBalance` = NET (S10-5) · `salesByItem` does NOT spread header discount/GST · a `SALE` stock row is NOT always
