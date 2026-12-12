@@ -8,12 +8,12 @@ Session 51 (12 Dec): **Phase 9 build finished** (2 Sonnet workers, all checked b
 (columns by, compare, % columns, account filters, 9 hub presets) · 9.8b+ PDF follows Customize · 9.8c Save As (v51) ·
 TB columns export · ledger document links (CN/PR/refunds open their own doc) · stock reports "As of now" · live-check fix
 (saved report no longer changes the plain report's look; wide statements print landscape). Then **Phase 11 built**
-(plan S51-9): 11.0 `GET /dashboard` 0d762f2 · 11.1 Home 008c821 · 11.2 invoice "+ New customer/item" 6492e7c · 11.3 nav review 5ae1ce4.
+(plan S51-9): 11.0 `GET /dashboard` 0d762f2 · 11.1 Home 008c821 · 11.2 invoice "+ New customer/item" 6492e7c · 11.3 nav review 5ae1ce4 · fresh walk fix 742d7de.
 
 ## State now — FRONTEND (this folder, branch `Prototype`, migration **v51**; all S51 commits NOT pushed; origin at 9bd2f1b)
 - Phases 1–11 committed (9, 11 await his walk). Key S51 code: `src/database/dashboard.ts`, `web/src/screens/home/**`,
   `screens/reports/viewer/choices.ts` (ReportChoices URL shape), `app/Sidebar.tsx` (`sectionFor`, `useSectionTitle`).
-- Gates S51 end: backend **2,078 / 174**, web **1,014 / 96**, tsc 0, vite OK. Blank first-run DB: bb-api-blank :3003 + bb-web-blank :5176. Oct DB: `web/e2e/seed-october.ts` (figures matched).
+- Gates S51 end: backend **2,078 / 174**, web **1,015 / 96**, tsc 0, vite OK. First-run DBs: blank :3003/:5176, fresh2 :3004/:5177. Oct DB: `web/e2e/seed-october.ts` (figures matched).
 - Untracked, NOT ours to stage without asking: `.claude/launch.json` (S51 added bb-api-s51 :3002 + bb-web-s51 :5175),
   `.claude/skills/*`, `context/design/*`, other `plan/*` files, `AGENTS.md`, `CLAUDE.local.md`, `orca.yaml`, `tools/`, `.agents/`,
   `.claude/CLAUDE.md` edits, `web/src/app/AppShell.tsx` (empty diff). **NEVER stage `.claude/settings.local.json`.** **NO real DB (S11-16).**
@@ -25,7 +25,7 @@ TB columns export · ledger document links (CN/PR/refunds open their own doc) ·
    (Payments received/made, Recurring invoices) · no debit-note list · lists take no filter from a link (Home → plain lists).
 2. Ask: move dev-only Agentation toolbar (covers "Apply changes"; `app/providers.tsx`)? Push needs his yes. 3. Gaps (9): P&L by
    customer/supplier/item refused (no party/item in journal); Cash Flow no columns; pdf-check ignores `display`; BS columns no
-   A = L + E; full-year by-month PDF refused (→ xlsx); landscape print unchecked on paper; transaction exports lack documentType.
+   A = L + E; by-month PDF > 12 cols refused (→ xlsx); print unchecked on paper; no documentType in exports; doc links proven on Oct only.
    His calls (9): presets in "Business overview"; account-type filter Income/Expense only. 4. Line grid Q1, Q3–Q5 · S49-2 · S50-12.
 
 ## Waiting on him

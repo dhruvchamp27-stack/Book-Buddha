@@ -2,8 +2,8 @@
 *Whole file ≤ 60 lines (S17-11). Test details → Testing.md; definitions → architecture.md; rules → decisions.md.*
 
 ## Start here next session
-- **Frontend (`Prototype`):** Phases 1–10 committed; **Phase 9 built + checked (S51: 9.8b/9.8b+/9.8c, gates 2,060 / 173
-  + 984 / 94; 05a9ca0, b1d4193, 0836be0; not pushed).** Next: his October walk of Phase 9, then his new plan (HOT NEXT STEP).
+- **Frontend (`Prototype`):** Phases 1–11 committed; **Phases 9 and 11 built + checked (S51; gates 2,078 / 174 + 1,015 / 96;
+  not pushed).** Next: his walks of Phase 9 and 11, his calls, then plan Phase 12 (HOT NEXT STEP).
 - **Slice 3 (Batch A):** GST parked for MVP (S44-1); non-GST parts build on `Prototype` (S44-3) when he picks it.
 
 ## Development — by slice
@@ -37,6 +37,7 @@
 | Phase 7 Bank (S45) | Accounts home + add/edit, register, import, review queue, rules, reconcile, vouchers/transfers, files (v47) | ✅ 7.0b–7.9 | backend 1,901 · web 696 | his walk pending (HOT) |
 | Phase 8 Projects (S48) | v49 status/notes, summary, projectId filters; list, panel, project page 4 tabs, Add to project | ✅ 36790cf, 7cb40b5 | backend 1,951 · web 831 | figures ✅ (S48-3); walk pending |
 | Phase 10 Control (S48–49) | v50 address; audit timeline, books check, business edit; Settings 10 sections, tamper banner | ✅ 53ffd56, fa8721e | 1,972 · 857 | walked S49 at 1280 (1024 partly) |
+| Phase 11 Home + first run (S51) | `GET /dashboard`; Home tiles, Needs attention, Profit, Get started; invoice "+ New customer/item"; nav review | ✅ 0d762f2, 008c821, 6492e7c, 5ae1ce4, 742d7de | 2,078 · 1,015 | his walk pending |
 | Phase 9 Reports (S50–51) | Hub, viewer, 31 reports + 9 presets, drill-down, Customize, columns/compare/%, Save As (v51), PDF follows Customize, ledger doc links | ✅ 9.0b–9.8c (8ac6ccd, 05a9ca0, b1d4193, 0836be0) | 2,060 · 984 | his Oct walk pending |
 | Bank party picker (S49-4) | One "Supplier/Customer" picker; pays open invoices/bills oldest first; over-payment refused; QBO grid | ✅ 1ad60a0 | +10 server, +8 web | walk pending |
 | R15 | Bill/expense OCR → checked proposal → draft + attachment; confirm new supplier; Gujarati second read (S24-1/2) | ✅ (1fbddb2, f498a4c) | 113 | ✅ hand-checked S24 (2199 PDF + scan, GST photo) |
@@ -49,12 +50,11 @@
 
 ## Last 3 sessions
 - **Session 51 (12 Dec):** Phase 9 finished by 2 workers + my checks on a fresh Oct DB: columns/compare/% + 9 presets,
-  PDF follows Customize, Save As (v51), TB columns export, ledger CN/PR links, stock "As of now". 2 commits, not pushed.
+  PDF follows Customize, Save As (v51), ledger CN/PR links · then Phase 11 built (plan S51-9) + 2 first-run walks. Not pushed.
 - **Session 50 (12 Dec):** Phase 9 planned on QBO, approved, built by 12 workers, all checked + committed (7, by phase);
   his fixes S50-3..7; Customize 9.8a done, 9.8b/c planned (S50-8: server gaps first). Pushed.
 - **Session 49 (11 Dec):** Phase 10 walked + fixed, theme/hover, line errors, 4 commits → bank party picker (2 workers,
   checked) + QBO grid + date pill removed, uncommitted. Plans: line grid (5 questions open), bank picker.
 <!-- END OF SUMMARY: session-start reads only above this line -->
 ## Working area (live briefs, one or two lines each)
-- P11 (S51-9): 11.0 `GET /dashboard` ✅ 0d762f2 · 11.1 Home ✅ 008c821 · 11.2 invoice quick-add ✅ 6492e7c (web 1,009 / 96).
-  11.3 nav review ✅ 5ae1ce4 (1,014 / 96). Phase 11 built; his walk + his calls pending (HOT NEXT STEP).
+- (no live briefs: S51 workers closed and checked)
