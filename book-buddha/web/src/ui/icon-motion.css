@@ -161,3 +161,23 @@ svg[data-motion="lorry"] [data-part="speed"] {
     100% { opacity: 0; transform: translateX(2px); }
   }
 }
+
+/* Favourite star (S50-7): when a report is starred, the star pops (grows, tips, settles) and a soft green ring
+   spreads out once. Plays only on the moment of starring; nothing moves for reduced-motion users. */
+@media (prefers-reduced-motion: no-preference) {
+  .star-pop {
+    animation: star-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+  @keyframes star-pop {
+    0% { transform: scale(0.6) rotate(-20deg); }
+    60% { transform: scale(1.3) rotate(8deg); }
+    100% { transform: scale(1) rotate(0); }
+  }
+  .star-ring {
+    animation: star-ring 0.5s ease-out both;
+  }
+  @keyframes star-ring {
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-primary) 45%, transparent); }
+    100% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--color-primary) 0%, transparent); }
+  }
+}

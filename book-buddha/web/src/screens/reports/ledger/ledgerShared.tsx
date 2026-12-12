@@ -1,0 +1,189 @@
+import { useQuery } from "@tanstack/react-query";
+import type { ReactElement } from "react";
+import { Link } from "react-router";
+import { ReportMoney } from "../viewer/customize/ReportMoney.js";
+import { apiGet } from "../../../lib/api.js";
+import { formatDate } from "../../../lib/format.js";
+
+/** Server shapes (src/database/reports-transactions.ts). All money is integer paise, shown as the server sent it. */
+export interface TransactionDetailRow {
+  date: string;
+  entryId: string;
+  description: string;
+  sourceType: string;
+  businessId: string | null;
+  projectId: string | null;
+  debitPaise: number;
+  creditPaise: number;
+  balancePaise: number;
+}
+export interface TransactionDetailAccount {
+  account: string;
+  accountName: string;
+  type: string;
+  role: string | null;
+  openingBalancePaise: number;
+  rows: TransactionDetailRow[];
+  totalDebitPaise: number;
+  totalCreditPaise: number;
+  closingBalancePaise: number;
+}
+export interface TransactionListRow {
+  date: string;
+  entryId: string;
+  description: string;
+  sourceType: string;
+  sourceId: string;
+  isReversal: boolean;
+  businessId: string | null;
+  businessName: string;
+  projectId: string | null;
+  projectName: string;
+  totalPaise: number;
+}
+
+export interface LedgerQuery {
+  fromDate?: string | undefined;
+  toDate?: string | undefined;
+  businessId?: string | undefined;
+  projectId?: string | undefined;
+}
+
+const TYPE_WORDS: Record<string, string> = {
+  INVOICE: "Invoice",
+  PURCHASE_BILL: "Bill",
+  EXPENSE: "Expense",
+  SUPPLIER_PAYMENT: "Payment made",
+  RECEIPT: "Payment received",
+  PAYMENT: "Payment received",
+  OPENING_BALANCE: "Opening balance",
+  STOCK_MOVEMENT: "Stock adjustment",
+  INTERNAL_TRANSFER: "Transfer between accounts",
+  MONEY_VOUCHER: "Voucher",
+};
+
+/** Plain-English name of a journal source type. */
+export function documentTypeLabel(sourceType: string): string {
+  return TYPE_WORDS[sourceType] ?? "Journal entry";
+}
+
+/**
+ * Where a document opens. Only types whose source id is that document's own id are linked:
+ * a supplier payment's source id may be a bill or an expense, and stock/opening entries have no screen, so those stay plain.
+ */
+export function documentPath(sourceType: string, sourceId: string): string | null {
+  const id = encodeURIComponent(sourceId);
+  switch (sourceType) {
+    case "INVOICE": return `/invoices/${id}`;
+    case "PURCHASE_BILL": return `/bills/${id}`;
+    case "EXPENSE": return `/expenses/${id}`;
+    case "MONEY_VOUCHER": return `/banking/vouchers/${id}`;
+    case "INTERNAL_TRANSFER": return `/banking/transfers/${id}`;
+    default: return null;
+  }
+}
+
+function cleanQuery(q: LedgerQuery): Record<string, string | undefined> {
+  return {
+    fromDate: q.fromDate || undefined,
+    toDate: q.toDate || undefined,
+    businessId: q.businessId || undefined,
+    projectId: q.projectId || undefined,
+  };
+}
+
+export function useTransactionDetail(q: LedgerQuery, account?: string) {
+  const query = { ...cleanQuery(q), ...(account !== undefined ? { account } : {}) };
+  return useQuery({
+    queryKey: ["reports", "transaction-detail", query],
+    queryFn: () => apiGet<TransactionDetailAccount[]>("/reports/transaction-detail", query),
+  });
+}
+
+export function useTransactionList(q: LedgerQuery, enabled = true) {
+  const query = cleanQuery(q);
+  return useQuery({
+    queryKey: ["reports", "transactions", query],
+    queryFn: () => apiGet<TransactionListRow[]>("/reports/transactions", query),
+    enabled,
+  });
+}
+
+/** entryId -> the document's link. The detail rows carry no source id, so it comes from the transaction list. */
+export function linkLookup(list: readonly TransactionListRow[] | undefined): (entryId: string, sourceType: string) => string | null {
+  const byEntry = new Map((list ?? []).map((t) => [t.entryId, t]));
+  return (entryId, sourceType) => {
+    const t = byEntry.get(entryId);
+    return t === undefined ? null : documentPath(sourceType, t.sourceId);
+  };
+}
+
+const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+const TH = "py-ds-2 pr-ds-3 text-body-strong";
+
+function Amount({ paise }: { paise: number }): ReactElement | null {
+  return paise === 0 ? null : <ReportMoney paise={paise} />;
+}
+
+/** One account: opening balance, each entry with its running balance, the totals and the closing balance. */
+export function AccountLedgerTable({ block, linkFor, showTitle }: { block: TransactionDetailAccount; linkFor: (entryId: string, sourceType: string) => string | null; showTitle: boolean }): ReactElement {
+  const label = `${block.accountName} (${block.account})`;
+  return (
+    <section aria-label={label} className="flex flex-col gap-ds-2">
+      {showTitle && <h3 className="m-0 text-body-strong">{label}</h3>}
+      <table className="w-full border-collapse text-body">
+        <thead>
+          <tr className="border-b border-border text-left">
+            <th scope="col" className={TH}>Date</th>
+            <th scope="col" className={TH}>Type</th>
+            <th scope="col" className={TH}>Description</th>
+            <th scope="col" className={`${TH} text-right`}>Debit</th>
+            <th scope="col" className={`${TH} text-right`}>Credit</th>
+            <th scope="col" className={`${TH} pr-0 text-right`}>Balance</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row" colSpan={5} className="py-ds-1 pr-ds-3 text-left text-body-strong">Opening balance</th>
+            <td className="py-ds-1 text-right"><ReportMoney paise={block.openingBalancePaise} /></td>
+          </tr>
+          {block.rows.map((row, i) => {
+            const to = linkFor(row.entryId, row.sourceType);
+            const typeText = documentTypeLabel(row.sourceType);
+            return (
+              <tr key={`${row.entryId}-${i}`} className="border-t border-border">
+                <td className="py-ds-1 pr-ds-3 whitespace-nowrap">{formatDate(row.date)}</td>
+                <td className="py-ds-1 pr-ds-3">
+                  {to !== null ? (
+                    <Link to={to} aria-label={`Open ${typeText}: ${row.description}`} className={`text-primary hover:underline ${FOCUS}`}>{typeText}</Link>
+                  ) : (
+                    typeText
+                  )}
+                </td>
+                <td className="py-ds-1 pr-ds-3">{row.description}</td>
+                <td className="py-ds-1 pr-ds-3 text-right"><Amount paise={row.debitPaise} /></td>
+                <td className="py-ds-1 pr-ds-3 text-right"><Amount paise={row.creditPaise} /></td>
+                <td className="py-ds-1 text-right"><ReportMoney paise={row.balancePaise} /></td>
+              </tr>
+            );
+          })}
+          {block.rows.length === 0 && (
+            <tr className="border-t border-border">
+              <td colSpan={6} className="py-ds-2 text-text-muted">No entries in this period</td>
+            </tr>
+          )}
+          <tr className="border-t border-border">
+            <th scope="row" colSpan={3} className="py-ds-1 pr-ds-3 text-left text-body-strong">Total</th>
+            <td className="py-ds-1 pr-ds-3 text-right text-body-strong"><ReportMoney paise={block.totalDebitPaise} /></td>
+            <td className="py-ds-1 pr-ds-3 text-right text-body-strong"><ReportMoney paise={block.totalCreditPaise} /></td>
+            <td />
+          </tr>
+          <tr className="border-t-2 border-border-strong">
+            <th scope="row" colSpan={5} className="py-ds-1 pr-ds-3 text-left text-body-strong">Closing balance</th>
+            <td className="py-ds-1 text-right text-body-strong"><ReportMoney paise={block.closingBalancePaise} /></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  );
+}

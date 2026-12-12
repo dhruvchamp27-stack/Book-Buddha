@@ -1,0 +1,32 @@
+import type { ComponentType } from "react";
+import type { ReportDef } from "../catalogue.js";
+
+export type Basis = "CASH" | "ACCRUAL";
+
+/** What the control bar has chosen. Dates are ISO; "" / null = not set. */
+export interface ReportParams {
+  fromDate: string;
+  toDate: string;
+  asAtDate: string;
+  businessId: string | null;
+  projectId: string | null;
+  basis: Basis;
+  /** Hide rows whose figure is 0 (display only). */
+  nonZeroOnly: boolean;
+}
+
+/** Asks every section to open or close. `n` goes up with each click so the same mode can be sent twice. */
+export interface ExpandSignal {
+  mode: "expand" | "collapse";
+  n: number;
+}
+
+export interface ReportRendererProps {
+  def: ReportDef;
+  params: ReportParams;
+  expandSignal: ExpandSignal;
+  /** Account code -> account name (display only). Undefined while loading or if the list could not be fetched. */
+  accountNames: ReadonlyMap<string, string> | undefined;
+}
+
+export type ReportRenderer = ComponentType<ReportRendererProps>;

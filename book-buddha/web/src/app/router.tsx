@@ -59,6 +59,9 @@ import { ExportSection } from "../screens/settings/export/ExportSection.js";
 import { ImportSection } from "../screens/settings/import/ImportSection.js";
 import { SecuritySection } from "../screens/settings/security/SecuritySection.js";
 import { SettingsShell } from "../screens/settings/shell/SettingsShell.js";
+import { ReportsHubPage } from "../screens/reports/hub/ReportsHubPage.js";
+import { ReportViewerPage } from "../screens/reports/viewer/ReportViewerPage.js";
+import { AccountDrillPage } from "../screens/reports/ledger/AccountDrillPage.js";
 import { TodaySection } from "../screens/settings/today/TodaySection.js";
 import { YearsSection } from "../screens/settings/years/YearsSection.js";
 import { AppShell } from "./AppShell.js";
@@ -186,6 +189,10 @@ export const routes = [
           { path: "check", element: <BooksCheckSection /> },
         ],
       },
+      // Phase 9 Reports (S50-2): the hub and the one viewer every report opens in.
+      { path: "reports", element: <ReportsHubPage /> },
+      { path: "reports/account/:code", element: <AccountDrillPage /> },
+      { path: "reports/:key", element: <ReportViewerPage /> },
       { path: "soon/:slug", element: <ComingNextPage /> },
       {
         path: "legacy",
