@@ -211,11 +211,15 @@ describe("Invoice list page", () => {
     const user = userEvent.setup();
     renderPage();
     await loaded();
-    await user.click(within(rowOf("INV-003/25-26")).getByRole("button", { name: "Receive payment" }));
+    const pick = async (num: string): Promise<void> => {
+      await user.click(within(rowOf(num)).getByRole("button", { name: `Actions for ${num}` }));
+      await user.click((within(await screen.findByRole("menu")).getAllByRole("menuitem")[0]) as HTMLElement);
+    };
+    await pick("INV-003/25-26");
     expect(where()).toBe("/invoices/i3/pay");
-    await user.click(within(rowOf("INV-001/25-26")).getByRole("button", { name: "Continue editing" }));
+    await pick("INV-001/25-26");
     expect(where()).toBe("/invoices/i1/edit");
-    await user.click(within(rowOf("INV-004/25-26")).getByRole("button", { name: "View" }));
+    await pick("INV-004/25-26");
     expect(where()).toBe("/invoices/i4");
   });
 
@@ -223,10 +227,10 @@ describe("Invoice list page", () => {
     const user = userEvent.setup();
     renderPage();
     await loaded();
-    await user.click(screen.getByRole("button", { name: "More actions for INV-004/25-26" }));
+    await user.click(screen.getByRole("button", { name: "Actions for INV-004/25-26" }));
     await user.click(await screen.findByRole("menuitem", { name: "See payments" }));
     expect(where()).toBe("/invoices/i4?tab=payments");
-    await user.click(screen.getByRole("button", { name: "More actions for INV-004/25-26" }));
+    await user.click(screen.getByRole("button", { name: "Actions for INV-004/25-26" }));
     await user.click(await screen.findByRole("menuitem", { name: "Print" }));
     expect(where()).toBe("/invoices/i4");
   });
@@ -236,7 +240,7 @@ describe("Invoice list page", () => {
     renderPage();
     await loaded();
     const fetchMock = vi.mocked(fetch);
-    await user.click(screen.getByRole("button", { name: "More actions for INV-003/25-26" }));
+    await user.click(screen.getByRole("button", { name: "Actions for INV-003/25-26" }));
     await user.click(await screen.findByRole("menuitem", { name: "Cancel invoice…" }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText("Cancel INV-003/25-26?")).toBeTruthy();

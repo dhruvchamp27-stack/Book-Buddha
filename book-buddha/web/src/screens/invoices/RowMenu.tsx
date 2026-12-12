@@ -1,7 +1,7 @@
 import { DropdownMenu } from "radix-ui";
 import { Fragment, type ReactElement } from "react";
 import { FOCUS_RING } from "../../app/BusinessSwitcher.js";
-import { MoreIcon } from "../../ui/icons.js";
+import { MoreVertical } from "lucide-react";
 import { effectiveStatus, type InvoiceRow, type ListStatus } from "./api.js";
 
 /** act = does something now; soon = greyed with a "Coming soon" tag, not clickable. */
@@ -58,6 +58,11 @@ export function menuFor(status: ListStatus): Item[][] {
   }
 }
 
+/** The row's main action (first, bold item in the menu): draft = continue editing, issued/partly paid = receive payment, anything else = view. */
+export function mainActionFor(status: ListStatus): string {
+  return status === "DRAFT" ? "Continue editing" : status === "ISSUED" || status === "PARTLY_PAID" ? "Receive payment" : "View";
+}
+
 const itemClass =
   "flex min-h-9 cursor-pointer select-none items-center gap-2 rounded-sm px-3 text-body outline-none " +
   "data-[highlighted]:bg-hover-tint data-[highlighted]:outline-2 data-[highlighted]:-outline-offset-2 data-[highlighted]:outline-primary " +
@@ -70,14 +75,20 @@ export function RowMenu({
   row: InvoiceRow;
   onAction: (label: string, row: InvoiceRow) => void;
 }): ReactElement {
-  const groups = menuFor(effectiveStatus(row));
+  const status = effectiveStatus(row);
+  const main = mainActionFor(status);
+  // The main action sits first and bold, so it is not repeated lower down (S50-3); a group left empty is dropped.
+  const groups = menuFor(status)
+    .map((group) => group.filter((item) => item.label !== main))
+    .filter((group) => group.length > 0);
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger
-        aria-label={`More actions for ${row.number}`}
+        aria-label={`Actions for ${row.number}`}
+        onClick={(e) => e.stopPropagation()}
         className={`inline-flex size-7 items-center justify-center rounded-md text-text-muted hover:bg-surface-sunken hover:text-text ${FOCUS_RING}`}
       >
-        <MoreIcon size={16} />
+        <MoreVertical size={16} aria-hidden="true" />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
@@ -85,6 +96,10 @@ export function RowMenu({
           sideOffset={4}
           className="z-50 min-w-[260px] rounded-md border border-border bg-surface p-1 shadow-lg"
         >
+          <DropdownMenu.Item key="main-action" className={`${itemClass} font-semibold`} onSelect={() => onAction(main, row)}>
+            {main}
+          </DropdownMenu.Item>
+          <DropdownMenu.Separator className="my-1 h-px bg-border" />
           {groups.map((group, gi) => (
             <Fragment key={gi}>
               {gi > 0 && <DropdownMenu.Separator className="my-1 h-px bg-border" />}

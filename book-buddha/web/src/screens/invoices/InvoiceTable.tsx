@@ -35,11 +35,8 @@ export interface InvoiceTableProps {
   density?: Density;
 }
 
-const ROW_ACTION: Record<string, string> = { DRAFT: "Continue editing", ISSUED: "Receive payment", PARTLY_PAID: "Receive payment" };
-
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
-const buttonGhost = `inline-flex h-7 items-center whitespace-nowrap rounded-md px-2 text-body-medium text-primary hover:bg-primary-tint ${FOCUS_RING}`;
 /**
  * Call a column's header/cell renderer directly. TanStack's flexRender would mount each renderer as a component,
  * and these renderers are rebuilt whenever the selection changes, which would remount the DOM and drop keyboard focus.
@@ -53,19 +50,19 @@ function renderDef<C>(def: unknown, context: C): ReactNode {
  * card's width (container query), not the window's, so it fits whether the menu is open or a rail.
  * Arithmetic (Dhruv, 5 Dec: Customer never under 160, Due folded into Status). Card widths are measured with the
  * page's vertical scrollbar showing (15px), e.g. window 1280 + menu open = card 959; window 1440 = card 1119.
- *   always shown: select 36 + date 96 + number 120 + amount 108 + balance 124 + status 144 + action 162 = 790
- *   with Project (160):                                                                                      = 950
- *   TABLE_MIN_WIDTH = shown columns + 160 for Customer: 950 without Project, 1110 with Project.
- *   Card 959 (window 1280, menu open): 790 fixed, Customer = 169. Project is hidden (959 < 1110).
- *   Card 1119 (window 1440, menu open): Project shown (>= 1110), 950 fixed, Customer = 169.
- *   Under 950 of card the table scrolls inside its card; the page never does.
- *   Measured (Segoe UI fallback): number text <= 96, Action buttons 154 + 8 cell padding = 162, status content 128.
+ *   always shown: select 36 + date 96 + number 120 + amount 108 + balance 124 + status 144 + action 48 = 676
+ *   with Project (160):                                                                                      = 836
+ *   TABLE_MIN_WIDTH = shown columns + 160 for Customer: 836 without Project, 996 with Project.
+ *   Card 959 (window 1280, menu open): 676 fixed, Customer gets the rest (>= 160). Project is hidden (959 < 996).
+ *   Card 1119 (window 1440, menu open): Project shown (>= 996), 836 fixed, Customer gets the rest (>= 160).
+ *   Under 836 of card the table scrolls inside its card; the page never does.
+ *   Measured (Segoe UI fallback): number text <= 96, Action icon button 28 + 8 cell padding + header text, column 48, status content 128.
  * Change a width here and the two min-w values and the Project breakpoint below must be redone from this sum.
  * "All businesses" adds the Business column (120, always shown, S36-5): everything above moves up by 120, so
- *   the table's own minimum is 1070 (1230 with Project) and Project shows from 1230 of card, so Customer still gets 160.
+ *   the table's own minimum is 956 (1116 with Project) and Project shows from 1116 of card, so Customer still gets 160.
  */
-const PROJECT_COL = ["project", 160, "hidden @min-[1110px]:table-column"] as const;
-const PROJECT_COL_WITH_BUSINESS = ["project", 160, "hidden @min-[1230px]:table-column"] as const;
+const PROJECT_COL = ["project", 160, "hidden @min-[996px]:table-column"] as const;
+const PROJECT_COL_WITH_BUSINESS = ["project", 160, "hidden @min-[1116px]:table-column"] as const;
 function columnWidths(withBusiness: boolean): ReadonlyArray<readonly [id: string, width: number | undefined, show: string]> {
   return [
     ["select", 36, ""],
@@ -77,11 +74,11 @@ function columnWidths(withBusiness: boolean): ReadonlyArray<readonly [id: string
     ["amount", 108, ""],
     ["balance", 124, ""],
     ["status", 144, ""],
-    ["action", 162, ""],
+    ["action", 48, ""],
   ];
 }
-const PROJECT_CELL = "hidden @min-[1110px]:table-cell";
-const PROJECT_CELL_WITH_BUSINESS = "hidden @min-[1230px]:table-cell";
+const PROJECT_CELL = "hidden @min-[996px]:table-cell";
+const PROJECT_CELL_WITH_BUSINESS = "hidden @min-[1116px]:table-cell";
 
 const num = "text-right [font-variant-numeric:tabular-nums_lining-nums] whitespace-nowrap";
 
@@ -230,18 +227,7 @@ export function InvoiceTable({
       col.display({
         id: "action",
         header: "Action",
-        cell: ({ row }) => {
-          const r = row.original;
-          const label = ROW_ACTION[effectiveStatus(r)] ?? "View";
-          return (
-            <span className="inline-flex items-center justify-end gap-0.5">
-              <button type="button" onClick={() => onAction(label, r)} className={buttonGhost}>
-                {label}
-              </button>
-              <RowMenu row={r} onAction={onAction} />
-            </span>
-          );
-        },
+        cell: ({ row }) => <RowMenu row={row.original} onAction={onAction} />,
       }),
     ],
     [allOn, pageIds, selected, customers, projects, businesses, today, onToggle, onToggleAll, onAction],
@@ -259,7 +245,7 @@ export function InvoiceTable({
     <div className="max-h-[560px] overflow-auto" style={{ ["--row-h" as string]: density === "compact" ? "32px" : "40px" }}>
       <table
         className={`w-full table-fixed border-collapse ${
-          withBusiness ? "min-w-[1070px] @min-[1230px]:min-w-[1230px]" : "min-w-[950px] @min-[1110px]:min-w-[1110px]"
+          withBusiness ? "min-w-[956px] @min-[1116px]:min-w-[1116px]" : "min-w-[836px] @min-[996px]:min-w-[996px]"
         }`}
       >
         <colgroup>

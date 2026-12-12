@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BUSINESSES, FIXTURE_TODAY, INVOICES, INVOICES_WITHOUT_AMOUNTS } from "./fixtures.js";
@@ -145,17 +145,29 @@ describe("InvoiceTable", () => {
     expect(foot.querySelectorAll("td.text-body-strong").length).toBe(2);
   });
 
-  it("names row actions by status", () => {
-    show(shown);
-    expect(within(rowOf("INV-001/25-26")).getByRole("button", { name: "Continue editing" })).toBeTruthy();
-    expect(within(rowOf("INV-002/25-26")).getByRole("button", { name: "Receive payment" })).toBeTruthy();
-    expect(within(rowOf("INV-004/25-26")).getByRole("button", { name: "View" })).toBeTruthy();
-    expect(within(rowOf("INV-005/25-26")).getByRole("button", { name: "View" })).toBeTruthy();
+  it("each row has exactly one action button; its first menu item is the bold main action for the status", async () => {
+    const user = userEvent.setup();
+    const { onAction } = show(shown);
+    for (const [num, main] of [["INV-001/25-26", "Continue editing"], ["INV-002/25-26", "Receive payment"], ["INV-004/25-26", "View"], ["INV-005/25-26", "View"]] as const) {
+      const row = rowOf(num);
+      expect(within(row).getAllByRole("button", { name: /^Actions for / })).toHaveLength(1);
+      expect(within(row).queryByRole("button", { name: main })).toBeNull();
+      await user.click(within(row).getByRole("button", { name: `Actions for ${num}` }));
+      const first = within(await screen.findByRole("menu")).getAllByRole("menuitem")[0] as HTMLElement;
+      expect(first.textContent).toBe(main);
+      expect(first.className).toContain("font-semibold");
+      await user.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    }
+    expect(onAction).not.toHaveBeenCalled();
   });
 
-  it("reports the action to the page", async () => {
+  it("reports the main action to the page, and opening the menu does not open the row", async () => {
+    const user = userEvent.setup();
     const { onAction } = show(shown);
-    await userEvent.click(within(rowOf("INV-003/25-26")).getByRole("button", { name: "Receive payment" }));
+    await user.click(within(rowOf("INV-003/25-26")).getByRole("button", { name: "Actions for INV-003/25-26" }));
+    expect(onAction).not.toHaveBeenCalled();
+    await user.click((within(await screen.findByRole("menu")).getAllByRole("menuitem")[0]) as HTMLElement);
     expect(onAction).toHaveBeenCalledWith("Receive payment", expect.objectContaining({ id: "i3" }));
   });
 
@@ -187,11 +199,13 @@ describe("InvoiceTable", () => {
   it("row menu: no Edit and no Delete draft; unbuilt items are disabled with a Coming soon tag", async () => {
     const user = userEvent.setup();
     const { onAction } = show(shown);
-    await user.click(screen.getByRole("button", { name: "More actions for INV-003/25-26" }));
+    await user.click(screen.getByRole("button", { name: "Actions for INV-003/25-26" }));
     const menu = await screen.findByRole("menu");
     expect(within(menu).queryByRole("menuitem", { name: /^Edit/ })).toBeNull();
     expect(within(menu).getByRole("menuitem", { name: /Duplicate/ }).getAttribute("aria-disabled")).toBe("true");
     expect(within(menu).getAllByText("Coming soon").length).toBeGreaterThan(3);
+    // The main action appears once only: first and bold, not repeated lower down (S50-3).
+    expect(within(menu).getAllByRole("menuitem", { name: "Receive payment" })).toHaveLength(1);
     await user.click(within(menu).getByRole("menuitem", { name: "Receive payment" }));
     expect(onAction).toHaveBeenCalledWith("Receive payment", expect.objectContaining({ id: "i3" }));
   });
@@ -199,9 +213,9 @@ describe("InvoiceTable", () => {
   it("draft row menu has no Delete draft", async () => {
     const user = userEvent.setup();
     show(shown);
-    await user.click(screen.getByRole("button", { name: "More actions for INV-001/25-26" }));
+    await user.click(screen.getByRole("button", { name: "Actions for INV-001/25-26" }));
     const menu = await screen.findByRole("menu");
     expect(within(menu).queryByText(/Delete/)).toBeNull();
-    expect(within(menu).getByRole("menuitem", { name: "Continue editing" })).toBeTruthy();
+    expect(within(menu).getAllByRole("menuitem", { name: "Continue editing" })).toHaveLength(1);
   });
 });
