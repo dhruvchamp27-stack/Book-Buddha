@@ -20,9 +20,9 @@ switch, green star, top bar like QBO, toolbar icons). Gates green; 7 commits (63
   `.claude/CLAUDE.md` edits. **NEVER stage `.claude/settings.local.json`.** Commit and push run separately (hook).
 
 ## NEXT STEP — resume here (session 51)
-1. **Check the 9.8b server worker's output** (`src/**`: `/reports/{profit-and-loss,balance-sheet,trial-balance}/columns`,
-   columnsBy/compare/percent/filters, 2 export datasets) — run its tests + full backend gate yourself; it may not have
-   finished if the session closed. 2. **Phase 9 left:** 9.8b screens ("Display columns by", "Compare to", hub preset
+1. **9.8b server DONE + checked after close** (`report-columns.ts`, `report-columns-routes.ts`; P&L/BS/TB `/columns`,
+   compare, % columns, account filters; customer/supplier/item filters + columns by customer REFUSED = gap: journal has
+   no party/item column). Backend 2,046 / 171, tsc 0. Commit if not yet. 2. **Phase 9 left:** 9.8b screens ("Display columns by", "Compare to", hub preset
    variants) → server PDF follows Customize → 9.8c Save As → polish (floating button over Customize "Apply changes";
    Inventory Valuation / Low Stock show a dead "As at" picker → add a "none" control; ledger credit-note links) →
    **his October walk (9.7)** → tell him "Phase 9 done"; he then gives a NEW PLAN for later sessions.

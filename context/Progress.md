@@ -57,4 +57,4 @@
 <!-- END OF SUMMARY: session-start reads only above this line -->
 ## Working area (live briefs, one or two lines each)
 - S50 live: totals + customer/supplier/item filters DONE + checked (76/76, TB total 1,50,160 = 1,50,160 in browser),
-  committed · white work area tried + reverted (S50-12) · W-S 9.8b server `src/**` RUNNING at close, unchecked.
+  committed · white work area tried + reverted (S50-12) · 9.8b server done + checked (2,046 / 171).
