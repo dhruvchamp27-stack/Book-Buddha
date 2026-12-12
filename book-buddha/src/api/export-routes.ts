@@ -32,7 +32,23 @@ const query = z.object({
   toDate: z.string().trim().min(1).optional(),
   asAtDate: z.string().trim().min(1).optional(),
   basis: z.enum(["CASH", "ACCRUAL"]).optional(),
+  // 9.8b: only the profit-and-loss-columns / balance-sheet-columns datasets take these; every other one refuses them.
+  columnsBy: z.string().trim().min(1).optional(),
+  compare: z.string().trim().min(1).optional(),
+  percent: z.string().trim().min(1).optional(),
+  accountType: z.string().trim().min(1).optional(),
 });
+
+/** A page holds about this many columns legibly (landscape A4). More: the .xlsx or .csv is the right file. */
+const PDF_MAX_COLUMNS = 12;
+function assertPdfFits(dataset: string, columns: readonly string[]): void {
+  // Only the display-column statements can grow without limit; the older reports have fixed, already-legible widths.
+  if (dataset.endsWith("-columns") && columns.length > PDF_MAX_COLUMNS) {
+    throw new RepositoryValidationError(
+      `This ${dataset} report has ${columns.length} columns, too many to read on one page. Use fewer columns (quarters or years instead of months, or no % columns), or download it as .xlsx or .csv.`,
+    );
+  }
+}
 
 /** The company a report PDF is printed for: the one asked for, else the business's, else the only one. */
 function pdfCompanyName(repository: AccountingRepository, scope: Record<string, unknown>): string {
@@ -61,6 +77,7 @@ export function registerExportRoutes(app: FastifyInstance, context: ExportRoutes
     const { format: _format, ...filters } = parsed.data;
     const scope = Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== undefined));
     const exported = buildExport(context.repository, dataset, scope);
+    assertPdfFits(dataset, exported.columns);
     const samples: Array<{ column: string; row: number; text: string; characters: string[] }> = [];
     let count = 0;
     const seen = new Set<string>(); // a name repeated on every row of a statement is one problem, reported once, at its first row
@@ -105,6 +122,7 @@ export function registerExportRoutes(app: FastifyInstance, context: ExportRoutes
         .send(Buffer.from(encodeXlsx(exported, dataset)));
     }
     if (format === "pdf" && isPdfReport(dataset)) {
+      assertPdfFits(dataset, exported.columns);
       const { fromDate, toDate, asAtDate } = filters;
       const periodLabel = fromDate !== undefined || toDate !== undefined
         ? `Period: ${fromDate ?? "start"} to ${toDate ?? day}`

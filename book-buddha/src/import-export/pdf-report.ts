@@ -34,6 +34,9 @@ export const PDF_REPORT_TITLES = {
   "supplier-statement": "Supplier Statement",
   "receivables-ageing": "Receivables Ageing",
   "payables-ageing": "Payables Ageing",
+  // 9.8b: landscape automatically (more than 7 columns); export-routes refuses more than 12 columns.
+  "profit-and-loss-columns": "Profit and Loss",
+  "balance-sheet-columns": "Balance Sheet",
 } as const;
 export type PdfReportDataset = keyof typeof PDF_REPORT_TITLES;
 

@@ -12,6 +12,7 @@ import { registerOcrRoutes } from "./ocr-routes.js";
 import type { ReadTextOptions } from "../ocr/read-text.js";
 import { registerBackupRoutes } from "./backup-routes.js";
 import { registerExportRoutes } from "./export-routes.js";
+import { registerReportColumnsRoutes } from "./report-columns-routes.js";
 import { registerImportRoutes } from "./import-routes.js";
 import { registerBankAccountRoutes } from "./bank-account-routes.js";
 import { registerMoneyMovementRoutes } from "./money-movement-routes.js";
@@ -2220,6 +2221,7 @@ export function buildApi(
   // ---- Import and export (R10). CSV and JSON; inspect -> preview (rolled back) -> commit.
   registerImportRoutes(app, { repository });
   registerExportRoutes(app, { repository });
+  registerReportColumnsRoutes(app, { repository });
 
   // ---- Banking (R12 set one). Bank accounts + payment modes + register (12a), Internal Transfers
   // and Receipt/Payment Vouchers (12c), bank reconciliation (12d). Each lives in its own file.

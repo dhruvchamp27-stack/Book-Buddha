@@ -54,6 +54,10 @@
  * and it stays exactly what is in the books.
  */
 import { getCashFlow } from "../database/cash-flow.js";
+import {
+  getBalanceSheetColumns, getProfitAndLossColumns, listParam,
+  type AsAtColumnsBy, type AsAtCompare, type PercentMode, type PnlColumnsBy, type PnlCompare, type ReportColumn,
+} from "../database/report-columns.js";
 import { RepositoryValidationError, type AccountingRepository, type AgeingReport, type ReportAccountRow } from "../database/repository.js";
 
 export const EXPORT_DATASETS = [
@@ -67,6 +71,8 @@ export const EXPORT_DATASETS = [
   "receivables", "receivables-ageing", "payables", "payables-ageing",
   "sales-by-customer", "sales-by-item", "sales-by-project", "credit-notes-report", "sales-returns",
   "transactions", "inventory-valuation", "low-stock", "stock-movements-report",
+  // 9.8b: the statements with display columns / compare / % columns (same figures as /reports/*/columns).
+  "profit-and-loss-columns", "balance-sheet-columns",
 ] as const;
 export type ExportDataset = (typeof EXPORT_DATASETS)[number];
 
@@ -84,6 +90,11 @@ export interface ExportScope {
   readonly toDate?: string;
   readonly asAtDate?: string;
   readonly basis?: "CASH" | "ACCRUAL";
+  /** 9.8b, the *-columns datasets only. `account` and `accountType` may be a comma list there. */
+  readonly columnsBy?: string;
+  readonly compare?: string;
+  readonly percent?: string;
+  readonly accountType?: string;
 }
 
 export interface ExportTable {
@@ -366,7 +377,8 @@ function trialBalanceTable(repository: AccountingRepository, scope: ExportScope)
 // more than one company it must come with the business it belongs to (a report is read for one
 // business or all of them).
 
-type ReportParam = "businessId" | "projectId" | "customerId" | "supplierId" | "itemId" | "account" | "fromDate" | "toDate" | "asAtDate" | "basis";
+type ReportParam = "businessId" | "projectId" | "customerId" | "supplierId" | "itemId" | "account" | "fromDate" | "toDate" | "asAtDate" | "basis"
+  | "columnsBy" | "compare" | "percent" | "accountType";
 
 const REPORT_PARAMS: Readonly<Record<string, readonly ReportParam[]>> = {
   "trial-balance": ["businessId", "projectId", "asAtDate"],
@@ -396,6 +408,11 @@ const REPORT_PARAMS: Readonly<Record<string, readonly ReportParam[]>> = {
   "inventory-valuation": [],
   "low-stock": [],
   "stock-movements-report": ["itemId", "projectId", "customerId", "fromDate", "toDate"],
+  "profit-and-loss-columns": [
+    "businessId", "projectId", "customerId", "supplierId", "itemId", "account", "accountType",
+    "fromDate", "toDate", "basis", "columnsBy", "compare", "percent",
+  ],
+  "balance-sheet-columns": ["businessId", "asAtDate", "columnsBy", "compare"],
 };
 
 /** The filters the dataset takes, as a plain object with no undefined values. Refuses the ones it does not take. */
@@ -417,6 +434,7 @@ function reportFilter(dataset: string, scope: ExportScope, repository: Accountin
     businessId: scope.businessId, projectId: scope.projectId, customerId: scope.customerId, supplierId: scope.supplierId,
     itemId: scope.itemId, account: scope.account,
     fromDate: scope.fromDate, toDate: scope.toDate, asAtDate: scope.asAtDate, basis: scope.basis,
+    columnsBy: scope.columnsBy, compare: scope.compare, percent: scope.percent, accountType: scope.accountType,
   };
   const out: Record<string, string> = {};
   for (const [key, value] of Object.entries(given) as Array<[ReportParam, string | undefined]>) {
@@ -469,6 +487,93 @@ function balanceSheetTable(repository: AccountingRepository, scope: ExportScope)
     rows.push(["Memo", "Profit for the year", "", "", money(split.profitForYearPaise)]);
   }
   return table(["Section", "Account", "Debit", "Credit", "Amount"], rows, [...AMOUNT_COLUMNS]);
+}
+
+// ---- 9.8b: statements with display columns (same figures as /reports/*/columns) ---------------------
+
+/** A filter given as text on the export URL: "A,B" -> ["A","B"]. */
+const csvList = (value: string | undefined): string[] | undefined => listParam(value);
+
+interface ColumnsLine {
+  readonly lead: readonly string[];
+  readonly values: Record<string, number>;
+  readonly percents?: Record<string, number | null> | undefined;
+  readonly changePercent?: number | null | undefined;
+}
+
+/** Section/total lines of a columns report, flattened: label columns, then one amount column per report column. */
+function columnsTable(
+  columns: readonly ReportColumn[],
+  lead: readonly string[],
+  lines: readonly ColumnsLine[],
+  showPercents: boolean,
+  showChangePercent: boolean,
+): { columns: string[]; rows: string[][]; nonTextColumns: number[] } {
+  const valueColumns = columns.filter((c) => c.kind !== "change");
+  const head = [...lead, ...columns.map((c) => c.label)];
+  if (showPercents) for (const c of valueColumns) head.push(`${c.label} %`);
+  if (showChangePercent) head.push("Change %");
+  const pct = (bp: number | null | undefined): string => (bp === null || bp === undefined ? "" : formatBasisPoints(bp));
+  const rows = lines.map((line) => {
+    const cells = [...line.lead, ...columns.map((c) => money(line.values[c.key] ?? 0))];
+    if (showPercents) for (const c of valueColumns) cells.push(pct(line.percents?.[c.key]));
+    if (showChangePercent) cells.push(pct(line.changePercent));
+    return cells;
+  });
+  return { columns: head, rows, nonTextColumns: head.map((_, i) => i).filter((i) => i >= lead.length) };
+}
+
+function profitAndLossColumnsTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
+  const filter = reportFilter("profit-and-loss-columns", scope, repository);
+  const account = csvList(scope.account);
+  const accountType = csvList(scope.accountType);
+  const report = getProfitAndLossColumns(repository, {
+    ...(filter["businessId"] === undefined ? {} : { businessId: filter["businessId"] }),
+    ...(filter["projectId"] === undefined ? {} : { projectId: filter["projectId"] }),
+    ...(filter["customerId"] === undefined ? {} : { customerId: filter["customerId"] }),
+    ...(filter["supplierId"] === undefined ? {} : { supplierId: filter["supplierId"] }),
+    ...(filter["itemId"] === undefined ? {} : { itemId: filter["itemId"] }),
+    ...(filter["fromDate"] === undefined ? {} : { fromDate: filter["fromDate"] }),
+    ...(filter["toDate"] === undefined ? {} : { toDate: filter["toDate"] }),
+    ...(filter["basis"] === undefined ? {} : { basis: filter["basis"] as "CASH" | "ACCRUAL" }),
+    ...(filter["columnsBy"] === undefined ? {} : { columnsBy: filter["columnsBy"] as PnlColumnsBy }),
+    ...(filter["compare"] === undefined ? {} : { compare: filter["compare"] as PnlCompare }),
+    ...(filter["percent"] === undefined ? {} : { percent: filter["percent"] as PercentMode }),
+    ...(account === undefined ? {} : { account }),
+    ...(accountType === undefined ? {} : { accountType }),
+  });
+  const comparing = report.compare !== "none";
+  const showPercents = report.percent !== "none";
+  const lines: ColumnsLine[] = [{ lead: ["Basis", report.basis], values: {} }];
+  for (const section of report.sections) {
+    for (const row of section.rows) {
+      lines.push({ lead: [section.title, row.accountName], values: row.values, percents: row.percents, changePercent: row.changePercentBasisPoints });
+    }
+    lines.push({ lead: ["Total", `Total ${section.title.toLowerCase()}`], values: section.totals, percents: section.totalPercents, changePercent: section.totalChangePercentBasisPoints });
+  }
+  lines.push({ lead: ["Total", "Gross profit"], values: report.grossProfit, percents: report.grossProfitPercents, changePercent: report.grossProfitChangePercentBasisPoints });
+  lines.push({ lead: ["Total", "Net profit"], values: report.netProfit, percents: report.netProfitPercents, changePercent: report.netProfitChangePercentBasisPoints });
+  // The "Basis" line carries no amounts: blank them rather than print 0.00 under every column.
+  const built = columnsTable(report.columns, ["Section", "Account"], lines, showPercents, comparing);
+  built.rows[0] = built.rows[0]!.map((cell, i) => (i < 2 ? cell : ""));
+  return built;
+}
+
+function balanceSheetColumnsTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
+  const filter = reportFilter("balance-sheet-columns", scope, repository);
+  const report = getBalanceSheetColumns(repository, {
+    ...(filter["businessId"] === undefined ? {} : { businessId: filter["businessId"] }),
+    ...(filter["asAtDate"] === undefined ? {} : { asAtDate: filter["asAtDate"] }),
+    ...(filter["columnsBy"] === undefined ? {} : { columnsBy: filter["columnsBy"] as AsAtColumnsBy }),
+    ...(filter["compare"] === undefined ? {} : { compare: filter["compare"] as AsAtCompare }),
+  });
+  const lines: ColumnsLine[] = [];
+  for (const section of report.sections) {
+    for (const row of section.rows) lines.push({ lead: [section.title, row.accountName], values: row.values, changePercent: row.changePercentBasisPoints });
+    lines.push({ lead: ["Total", `Total ${section.title.toLowerCase()}`], values: section.totals, changePercent: section.totalChangePercentBasisPoints });
+  }
+  lines.push({ lead: ["Total", "Total liabilities and equity"], values: report.totalLiabilitiesAndEquity, changePercent: report.totalLiabilitiesAndEquityChangePercentBasisPoints });
+  return columnsTable(report.columns, ["Section", "Account"], lines, false, report.compare !== "none");
 }
 
 function customerStatementTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
@@ -804,6 +909,8 @@ export function buildExport(repository: AccountingRepository, dataset: ExportDat
     case "inventory-valuation": return inventoryValuationTable(repository, scope);
     case "low-stock": return lowStockTable(repository, scope);
     case "stock-movements-report": return stockMovementsReportTable(repository, scope);
+    case "profit-and-loss-columns": return profitAndLossColumnsTable(repository, scope);
+    case "balance-sheet-columns": return balanceSheetColumnsTable(repository, scope);
   }
 }
 

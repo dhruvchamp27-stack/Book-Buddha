@@ -93,7 +93,7 @@ describe("fixed headers", () => {
     // they build and are as wide as their header.
     const reportDatasets = new Set<string>([
       "profit-and-loss", "balance-sheet", "customer-statement", "customer-balance-detail", "collections",
-      "stock-ageing", "inventory-valuation-detail", "item-profitability",
+      "stock-ageing", "inventory-valuation-detail", "item-profitability", "profit-and-loss-columns", "balance-sheet-columns",
     ]);
     // Phase 9 report datasets (src/api/phase9-backend.test.ts covers their content): here, only that they build
     // and are as wide as their header. supplier-statement needs a supplierId.
