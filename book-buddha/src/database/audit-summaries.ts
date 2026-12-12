@@ -195,6 +195,12 @@ function pretty(source: string, raw: string): string | undefined {
 
 // ---- planners ----------------------------------------------------------------------------------------
 
+/** "Saved report Monthly P&L updated": the name is read from the event's own values (a saved report has no other lookup). */
+function savedReportSentence(e: AuditEv, verb: string): string {
+  const name = str(e.after, "name") ?? str(e.before, "name");
+  return name === undefined ? `Saved report ${verb}` : `Saved report ${name} ${verb}`;
+}
+
 const fixed = (text: string): Planner => () => ({ refs: [], render: () => text });
 
 /** "<Noun> <name> <phrase>" with the name looked up from the entity id; without a name, "<Noun> <phrase>". */
@@ -368,6 +374,10 @@ export const ACTIONS: Readonly<Record<string, Planner>> = {
     },
   }),
   "business.updated": named("business", "Business", "updated"),
+  "saved_report.created": (e) => ({ refs: [], render: () => savedReportSentence(e, "saved") }),
+  "saved_report.updated": (e) => ({ refs: [], render: () => savedReportSentence(e, "updated") }),
+  "saved_report.renamed": (e) => ({ refs: [], render: () => savedReportSentence(e, "renamed") }),
+  "saved_report.deleted": (e) => ({ refs: [], render: () => savedReportSentence(e, "deleted") }),
 
   // stock
   "stock.movement_added": (e) => stockSentence("item", e, "Stock movement recorded", "Stock movement recorded for item "),

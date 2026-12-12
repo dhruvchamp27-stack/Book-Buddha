@@ -321,6 +321,24 @@ describe("xlsx and pdf exports (Q16)", () => {
     expect(statement.rawPayload.subarray(0, 4).toString("latin1")).toBe("%PDF");
   });
 
+  it("9.8b+ display: accepted for PDF only; bad JSON, unknown keys and bad values are plain 400s", async () => {
+    const d = (o: unknown): string => encodeURIComponent(JSON.stringify(o));
+    const ok = await server.inject({ method: "GET", url: `/exports/trial-balance?format=pdf&display=${d({ divideBy1000: true, decimals: "whole", negativeStyle: "brackets" })}` });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.rawPayload.subarray(0, 4).toString("latin1")).toBe("%PDF");
+    for (const format of ["csv", "json", "xlsx"]) {
+      const res = await server.inject({ method: "GET", url: `/exports/trial-balance?format=${format}&display=${d({ divideBy1000: true })}` });
+      expect(res.statusCode, format).toBe(400);
+      expect(res.json<{ error: string }>().error).toBe("Display options apply to PDF only.");
+    }
+    expect((await server.inject({ method: "GET", url: `/exports/trial-balance?display=${d({ divideBy1000: true })}` })).statusCode).toBe(400); // default format is csv
+    for (const bad of ["{not json", d({ colour: "red" }), d({ negativeStyle: "sideways" }), d({ sectionTitles: { income: "x".repeat(81) } }), "[]"]) {
+      const res = await server.inject({ method: "GET", url: `/exports/trial-balance?format=pdf&display=${bad}` });
+      expect(res.statusCode, bad).toBe(400);
+      expect(res.json<{ error: string }>().error).toContain("display");
+    }
+  });
+
   it("refuses a PDF of anything that is not a report, with the exact message", async () => {
     for (const dataset of ["customers", "suppliers", "items", "invoices", "journal-entries", "stock-movements"]) {
       const res = await server.inject({ method: "GET", url: `/exports/${dataset}?format=pdf` });

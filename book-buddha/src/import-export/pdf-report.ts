@@ -14,6 +14,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import PDFDocument from "pdfkit";
+import { z } from "zod";
 import type { ExportTable } from "./exports.js";
 
 /** The reports that can be a PDF, with the title printed on the page. Every other export is a list. */
@@ -37,6 +38,7 @@ export const PDF_REPORT_TITLES = {
   // 9.8b: landscape automatically (more than 7 columns); export-routes refuses more than 12 columns.
   "profit-and-loss-columns": "Profit and Loss",
   "balance-sheet-columns": "Balance Sheet",
+  "trial-balance-columns": "Trial Balance",
 } as const;
 export type PdfReportDataset = keyof typeof PDF_REPORT_TITLES;
 
@@ -44,6 +46,96 @@ export const PDF_NOT_AVAILABLE_MESSAGE = "PDF is available for reports only. Dow
 
 export function isPdfReport(dataset: string): dataset is PdfReportDataset {
   return Object.prototype.hasOwnProperty.call(PDF_REPORT_TITLES, dataset);
+}
+
+const align = z.enum(["left", "center", "right"]);
+/**
+ * 9.8b+: the report's display choices as the browser's Customize panel keeps them (see web .../customize/format.ts).
+ * Every key is optional; a key that is missing leaves the PDF exactly as it is without `display`.
+ */
+export const pdfDisplaySchema = z.object({
+  divideBy1000: z.boolean(),
+  showRupeeSign: z.boolean(),
+  negativeStyle: z.enum(["minus", "brackets", "trailing"]),
+  decimals: z.enum(["two", "whole"]),
+  emptyCells: z.enum(["dash", "blank"]),
+  sectionTitles: z.record(z.string(), z.string().max(80, "A section title is at most 80 characters.")).refine((o) => Object.keys(o).length <= 20, "At most 20 section titles."),
+  headerCompany: z.boolean(),
+  headerTitle: z.boolean(),
+  headerPeriod: z.boolean(),
+  headerOrder: z.enum(["company-first", "title-first"]),
+  headerAlign: align,
+  footerDate: z.boolean(),
+  footerTime: z.boolean(),
+  footerBasis: z.boolean(),
+  footerAlign: align,
+}).partial().strict();
+export type PdfDisplay = z.infer<typeof pdfDisplaySchema>;
+
+/** Printed-on details for the footer line (date and time in IST, the basis the report was read on). */
+export interface PdfFooterInfo {
+  readonly date: string;
+  readonly time: string;
+  readonly basis?: string;
+}
+
+/** The sections a statement table names, as the Customize panel's section ids. */
+const SECTION_IDS: Readonly<Record<string, string>> = {
+  "income": "income", "cost of sales": "cost-of-sales", "other expenses": "other-expenses",
+  "assets": "assets", "liabilities": "liabilities", "equity": "equity",
+};
+const SECTION_DATASETS = new Set(["profit-and-loss", "balance-sheet", "profit-and-loss-columns", "balance-sheet-columns"]);
+
+/** Renames the statement's section labels (and their "Total ..." lines) to what the person typed. Text only. */
+function withSectionTitles(table: ExportTable, titles: Readonly<Record<string, string>>): ExportTable {
+  if (table.columns[0] !== "Section" || table.columns[1] !== "Account") return table;
+  const typed = (title: string): string | undefined => {
+    const id = SECTION_IDS[title.toLowerCase()];
+    const v = id === undefined ? undefined : titles[id]?.trim();
+    return v === undefined || v === "" ? undefined : v;
+  };
+  const rows = table.rows.map((row) => {
+    const section = row[0] ?? "";
+    const own = typed(section);
+    if (own !== undefined) return [own, ...row.slice(1)];
+    const account = row[1] ?? "";
+    if (section === "Total" && account.startsWith("Total ")) {
+      const renamed = typed(account.slice(6).replace(/^./, (c) => c.toUpperCase()));
+      if (renamed !== undefined) return [section, `Total ${renamed.toLowerCase()}`, ...row.slice(2)];
+    }
+    return row;
+  });
+  return { ...table, rows };
+}
+
+const groupIndian = (whole: string): string =>
+  whole.length > 3 ? whole.slice(0, -3).replace(/\B(?=(\d{2})+(?!\d))/g, ",") + "," + whole.slice(-3) : whole;
+
+/** One money cell ("-1234.50") as the Customize panel would show it. Rounding changes the text only. */
+export function formatDisplayMoney(cell: string, d: PdfDisplay): string {
+  const negativeCell = cell.startsWith("-");
+  const [whole = "0", fraction = "00"] = cell.replace("-", "").split(".");
+  const abs = Number(whole) * 100 + Number(fraction);
+  const unit = d.divideBy1000 === true ? 100000 : 100; // paise per displayed unit
+  let digits: string;
+  let nonZero: boolean;
+  if (d.decimals === "whole") {
+    const rounded = Math.round(abs / unit);
+    nonZero = rounded !== 0;
+    digits = groupIndian(String(rounded));
+  } else {
+    const hundredths = Math.round(abs / (unit / 100));
+    nonZero = hundredths !== 0;
+    const text = String(hundredths).padStart(3, "0");
+    digits = `${groupIndian(text.slice(0, -2))}.${text.slice(-2)}`;
+  }
+  const negative = negativeCell && nonZero;
+  const sign = d.showRupeeSign === false ? "" : "Rs ";
+  if (!negative) return `${sign}${digits}`;
+  if (d.negativeStyle === undefined) return `-${sign}${digits}`; // as the PDF has always printed it
+  if (d.negativeStyle === "minus") return `${sign}-${digits}`;
+  if (d.negativeStyle === "trailing") return `${sign}${digits}-`;
+  return `${sign}(${digits})`;
 }
 
 export interface PdfReportInput {
@@ -58,6 +150,10 @@ export interface PdfReportInput {
   readonly compress?: boolean;
   /** BF-11: footer line printed on every page ("Audit fingerprint: ..." or the broken-chain warning). */
   readonly auditFingerprint?: string;
+  /** 9.8b+: the person's display choices; absent = the PDF as it has always been. */
+  readonly display?: PdfDisplay;
+  /** Used with display.footerDate / footerTime / footerBasis. */
+  readonly footerInfo?: PdfFooterInfo;
 }
 
 const MONEY = /^-?\d+\.\d{2}$/;
@@ -161,7 +257,23 @@ function withTrialBalanceTotals(table: ExportTable): ExportTable {
 }
 
 export function renderReportPdf(input: PdfReportInput): Promise<Buffer> {
-  const table = input.dataset === "trial-balance" ? withTrialBalanceTotals(input.table) : input.table;
+  const display = input.display ?? {};
+  let table = input.dataset === "trial-balance" ? withTrialBalanceTotals(input.table) : input.table;
+  if (display.sectionTitles !== undefined && input.dataset !== undefined && SECTION_DATASETS.has(input.dataset)) {
+    table = withSectionTitles(table, display.sectionTitles);
+  }
+  const numbersChosen = display.divideBy1000 !== undefined || display.showRupeeSign !== undefined
+    || display.negativeStyle !== undefined || display.decimals !== undefined;
+  const rounded = display.divideBy1000 === true || display.decimals === "whole";
+  const noteLines: string[] = [];
+  const infoParts: string[] = [];
+  const when = [display.footerDate === true ? input.footerInfo?.date : undefined, display.footerTime === true ? input.footerInfo?.time : undefined]
+    .filter((v): v is string => v !== undefined && v !== "");
+  if (when.length > 0) infoParts.push(`Printed ${when.join(" ")}`);
+  if (display.footerBasis === true && input.footerInfo?.basis !== undefined) infoParts.push(`Basis: ${input.footerInfo.basis}`);
+  if (infoParts.length > 0) noteLines.push(infoParts.join(" | "));
+  if (display.divideBy1000 === true) noteLines.push("Figures in thousands");
+  if (rounded) noteLines.push("Figures rounded");
   const columnCount = table.columns.length;
   const landscape = columnCount > 7;
   const doc = new PDFDocument({
@@ -182,7 +294,8 @@ export function renderReportPdf(input: PdfReportInput): Promise<Buffer> {
   const fontSize = columnCount > 10 ? 6.5 : columnCount > 7 ? 7.5 : 9;
   const left = doc.page.margins.left;
   const usable = doc.page.width - left - doc.page.margins.right;
-  const bottom = doc.page.height - doc.page.margins.bottom - 14; // room for the footer line
+  const noteHeight = 9;
+  const bottom = doc.page.height - doc.page.margins.bottom - 14 - noteLines.length * noteHeight; // room for the footer lines
   const gap = 4;
 
   // Cells as printed.
@@ -191,7 +304,11 @@ export function renderReportPdf(input: PdfReportInput): Promise<Buffer> {
     const cells = table.rows.map((row) => row[c] ?? "").filter((cell) => cell !== "");
     return cells.length > 0 && cells.every((cell) => NUMBERISH.test(cell));
   });
-  const shown = (cell: string, c: number): string => (numeric[c] === true && MONEY.test(cell) ? formatRs(cell) : pdfSafe(cell));
+  const shown = (cell: string, c: number): string => {
+    if (numeric[c] !== true) return pdfSafe(cell);
+    if (MONEY.test(cell)) return numbersChosen ? formatDisplayMoney(cell, display) : formatRs(cell);
+    return cell === "" && display.emptyCells === "dash" ? "-" : pdfSafe(cell);
+  };
   const head = table.columns.map((name) => pdfSafe(name));
   const body = table.rows.map((row) => table.columns.map((_, c) => shown(row[c] ?? "", c)));
 
@@ -250,9 +367,17 @@ export function renderReportPdf(input: PdfReportInput): Promise<Buffer> {
   };
 
   // Title block.
-  doc.font("Helvetica-Bold").fontSize(16).text(pdfSafe(input.title), left, doc.page.margins.top);
-  doc.font("Helvetica").fontSize(11).text(pdfSafe(input.companyName));
-  doc.fontSize(9).text(pdfSafe(input.periodLabel));
+  const titleLine = { show: display.headerTitle !== false, text: input.title, font: "Helvetica-Bold", size: 16 };
+  const companyLine = { show: display.headerCompany !== false, text: input.companyName, font: "Helvetica", size: 11 };
+  const periodLine = { show: display.headerPeriod !== false, text: input.periodLabel, font: "Helvetica", size: 9 };
+  const headerLines = (display.headerOrder === "company-first" ? [companyLine, titleLine, periodLine] : [titleLine, companyLine, periodLine]).filter((l) => l.show);
+  doc.y = doc.page.margins.top;
+  headerLines.forEach((line, i) => {
+    const options = { width: usable, align: display.headerAlign ?? "left" };
+    const t = doc.font(line.font).fontSize(line.size);
+    if (i === 0) t.text(pdfSafe(line.text), left, doc.page.margins.top, options);
+    else t.text(pdfSafe(line.text), options);
+  });
   doc.moveDown(0.8);
   drawHeader();
 
@@ -280,6 +405,11 @@ export function renderReportPdf(input: PdfReportInput): Promise<Buffer> {
     doc.page.margins.bottom = 0;
     doc.font("Helvetica").fontSize(8).fillColor("#555555").text(`Page ${i + 1} of ${range.count}`, left, doc.page.height - 30, {
       width: usable, align: "center", lineBreak: false,
+    });
+    noteLines.forEach((line, n) => {
+      doc.font("Helvetica").fontSize(7).fillColor("#555555").text(pdfSafe(line), left, bottom + 2 + n * noteHeight, {
+        width: usable, align: display.footerAlign ?? "center", lineBreak: false,
+      });
     });
     if (input.auditFingerprint !== undefined) {
       doc.font("Helvetica").fontSize(7).fillColor("#555555").text(pdfSafe(input.auditFingerprint), left, doc.page.height - 19, {

@@ -1,5 +1,6 @@
 import type Database from "better-sqlite3";
 import { RepositoryValidationError } from "./errors.js";
+import { createEntryDocumentResolver, type DocumentType } from "./journal-document.js";
 import { assertReportProjectExists, reportConditions } from "./report-filters-sql.js";
 
 /**
@@ -36,6 +37,10 @@ export interface TransactionListRow {
   readonly description: string;
   readonly sourceType: string;
   readonly sourceId: string;
+  /** The document the entry really belongs to (see journal-document.ts); sourceType/sourceId above are the books' own filing and stay as they were. */
+  readonly documentType: DocumentType | null;
+  readonly documentId: string | null;
+  readonly documentNumber: string | null;
   readonly isReversal: boolean;
   readonly businessId: string | null;
   readonly businessName: string;
@@ -50,6 +55,9 @@ export interface TransactionDetailRow {
   readonly entryId: string;
   readonly description: string;
   readonly sourceType: string;
+  readonly documentType: DocumentType | null;
+  readonly documentId: string | null;
+  readonly documentNumber: string | null;
   readonly businessId: string | null;
   readonly projectId: string | null;
   readonly debitPaise: number;
@@ -150,12 +158,14 @@ export function transactionListByDate(db: Database.Database, filter: Transaction
     entry_date: string | null; id: string; description: string; source_type: string; source_id: string; is_reversal: number;
     business_id: string | null; business_name: string; project_id: string | null; project_name: string; total_paise: number;
   }>;
+  const documentOf = createEntryDocumentResolver(db);
   return rows.map((row) => ({
     date: row.entry_date ?? "",
     entryId: row.id,
     description: row.description,
     sourceType: row.source_type,
     sourceId: row.source_id,
+    ...documentOf(row.id, row.source_type, row.source_id),
     isReversal: row.is_reversal === 1,
     businessId: row.business_id,
     businessName: row.business_name,
@@ -191,7 +201,7 @@ export function transactionDetailByAccount(db: Database.Database, filter: Transa
   );
   const lines = db.prepare(
     `SELECT jl.account, ca.name AS account_name, ca.type, ca.role,
-            je.entry_date, je.id AS entry_id, je.description, je.source_type, je.business_id, je.project_id,
+            je.entry_date, je.id AS entry_id, je.description, je.source_type, je.source_id, je.business_id, je.project_id,
             jl.debit_paise, jl.credit_paise
        FROM journal_lines jl
        JOIN journal_entries je ON je.id = jl.journal_entry_id
@@ -200,7 +210,7 @@ export function transactionDetailByAccount(db: Database.Database, filter: Transa
       ORDER BY jl.account, je.entry_date, je.created_at, je.rowid, jl.id`,
   ).all(...params) as Array<{
     account: string; account_name: string; type: string; role: string | null;
-    entry_date: string | null; entry_id: string; description: string; source_type: string;
+    entry_date: string | null; entry_id: string; description: string; source_type: string; source_id: string;
     business_id: string | null; project_id: string | null; debit_paise: number; credit_paise: number;
   }>;
 
@@ -223,6 +233,7 @@ export function transactionDetailByAccount(db: Database.Database, filter: Transa
     for (const row of rows) opening.set(row.account, { debit: row.debit, credit: row.credit });
   }
 
+  const documentOf = createEntryDocumentResolver(db);
   const groups: TransactionDetailAccount[] = [];
   let current: { group: Omit<TransactionDetailAccount, "closingBalancePaise" | "totalDebitPaise" | "totalCreditPaise" | "rows">; rows: TransactionDetailRow[]; debit: number; credit: number; balance: number; natural: number } | undefined;
   const close = (): void => {
@@ -248,6 +259,7 @@ export function transactionDetailByAccount(db: Database.Database, filter: Transa
       entryId: line.entry_id,
       description: line.description,
       sourceType: line.source_type,
+      ...documentOf(line.entry_id, line.source_type, line.source_id),
       businessId: line.business_id,
       projectId: line.project_id,
       debitPaise: line.debit_paise,

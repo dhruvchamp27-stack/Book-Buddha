@@ -55,7 +55,7 @@
  */
 import { getCashFlow } from "../database/cash-flow.js";
 import {
-  getBalanceSheetColumns, getProfitAndLossColumns, listParam,
+  getBalanceSheetColumns, getProfitAndLossColumns, getTrialBalanceColumns, listParam,
   type AsAtColumnsBy, type AsAtCompare, type PercentMode, type PnlColumnsBy, type PnlCompare, type ReportColumn,
 } from "../database/report-columns.js";
 import { RepositoryValidationError, type AccountingRepository, type AgeingReport, type ReportAccountRow } from "../database/repository.js";
@@ -72,7 +72,7 @@ export const EXPORT_DATASETS = [
   "sales-by-customer", "sales-by-item", "sales-by-project", "credit-notes-report", "sales-returns",
   "transactions", "inventory-valuation", "low-stock", "stock-movements-report",
   // 9.8b: the statements with display columns / compare / % columns (same figures as /reports/*/columns).
-  "profit-and-loss-columns", "balance-sheet-columns",
+  "profit-and-loss-columns", "balance-sheet-columns", "trial-balance-columns",
 ] as const;
 export type ExportDataset = (typeof EXPORT_DATASETS)[number];
 
@@ -413,6 +413,7 @@ const REPORT_PARAMS: Readonly<Record<string, readonly ReportParam[]>> = {
     "fromDate", "toDate", "basis", "columnsBy", "compare", "percent",
   ],
   "balance-sheet-columns": ["businessId", "asAtDate", "columnsBy", "compare"],
+  "trial-balance-columns": ["businessId", "projectId", "asAtDate", "columnsBy", "compare"],
 };
 
 /** The filters the dataset takes, as a plain object with no undefined values. Refuses the ones it does not take. */
@@ -574,6 +575,34 @@ function balanceSheetColumnsTable(repository: AccountingRepository, scope: Expor
   }
   lines.push({ lead: ["Total", "Total liabilities and equity"], values: report.totalLiabilitiesAndEquity, changePercent: report.totalLiabilitiesAndEquityChangePercentBasisPoints });
   return columnsTable(report.columns, ["Section", "Account"], lines, false, report.compare !== "none");
+}
+
+/** Trial balance with display columns: a Debit and a Credit column per report column, a Total row, then Change (net) and Change % when comparing. */
+function trialBalanceColumnsTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
+  const filter = reportFilter("trial-balance-columns", scope, repository);
+  const report = getTrialBalanceColumns(repository, {
+    ...(filter["businessId"] === undefined ? {} : { businessId: filter["businessId"] }),
+    ...(filter["projectId"] === undefined ? {} : { projectId: filter["projectId"] }),
+    ...(filter["asAtDate"] === undefined ? {} : { asAtDate: filter["asAtDate"] }),
+    ...(filter["columnsBy"] === undefined ? {} : { columnsBy: filter["columnsBy"] as AsAtColumnsBy }),
+    ...(filter["compare"] === undefined ? {} : { compare: filter["compare"] as AsAtCompare }),
+  });
+  const valueColumns = report.columns.filter((c) => c.kind !== "change");
+  const comparing = report.compare !== "none";
+  const head = ["Account code", "Account"];
+  for (const c of valueColumns) head.push(`${c.label} Debit`, `${c.label} Credit`);
+  if (comparing) head.push("Change", "Change %");
+  const rows: string[][] = report.rows.map((r) => {
+    const cells = [r.account, r.accountName];
+    for (const c of valueColumns) cells.push(money(r.debit[c.key] ?? 0), money(r.credit[c.key] ?? 0));
+    if (comparing) cells.push(money(r.change ?? 0), r.changePercentBasisPoints === null || r.changePercentBasisPoints === undefined ? "" : formatBasisPoints(r.changePercentBasisPoints));
+    return cells;
+  });
+  const total = ["", "Total"];
+  for (const c of valueColumns) total.push(money(report.totals.debit[c.key] ?? 0), money(report.totals.credit[c.key] ?? 0));
+  if (comparing) total.push(money((report.totals.debit["change"] ?? 0) - (report.totals.credit["change"] ?? 0)), "");
+  rows.push(total);
+  return table(head, rows, head.slice(2));
 }
 
 function customerStatementTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
@@ -911,6 +940,7 @@ export function buildExport(repository: AccountingRepository, dataset: ExportDat
     case "stock-movements-report": return stockMovementsReportTable(repository, scope);
     case "profit-and-loss-columns": return profitAndLossColumnsTable(repository, scope);
     case "balance-sheet-columns": return balanceSheetColumnsTable(repository, scope);
+    case "trial-balance-columns": return trialBalanceColumnsTable(repository, scope);
   }
 }
 

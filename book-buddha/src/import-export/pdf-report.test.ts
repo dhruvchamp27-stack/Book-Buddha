@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AccountingRepository } from "../database/repository.js";
 import { todayAt } from "../database/test-clock.js";
 import { buildExport, type ExportScope } from "./exports.js";
-import { PDF_REPORT_TITLES, formatRs, isPdfReport, pdfSafe, renderReportPdf, type PdfReportDataset } from "./pdf-report.js";
+import { PDF_REPORT_TITLES, formatDisplayMoney, formatRs, isPdfReport, pdfSafe, renderReportPdf, type PdfReportDataset } from "./pdf-report.js";
 
 /** Q16-d: PDFs are written uncompressed; page text is the string operands of the text operators. */
 function pdfText(pdf: Buffer): string {
@@ -24,8 +24,8 @@ describe("pdf helpers", () => {
     expect(formatRs("999.00")).toBe("Rs 999.00");
     expect(pdfSafe("₹ 5.00 and ₹5")).toBe("Rs 5.00 and Rs 5");
   });
-  it("knows exactly the eighteen reports (the nine of Q16-b, the seven of Phase 9 and the two display-column statements of 9.8b)", () => {
-    expect(Object.keys(PDF_REPORT_TITLES)).toHaveLength(18);
+  it("knows exactly the nineteen reports (the nine of Q16-b, the seven of Phase 9 and the three display-column statements of 9.8b)", () => {
+    expect(Object.keys(PDF_REPORT_TITLES)).toHaveLength(19);
     expect(isPdfReport("items")).toBe(false);
     expect(isPdfReport("trial-balance")).toBe(true);
   });
@@ -109,5 +109,65 @@ describe("report PDFs", () => {
     expect((text.match(/\bDebit\b/g) ?? []).length).toBeGreaterThanOrEqual(pages);
     // 140 rows of 1..140 sum to 9870.00 in the computed total.
     expect(text).toContain(formatRs("9870.00"));
+  });
+});
+
+describe("9.8b+ PDF display choices", () => {
+  const table = {
+    columns: ["Section", "Account", "Amount"],
+    rows: [["Income", "Sales", "138500.00"], ["Income", "Refunds", "-1234.50"], ["Cost of sales", "Paper", ""], ["Total", "Total income", "137265.50"]],
+    nonTextColumns: [2],
+  };
+  const render = (display?: Parameters<typeof renderReportPdf>[0]["display"], footerInfo?: { date: string; time: string; basis?: string }) =>
+    renderReportPdf({
+      title: "Profit and Loss", companyName: "Acme Books", periodLabel: "As at 2026-06-30", table, dataset: "profit-and-loss", compress: false,
+      ...(display === undefined ? {} : { display }), ...(footerInfo === undefined ? {} : { footerInfo }),
+    }).then(pdfText);
+
+  it("no display (or an empty one) prints exactly what the PDF always printed", async () => {
+    const plain = await render();
+    expect(plain).toContain("Rs 1,38,500.00");
+    expect(plain).toContain("-Rs 1,234.50");
+    expect(plain).not.toContain("Figures");
+    expect(plain.indexOf("Profit and Loss")).toBeLessThan(plain.indexOf("Acme Books"));
+    expect(await render({})).toBe(plain);
+  });
+
+  it("divide by 1000 and whole rupees change the text only, and add the two footer lines", async () => {
+    const text = await render({ divideBy1000: true, decimals: "whole" });
+    expect(text).toContain("Rs 139");
+    expect(text).not.toContain("1,38,500");
+    expect(text).toContain("Figures in thousands");
+    expect(text).toContain("Figures rounded");
+    expect(formatDisplayMoney("138500.00", { divideBy1000: true, decimals: "two" })).toBe("Rs 138.50");
+    const whole = await render({ decimals: "whole" });
+    expect(whole).toContain("Rs 1,38,500");
+    expect(whole).toContain("Figures rounded");
+    expect(whole).not.toContain("Figures in thousands");
+    expect(table.rows[0]![2]).toBe("138500.00"); // the figure itself is never touched
+  });
+
+  it("negative style: minus, brackets, trailing; no rupee sign", async () => {
+    expect(await render({ negativeStyle: "minus" })).toContain("Rs -1,234.50");
+    expect(await render({ negativeStyle: "brackets" })).toContain("Rs (1,234.50)");
+    expect(await render({ negativeStyle: "trailing" })).toContain("Rs 1,234.50-");
+    const bare = await render({ showRupeeSign: false, negativeStyle: "brackets" });
+    expect(bare).toContain("(1,234.50)");
+    expect(bare).not.toContain("Rs ");
+  });
+
+  it("empty cells, section titles, header and footer choices", async () => {
+    expect(await render({ emptyCells: "dash" })).toContain("| - |");
+    const text = await render(
+      { sectionTitles: { income: "Revenue", "cost-of-sales": "Direct costs" }, headerTitle: false, headerOrder: "company-first", footerDate: true, footerTime: true, footerBasis: true },
+      { date: "12 Dec 2026", time: "15:04", basis: "Accrual" },
+    );
+    expect(text).toContain("Revenue");
+    expect(text).toContain("Direct costs");
+    expect(text).not.toContain("Income");
+    expect(text).not.toContain("Profit and Loss");
+    expect(text).toContain("Printed 12 Dec 2026 15:04 | Basis: Accrual");
+    const order = await render({ headerOrder: "company-first" });
+    expect(order.indexOf("Acme Books")).toBeLessThan(order.indexOf("Profit and Loss"));
   });
 });

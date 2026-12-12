@@ -12,7 +12,7 @@ import { auditFooterLine } from "../database/audit-log.js";
 import { RepositoryValidationError, type AccountingRepository } from "../database/repository.js";
 import { XLSX_CONTENT_TYPE, encodeXlsx } from "../import-export/codec.js";
 import { EXPORT_DATASETS, buildExport, isExportDataset, toCsv, toJsonExport } from "../import-export/exports.js";
-import { PDF_NOT_AVAILABLE_MESSAGE, PDF_REPORT_TITLES, isPdfReport, renderReportPdf, unprintableCharacters } from "../import-export/pdf-report.js";
+import { PDF_NOT_AVAILABLE_MESSAGE, PDF_REPORT_TITLES, isPdfReport, pdfDisplaySchema, renderReportPdf, unprintableCharacters, type PdfDisplay } from "../import-export/pdf-report.js";
 
 export interface ExportRoutesContext {
   readonly repository: AccountingRepository;
@@ -37,7 +37,31 @@ const query = z.object({
   compare: z.string().trim().min(1).optional(),
   percent: z.string().trim().min(1).optional(),
   accountType: z.string().trim().min(1).optional(),
+  // 9.8b+: PDF only. A JSON string of the report's display choices (see pdfDisplaySchema).
+  display: z.string().optional(),
 });
+
+function parseDisplay(raw: string): PdfDisplay {
+  let json: unknown;
+  try {
+    json = JSON.parse(raw);
+  } catch {
+    throw new RepositoryValidationError("display: this is not valid JSON.");
+  }
+  const parsed = pdfDisplaySchema.safeParse(json);
+  if (!parsed.success) {
+    throw new RepositoryValidationError(`display: ${parsed.error.issues.map((i) => `${i.path.join(".") || "value"}: ${i.message}`).join("; ")}`);
+  }
+  return parsed.data;
+}
+
+const KOLKATA = { timeZone: "Asia/Kolkata" } as const;
+/** "12 Dec 2026" and "15:04" in IST, for the PDF footer line. */
+function printedOn(now: Date): { date: string; time: string } {
+  const date = new Intl.DateTimeFormat("en-GB", { ...KOLKATA, day: "2-digit", month: "short", year: "numeric" }).format(now);
+  const time = new Intl.DateTimeFormat("en-GB", { ...KOLKATA, hour: "2-digit", minute: "2-digit", hour12: false }).format(now);
+  return { date, time };
+}
 
 /** A page holds about this many columns legibly (landscape A4). More: the .xlsx or .csv is the right file. */
 const PDF_MAX_COLUMNS = 12;
@@ -74,7 +98,7 @@ export function registerExportRoutes(app: FastifyInstance, context: ExportRoutes
       throw new RepositoryValidationError(parsed.error.issues.map((i) => `${i.path.join(".") || "query"}: ${i.message}`).join("; "));
     }
     if (!isPdfReport(dataset)) throw new RepositoryValidationError(PDF_NOT_AVAILABLE_MESSAGE);
-    const { format: _format, ...filters } = parsed.data;
+    const { format: _format, display: _display, ...filters } = parsed.data;
     const scope = Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== undefined));
     const exported = buildExport(context.repository, dataset, scope);
     assertPdfFits(dataset, exported.columns);
@@ -103,7 +127,9 @@ export function registerExportRoutes(app: FastifyInstance, context: ExportRoutes
     if (!parsed.success) {
       throw new RepositoryValidationError(parsed.error.issues.map((i) => `${i.path.join(".") || "query"}: ${i.message}`).join("; "));
     }
-    const { format, ...filters } = parsed.data;
+    const { format, display: displayText, ...filters } = parsed.data;
+    if (displayText !== undefined && format !== "pdf") throw new RepositoryValidationError("Display options apply to PDF only.");
+    const display = displayText === undefined ? undefined : parseDisplay(displayText);
     if (format === "pdf" && !isPdfReport(dataset)) throw new RepositoryValidationError(PDF_NOT_AVAILABLE_MESSAGE);
     const scope = Object.fromEntries(Object.entries(filters).filter(([, v]) => v !== undefined));
     const exported = buildExport(context.repository, dataset, scope);
@@ -127,9 +153,12 @@ export function registerExportRoutes(app: FastifyInstance, context: ExportRoutes
       const periodLabel = fromDate !== undefined || toDate !== undefined
         ? `Period: ${fromDate ?? "start"} to ${toDate ?? day}`
         : `As at ${asAtDate ?? exported.rows[0]?.[exported.columns.indexOf("As at")] ?? day}`;
+      const basisText = filters.basis ?? (exported.rows.find((r) => r[0] === "Basis")?.[1]);
+      const basisLabel = basisText === undefined || basisText === "" ? undefined : basisText.charAt(0).toUpperCase() + basisText.slice(1).toLowerCase();
       const auditLine = auditFooterLine(context.repository.db);
       const pdf = await renderReportPdf({
         title: PDF_REPORT_TITLES[dataset], companyName: pdfCompanyName(context.repository, scope), periodLabel, table: exported, dataset,
+        ...(display === undefined ? {} : { display, footerInfo: { ...printedOn(now), ...(basisLabel === undefined ? {} : { basis: basisLabel }) } }),
         // BF-11: the latest audit fingerprint (or the broken-chain warning) on every page.
         ...(auditLine === undefined ? {} : { auditFingerprint: auditLine }),
       });

@@ -744,6 +744,115 @@ describe("ACCEPTANCE: October 2025 end to end (E2E-WORKINGS.md, ruling S16-5)", 
     for (const row of cmp.rows) expect(row.change, row.account).toBe(row.net["total"]! - row.net["compare"]!);
   });
 
+  it("9.8b exports: trial-balance-columns as csv, json, xlsx and pdf; debit total equals credit total in every column", async () => {
+    const q = `businessId=${w.businessId}&asAtDate=2025-10-31&columnsBy=quarter`;
+    const csv = await app.inject({ method: "GET", url: `/exports/trial-balance-columns?${q}&format=csv` });
+    expect(csv.statusCode, csv.body).toBe(200);
+    const lines = csv.body.replace(/^﻿/, "").split("\r\n").filter((l) => l !== "");
+    const head = lines[0]!.split(",");
+    expect(head.slice(0, 2)).toEqual(["Account code", "Account"]);
+    expect(head.length).toBeGreaterThan(4);
+    expect(head.at(-2)).toMatch(/ Debit$/);
+    expect(head.at(-1)).toMatch(/ Credit$/);
+    const totalRow = lines.find((l) => l.startsWith(",Total,"))!.split(",");
+    expect(totalRow).toHaveLength(head.length);
+    for (let i = 2; i < head.length; i += 2) {
+      expect(totalRow[i], head[i]).toBe(totalRow[i + 1]);
+    }
+    expect(Number(totalRow.at(-1))).toBeGreaterThan(0);
+    expect((await app.inject({ method: "GET", url: `/exports/trial-balance-columns?${q}&format=json` })).statusCode).toBe(200);
+    expect((await app.inject({ method: "GET", url: `/exports/trial-balance-columns?${q}&format=xlsx` })).statusCode).toBe(200);
+    const pdf = await app.inject({ method: "GET", url: `/exports/trial-balance-columns?${q}&format=pdf` });
+    expect(pdf.statusCode, pdf.body.slice(0, 200)).toBe(200);
+    expect(pdf.headers["content-type"]).toContain("application/pdf");
+    // Compare adds Change and Change %; the old trial-balance dataset still refuses the new parameters.
+    const cmp = await app.inject({ method: "GET", url: `/exports/trial-balance-columns?businessId=${w.businessId}&asAtDate=2025-10-31&compare=previous-period&format=csv` });
+    expect(cmp.statusCode, cmp.body).toBe(200);
+    expect(cmp.body).toContain("Change %");
+    const old = await app.inject({ method: "GET", url: `/exports/trial-balance?businessId=${w.businessId}&columnsBy=month` });
+    expect(old.statusCode).toBe(400);
+    // More than 12 columns: PDF refused with a plain message.
+    const tooWide = await app.inject({ method: "GET", url: `/exports/trial-balance-columns?businessId=${w.businessId}&asAtDate=2025-10-31&columnsBy=month&format=pdf` });
+    expect(tooWide.statusCode).toBe(400);
+  }, TIMEOUT);
+
+  it("ledger rows carry the document they really belong to: documentType, documentId, documentNumber (sourceType/sourceId unchanged)", async () => {
+    interface Row { entryId: string; description: string; sourceType: string; sourceId: string; isReversal: boolean; documentType: string | null; documentId: string | null; documentNumber: string | null }
+    const list = await call<Row[]>("GET", `/reports/transactions?businessId=${w.businessId}`);
+    const doc = (r: Row | undefined) => [r?.documentType, r?.documentId];
+    const byPrefix = (prefix: string) => list.filter((r) => r.entryId.startsWith(prefix));
+
+    // CN-001: filed under INVOICE inv-002 by the books, but the DOCUMENT is the credit note. Both its entries.
+    const notes = await call<Array<{ id: string; number: string }>>("GET", "/credit-notes?invoiceId=inv-002");
+    const cn = notes.find((n) => n.number.startsWith("CN-001"))!;
+    const cnEntries = list.filter((r) => r.entryId.startsWith("je-credit-note-"));
+    expect(cnEntries.length).toBeGreaterThanOrEqual(1);
+    for (const r of cnEntries) {
+      expect(r.sourceType, r.entryId).toBe("INVOICE");
+      expect(r.sourceId, r.entryId).toBe("inv-002");
+      expect(doc(r), r.entryId).toEqual(["CREDIT_NOTE", cn.id]);
+      expect(r.documentNumber).toBe(cn.number);
+    }
+    // Its cash refund opens the credit note too.
+    const refund = byPrefix("je-refund-").filter((r) => !r.isReversal);
+    expect(refund).toHaveLength(1);
+    expect(doc(refund[0])).toEqual(["CREDIT_NOTE_REFUND", cn.id]);
+    expect(refund[0]!.documentNumber).toBe(cn.number);
+    expect(refund[0]!.sourceType).toBe("INVOICE");
+
+    // PR-001 and the supplier refund against it: filed under the PURCHASE_BILL, documents are the return.
+    const pr = byPrefix("je-purchase-return-");
+    expect(pr.length).toBeGreaterThanOrEqual(1);
+    for (const r of pr) {
+      expect(r.sourceType).toBe("PURCHASE_BILL");
+      expect(doc(r)).toEqual(["PURCHASE_RETURN", w.pr001]);
+      expect(r.documentNumber).toMatch(/^PR-001/);
+    }
+    const supplierRefund = byPrefix("je-supplier-refund-");
+    expect(supplierRefund).toHaveLength(1);
+    expect(doc(supplierRefund[0])).toEqual(["SUPPLIER_REFUND", w.pr001]);
+    expect(supplierRefund[0]!.sourceType).toBe("PURCHASE_BILL");
+
+    // An invoice (its sales entry and its stock-cost entry) -> INVOICE + the invoice id.
+    expect(doc(list.find((r) => r.entryId === "je-inv-002"))).toEqual(["INVOICE", "inv-002"]);
+    expect(list.find((r) => r.entryId === "je-inv-002")!.documentNumber).toMatch(/^INV-002/);
+    expect(doc(list.find((r) => r.entryId === "je-inventory-inv-002"))).toEqual(["INVOICE", "inv-002"]);
+    // The cancelled receipt and its reversal both carry the payment's own id.
+    const payEntries = list.filter((r) => r.entryId === `je-payment-${w.inv002PaymentCancelled}` || r.entryId === `je-payment-${w.inv002PaymentCancelled}-reversal`);
+    expect(payEntries).toHaveLength(2);
+    for (const r of payEntries) expect(doc(r)).toEqual(["RECEIPT", w.inv002PaymentCancelled]);
+    // A bill and an expense.
+    expect(doc(list.find((r) => r.entryId === `je-bill-${w.pb001}`))).toEqual(["PURCHASE_BILL", w.pb001]);
+    const expenseEntry = list.find((r) => r.entryId.startsWith("je-expense-"))!;
+    expect(doc(expenseEntry)).toEqual(["EXPENSE", expenseEntry.entryId.slice("je-expense-".length)]);
+    expect(expenseEntry.documentNumber).toBe("EXP-001");
+
+    // The printer voucher.
+    const vouchers = await call<Array<{ id: string; number: string }>>("GET", `/vouchers?companyId=${w.companyId}`);
+    const voucherEntries = list.filter((r) => r.sourceType === "MONEY_VOUCHER");
+    expect(voucherEntries.length).toBeGreaterThanOrEqual(1);
+    for (const r of voucherEntries) {
+      expect(r.documentType).toBe("MONEY_VOUCHER");
+      expect(vouchers.map((v) => v.id)).toContain(r.documentId);
+      expect(r.documentNumber).toBe(vouchers.find((v) => v.id === r.documentId)!.number);
+    }
+    // Opening balances (and stock) have no screen-level document.
+    const opening = list.filter((r) => r.entryId.startsWith("je-opening-"));
+    expect(opening.length).toBeGreaterThanOrEqual(1);
+    for (const r of opening) expect([r.documentType, r.documentId, r.documentNumber]).toEqual(["OPENING_BALANCE", null, null]);
+    for (const r of list.filter((x) => x.sourceType === "STOCK_MOVEMENT")) expect([r.documentType, r.documentId]).toEqual(["STOCK_MOVEMENT", null]);
+    // No row is left without a document type.
+    expect(list.filter((r) => r.documentType === null).map((r) => r.entryId)).toEqual([]);
+
+    // The per-account detail rows carry the same fields.
+    const detail = await call<Array<{ rows: Array<{ entryId: string; documentType: string | null; documentId: string | null }> }>>("GET", `/reports/transaction-detail?businessId=${w.businessId}`);
+    const detailRows = detail.flatMap((a) => a.rows);
+    const detailCn = detailRows.filter((r) => r.entryId.startsWith("je-credit-note-"));
+    expect(detailCn.length).toBeGreaterThanOrEqual(1);
+    for (const r of detailCn) expect([r.documentType, r.documentId]).toEqual(["CREDIT_NOTE", cn.id]);
+    expect(detailRows.filter((r) => r.entryId.startsWith("je-supplier-refund-")).every((r) => r.documentType === "SUPPLIER_REFUND" && r.documentId === w.pr001)).toBe(true);
+  }, TIMEOUT);
+
   it("9.8b the plain /reports routes are unchanged: same key sets", async () => {
     const pnl = await plainPnl("2025-10-01", "2025-10-31");
     expect(Object.keys(pnl).sort()).toEqual([
