@@ -20,17 +20,14 @@ TB columns export · ledger document links (CN/PR/refunds open their own doc) ·
   `.claude/CLAUDE.md` edits, `web/src/app/AppShell.tsx` (empty diff). **NEVER stage `.claude/settings.local.json`.**
 
 ## NEXT STEP — resume here (session 52)
-1. **His October walk of Phase 9 (9.7) — deferred by him ("later")** → on his OK say "Phase 9 done". Then his walk of
-   Phase 11 (Home figures = reports; first run → first invoice). Then plan Phase 12 (ask: 12 before 13/14?). S51-10: other-
-   device invoicing stays Phase 2 after MVP. His calls from 11: setup chart-of-accounts step (codes, GST, Rounding + Round off);
-   ask opening cash/bank in setup?; confirm numbering words School/Library/College/Retail/General; sidebar "Payments"/"Supplier
-   payments"/"Recurring" vs page titles "Payments received"/"Payments made"/"Recurring invoices"; no debit-note (supplier
-   returns) list page; invoice/bill lists can't open on a filter from a link (Home rows go to plain lists).
-2. Ask: move the dev-only Agentation toolbar (covers "Apply changes"; `app/providers.tsx`) or leave it. Push needs his yes.
-3. Gaps kept: P&L columns/filters by customer/supplier/item refused (journal has no party/item); Cash Flow has no columns;
-   pdf-check ignores `display`; BS columns no A = L + E line; full-year by-month PDF refused (15 cols > 12 cap, plain msg →
-   xlsx); landscape print NOT checked on paper; transaction exports lack documentType; doc resolver proven on Oct kinds
-   only. His calls: presets listed in "Business overview"; account-type filter = Income/Expense only; Low Stock empty text. 4. Line grid Q1, Q3–Q5 · S49-2 · "form white" (S50-12).
+1. **His Oct walk of Phase 9 — he deferred it** → on OK say "Phase 9 done"; then his Phase 11 walk; then plan 12 (12 before
+   13/14?). S51-10: other-device invoicing = Phase 2 after MVP. His calls (11): setup chart step (codes, GST, Rounding + Round off)
+   · opening cash/bank in setup? · numbering words School/Library/College/Retail/General · sidebar labels vs page titles
+   (Payments received/made, Recurring invoices) · no debit-note list · lists take no filter from a link (Home → plain lists).
+2. Ask: move dev-only Agentation toolbar (covers "Apply changes"; `app/providers.tsx`)? Push needs his yes. 3. Gaps (9): P&L by
+   customer/supplier/item refused (no party/item in journal); Cash Flow no columns; pdf-check ignores `display`; BS columns no
+   A = L + E; full-year by-month PDF refused (→ xlsx); landscape print unchecked on paper; transaction exports lack documentType.
+   His calls (9): presets in "Business overview"; account-type filter Income/Expense only. 4. Line grid Q1, Q3–Q5 · S49-2 · S50-12.
 
 ## Waiting on him
 1. **Phase 7 + bank table acceptance walk** on October HDFC data: NEFT 23,600 matched, UPI 1,180 = 1,000 + 180,
