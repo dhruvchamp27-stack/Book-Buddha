@@ -30,10 +30,10 @@ function at(path: string) {
 }
 
 describe("route safety net", () => {
-  it("an unknown address shows 'This page doesn't exist' with a link back to Invoices", () => {
+  it("an unknown address shows 'This page doesn't exist' with a link back to Home", () => {
     at("/no/such/page");
     expect(screen.getByRole("heading", { name: "This page doesn't exist" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Back to Invoices" }).getAttribute("href")).toBe("/invoices");
+    expect(screen.getByRole("link", { name: "Back to Home" }).getAttribute("href")).toBe("/home");
   });
 
   it("a page that throws shows the plain error screen, never the technical message", () => {
@@ -41,6 +41,6 @@ describe("route safety net", () => {
     at("/boom");
     expect(screen.getByRole("heading", { name: "Something went wrong on this page" })).toBeTruthy();
     expect(screen.queryByText(/secret internal detail/)).toBeNull();
-    expect(screen.getByRole("link", { name: "Back to Invoices" }).getAttribute("href")).toBe("/invoices");
+    expect(screen.getByRole("link", { name: "Back to Home" }).getAttribute("href")).toBe("/home");
   });
 });

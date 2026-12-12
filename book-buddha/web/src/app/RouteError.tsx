@@ -8,10 +8,10 @@ function Screen({ title, body }: { title: string; body: string }): ReactElement 
       <h1 className="text-h1">{title}</h1>
       <p className="text-body text-text-muted">{body}</p>
       <Link
-        to="/invoices"
+        to="/home"
         className={`inline-flex h-9 items-center rounded-md bg-primary px-ds-4 text-body-medium text-primary-contrast shadow-sm hover:bg-primary-hover ${FOCUS_RING}`}
       >
-        Back to Invoices
+        Back to Home
       </Link>
     </main>
   );
@@ -21,7 +21,7 @@ function Screen({ title, body }: { title: string; body: string }): ReactElement 
 export function RouteError(): ReactElement {
   const error = useRouteError();
   console.error(error);
-  return <Screen title="Something went wrong on this page" body="Nothing you entered has been lost on the server. Go back to Invoices and try again." />;
+  return <Screen title="Something went wrong on this page" body="Nothing you entered has been lost on the server. Go back to Home and try again." />;
 }
 
 /** Shown for an address that is not a page of this app. */

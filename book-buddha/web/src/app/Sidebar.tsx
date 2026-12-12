@@ -31,7 +31,7 @@ import { FOCUS_RING } from "./BusinessSwitcher.js";
 
 interface Item {
   label: string;
-  /** Route. "live" screens exist; "soon" ones lead to the "This screen comes next" page; none = greyed. */
+  /** Route. none = greyed "Coming soon". */
   to?: string;
   icon: ReactElement;
   /** When the page path alone decides (one route is a prefix of another's), the pages this item stands for. */
@@ -42,10 +42,8 @@ interface Group {
   items: Item[];
 }
 
-const soon = (slug: string): string => `/soon/${slug}`;
-
 const GROUPS: Group[] = [
-  { items: [{ label: "Home", to: soon("home"), icon: <HomeIcon motion="lift" /> }] },
+  { items: [{ label: "Home", to: "/home", icon: <HomeIcon motion="lift" /> }] },
   {
     title: "Sales",
     items: [

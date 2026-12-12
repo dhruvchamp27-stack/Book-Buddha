@@ -170,26 +170,30 @@ function CompanyStep({ onNext }: StepProps): ReactElement {
           </Field>
           <fieldset className="flex flex-col gap-2" disabled={busy}>
             <legend className="mb-2 text-sm font-medium text-foreground">How should profit be counted?</legend>
-            <label className="flex items-start gap-2 text-sm text-foreground">
+            <div className="flex items-start gap-2 text-sm text-foreground">
               <input
                 type="radio"
+                id="basis-accrual"
                 name="basis"
+                value="ACCRUAL"
                 className="mt-1"
                 checked={basis === "ACCRUAL"}
                 onChange={() => setBasis("ACCRUAL")}
               />
-              When you invoice or are billed (accrual) — recommended
-            </label>
-            <label className="flex items-start gap-2 text-sm text-foreground">
+              <label htmlFor="basis-accrual">When you invoice or are billed (accrual) — recommended</label>
+            </div>
+            <div className="flex items-start gap-2 text-sm text-foreground">
               <input
                 type="radio"
+                id="basis-cash"
                 name="basis"
+                value="CASH"
                 className="mt-1"
                 checked={basis === "CASH"}
                 onChange={() => setBasis("CASH")}
               />
-              When money is received or paid (cash)
-            </label>
+              <label htmlFor="basis-cash">When money is received or paid (cash)</label>
+            </div>
             <FieldDescription>Most businesses use accrual. Ask your accountant if unsure.</FieldDescription>
           </fieldset>
         </>

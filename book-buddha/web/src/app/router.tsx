@@ -8,6 +8,7 @@ import { SupplierListPage } from "../screens/suppliers/SupplierListPage.js";
 import { CustomerListPage } from "../screens/customers/CustomerListPage.js";
 import { ItemFormPage } from "../screens/items/ItemFormPage.js";
 import { ItemListPage } from "../screens/items/ItemListPage.js";
+import { HomePage } from "../screens/home/HomePage.js";
 import { OpeningBalancesPage } from "../screens/opening/OpeningBalancesPage.js";
 import { InvoiceListPage } from "../screens/invoices/InvoiceListPage.js";
 import { InvoiceEditorPage } from "../screens/invoices/editor/InvoiceEditorPage.js";
@@ -77,7 +78,7 @@ function Root(): ReactElement {
   return (
     <AuthGate>
       <Providers>
-        <SetupGate onFinished={() => void navigate("/invoices")}>
+        <SetupGate onFinished={() => void navigate("/home")}>
           <AppShell />
         </SetupGate>
       </Providers>
@@ -98,7 +99,8 @@ export const routes = [
     element: <Root />,
     errorElement: <RouteError />,
     children: [
-      { index: true, element: <Navigate to="/invoices" replace /> },
+      { index: true, element: <Navigate to="/home" replace /> },
+      { path: "home", element: <HomePage /> },
       { path: "invoices", element: <InvoiceListPage /> },
       { path: "invoices/new", element: <InvoiceEditorPage /> },
       { path: "invoices/:id/edit", element: <InvoiceEditorPage /> },

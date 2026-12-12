@@ -64,6 +64,16 @@ describe("step 1: company", () => {
     expect(postsTo("/companies")).toEqual([{ name: "Lotus Books", accountingBasis: "ACCRUAL" }]);
   });
 
+  it("names its two radio buttons by their visible text, not 'on'", async () => {
+    renderGate();
+    await screen.findByLabelText("Company name");
+    const accrual = screen.getByRole("radio", { name: "When you invoice or are billed (accrual) — recommended" });
+    const cash = screen.getByRole("radio", { name: "When money is received or paid (cash)" });
+    expect((accrual as HTMLInputElement).checked).toBe(true);
+    expect((cash as HTMLInputElement).checked).toBe(false);
+    expect(screen.queryByRole("radio", { name: "on" })).toBeNull();
+  });
+
   it("sends CASH when chosen", async () => {
     renderGate();
     const user = userEvent.setup();
