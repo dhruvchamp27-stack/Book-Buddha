@@ -46,7 +46,7 @@
 - FIX-4 done S22; RC-6 deferred. DEF-1..4 (500-on-bad-input, error format, statement range, thin audit list) planned (backend plan Part 3).
 - Purchase lines keep no MRP/discount % (net price is booked) — a possible small extra if he wants it.
 - PDF fonts in `book-buddha/assets/fonts`, OCR models in `assets/ocr-models`: ship both beside `dist` (SETUP.md).
-- Push: origin at 9bd2f1b; S51 commits 05a9ca0, b1d4193, 0836be0 + docs local only (push needs his yes).
+- Pushed through S51 (origin at 8490346, 13 Dec).
 
 ## Last 3 sessions
 - **Session 51 (12 Dec):** Phase 9 finished by 2 workers + my checks on a fresh Oct DB: columns/compare/% + 9 presets,
@@ -57,4 +57,5 @@
   checked) + QBO grid + date pill removed, uncommitted. Plans: line grid (5 questions open), bank picker.
 <!-- END OF SUMMARY: session-start reads only above this line -->
 ## Working area (live briefs, one or two lines each)
-- (no live briefs: S51 workers closed and checked)
+- P12 (S52-1): W-HARNESS 12.0 (playwright.config, `web/e2e/*.story.ts`, vite proxy port) · W-OPEN 12.2 G1/G2 (`screens/opening/**`)
+  · me 12.1 dry walk on a fresh DB. Then 12.3 storyline worker.

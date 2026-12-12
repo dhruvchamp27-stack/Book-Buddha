@@ -405,6 +405,11 @@ auto-reply in thread 56c913b2 claims "version 3" fixed it; NOT verified; he said
   session ASK what he meant (likely only the input boxes white, they are `bg-transparent` today) before any change.
 - **S51-9 (12 Dec) — PHASE 11 PLAN APPROVED** ("Yes to all seven"): P11-Q1..Q7 as recommended (4 tiles + Needs
   attention + Profit card, no chart; Home = landing; fresh company = 3 first steps; exact figures; dead menu entries greyed).
+- **S52-1 (13 Dec) — PHASE 12 PROOF PLAN APPROVED** ("Yes, as recommended"; plan file 13 Dec): Phase 12 runs BEFORE 13 and
+  14 · build the 2 missing screens G1 (receive a customer's opening balance) + G2 (pay a supplier's opening balance) inside
+  Phase 12, as "Receive payment" / "Pay" on the party's row in Opening balances · the October storyline (Playwright) runs before
+  every push and at each phase end, not every commit · fixes from his Phase 9/11 walks update the test in the same commit ·
+  TST = his hand walk; accounting corners automated only if he asks.
 - **S51-10 (12 Dec) — OTHER-DEVICE INVOICING STAYS PHASE 2, AFTER THE MVP** ("Yes, after the MVP"): invoicing-only users on
   phones/tablets over the LAN (DD §2.4) are not pulled into Phases 11–14; PC layouts only until then.
 - **S45 (10 Dec) — PHASE 7 BANK, frontend session.**
