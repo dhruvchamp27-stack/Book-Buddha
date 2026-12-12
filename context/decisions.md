@@ -369,6 +369,27 @@ auto-reply in thread 56c913b2 claims "version 3" fixed it; NOT verified; he said
   out; a rule pre-filling a customer is LATER (rules store an account only).
 - **S49-7 (11 Dec) — TOP-BAR DATE PILL REMOVED** ("Remove this, not needed"): "31/10/2025 · FY 2025-26" chip gone from
   the top bar; today's date stays in Settings → Today's date. `fyLabel` kept (tested, reusable).
+- **S50-1 (12 Dec) — PHASE 9 REPORTS RESUMES ON QBO; APPFOLIO IGNORED FOR NOW** ("Use QBO, draft plan - ignore
+  appfolio for now!"). Supersedes S48-1's hold and S45-2's AppFolio study. Plan: `plan/Frontend - Phase 9 Reports build
+  plan (12 Dec 2026).md` (P9-Q1..Q7 open). The QBO sample company showed a captcha, which was not passed: the existing qbo-review notes are used.
+- **S50-2 (12 Dec) — PHASE 9 PLAN APPROVED** ("Yes to all seven"): P9-Q1..Q7 as recommended. Work goes to background
+  workers; the main session stays free for his reviews.
+- **S50-3 (12 Dec) — INVOICE LIST: ONE ACTION BUTTON** ("Push all this into action button only"; picked "One icon
+  button"): the green text link (Receive payment / Continue editing / View) moves into the row menu as its bold first
+  item; one ⋯ icon button per row. Other lists with the same pattern: his call. Then: **vertical ⋮ dots** (his words: "Make vertical 3 dots").
+- **S50-4 (12 Dec) — A DATE TYPED WITHOUT A YEAR TAKES THIS CALENDAR YEAR** ("always catch 26 when no year is
+  mentioned"): 3112 / 31/12 → 31/12/2026 from the PC clock, not the app's settable "today" (which only T and M follow).
+  Shortcuts DDMM, DDMMYY, DDMMYYYY, D/M already worked; error now reads "Enter a date like 22/10/26, or just 2210."
+- **S50-5 (12 Dec) — Cash | Accrual switch restyled** ("proper spacing and padding"): sized to its buttons, 36px, sunken track.
+- **S50-6 (12 Dec) — P9-Q7 CHANGED: QBO's FULL CUSTOMIZE PANEL IS IN PHASE 9** ("we need have all those, those all
+  options sits under Customize"). Plan section to be written from QBO + `context/design/QBO report customize - observed 18 Nov 2026.md`.
+- **S50-7 (12 Dec) — STAR GREEN + POP; TOP BAR LIKE QBO; REPORT TOOLBAR ICONS.** Favourite star green with a one-time
+  pop (reduced motion respected). Business switcher moved to the top bar's left, transparent; search shorter and centred.
+  Report toolbar: Refresh · Email · Message (both "Coming soon") · Print · Export icons.
+- **S50-8 (12 Dec) — 9.8 CUSTOMIZE ANSWERS:** C-Q1 order a → b → c, **"keep checking if any part from backend is missing
+  or not, and we just not build on frontend"**: before every frontend slice, list the server gaps first, and never fake a
+  missing server part in the browser. C-Q2 statements get everything (recommended) · C-Q3 calculated fields after
+  Phase 12 · C-Q4 Save As yes, no logo tick yet, ÷1000/rounding with a "Figures rounded" footer.
 - **S45 (10 Dec) — PHASE 7 BANK, frontend session.**
   - S45-1 **Fairs = QBO's Projects feature** (his words: "Fairs = QBO Projects feature"): model and screens follow QBO Projects.
   - S45-2 **Reports: study AppFolio** for report screen presentation and navigation ("their navigation too"); not yet done.

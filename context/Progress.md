@@ -2,8 +2,8 @@
 *Whole file ≤ 60 lines (S17-11). Test details → Testing.md; definitions → architecture.md; rules → decisions.md.*
 
 ## Start here next session
-- **Frontend (`Prototype`):** Phases 1–8 + 10 committed (S49, unpushed). Bank party picker built + checked, uncommitted.
-  Next: HOT NEXT STEP (commit, line-grid questions). Phase 9 on hold (S48-1). Gates S49: 1,972 / 168, 857 / 82.
+- **Frontend (`Prototype`):** Phases 1–8 + 10 committed (unpushed). **Phase 9 built (9.0b–9.6, 9.8a), checked, gates
+  2,030 / 170 + 915 / 90, committed (S50), unpushed.** Next: 9.8b server options → 9.8c Save As (HOT NEXT STEP).
 - **Slice 3 (Batch A):** GST parked for MVP (S44-1); non-GST parts build on `Prototype` (S44-3) when he picks it.
 
 ## Development — by slice
@@ -37,24 +37,24 @@
 | Phase 7 Bank (S45) | Accounts home + add/edit, register, import, review queue, rules, reconcile, vouchers/transfers, files (v47) | ✅ 7.0b–7.9 | backend 1,901 · web 696 | his walk pending (HOT) |
 | Phase 8 Projects (S48) | v49 status/notes, summary, projectId filters; list, panel, project page 4 tabs, Add to project | ✅ 36790cf, 7cb40b5 | backend 1,951 · web 831 | figures ✅ (S48-3); walk pending |
 | Phase 10 Control (S48–49) | v50 address; audit timeline, books check, business edit; Settings 10 sections, tamper banner | ✅ 53ffd56, fa8721e | 1,972 · 857 | walked S49 at 1280 (1024 partly) |
-| Bank party picker (S49-4) | One "Supplier/Customer" picker; pays open invoices/bills oldest first; over-payment refused; QBO grid | ✅ uncommitted | +10 server, +8 web | walk pending |
+| Phase 9 Reports (S50) | Hub, viewer, 31 reports, drill-down, Customize (display); server supplier detail, gross profit, totals, 18 exports | ✅ 9.0b–9.6, 9.8a (6382dd4, b280c01, 8ac6ccd) | 2,030 · 915 | his Oct walk pending; 9.8b/c next |
+| Bank party picker (S49-4) | One "Supplier/Customer" picker; pays open invoices/bills oldest first; over-payment refused; QBO grid | ✅ 1ad60a0 | +10 server, +8 web | walk pending |
 | R15 | Bill/expense OCR → checked proposal → draft + attachment; confirm new supplier; Gujarati second read (S24-1/2) | ✅ (1fbddb2, f498a4c) | 113 | ✅ hand-checked S24 (2199 PDF + scan, GST photo) |
 
 ## Known issues / review items
-- FIX-4 done in S22 (cc5568a, bae6bdc, 3106aad, cd09ec1, eac16fe); RC-6 deferred by him. Comment clean-up done.
+- FIX-4 done S22; RC-6 deferred. DEF-1..4 (500-on-bad-input, error format, statement range, thin audit list) planned (backend plan Part 3).
 - OCR models (OCRia 48 MB + tessdata eng/guj 24 MB) live in `book-buddha/assets/ocr-models` (gitignored): ship beside `dist`.
   Purchase lines keep no MRP/discount % (net price is booked) — a possible small extra if he wants it.
 - PDF fonts live in `book-buddha/assets/fonts`: ship that folder next to `dist` (written into SETUP.md, S23).
 - Push: 39 unpushed; origin's 4 S18 commits superseded; `merge -s ours` would drop c730051 hooks fix — re-apply on his yes.
-- 500-on-bad-input, error format, statement date range, thin audit list → planned as DEF-1..4 (backend plan Part 3).
 
 ## Last 3 sessions
+- **Session 50 (12 Dec):** Phase 9 planned on QBO, approved, built by 12 workers, all checked + committed (7, by phase);
+  his fixes S50-3..7; Customize 9.8a done, 9.8b/c planned (S50-8: server gaps first). Unpushed.
 - **Session 49 (11 Dec):** Phase 10 walked + fixed, theme/hover, line errors, 4 commits → bank party picker (2 workers,
   checked) + QBO grid + date pill removed, uncommitted. Plans: line grid (5 questions open), bank picker.
 - **Session 48 (11 Dec):** Phase 8 built by 4 workers + checked (Pune figures = his) and committed → Phase 9 held, Phase 10
   planned/approved and built (7 workers), gates green, uncommitted → Phase 13 polish phase added (demo shown, S48-5).
-- **Session 47 (11 Dec):** rename committed (S47-1) → UI polish U1/U2, reload sign-in, cream theme, "Pending" →
-  bank review table A+C (B1/B2/W1/W2, S47-8) → Lucide icons + hover motion (S47-9). All committed and pushed.
 <!-- END OF SUMMARY: session-start reads only above this line -->
 ## Working area (live briefs, one or two lines each)
-- S49 closed, no live briefs (picker workers A server / B screens done and checked).
+- S50 closed: 12 workers (9.0b, 9.0c, 9.0d, 9.1–9.6, 9.8a, top bar, toolbar, invoice menu) all done and checked.

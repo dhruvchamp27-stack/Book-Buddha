@@ -4,28 +4,28 @@ FRONTEND and BACKEND FIXES run in PARALLEL as two sessions. HOW to work fast + w
 (near the top) — read it first. **Dhruv alone decides (S28-2)**; never defer to anyone else.
 
 ## Last session
-Session 49 (11 Dec): Phase 10 browser-walked + 3 fixes (audit hid 85/109 entries, filter list, accounts table) → grey-green + green menu hover → line errors fit → 4 commits (c6e96a5, 53ffd56, fa8721e, f8a27c7) → bank review one picker "Supplier/Customer" (oldest-first pay, refuse over-payment) + QBO grid + top-bar date pill removed, built + checked, NOT committed. Nothing pushed.
+Session 50 (12 Dec): Phase 9 Reports planned on QBO (S50-1, AppFolio ignored), approved (S50-2) and built by 12 workers,
+all checked: server 9.0b/9.0d (supplier balance detail, drill filter, gross profit, totals routes, 18 exports) · Oct seed
+9.0c · hub, viewer, 31 reports, drill-down, Customize panel 9.8a · his fixes S50-3..7 (invoice ⋮ menu, dates take 2026,
+switch, green star, top bar like QBO, toolbar icons). Gates green; 7 commits (6382dd4..docs), NOT pushed.
 
-## State now — FRONTEND (this folder, branch `Prototype`, migration **v50**; 7 commits ahead of origin, unpushed)
-- Phases 1–8 + 10 committed. S49 commits: c6e96a5 theme · 53ffd56 backend 10.0c + audit fix · fa8721e Phase 10 screens ·
-  f8a27c7 line-grid errors.
-- **UNCOMMITTED (gates green):** bank party picker — `src/banking/review-queue.ts` (`partySplit`),
-  `src/api/review-queue-routes.ts` (GET `/bank-feed/lines/:id/party-split`), `src/api/party-split-routes.test.ts` (new),
-  `web/src/screens/banking/review/{api,ReviewTable,row-draft}.ts(x)` + 3 tests · top-bar date pill removed —
-  `web/src/app/TopBar.tsx`, `AppShell.test.tsx` · context files + `plan/Frontend - {Bank review party picker, Line grid…,
-  Phase 10 …}.md`, master plan row 13.
-- Gates S49: backend **1,972 / 168** (clean), web **857 / 82** then touched folders 119/119, tsc 0 both, vite OK.
-- Untracked, NOT ours to stage without asking: `.claude/launch.json`, `.claude/skills/*`, `context/design/*`, other
-  `plan/*` files, `AGENTS.md`, `CLAUDE.local.md`, `orca.yaml`, `tools/`, `.agents/`, `.claude/CLAUDE.md` edits. **NEVER
-  stage `.claude/settings.local.json`.** A hook blocks commit+push chained in one command and `rm` — run them separately.
+## State now — FRONTEND (this folder, branch `Prototype`, migration **v50**; 14 commits ahead of origin, unpushed)
+- Phases 1–10 committed. S50 commits: 6382dd4 P9 server · b280c01 Oct seed · 8ac6ccd P9 screens · fcaa2e0 top bar ·
+  e7df4be invoice ⋮ · 19f5c52 dates · docs. Phase 9 files: `src/**` (reports-suppliers.ts,
+  report-totals.ts, server/exports/pdf, 2 new tests) · `web/src/screens/reports/**` · `web/src/app/{router,TopBar,Sidebar,
+  BusinessSwitcher}` · `screens/invoices/*` · `lib/date-entry`, `ui/date-input` · `ui/icon-motion.css` · `web/e2e/seed-october.ts`.
+- Gates S50: backend **2,030 / 170** (clean on rerun), web **915 / 90**, tsc 0 both, vite OK.
+- October scratch DB: `…/scratchpad/oct/oct.db` (session 555194112291) via `web/e2e/seed-october.ts`; his 4 figures matched.
+- Untracked, NOT ours to stage without asking: `.claude/launch.json`, `.claude/skills/*`, `context/design/*` (S50 added
+  §6 to `qbo-review/07`), other `plan/*` files, `AGENTS.md`, `CLAUDE.local.md`, `orca.yaml`, `tools/`, `.agents/`,
+  `.claude/CLAUDE.md` edits. **NEVER stage `.claude/settings.local.json`.** Commit and push run separately (hook).
 
-## NEXT STEP — resume here (session 50)
-1. Commit the picker + pill + docs if he has not yet (announced; ASK before push, 7+ ahead). Re-run full web gate once.
-2. **Line grid plan** (`plan/Frontend - Line grid, line discount and custom fields (11 Dec 2026).md`): get his answers to
-   its 5 questions (net vs Discount Allowed, header discount box, edit custom values after posting, figures, writer).
-   No G1–G3 code before that.
-3. Confirm **S49-2** (unstamped audit events read as the one company); one-company guard (Decision 6) is NOT built.
-4. Unchecked at 1024: Today save, Import step 2, Add account; picker "Pays …" ok-path in tests only. 5. Then Phase 13 polish research (S48-5); Phase 9 waits for AppFolio screenshots (S48-1).
+## NEXT STEP — resume here (session 51)
+1. ASK before push (14 ahead). 2. **9.8b** server: P&L/BS/TB filters, columns by
+   period/party/project/business, compare + % columns, server PDF follows Customize (S50-8: list server gaps first,
+   never fake them in the browser) → screens + hub preset variants → **9.8c** Save As. 3. His October walk of Phase 9 on
+   the oct DB. 4. Polish: floating button covers the Customize "Apply changes"; ledger credit-note links (server
+   distinction). 5. Line grid plan questions (5). 6. S49-2 confirm. 7. Then Phase 11, 13, 12.
 
 ## Waiting on him
 1. **Phase 7 + bank table acceptance walk** on October HDFC data: NEFT 23,600 matched, UPI 1,180 = 1,000 + 180,
