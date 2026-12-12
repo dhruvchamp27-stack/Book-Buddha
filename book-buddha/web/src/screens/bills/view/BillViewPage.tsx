@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { usePostingConfirm } from "@/components/ui/posting-confirm";
-import { useCurrentBusiness } from "../../../app/BusinessSwitcher.js";
+import { FOCUS_RING, useCurrentBusiness } from "../../../app/BusinessSwitcher.js";
 import { ApiError } from "../../../lib/api.js";
 import { dayDiff, useAppToday, useProjectNames } from "../../invoices/api.js";
 import { useMoneyWords } from "../../invoices/view/api.js";
@@ -115,6 +115,10 @@ export function BillViewPage({
 
   return (
     <div className="bill-view-page flex flex-col gap-ds-4">
+      {/* 11.3: every document page leads back to its list, in the same small style as Items & stock. */}
+      <Link data-print="hide" to="/bills" className={`w-fit rounded-sm text-small text-text-muted hover:text-text ${FOCUS_RING}`}>
+        <span aria-hidden="true">‹ </span>Bills
+      </Link>
       <div data-print="hide" className="flex flex-wrap items-center gap-ds-3">
         <h1 className="m-0 text-h1">{data.number}</h1>
         <BillStatusChip state={state} />

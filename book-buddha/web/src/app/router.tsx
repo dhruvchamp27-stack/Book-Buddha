@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState, type ReactElement } from "react";
 import { createBrowserRouter, Navigate, RouterProvider, useNavigate, useParams } from "react-router";
+import { useSectionTitle } from "./Sidebar.js";
 import { AuthGate } from "../AuthGate.js";
 import { ComingNextPage } from "../ui/ComingSoon.js";
 import { CustomerFormPage } from "../screens/customers/CustomerFormPage.js";
@@ -75,6 +76,7 @@ const LegacyApp = lazy(() => import("../App.js").then((m) => ({ default: m.App }
 
 function Root(): ReactElement {
   const navigate = useNavigate();
+  useSectionTitle();
   return (
     <AuthGate>
       <Providers>

@@ -2,14 +2,14 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
-import { Sidebar } from "../../app/Sidebar.js";
+import { Sidebar, sectionFor, useSectionTitle } from "../../app/Sidebar.js";
 import { routes } from "../../app/router.js";
 
 afterEach(cleanup);
 
-function renderSidebar(): void {
+function renderSidebar(path = "/home"): void {
   render(
-    <MemoryRouter initialEntries={["/home"]}>
+    <MemoryRouter initialEntries={[path]}>
       <Sidebar collapsed={false} onToggle={() => undefined} />
     </MemoryRouter>,
   );
@@ -30,6 +30,28 @@ describe("Home in the navigation", () => {
       expect(item).not.toBeNull();
       expect(item?.textContent).toContain("Coming soon");
     }
+  });
+
+  it("marks exactly one menu entry as the current page, also on the bank sub-pages (11.3)", () => {
+    for (const [path, name] of [["/banking/reconcile", "Reconcile"], ["/banking/rules", "Bank rules"], ["/banking/movements", "Transfers and vouchers"], ["/banking", "Bank accounts"], ["/invoices/new", "Invoices"]] as const) {
+      renderSidebar(path);
+      const current = screen.getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page");
+      expect(current.map((a) => a.textContent)).toEqual([name]);
+      cleanup();
+    }
+  });
+
+  it("names the browser tab after the section you are in, menu shown or not (11.3)", () => {
+    function TitleOnly(): null {
+      useSectionTitle();
+      return null;
+    }
+    for (const [path, title] of [["/banking/reconcile", "Reconcile · Book Buddha"], ["/invoices/abc", "Invoices · Book Buddha"], ["/settings/audit", "Settings · Book Buddha"], ["/nowhere", "Book Buddha"]] as const) {
+      render(<MemoryRouter initialEntries={[path]}><TitleOnly /></MemoryRouter>);
+      expect(document.title).toBe(title);
+      cleanup();
+    }
+    expect(sectionFor("/banking/BANK_HDFC/register")).toBe("Bank accounts");
   });
 
   it("no sidebar entry leads to a 'comes next' page", () => {

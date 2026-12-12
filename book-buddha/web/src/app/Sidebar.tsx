@@ -1,5 +1,5 @@
-import { Fragment, type ReactElement } from "react";
-import { NavLink, useLocation, useMatch, useResolvedPath } from "react-router";
+import { Fragment, useEffect, type ReactElement } from "react";
+import { Link, matchPath, useLocation, useMatch, useResolvedPath } from "react-router";
 import { Tip } from "../components/ui/tooltip.js";
 import { ComingSoon } from "../ui/ComingSoon.js";
 import {
@@ -91,6 +91,28 @@ const FOOTER: Item[] = [
   { label: "Settings", to: "/settings", icon: <SettingsIcon motion="turn" /> },
 ];
 
+/** The menu entry that stands for this address, by the same rule the menu uses to highlight it. */
+export function sectionFor(pathname: string): string | undefined {
+  for (const item of [...GROUPS.flatMap((g) => g.items), ...FOOTER]) {
+    if (!item.to) continue;
+    const hit = item.activeOn ? item.activeOn.test(pathname) : matchPath({ path: item.to, end: false }, pathname) !== null;
+    if (hit) return item.label;
+  }
+  return undefined;
+}
+
+/**
+ * 11.3: the browser tab and history say where you are ("Reconcile · Book Buddha"), not just the app's name. Lives
+ * outside the menu so it also works when the menu is folded into a drawer on a narrow window.
+ */
+export function useSectionTitle(): void {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const section = sectionFor(pathname);
+    document.title = section === undefined ? "Book Buddha" : `${section} · Book Buddha`;
+  }, [pathname]);
+}
+
 const itemBase = `flex h-9 items-center gap-3 rounded-md px-3 ${FOCUS_RING}`;
 /** Collapsed icon rail, after shadcn's sidebar in icon mode: 32px square buttons with 16px icons. */
 const railItem = `flex size-8 shrink-0 items-center justify-center rounded-md [&>svg]:size-4 ${FOCUS_RING}`;
@@ -106,15 +128,18 @@ function NavItem({ item, collapsed }: { item: Item; collapsed: boolean }): React
   const state = isActive ? "bg-primary-tint text-body-medium text-primary" : "text-body text-text hover:bg-hover-tint";
   return (
     <Tip label={collapsed ? item.label : undefined} side="right">
-      <NavLink
+      {/* A plain Link with aria-current set from isActive: NavLink marked "/banking" current on every bank page too,
+          so screen readers heard two current pages on Reconcile, Bank rules and Transfers. */}
+      <Link
         to={item.to}
         data-icon-host
+        aria-current={isActive ? "page" : undefined}
         aria-label={collapsed ? item.label : undefined}
         className={`${collapsed ? railItem : itemBase} ${state}`}
       >
         {item.icon}
         {!collapsed && <span className="truncate">{item.label}</span>}
-      </NavLink>
+      </Link>
     </Tip>
   );
 }

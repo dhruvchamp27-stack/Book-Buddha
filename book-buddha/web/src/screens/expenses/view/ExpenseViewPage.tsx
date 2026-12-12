@@ -8,7 +8,7 @@ import { MoneyText } from "@/components/ui/money-text";
 import { usePostingConfirm } from "@/components/ui/posting-confirm";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tip } from "@/components/ui/tooltip";
-import { useCurrentBusiness } from "../../../app/BusinessSwitcher.js";
+import { FOCUS_RING, useCurrentBusiness } from "../../../app/BusinessSwitcher.js";
 import { ApiError } from "../../../lib/api.js";
 import { formatDateShort } from "../../../lib/date-entry.js";
 import { bpToPercent } from "../../invoices/editor/form-state.js";
@@ -92,6 +92,10 @@ export function ExpenseViewPage(): ReactElement {
 
   return (
     <div className="invoice-view-page flex flex-col gap-ds-4">
+      {/* 11.3: every document page leads back to its list, in the same small style as Items & stock. */}
+      <Link data-print="hide" to="/expenses" className={`w-fit rounded-sm text-small text-text-muted hover:text-text ${FOCUS_RING}`}>
+        <span aria-hidden="true">‹ </span>Expenses
+      </Link>
       <div data-print="hide" className="flex flex-wrap items-center gap-ds-3">
         <h1 className="m-0 text-h1">{e.number}</h1>
         <ExpenseStatusChip state={state} />

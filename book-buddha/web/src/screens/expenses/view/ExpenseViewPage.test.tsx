@@ -82,6 +82,12 @@ function renderPage(state?: unknown): void {
 const loaded = (): Promise<HTMLElement> => screen.findByRole("heading", { name: "EXP-001" });
 
 describe("Expense view", () => {
+  it("leads back to the Expenses list (11.3)", async () => {
+    renderPage();
+    await loaded();
+    expect(screen.getByRole("link", { name: "Expenses" }).getAttribute("href")).toBe("/expenses");
+  });
+
   it("shows the document and the rail with the server's total, paid and balance, and a Pay button that says it is coming next", async () => {
     renderPage();
     await loaded();

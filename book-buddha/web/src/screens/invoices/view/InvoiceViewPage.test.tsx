@@ -142,6 +142,12 @@ const loaded = (): Promise<HTMLElement> => screen.findByRole("heading", { name: 
 const button = (name: string | RegExp): HTMLElement | null => screen.queryByRole("button", { name });
 
 describe("Invoice view: figures", () => {
+  it("leads back to the Invoices list (11.3)", async () => {
+    renderPage();
+    await loaded();
+    expect(screen.getByRole("link", { name: "Invoices" }).getAttribute("href")).toBe("/invoices");
+  });
+
   it("shows the server's lines, totals, paid, credited and balance without working any out", async () => {
     renderPage();
     await loaded();
