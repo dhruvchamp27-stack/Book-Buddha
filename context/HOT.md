@@ -10,10 +10,9 @@ TB columns export · ledger document links (CN/PR/refunds open their own doc) ·
 (saved report no longer changes the plain report's look; wide statements print landscape). Then **Phase 11 built**
 (plan S51-9): 11.0 `GET /dashboard` 0d762f2 · 11.1 Home 008c821 · 11.2 invoice "+ New customer/item" 6492e7c · 11.3 nav review 5ae1ce4.
 
-## State now — FRONTEND (this folder, branch `Prototype`, migration **v51**; 11 S51 commits NOT pushed; origin at 9bd2f1b)
-- Phases 1–10 committed; Phase 9 built. S51: 05a9ca0 server (`src/**`: export-routes, pdf-report, saved-reports*,
-  journal-document.ts, reports-transactions) · b1d4193 screens (`web/src/screens/reports/**`: viewer/choices.ts = ReportChoices
-  URL shape, ColumnsTable, SaveControls, hub/SavedReportsCard, ledgerShared rowDocument).
+## State now — FRONTEND (this folder, branch `Prototype`, migration **v51**; all S51 commits NOT pushed; origin at 9bd2f1b)
+- Phases 1–11 committed (9, 11 await his walk). Key S51 code: `src/database/dashboard.ts`, `web/src/screens/home/**`,
+  `screens/reports/viewer/choices.ts` (ReportChoices URL shape), `app/Sidebar.tsx` (`sectionFor`, `useSectionTitle`).
 - Gates S51 end: backend **2,078 / 174**, web **1,014 / 96**, tsc 0, vite OK. Blank first-run DB: bb-api-blank :3003 + bb-web-blank :5176. Oct DB: `web/e2e/seed-october.ts` (figures matched).
 - Untracked, NOT ours to stage without asking: `.claude/launch.json` (S51 added bb-api-s51 :3002 + bb-web-s51 :5175),
   `.claude/skills/*`, `context/design/*`, other `plan/*` files, `AGENTS.md`, `CLAUDE.local.md`, `orca.yaml`, `tools/`, `.agents/`,
