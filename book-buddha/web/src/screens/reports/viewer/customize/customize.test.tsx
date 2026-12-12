@@ -75,7 +75,7 @@ describe("Customize panel", () => {
     await openPanel(user);
     expect(screen.getByRole("tab", { name: "Data" })).toBeTruthy();
     expect(screen.getByRole("tab", { name: "Visual" })).toBeTruthy();
-    expect(screen.getByText("PDF export uses the standard layout for now.")).toBeTruthy();
+    expect(screen.getByText("PDF follows these choices; colours, bands and gridlines show on screen only.")).toBeTruthy();
     await user.click(screen.getByRole("tab", { name: "Visual" }));
     expect(screen.queryByText(/logo/i)).toBeNull();
     expect(screen.getByRole("checkbox", { name: "Company name" })).toBeTruthy();

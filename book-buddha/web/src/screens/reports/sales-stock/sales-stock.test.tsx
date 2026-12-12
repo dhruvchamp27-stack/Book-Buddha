@@ -218,8 +218,9 @@ describe("Sales and stock reports", () => {
     show("stock-ageing", { surprise: true });
     expect(await screen.findByText("Nothing in this period")).toBeTruthy();
     cleanup();
+    // Current stock has no period: its empty state says so in its own words.
     show("low-stock", "nonsense");
-    expect(await screen.findByText("Nothing in this period")).toBeTruthy();
+    expect(await screen.findByText("No items are running low.")).toBeTruthy();
   });
 
   it("a server error shows a plain message with Retry", async () => {

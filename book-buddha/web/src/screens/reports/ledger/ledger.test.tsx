@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AccountDrillPage } from "./AccountDrillPage.js";
 import { GeneralLedgerRenderer, TransactionListRenderer } from "./LedgerRenderers.js";
-import { documentPath } from "./ledgerShared.js";
+import { documentLink, documentPath, rowDocument } from "./ledgerShared.js";
 import type { ReportRendererProps } from "../viewer/types.js";
 
 const json = (body: unknown, status = 200): Response => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -125,5 +125,23 @@ describe("documentPath", () => {
     expect(documentPath("PURCHASE_BILL", "b1")).toBe("/bills/b1");
     expect(documentPath("MONEY_VOUCHER", "v1")).toBe("/banking/vouchers/v1");
     expect(documentPath("OPENING_BALANCE", "x")).toBeNull();
+  });
+});
+
+describe("rowDocument (server document fields)", () => {
+  const none = (): string | null => "/fallback";
+  it("a credit note reads Credit note and opens the note, not its invoice", () => {
+    expect(rowDocument({ sourceType: "INVOICE", documentType: "CREDIT_NOTE", documentId: "cn1" }, none)).toEqual({ label: "Credit note", to: "/credit-notes/cn1" });
+    expect(rowDocument({ sourceType: "INVOICE", documentType: "CREDIT_NOTE_REFUND", documentId: "cn1" }, none)).toEqual({ label: "Credit note refund", to: "/credit-notes/cn1" });
+  });
+  it("a purchase return and its supplier refund open the return", () => {
+    expect(rowDocument({ sourceType: "PURCHASE_BILL", documentType: "PURCHASE_RETURN", documentId: "r1" }, none)).toEqual({ label: "Purchase return", to: "/supplier-returns/r1" });
+    expect(rowDocument({ sourceType: "PURCHASE_BILL", documentType: "SUPPLIER_REFUND", documentId: "r1" }, none)).toEqual({ label: "Supplier refund", to: "/supplier-returns/r1" });
+  });
+  it("payments and opening entries have no link; an older server falls back to the source", () => {
+    expect(rowDocument({ sourceType: "INVOICE", documentType: "RECEIPT", documentId: "p1" }, none)).toEqual({ label: "Payment received", to: null });
+    expect(rowDocument({ sourceType: "OPENING_BALANCE", documentType: "OPENING_BALANCE", documentId: null }, none)).toEqual({ label: "Opening balance", to: null });
+    expect(rowDocument({ sourceType: "INVOICE" }, none)).toEqual({ label: "Invoice", to: "/fallback" });
+    expect(documentLink("INVOICE", null)).toBeNull();
   });
 });

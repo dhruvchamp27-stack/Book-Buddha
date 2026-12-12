@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { REPORTS } from "../catalogue.js";
+import type { ColumnsOptions } from "./choices.js";
+import { columnsDataset, isColumnsView } from "./columnsQuery.js";
 import { buildReportExportQuery } from "./ExportMenu.js";
 import type { ReportParams } from "./types.js";
 
@@ -70,5 +72,54 @@ describe("buildReportExportQuery", () => {
     expect(buildReportExportQuery(def("payables"), everything, null)["supplierId"]).toBe("s1");
     expect(buildReportExportQuery(def("sales-by-customer"), everything, null)["itemId"]).toBeUndefined();
     expect(buildReportExportQuery(def("sales-by-customer"), { ...everything, customerId: null }, null)["customerId"]).toBeUndefined();
+  });
+});
+
+describe("buildReportExportQuery: the columns view", () => {
+  const def = (key: string) => REPORTS.find((r) => r.key === key)!;
+  const plainColumns: ColumnsOptions = { columnsBy: "total", compare: "none", percent: "none", account: [], accountType: [] };
+  /** The keys the *-columns datasets accept (REPORT_PARAMS in src/import-export/exports.ts) plus companyId. */
+  const ACCEPTS: Record<string, readonly string[]> = {
+    "profit-and-loss": ["companyId", "businessId", "projectId", "account", "accountType", "fromDate", "toDate", "basis", "columnsBy", "compare", "percent"],
+    "balance-sheet": ["companyId", "businessId", "asAtDate", "columnsBy", "compare"],
+    "trial-balance": ["companyId", "businessId", "projectId", "asAtDate", "columnsBy", "compare"],
+  };
+
+  it("keeps the plain query when every option is plain", () => {
+    expect(buildReportExportQuery(def("profit-and-loss"), { ...everything, columns: { ...plainColumns } }, null)).toEqual(buildReportExportQuery(def("profit-and-loss"), everything, null));
+    expect(isColumnsView(def("profit-and-loss"), { ...plainColumns })).toBe(false);
+    expect(isColumnsView(def("cash-flow"), { ...plainColumns, columnsBy: "month" })).toBe(false);
+  });
+
+  it("carries columnsBy, compare, percent, account, accountType, dates, business, project and basis", () => {
+    const params = { ...everything, columns: { columnsBy: "total", compare: "previous-year", percent: "income", account: ["4000", "5100"], accountType: ["INCOME"] } } as ReportParams;
+    const q = buildReportExportQuery(def("profit-and-loss"), params, "co1");
+    expect(q).toEqual({
+      companyId: "co1", businessId: "b1", projectId: "p1", fromDate: "2025-10-01", toDate: "2025-10-31", basis: "CASH",
+      compare: "previous-year", percent: "income", account: "4000,5100", accountType: "INCOME",
+    });
+    expect(columnsDataset(def("profit-and-loss"))).toBe("profit-and-loss-columns");
+    for (const key of Object.keys(q)) expect(ACCEPTS["profit-and-loss"]).toContain(key);
+  });
+
+  it("business columns leave the business filter out, project columns the project filter", () => {
+    const by = (columnsBy: "business" | "project"): Record<string, string | undefined> =>
+      buildReportExportQuery(def("profit-and-loss"), { ...everything, columns: { ...plainColumns, columnsBy } }, null);
+    expect(by("business")["businessId"]).toBeUndefined();
+    expect(by("business")["projectId"]).toBe("p1");
+    expect(by("project")["projectId"]).toBeUndefined();
+    expect(by("project")["columnsBy"]).toBe("project");
+  });
+
+  it("the Balance Sheet and Trial Balance send only the keys their columns datasets take", () => {
+    for (const key of ["balance-sheet", "trial-balance"]) {
+      const q = buildReportExportQuery(def(key), { ...everything, columns: { columnsBy: "month", compare: "none", percent: "income", account: ["4000"], accountType: ["INCOME"] } }, "co1");
+      expect(columnsDataset(def(key))).toBe(`${key}-columns`);
+      expect(q["columnsBy"]).toBe("month");
+      expect(q["asAtDate"]).toBe("2025-10-31");
+      expect(q["percent"] ?? q["account"] ?? q["accountType"] ?? q["basis"] ?? q["fromDate"]).toBeUndefined();
+      for (const k of Object.keys(q)) expect(ACCEPTS[key], `${key} sends ${k}`).toContain(k);
+    }
+    expect(buildReportExportQuery(def("balance-sheet"), { ...everything, columns: { ...plainColumns, columnsBy: "month" } }, null)["projectId"]).toBeUndefined();
   });
 });

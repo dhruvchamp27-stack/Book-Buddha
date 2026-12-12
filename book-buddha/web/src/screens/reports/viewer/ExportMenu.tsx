@@ -8,6 +8,9 @@ import { Tip } from "../../../components/ui/tooltip.js";
 import { ApiError } from "../../../lib/api.js";
 import { checkPdf, downloadExport, type ExportFormat, type PdfCheck } from "../../settings/export/api.js";
 import type { ReportDef } from "../catalogue.js";
+import { columnsDataset, columnsExportQuery, buildColumnsParts, isColumnsView } from "./columnsQuery.js";
+import type { ReportFormat } from "./customize/format.js";
+import { pdfDisplay } from "./pdfDisplay.js";
 import { ToolbarButton } from "./ToolbarButton.js";
 import type { ReportParams } from "./types.js";
 
@@ -20,6 +23,8 @@ const NO_DATE_DATASETS: ReadonlySet<string> = new Set(["inventory-valuation", "l
 export function buildReportExportQuery(def: ReportDef, params: ReportParams, companyId: string | null): Record<string, string | undefined> {
   const q: Record<string, string | undefined> = {};
   if (companyId !== null) q["companyId"] = companyId;
+  // The columns view exports the matching *-columns dataset with the same choices, so the file is the screen.
+  if (isColumnsView(def, params.columns)) return { ...q, ...columnsExportQuery(buildColumnsParts(def, params)) };
   if (def.filters.business && params.businessId !== null) q["businessId"] = params.businessId;
   if (def.filters.project && params.projectId !== null) q["projectId"] = params.projectId;
   // Who/what the report is about. The catalogue flags match the server's export rules (a test checks every report).
@@ -44,17 +49,19 @@ const FORMATS: ReadonlyArray<{ format: ExportFormat; label: string }> = [
   { format: "pdf", label: "PDF" },
 ];
 
-export function ExportMenu({ def, params, companyId }: { def: ReportDef; params: ReportParams; companyId: string | null }): ReactElement {
+export function ExportMenu({ def, params, companyId, format: display }: { def: ReportDef; params: ReportParams; companyId: string | null; format?: ReportFormat }): ReactElement {
   const [busy, setBusy] = useState(false);
   const [warning, setWarning] = useState<PdfCheck | null>(null);
-  const dataset = def.exportDataset;
+  const dataset = isColumnsView(def, params.columns) ? columnsDataset(def) : def.exportDataset;
   const query = buildReportExportQuery(def, params, companyId);
+  // The PDF follows Customize (display, header, footer, section titles): all of it, defaults included. Excel and CSV take none of it.
+  const pdfQuery = display === undefined ? query : { ...query, display: JSON.stringify(pdfDisplay(display)) };
 
   async function download(format: ExportFormat): Promise<void> {
     if (dataset === null) return;
     setBusy(true);
     try {
-      const name = await downloadExport(dataset, format, query);
+      const name = await downloadExport(dataset, format, format === "pdf" ? pdfQuery : query);
       toast.success(`Downloaded ${name}`);
     } catch (e) {
       toast.error(e instanceof ApiError ? e.message : "The file could not be made. Try again.");
@@ -68,7 +75,7 @@ export function ExportMenu({ def, params, companyId }: { def: ReportDef; params:
     if (format !== "pdf") return download(format);
     setBusy(true);
     try {
-      const check = await checkPdf(dataset, query);
+      const check = await checkPdf(dataset, pdfQuery);
       if (!check.ok) {
         setWarning(check);
         return;

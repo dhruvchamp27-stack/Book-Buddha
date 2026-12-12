@@ -16,6 +16,10 @@ export interface TransactionDetailRow {
   debitPaise: number;
   creditPaise: number;
   balancePaise: number;
+  /** The document the entry belongs to (server: reports-transactions.ts). Absent on an older server. */
+  documentType?: string | null;
+  documentId?: string | null;
+  documentNumber?: string | null;
 }
 export interface TransactionDetailAccount {
   account: string;
@@ -40,6 +44,10 @@ export interface TransactionListRow {
   projectId: string | null;
   projectName: string;
   totalPaise: number;
+  /** The document the entry belongs to (server: reports-transactions.ts). Absent on an older server. */
+  documentType?: string | null;
+  documentId?: string | null;
+  documentNumber?: string | null;
 }
 
 export interface LedgerQuery {
@@ -62,6 +70,10 @@ const TYPE_WORDS: Record<string, string> = {
   STOCK_MOVEMENT: "Stock adjustment",
   INTERNAL_TRANSFER: "Transfer between accounts",
   MONEY_VOUCHER: "Voucher",
+  CREDIT_NOTE: "Credit note",
+  CREDIT_NOTE_REFUND: "Credit note refund",
+  PURCHASE_RETURN: "Purchase return",
+  SUPPLIER_REFUND: "Supplier refund",
 };
 
 /** Plain-English name of a journal source type. */
@@ -83,6 +95,37 @@ export function documentPath(sourceType: string, sourceId: string): string | nul
     case "INTERNAL_TRANSFER": return `/banking/transfers/${id}`;
     default: return null;
   }
+}
+
+/**
+ * Where the server's `documentType` + `documentId` open. A credit note and its refund open the note; a purchase return
+ * and its supplier refund open the return. Payments and opening/stock entries have no screen of their own.
+ */
+export function documentLink(documentType: string, documentId: string | null): string | null {
+  if (documentId === null || documentId === "") return null;
+  const id = encodeURIComponent(documentId);
+  switch (documentType) {
+    case "INVOICE": return `/invoices/${id}`;
+    case "CREDIT_NOTE":
+    case "CREDIT_NOTE_REFUND": return `/credit-notes/${id}`;
+    case "PURCHASE_BILL": return `/bills/${id}`;
+    case "PURCHASE_RETURN":
+    case "SUPPLIER_REFUND": return `/supplier-returns/${id}`;
+    case "EXPENSE": return `/expenses/${id}`;
+    case "MONEY_VOUCHER": return `/banking/vouchers/${id}`;
+    case "INTERNAL_TRANSFER": return `/banking/transfers/${id}`;
+    default: return null;
+  }
+}
+
+/**
+ * The Type cell of a ledger row: its words and link. Uses the server's document fields when it sends them, so a credit
+ * note reads "Credit note" and opens the note (not the invoice it was raised against). Falls back to the journal source.
+ */
+export function rowDocument(row: { sourceType: string; documentType?: string | null; documentId?: string | null }, fallbackLink: () => string | null): { label: string; to: string | null } {
+  if (row.documentType === undefined) return { label: documentTypeLabel(row.sourceType), to: fallbackLink() };
+  if (row.documentType === null) return { label: documentTypeLabel(row.sourceType), to: null };
+  return { label: documentTypeLabel(row.documentType), to: documentLink(row.documentType, row.documentId ?? null) };
 }
 
 function cleanQuery(q: LedgerQuery): Record<string, string | undefined> {
@@ -166,8 +209,7 @@ export function AccountLedgerTable({ block, linkFor, showTitle }: { block: Trans
             <td className="py-ds-1 text-right"><ReportMoney paise={block.openingBalancePaise} /></td>
           </tr>
           {block.rows.map((row, i) => {
-            const to = linkFor(row.entryId, row.sourceType);
-            const typeText = documentTypeLabel(row.sourceType);
+            const { label: typeText, to } = rowDocument(row, () => linkFor(row.entryId, row.sourceType));
             return (
               <tr key={`${row.entryId}-${i}`} className="border-t border-border">
                 <td className="py-ds-1 pr-ds-3 whitespace-nowrap">{formatDate(row.date)}</td>

@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 import type { ReportDef } from "../catalogue.js";
+import type { ColumnsOptions } from "./choices.js";
 
 export type Basis = "CASH" | "ACCRUAL";
 
@@ -17,6 +18,8 @@ export interface ReportParams {
   basis: Basis;
   /** Hide rows whose figure is 0 (display only). */
   nonZeroOnly: boolean;
+  /** Statements only (P&L, Balance Sheet, Trial Balance): the columns / compare / % / filter choices. Missing = plain report. */
+  columns?: ColumnsOptions;
 }
 
 /** Asks every section to open or close. `n` goes up with each click so the same mode can be sent twice. */

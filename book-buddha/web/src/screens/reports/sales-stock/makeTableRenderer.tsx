@@ -32,7 +32,7 @@ export type TotalsCells = (totals: Record<string, unknown>) => Cell[];
 
 /** One renderer per report: fetch /reports/<key>, turn the answer into a table model, draw it. With `totalsCells`, also fetch /reports/<key>/totals (same query) for the totals row. */
 export function makeTableRenderer(key: string, pickQuery: (p: ReportParams) => Query, toModel: (data: unknown) => TableModel, totalsCells?: TotalsCells): ReportRenderer {
-  return function TableReportRenderer({ params }: ReportRendererProps): ReactElement {
+  return function TableReportRenderer({ def, params }: ReportRendererProps): ReactElement {
     const query = pickQuery(params);
     const q = useQuery({
       queryKey: ["reports", key, query],
@@ -58,7 +58,8 @@ export function makeTableRenderer(key: string, pickQuery: (p: ReportParams) => Q
       const message = q.error instanceof ApiError ? q.error.message : "The report could not be loaded.";
       return <ReportError message={message} onRetry={() => void q.refetch()} />;
     }
-    if (isEmptyModel(model)) return <ReportEmpty />;
+    // A "now" report (current stock) has no period, so it must not say "Nothing in this period".
+    if (isEmptyModel(model)) return <ReportEmpty {...(def.control === "now" ? { text: key === "low-stock" ? "No items are running low." : "No stock to show." } : {})} />;
     return <TableReport model={model} />;
   };
 }

@@ -4,7 +4,10 @@ import { Link } from "react-router";
 import { Input } from "@/components/ui/input";
 import { Tip } from "../../../components/ui/tooltip.js";
 import { REPORTS, REPORT_GROUPS, findReport, reportPath, type ReportDef } from "../catalogue.js";
+import { useCurrentBusiness } from "../../../app/BusinessSwitcher.js";
+import { useSavedReports } from "../viewer/savedReports.js";
 import { useFavourites } from "./favourites.js";
+import { SavedReportsCard } from "./SavedReportsCard.js";
 
 function matches(r: ReportDef, needle: string): boolean {
   return needle === "" || r.title.toLowerCase().includes(needle) || r.description.toLowerCase().includes(needle);
@@ -55,6 +58,12 @@ export function ReportsHubPage(): ReactElement {
   const [search, setSearch] = useState("");
   const { favourites, isFavourite, toggle } = useFavourites();
   const needle = search.trim().toLowerCase();
+  const { companyId } = useCurrentBusiness();
+  const savedQuery = useSavedReports(companyId);
+  const savedMatches = useMemo(
+    () => (savedQuery.data ?? []).filter((r) => needle === "" || r.name.toLowerCase().includes(needle)),
+    [savedQuery.data, needle],
+  );
 
   const visible = useMemo(() => REPORTS.filter((r) => matches(r, needle)), [needle]);
   const favouriteReports = favourites.map((k) => findReport(k)).filter((r): r is ReportDef => r !== undefined && matches(r, needle));
@@ -83,6 +92,7 @@ export function ReportsHubPage(): ReactElement {
             </ul>
           )}
         </Card>
+        <SavedReportsCard reports={savedMatches} companyId={companyId} searching={needle !== ""} />
         {REPORT_GROUPS.map((group) => {
           const rows = visible.filter((r) => r.group === group);
           if (rows.length === 0) return null;
@@ -97,7 +107,7 @@ export function ReportsHubPage(): ReactElement {
           );
         })}
       </div>
-      {visible.length === 0 && <p className="m-0 text-body text-text-muted">No report matches “{search.trim()}”.</p>}
+      {visible.length === 0 && savedMatches.length === 0 && <p className="m-0 text-body text-text-muted">No report matches “{search.trim()}”.</p>}
     </div>
   );
 }

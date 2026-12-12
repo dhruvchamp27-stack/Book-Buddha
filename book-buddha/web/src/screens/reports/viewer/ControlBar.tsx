@@ -2,6 +2,7 @@ import type { ReactElement } from "react";
 import { DateInput } from "../../../components/ui/date-input.js";
 import { Select } from "../../../components/ui/select.js";
 import type { ReportDef } from "../catalogue.js";
+import type { ColumnsBy, CompareTo, PercentMode } from "./choices.js";
 import { PRESETS, type PresetId } from "./periods.js";
 import type { Basis } from "./types.js";
 
@@ -16,7 +17,29 @@ export interface ControlState {
   supplierId: string | null;
   itemId: string | null;
   basis: Basis;
+  /** 9.8b, statements only. */
+  columnsBy: ColumnsBy;
+  compare: CompareTo;
+  percent: PercentMode;
+  account: string[];
+  accountType: string[];
 }
+
+const COLUMNS_BY_OPTIONS: ReadonlyArray<{ value: ColumnsBy; label: string }> = [
+  { value: "total", label: "Total" },
+  { value: "month", label: "Month" },
+  { value: "quarter", label: "Quarter" },
+  { value: "year", label: "Year" },
+  { value: "business", label: "Business" },
+  { value: "project", label: "Project" },
+];
+const COMPARE_OPTIONS: ReadonlyArray<{ value: CompareTo; label: string }> = [
+  { value: "none", label: "None" },
+  { value: "previous-period", label: "Previous period" },
+  { value: "previous-year", label: "Previous year" },
+  { value: "ytd", label: "Year to date" },
+  { value: "previous-ytd", label: "Previous year to date" },
+];
 
 export interface Named {
   id: string;
@@ -48,7 +71,7 @@ function Field({ id, label, children }: { id: string; label: string; children: R
   );
 }
 
-/** "All …" or one named record. */
+/** "All ..." or one named record. */
 function PickField({ id, label, all, value, options, onPick }: { id: string; label: string; all: string; value: string | null; options: Named[]; onPick: (id: string | null) => void }): ReactElement {
   return (
     <Field id={id} label={label}>
@@ -64,13 +87,77 @@ function PickField({ id, label, all, value, options, onPick }: { id: string; lab
   );
 }
 
+/**
+ * "Display columns by" and "Compare to": they exclude each other (the server compares the Total column only), so
+ * choosing one puts the other back to its plain value. Business and project columns show every one of them, so
+ * the matching filter is cleared too.
+ */
+function ColumnsControls({ def, state, onChange }: Pick<Props, "def" | "state" | "onChange">): ReactElement {
+  const pnl = def.columnsOptions === "pnl";
+  const columnsOptions = COLUMNS_BY_OPTIONS.filter((o) => pnl || (o.value !== "business" && o.value !== "project"));
+  const compareOptions = COMPARE_OPTIONS.filter((o) => pnl || o.value === "none" || o.value === "previous-period" || o.value === "previous-year");
+  return (
+    <>
+      <Field id="report-columns-by" label="Display columns by">
+        <Select
+          id="report-columns-by"
+          aria-describedby="report-columns-hint"
+          value={state.columnsBy}
+          onChange={(e) => {
+            const columnsBy = e.target.value as ColumnsBy;
+            onChange({
+              columnsBy,
+              ...(columnsBy !== "total" ? { compare: "none" as const } : {}),
+              ...(columnsBy === "business" ? { businessId: null } : {}),
+              ...(columnsBy === "project" ? { projectId: null } : {}),
+            });
+          }}
+        >
+          {columnsOptions.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <Field id="report-compare" label="Compare to">
+        <Select
+          id="report-compare"
+          aria-describedby="report-columns-hint"
+          value={state.compare}
+          onChange={(e) => {
+            const compare = e.target.value as CompareTo;
+            // "% of row" divides by a Total column that a comparison does not have, so it goes back to none.
+            onChange({ compare, ...(compare !== "none" ? { columnsBy: "total" as const, ...(state.percent === "row" ? { percent: "none" as const } : {}) } : {}) });
+          }}
+        >
+          {compareOptions.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </Select>
+      </Field>
+      <p id="report-columns-hint" className="m-0 max-w-[16rem] self-end text-small text-text-muted">
+        Compare to works with the Total column only. Picking one sets the other back.
+      </p>
+    </>
+  );
+}
+
+/** False when the bar would be empty (e.g. current stock: no date, no filters), so the viewer hides it and its toggle. */
+export function hasControls(def: ReportDef): boolean {
+  const f = def.filters;
+  return def.control !== "now" || f.business || f.project || f.customer || f.supplier || f.item || def.basisToggle || def.columnsOptions !== undefined;
+}
+
 /** The report's controls (plan Q2): period or "As at", business, project, Cash | Accrual, (which rows show lives in Customize). */
 export function ControlBar({ def, state, onChange, today, businesses, projects, customers = [], suppliers = [], items = [] }: Props): ReactElement {
   return (
     <div className="flex flex-wrap items-end gap-ds-4 rounded-lg border border-border bg-surface p-ds-4">
       {def.control === "asAt" ? (
         <DateInput id="report-as-at" label="As at" value={state.asAt} today={today} onChange={(iso) => onChange({ asAt: iso })} />
-      ) : (
+      ) : def.control === "now" ? null : (
         <>
           <Field id="report-period" label="Period">
             <Select id="report-period" value={state.preset} onChange={(e) => onChange({ preset: e.target.value as PresetId })}>
@@ -89,6 +176,7 @@ export function ControlBar({ def, state, onChange, today, businesses, projects, 
           )}
         </>
       )}
+      {def.columnsOptions !== undefined && <ColumnsControls def={def} state={state} onChange={onChange} />}
       {def.filters.business && (
         <Field id="report-business" label="Business">
           <Select id="report-business" value={state.businessId ?? ""} onChange={(e) => onChange({ businessId: e.target.value === "" ? null : e.target.value })}>
