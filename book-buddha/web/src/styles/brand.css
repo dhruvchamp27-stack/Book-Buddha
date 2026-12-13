@@ -1,0 +1,107 @@
+/* Book Buddha logo framing and halo glow (sign-in now; the halo loader reuses it later).
+   The logo file is used byte for byte and framed here in CSS only (his rule): the drawing
+   spans x 470–782, y 376–734 of the 1254 px square file. --bb-logo-h = the shown height. */
+.bb-logo {
+  --bb-logo-h: 32px;
+  position: relative;
+  display: block;
+  flex: none;
+  overflow: hidden;
+  height: var(--bb-logo-h);
+  width: calc(var(--bb-logo-h) * 312 / 358);
+}
+
+.bb-logo > img {
+  position: absolute;
+  max-width: none;
+  width: calc(var(--bb-logo-h) * 1254 / 358);
+  height: auto;
+  left: calc(var(--bb-logo-h) * -470 / 358);
+  top: calc(var(--bb-logo-h) * -376 / 358);
+}
+
+/* The size must be set on this wrapper, which holds both the glow and the logo,
+   or the glow resolves to 0 px. */
+.bb-mark {
+  --bb-logo-h: 32px;
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.bb-mark-glow {
+  position: absolute;
+  top: calc(var(--bb-logo-h) * -0.24);
+  left: 50%;
+  width: calc(var(--bb-logo-h) * 1.3);
+  height: calc(var(--bb-logo-h) * 1.3);
+  margin-left: calc(var(--bb-logo-h) * -0.65);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(253, 214, 60, 0.85) 0%,
+    rgba(250, 204, 21, 0.45) 38%,
+    rgba(250, 204, 21, 0) 70%
+  );
+  animation: bb-glow 5000ms ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes bb-glow {
+  0%,
+  100% {
+    opacity: 0.15;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bb-mark-glow {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+
+/* Breathing logo (reports and documents loading): a slow scale and fade, 2.4 s. */
+.bb-breathe {
+  animation: bb-breathe 2400ms ease-in-out infinite;
+}
+
+@keyframes bb-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.03);
+    opacity: 0.82;
+  }
+}
+
+/* Gentle arrival (first run): the logo fades in and settles, once, 0.9 s. */
+.bb-reveal {
+  animation: bb-reveal 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes bb-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bb-breathe,
+  .bb-reveal {
+    animation: none;
+  }
+}

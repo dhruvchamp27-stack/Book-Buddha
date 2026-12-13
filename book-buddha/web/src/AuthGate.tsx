@@ -12,6 +12,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { BrandLoader } from "@/components/brand/BrandLoader";
+import { LogoMark } from "@/components/brand/LogoMark";
 import { authHeaders, hasSession, onSessionEnded, setAuthToken } from "./session.js";
 
 /**
@@ -19,8 +21,8 @@ import { authHeaders, hasSession, onSessionEnded, setAuthToken } from "./session
  *
  * The API refuses every financial route without a session, so the gate asks
  * `GET /auth/status` which way to go, then shows one of these screens in the
- * two-column sign-in layout (form on the left, an empty panel on the right where
- * the logo and animation will go):
+ * two-column sign-in layout (form on the left, the logo with its halo glow in a
+ * decorative panel on the right):
  *
  *  - setup    — no administrator yet: choose a password (`POST /auth/setup`), then
  *               sign in with it straight away;
@@ -65,17 +67,33 @@ async function readError(response: Response, fallback: string): Promise<string> 
   }
 }
 
-/** The page frame: form column on the left, an empty (for now) panel on the right. */
-function Frame({ children }: { children: ReactNode }): ReactElement {
+/**
+ * The page frame: form column on the left with the logo and name at the top; on
+ * wide screens a decorative panel on the right with the still logo and its halo glow.
+ * `reveal` (first run only) lets the panel logo arrive gently, once.
+ */
+function Frame({ children, reveal = false }: { children: ReactNode; reveal?: boolean }): ReactElement {
   return (
     <div className="grid min-h-svh bg-background lg:grid-cols-2">
       <main className="flex flex-col gap-4 p-6 md:p-10">
-        <div className="font-display font-semibold text-foreground">Book Buddha</div>
+        <div
+          className="flex items-center gap-ds-3 font-display text-[22px] leading-7 font-semibold text-foreground"
+          data-testid="auth-brand"
+        >
+          <LogoMark height={44} />
+          Book Buddha
+        </div>
         <div className="flex flex-1 items-center justify-center">
           <div className="w-full max-w-xs">{children}</div>
         </div>
       </main>
-      <div className="relative hidden bg-muted lg:block" aria-hidden="true" />
+      <div
+        className="relative hidden place-items-center overflow-hidden bg-surface-sunken lg:grid"
+        aria-hidden="true"
+        data-testid="auth-panel"
+      >
+        <LogoMark height={300} glow motion={reveal ? "reveal" : "none"} />
+      </div>
     </div>
   );
 }
@@ -386,7 +404,11 @@ export function AuthGate({ children }: { children: ReactNode }): ReactElement {
       <Frame>
         <FieldGroup>
           {error === null ? (
-            <p className="text-center text-sm text-muted-foreground">Checking this workspace…</p>
+            <>
+              {/* The panel's glow is the loader on wide screens; narrow screens get a small one here. */}
+              <BrandLoader variant="glow" label="Checking this workspace" size={64} className="lg:hidden" />
+              <p className="text-center text-sm text-muted-foreground">Checking this workspace…</p>
+            </>
           ) : (
             <>
               <FieldError className="text-center">{error}</FieldError>
@@ -445,7 +467,7 @@ export function AuthGate({ children }: { children: ReactNode }): ReactElement {
   };
 
   return (
-    <Frame>
+    <Frame reveal={isSetup}>
       <form key={phase} className="flex flex-col gap-6" onSubmit={(event) => void submit(event)}>
         <FieldGroup>
           <Heading title={title} />

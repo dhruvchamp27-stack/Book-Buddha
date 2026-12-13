@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactElement } from "react";
 import { ReportMoney } from "./customize/ReportMoney.js";
 import { useRegisterSections, useReportFormat } from "./customize/ReportFormatContext.js";
 import type { ExpandSignal } from "./types.js";
+import { BrandLoader } from "@/components/brand/BrandLoader";
 
 export interface ReportTableRow {
   /** Account code: shown as the account's NAME (from accountNames); also what a figure click reports. */
@@ -184,11 +185,7 @@ function SectionRows(props: {
 
 export function ReportSkeleton(): ReactElement {
   return (
-    <div role="status" aria-label="Loading the report" className="flex flex-col gap-ds-3">
-      {[0, 1, 2, 3, 4, 5].map((i) => (
-        <div key={i} className="h-5 animate-pulse rounded-sm bg-surface-sunken" style={{ width: `${90 - i * 8}%` }} />
-      ))}
-    </div>
+    <BrandLoader variant="breathe" label="Loading the report" size={56} className="py-ds-8" />
   );
 }
 

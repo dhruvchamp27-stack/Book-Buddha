@@ -28,6 +28,7 @@ import {
   TransfersIcon,
 } from "../ui/icons.js";
 import { FOCUS_RING } from "./BusinessSwitcher.js";
+import { LogoMark } from "@/components/brand/LogoMark";
 
 interface Item {
   label: string;
@@ -168,7 +169,7 @@ export function Sidebar({
       }`}
     >
       <div className={`flex items-center gap-3 ${collapsed ? "justify-center pb-1" : "px-2 pb-3 pt-1"}`}>
-        <img src="/brand/bookbuddha-lotus.svg" alt={collapsed ? "Book Buddha" : ""} className="size-8 shrink-0" />
+        <LogoMark height={32} alt={collapsed ? "Book Buddha" : ""} />
         {!collapsed && (
           <Tip whenTruncated label="Book Buddha">
             <span className="min-w-0 truncate text-[18px] font-bold leading-6 text-text">Book Buddha</span>

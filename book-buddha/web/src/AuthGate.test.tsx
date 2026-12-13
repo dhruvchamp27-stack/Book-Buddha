@@ -273,18 +273,40 @@ describe("AuthGate", () => {
     expect(screen.getByLabelText("Confirm password").getAttribute("aria-describedby")).toBeNull();
   });
 
-  it("the right-hand panel has no image and uses no old prototype classes", async () => {
+  it("the right-hand panel holds the still logo with its halo glow, hidden from screen readers", async () => {
     const { container } = render(
       <AuthGate>
         <p>x</p>
       </AuthGate>,
     );
     await screen.findByRole("heading", { name: "Sign in" });
-    const panel = container.querySelector('[aria-hidden="true"]');
-    expect(panel).not.toBeNull();
-    expect(panel?.querySelector("img")).toBeNull();
-    expect(panel?.childElementCount).toBe(0);
-    expect(container.querySelector("img")).toBeNull();
+    const panel = screen.getByTestId("auth-panel");
+    expect(panel.getAttribute("aria-hidden")).toBe("true");
+    expect(panel.querySelector("img")?.getAttribute("src")).toBe("/brand/book-buddha-logo.png");
+    expect(panel.querySelector('[data-testid="logo-glow"]')).not.toBeNull();
+    // Sign-in is not the first run: no arrival animation.
+    expect(panel.querySelector(".bb-reveal")).toBeNull();
     expect(container.querySelector(".bb-legacy")).toBeNull();
+  });
+
+  it("the top-left shows the logo beside the name; the logo adds no extra spoken name", async () => {
+    render(
+      <AuthGate>
+        <p>x</p>
+      </AuthGate>,
+    );
+    await screen.findByRole("heading", { name: "Sign in" });
+    const brand = screen.getByTestId("auth-brand");
+    expect(brand.textContent).toBe("Book Buddha");
+    const img = brand.querySelector("img");
+    expect(img?.getAttribute("src")).toBe("/brand/book-buddha-logo.png");
+    expect(img?.getAttribute("alt")).toBe("");
+  });
+
+  it("first run (setup): the panel logo arrives gently, once", async () => {
+    routes["/api/auth/status"] = { body: { configured: false, locked: false } };
+    renderGate();
+    await screen.findByLabelText("Confirm password");
+    expect(screen.getByTestId("auth-panel").querySelector(".bb-reveal")).not.toBeNull();
   });
 });

@@ -6,6 +6,7 @@ import { apiGet } from "../lib/api.js";
 import { SetupFrame } from "../screens/setup/SetupFrame.js";
 import { SetupWizard } from "../screens/setup/SetupWizard.js";
 import { useBusinessesQuery, useCompany, useCompanyQuery } from "./BusinessSwitcher.js";
+import { BrandLoader } from "@/components/brand/BrandLoader";
 
 /**
  * Between sign-in and the app: if the books are not set up yet, show the first-run wizard
@@ -84,7 +85,7 @@ export function SetupGate({
   if (loading) {
     return (
       <SetupFrame>
-        <p className="text-center text-sm text-muted-foreground">Checking your books…</p>
+        <BrandLoader variant="glow" label="Checking your books…" showLabel />
       </SetupFrame>
     );
   }
