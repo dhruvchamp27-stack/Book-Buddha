@@ -10,7 +10,8 @@
     "dev:web": "vite",
     "start:api": "node dist/api/main.js",
     "test": "vitest run --root .",
-    "test:watch": "vitest --root ."
+    "test:watch": "vitest --root .",
+    "test:story": "playwright test"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
