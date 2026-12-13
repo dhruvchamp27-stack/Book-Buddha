@@ -108,7 +108,7 @@ function Body({ source, close }: { source: OpeningCreditSource; close: () => voi
       <SheetHeader>
         <div className="flex flex-col gap-1">
           <SheetTitle>Use credit on a bill</SheetTitle>
-          <SheetDescription id="scuse-intro">{source.label} has {left} left. It can only be used on this supplier's bills.</SheetDescription>
+          <SheetDescription id="scuse-intro">{source.label} has {left} left.</SheetDescription>
         </div>
         <Button type="button" variant="ghost" size="sm" onClick={close} disabled={busy}>Close</Button>
       </SheetHeader>

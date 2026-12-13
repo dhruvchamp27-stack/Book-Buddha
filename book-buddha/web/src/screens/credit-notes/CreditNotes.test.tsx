@@ -226,9 +226,9 @@ describe("Credit note view", () => {
 });
 
 describe("Credit note list", () => {
-  it("explains itself when there are none and offers a new credit note", async () => {
+  it("offers a new credit note", async () => {
     mount([{ path: "/credit-notes", element: <CreditNoteListPage /> }], "/credit-notes");
-    expect(await screen.findByText(/A credit note records goods a customer returned/)).toBeTruthy();
+    expect((await screen.findAllByRole("button", { name: "New credit note" })).length).toBeGreaterThan(0);
     expect(screen.getAllByRole("button", { name: "New credit note" }).length).toBeGreaterThan(0);
   });
 
@@ -253,11 +253,12 @@ describe("Return goods and refund now", () => {
     return user;
   }
 
-  it("starts with no date and no account, and asks for them (nothing is sent)", async () => {
+  it("starts on today with no account, and asks for the rest (nothing is sent)", async () => {
     const user = openPanel();
     expect(await screen.findByText("Return goods and refund now", { selector: "h2" })).toBeTruthy();
     expect(screen.getByText("Invoice INV-002/25-26 (paid at the time)")).toBeTruthy();
-    expect((screen.getByLabelText(/^Date/) as HTMLInputElement).value).toBe("");
+    await waitFor(() => expect((screen.getByLabelText(/^Date/) as HTMLInputElement).value).toBe("24/11/25"));
+    await user.clear(screen.getByLabelText(/^Date/));
     expect((screen.getByLabelText(/^Refund from/) as HTMLSelectElement).value).toBe("");
     expect(screen.getByRole("option", { name: "Choose account" })).toBeTruthy();
     await screen.findByRole("textbox", { name: "Return quantity for Book" });

@@ -154,7 +154,7 @@ describe("Edit a bank account", () => {
     const name = await screen.findByLabelText("Account name");
     await waitFor(() => expect((name as HTMLInputElement).value).toBe("HDFC Current"));
     expect(screen.queryByLabelText("Kind")).toBeNull();
-    expect(screen.getByText(/cannot be changed after the account is created/)).toBeTruthy();
+    expect(screen.queryByText(/cannot be changed after the account is created/)).toBeNull();
     expect((screen.getByLabelText("IFSC (optional)") as HTMLInputElement).value).toBe("HDFC0001234");
     await user.clear(name);
     await user.type(name, "HDFC Main");

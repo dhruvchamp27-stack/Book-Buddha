@@ -112,11 +112,10 @@ describe("Quotation list", () => {
     expect(screen.getByRole("link", { name: "QUO-002/25-26" })).toBeTruthy();
   });
 
-  it("says what a quotation is when there are none", async () => {
+  it("shows a short empty state when there are none", async () => {
     rows = [];
     setup("/quotations");
     expect(await screen.findByText("No quotations yet")).toBeTruthy();
-    expect(screen.getByText("A quotation shows a customer the price before you invoice. It posts nothing to your books.")).toBeTruthy();
   });
 
   it("Convert asks first, calls the convert route with no body, then opens the new invoice", async () => {

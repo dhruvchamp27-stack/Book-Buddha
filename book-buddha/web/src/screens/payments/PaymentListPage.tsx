@@ -72,7 +72,6 @@ export function PaymentListPage(): ReactElement {
     body = (
       <div className="flex flex-col items-center gap-ds-2 p-ds-8 text-center">
         <h2 className="text-h2">No payments received yet</h2>
-        <p className="max-w-[420px] text-body text-text-muted">Money you receive against an invoice will be listed here.</p>
       </div>
     );
   } else if (shown.length === 0) {

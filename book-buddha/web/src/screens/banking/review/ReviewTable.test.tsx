@@ -175,6 +175,7 @@ describe("ReviewTable (Pending tab)", () => {
     await user.click(await within(row).findByRole("button", { name: "Match NEFT CR-RAMAN BOOKS" }));
     await waitFor(() => expect(sent("/match")).toHaveLength(1));
     expect(sent("/match")[0]?.body).toEqual({ journalLineIds: [77], confirm: true });
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Matched", expect.objectContaining({ duration: 8000 })));
   });
 
   it("picking a category enables Post; Post sends confirm true at once with one split of |amount|, then Undo calls the undo route", async () => {
@@ -358,10 +359,10 @@ describe("ReviewTable (Pending tab)", () => {
     expect(button.className).toContain("truncate");
   });
 
-  it("the subtitle on the Pending tab says the row's button posts and nothing posts by itself", async () => {
+  it("the Pending tab shows no standing subtitle", async () => {
     setup();
     await rowOf("CHGS INCL GST");
-    expect(screen.getByText("Bank lines from your statements. Pick a category or accept the match, then press the row's button. Nothing posts by itself.")).toBeTruthy();
+    expect(screen.queryByText(/Nothing posts by itself/)).toBeNull();
   });
 
   it("category choices are grouped by account type: money out lists Expenses first, money in lists Income first", async () => {

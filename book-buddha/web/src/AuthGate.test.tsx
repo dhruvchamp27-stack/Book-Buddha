@@ -67,6 +67,7 @@ describe("AuthGate", () => {
     await user.type(screen.getByLabelText("Confirm password"), "abc12345");
     await user.click(screen.getByRole("button", { name: "Create and sign in" }));
     expect(await screen.findByText("AAAA-BBBB-CCCC")).toBeTruthy();
+    expect(screen.getByText("Save this code. It's the only way back in if you forget your password.")).toBeTruthy();
     expect(screen.queryByText("The books")).toBeNull();
     await user.click(screen.getByRole("button", { name: "I have written it down" }));
     expect(await screen.findByText("The books")).toBeTruthy();

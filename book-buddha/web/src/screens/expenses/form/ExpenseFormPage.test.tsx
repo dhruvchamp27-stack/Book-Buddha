@@ -117,9 +117,9 @@ async function fillExp001(user: ReturnType<typeof userEvent.setup>) {
 const writes = (): Call[] => calls.filter((c) => c.method !== "GET" && c.path !== "/expenses/preview");
 
 describe("Expense form", () => {
-  it("has one action button, Save and post, and the receipt hint under Expense no.", async () => {
+  it("has one action button, Save and post, and no hint under Expense no.", async () => {
     await ready();
-    expect(screen.getByText("The number on the receipt or your own reference")).toBeTruthy();
+    expect(screen.queryByText("The number on the receipt or your own reference")).toBeNull();
     expect(screen.queryByRole("button", { name: /save draft/i })).toBeNull();
     expect(screen.getByRole("button", { name: "Save and post" })).toBeTruthy();
     expect(within(screen.getByLabelText(/^Supplier/)).queryByText("Old Supplier")).toBeNull();

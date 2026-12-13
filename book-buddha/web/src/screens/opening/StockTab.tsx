@@ -228,7 +228,7 @@ export function StockTab({
 
   return (
     <div className="flex min-w-0 flex-col gap-ds-6">
-      <SectionCard title="Books and items on hand" hint="Pick each item and type how many you had, and what each one cost, on the opening date.">
+      <SectionCard title="Books and items on hand">
         {!dateReady && (
           <p role="status" className="rounded-md border border-border bg-surface-sunken px-ds-4 py-ds-3 text-body">
             Set the opening date above first.
@@ -325,11 +325,6 @@ export function StockTab({
                 Add row
               </Button>
             </div>
-            <p className="border-t border-border pt-ds-4 text-body text-text-muted">
-              {dateReady
-                ? "This adds the stock to Inventory and the same amount to Opening Balance Equity, dated the opening date above."
-                : "This adds the stock to Inventory and the same amount to Opening Balance Equity, dated the opening date."}
-            </p>
             <div className="flex justify-end">
               <Button type="button" onClick={save} disabled={writer.busy || !dateReady} className="min-w-[96px]">
                 {writer.busy ? "Saving…" : "Save opening stock"}
@@ -340,7 +335,6 @@ export function StockTab({
       </SectionCard>
 
       <SectionCard title="Recorded opening stock">
-        <p className="text-small text-text-muted">Shows opening stock recorded for all businesses.</p>
         {movements.isPending ? (
           <p role="status" className="text-body text-text-muted">
             Loading opening stock…

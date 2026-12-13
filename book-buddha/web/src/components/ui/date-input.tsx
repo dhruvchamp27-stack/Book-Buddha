@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactElement } from "react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 import { Input } from "@/components/ui/input";
 import { formatDateShort, parseDateEntry } from "../../lib/date-entry.js";
 
@@ -21,6 +21,8 @@ export function DateInput(props: {
 }): ReactElement {
   const { id, value, onChange, today, min, max } = props;
   const [text, setText] = useState(formatDateShort(value));
+  // A click that gives the box focus selects what is in it, so typing replaces it instead of adding to it.
+  const justFocused = useRef(false);
   const [own, setOwn] = useState<string | undefined>(undefined);
 
   // Follow outside changes (a form reset, a loaded record) without fighting what is being typed.
@@ -63,6 +65,14 @@ export function DateInput(props: {
         aria-required={props.required === true ? true : undefined}
         aria-invalid={shown !== undefined}
         aria-describedby={describedBy === "" ? undefined : describedBy}
+        onFocus={(e) => {
+          justFocused.current = true;
+          e.currentTarget.select();
+        }}
+        onMouseUp={(e) => {
+          if (justFocused.current) e.preventDefault();
+          justFocused.current = false;
+        }}
         onChange={(e) => {
           setText(e.target.value);
           setOwn(undefined);

@@ -41,10 +41,6 @@ export function BillFirstTimeEmpty({ onNew }: { onNew: () => void }): ReactEleme
   return (
     <div className="mx-auto flex max-w-[520px] flex-col items-center gap-ds-4 px-ds-4 py-ds-8 text-center">
       <h2 className="text-h2">No bills yet</h2>
-      <p className="text-body text-text-muted">
-        Bills you receive from suppliers will appear here, with what you have paid and what you still owe. A bill needs a
-        supplier and at least one item, and you can add both while you enter it.
-      </p>
       <button
         type="button"
         onClick={onNew}

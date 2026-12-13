@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactElement } from "react";
 import { AmountBox } from "@/components/ui/amount-box";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MoneyText } from "@/components/ui/money-text";
 import { formatDateShort } from "../../../lib/date-entry.js";
 import { formatRupees, parseRupees } from "../../../lib/format.js";
@@ -60,15 +60,10 @@ export function MatchDialog(props: {
       <DialogContent className="flex max-h-[90vh] w-[min(880px,calc(100%-32px))] flex-col gap-0 overflow-hidden p-0">
         <DialogHeader className="px-ds-6 pt-ds-6 pb-ds-3">
           <DialogTitle>Find other matches</DialogTitle>
-          <DialogDescription>
-            Tick the {line.amountPaise > 0 ? "invoices" : "bills"} this {line.amountPaise > 0 ? "money in" : "money out"} pays and say how much goes to each. Match is available when the difference reaches zero.
-          </DialogDescription>
         </DialogHeader>
         <div className="flex-1 overflow-y-auto px-ds-6 pb-ds-4">
           {documents.length === 0 ? (
-            <p className="text-body text-text-muted">
-              No open {line.amountPaise > 0 ? "invoices" : "bills"} to match. Money coming in can only be matched to invoices, and money going out to bills.
-            </p>
+            <p className="text-body text-text-muted">No open {line.amountPaise > 0 ? "invoices" : "bills"}.</p>
           ) : (
             <ul className="m-0 flex list-none flex-col gap-ds-2 p-0">
               {documents.map((d) => {

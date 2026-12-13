@@ -105,6 +105,9 @@ function renderAt(path: string): QueryClient {
 
 const panel = async (): Promise<HTMLElement> => screen.findByRole("dialog", { name: "Receive payment" });
 const amountBox = (p: HTMLElement): HTMLInputElement => within(p).getByLabelText("Amount") as HTMLInputElement;
+const accountBox = (p: HTMLElement): HTMLSelectElement => within(p).getByLabelText(/^Received into/) as HTMLSelectElement;
+/** The account is never suggested, so a test that wants to save picks one first. */
+const pickCash = async (p: HTMLElement): Promise<void> => userEvent.selectOptions(accountBox(p), "CASH");
 const save = (p: HTMLElement): HTMLElement => within(p).getByRole("button", { name: /Save payment|Saving/ });
 
 async function openPanel(): Promise<HTMLElement> {
@@ -123,9 +126,16 @@ describe("Receive payment panel", () => {
     expect(within(p).getByRole("status").textContent).toBe("INV-004/25-26 · Sunrise Public School · Balance due ₹5,000.00");
     await waitFor(() => expect(amountBox(p).value).toBe("5,000.00"));
     expect((within(p).getByLabelText(/^Date/) as HTMLInputElement).value).toBe("24/11/25");
-    expect((within(p).getByLabelText("Received into") as HTMLSelectElement).value).toBe("CASH");
+    expect(accountBox(p).value).toBe("");
     expect(within(p).getByRole("option", { name: "Not stated" })).toBeTruthy();
     expect(within(p).queryByText(/discount/i)).toBeNull();
+  });
+
+  it("makes you choose the account: nothing is sent until one is picked", async () => {
+    const p = await openPanel();
+    await userEvent.click(save(p));
+    expect(await within(p).findByText("Choose the account the money was received into.")).toBeTruthy();
+    expect(posts).toHaveLength(0);
   });
 
   it("/invoices/:id/pay opens the panel directly", async () => {
@@ -141,6 +151,7 @@ describe("Receive payment panel", () => {
     await userEvent.type(amountBox(p), "100.50");
     await userEvent.selectOptions(within(p).getByLabelText("Method"), "UPI");
     await userEvent.type(within(p).getByLabelText("Reference"), "UTR1");
+    await pickCash(p);
     await userEvent.click(save(p));
     await waitFor(() => expect(posts).toHaveLength(1));
     expect(posts[0]).toEqual({
@@ -154,6 +165,7 @@ describe("Receive payment panel", () => {
 
   it("says Paid after a full payment", async () => {
     const p = await openPanel();
+    await pickCash(p);
     await userEvent.click(save(p));
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("₹5,000.00 received. INV-004/25-26 is now Paid."));
     expect(posts[0]?.body).toEqual({ amountPaise: 500000, paidOn: "2025-11-24", moneyAccount: "CASH" });
@@ -170,6 +182,7 @@ describe("Receive payment panel", () => {
     postReplies = [{ status: 400, body: { message: "Payment cannot exceed the balance due." } }];
     await userEvent.clear(amountBox(p));
     await userEvent.type(amountBox(p), "4000");
+    await pickCash(p);
     await userEvent.click(save(p));
     expect((await within(p).findByRole("alert")).textContent).toBe("Payment cannot exceed the balance due.");
     expect(toast.success).not.toHaveBeenCalled();
@@ -178,6 +191,7 @@ describe("Receive payment panel", () => {
   it("asks once on CONFIRMATION_REQUIRED, then retries with the flag", async () => {
     postReplies = [{ status: 409, body: CONFIRM }, { status: 201, body: {} }];
     const p = await openPanel();
+    await pickCash(p);
     await userEvent.click(save(p));
     const ask = await screen.findByRole("dialog", { name: "Post with this date?" });
     expect(posts).toHaveLength(1);

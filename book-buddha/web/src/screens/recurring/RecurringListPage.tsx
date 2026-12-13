@@ -154,7 +154,6 @@ export function RecurringListPage(): ReactElement {
           <Button onClick={() => void navigate("/recurring/new")}>New template</Button>
         </div>
       </header>
-      <p className="text-body text-text-muted">Invoices made this way are drafts. You issue them.</p>
 
       {error !== undefined && <p role="alert" className="rounded-md border border-danger bg-danger-tint px-ds-4 py-ds-2 text-body text-danger">{error}</p>}
       {result !== null && <ResultPanel result={result} customerName={customerName} templates={rows} onClose={() => setResult(null)} />}

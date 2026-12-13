@@ -35,7 +35,6 @@ export function CustomerCreditsPanel(): ReactElement {
     <div className="flex min-w-0 flex-col gap-ds-4">
       <div className="flex flex-col gap-1">
         <h1 className="text-h1">{name === undefined ? "Customer credits" : `Credits for ${name}`}</h1>
-        <p className="text-body text-text-muted">Credit available: see each credit below. A credit never moves cash until it is refunded.</p>
       </div>
       <div className="flex items-center gap-ds-2">
         <Checkbox id="credits-all" checked={all} onCheckedChange={(v) => setAll(v === true)} />

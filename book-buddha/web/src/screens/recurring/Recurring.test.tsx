@@ -123,7 +123,6 @@ describe("Recurring list", () => {
     expect(within(table).getAllByText("01/11/25")).toHaveLength(2);
     expect(within(table).getByText("31/03/26")).toBeTruthy();
     expect(within(table).getByText("No end")).toBeTruthy();
-    expect(screen.getByText("Invoices made this way are drafts. You issue them.")).toBeTruthy();
   });
 
   it("explains what a template is when there are none", async () => {
@@ -223,7 +222,6 @@ describe("Template page", () => {
   it("shows the schedule, the lines with server totals and the no-edit note", async () => {
     setup("/recurring/t1");
     expect(await screen.findByRole("heading", { name: "Sunrise School" })).toBeTruthy();
-    expect(screen.getByText(/stop this template and make a new one/)).toBeTruthy();
     expect(screen.getByText("Monthly fee")).toBeTruthy();
     await waitFor(() => expect(screen.getAllByText("6,000.00").length).toBeGreaterThan(0));
     expect(screen.getByText(/Next run: 01\/11\/25\. After that: 01\/12\/25, 01\/01\/26\./)).toBeTruthy();

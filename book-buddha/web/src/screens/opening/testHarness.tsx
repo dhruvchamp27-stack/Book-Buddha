@@ -20,6 +20,7 @@ export interface FakeOpening {
   failLists: boolean;
   /** GET /customers and /suppliers answer an empty list. */
   noParties: boolean;
+  secondBusiness: boolean;
   /** Refusals for a write, keyed "METHOD /path", used one at a time and then gone. */
   refuse: Record<string, Array<{ status: number; body: Record<string, unknown> }>>;
 }
@@ -52,6 +53,7 @@ export function newFake(): FakeOpening {
     },
     failLists: false,
     noParties: false,
+    secondBusiness: false,
     refuse: {},
   };
 }
@@ -71,7 +73,7 @@ export function installFake(fake: FakeOpening): void {
       fake.calls.push({ method, path: path + url.search, body });
       if (method === "GET") {
         if (path === "/companies") return json([{ id: "co1", name: "Lotus Books", accountingBasis: "ACCRUAL" }]);
-        if (path === "/businesses") return json([{ id: "b1", companyId: "co1", name: "Lotus Book Fairs" }]);
+        if (path === "/businesses") return json([{ id: "b1", companyId: "co1", name: "Lotus Book Fairs" }, ...(fake.secondBusiness ? [{ id: "b2", companyId: "co1", name: "Lotus Stationers" }] : [])]);
         if (path === "/accounts") return json(CHART);
         if (path === "/customers") return json(fake.noParties ? [] : [
           { id: "c1", companyId: "co1", name: "Sunrise School", active: true },

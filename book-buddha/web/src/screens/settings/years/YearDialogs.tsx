@@ -115,10 +115,9 @@ export function AddYearDialog(props: { businessId: string; years: readonly Finan
 
   return (
     <Dialog open onOpenChange={(o) => { if (!o && !create.isPending) props.onClose(); }}>
-      <DialogContent>
+      <DialogContent aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>Add next financial year</DialogTitle>
-          <DialogDescription>It starts the day after your last year ends and runs for twelve months. Change the dates if yours differ.</DialogDescription>
         </DialogHeader>
         {error !== undefined && <p role="alert" className={errorBox}>{error}</p>}
         <form className="flex flex-col gap-ds-4" onSubmit={(e) => { e.preventDefault(); void save(); }}>

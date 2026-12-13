@@ -96,7 +96,6 @@ function Register({ code }: { code: string }): ReactElement {
             Bank accounts
           </Link>
           <h1 className="truncate text-h1">{name}</h1>
-          <p className="text-body text-text-muted">Register: every entry in this account, oldest first.</p>
         </div>
         <div className="flex items-center gap-ds-2">
           <Button asChild variant="outline">

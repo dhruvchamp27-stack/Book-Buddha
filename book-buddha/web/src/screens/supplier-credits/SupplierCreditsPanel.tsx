@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { MoneyText } from "@/components/ui/money-text";
-import { Sheet, SheetBody, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetBody, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useBusinesses, useCurrentBusiness } from "../../app/BusinessSwitcher.js";
 import { formatDateShort } from "../../lib/date-entry.js";
 import { formatRupees } from "../../lib/format.js";
@@ -45,7 +45,7 @@ export function SupplierCreditsPanel(props: {
 }): ReactElement {
   return (
     <Sheet open={props.open} onOpenChange={props.onOpenChange}>
-      <SheetContent aria-describedby="sc-intro" className="sm:max-w-[760px]">
+      <SheetContent aria-describedby={undefined} className="sm:max-w-[760px]">
         <Body supplierId={props.supplierId} supplierName={props.supplierName} close={() => props.onOpenChange(false)} />
       </SheetContent>
     </Sheet>
@@ -72,10 +72,7 @@ function Body({ supplierId, supplierName, close }: { supplierId: string; supplie
   return (
     <>
       <SheetHeader>
-        <div className="flex flex-col gap-1">
-          <SheetTitle>{name === undefined ? "Supplier credits" : `Credits from ${name}`}</SheetTitle>
-          <SheetDescription id="sc-intro">Credit available: see each credit below. A credit never moves cash until the supplier refunds it.</SheetDescription>
-        </div>
+        <SheetTitle>{name === undefined ? "Supplier credits" : `Credits from ${name}`}</SheetTitle>
         <Button type="button" variant="ghost" size="sm" onClick={close}>Close</Button>
       </SheetHeader>
       <SheetBody className="flex min-w-0 flex-col gap-ds-4">

@@ -38,9 +38,6 @@ export function ItemFirstTimeEmpty({ onNew }: { onNew: () => void }): ReactEleme
   return (
     <div className="mx-auto flex max-w-[520px] flex-col items-center gap-ds-4 px-ds-4 py-ds-8 text-center">
       <h2 className="text-h2">No items yet</h2>
-      <p className="text-body text-text-muted">
-        Items are the books and products you sell. Add one and you can put it on an invoice.
-      </p>
       <button
         type="button"
         onClick={onNew}

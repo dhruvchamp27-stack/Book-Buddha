@@ -120,13 +120,13 @@ const BASE_REPORTS: readonly ReportDef[] = [
   def("receivables", "Open Invoices", "Every unpaid invoice and how much of it is still due.", "Who owes you", "/reports/receivables", "asAt", { ...BIZ_PROJECT, customer: true }, "receivables", false),
   def("receivables-ageing", "Receivables Ageing", "How late your customers are: 0-30, 31-60, 61-90 and over 90 days.", "Who owes you", "/reports/receivables-ageing", "asAt", { ...BIZ, customer: true }, "receivables-ageing", true),
   def("collections", "Collections", "Who owes you money and how long it has been outstanding.", "Who owes you", "/reports/collections", "asAt", { ...BIZ_PROJECT, customer: true }, "collections", true),
-  def("customer-statement", "Customer Statement", "One customer's invoices and payments. Pick the customer first.", "Who owes you", "/reports/customer-statement", "party+period", { ...BIZ_PROJECT, customer: true }, "customer-statement", true, { partyKind: "customer" }),
+  def("customer-statement", "Customer Statement", "One customer's invoices and payments. Pick the customer first.", "Who owes you", "/reports/customer-statement", "party+period", BIZ_PROJECT, "customer-statement", true, { partyKind: "customer" }),
 
   // What you owe
   def("supplier-balance-detail", "Supplier Balance Detail", "What you owe each supplier, bill by bill.", "What you owe", "/reports/supplier-balance-detail", "asAt", { ...BIZ, supplier: true }, "supplier-balance-detail", true),
   def("payables", "Open Bills", "Every unpaid supplier bill and how much is still due.", "What you owe", "/reports/payables", "asAt", { ...BIZ, supplier: true }, "payables", false),
   def("payables-ageing", "Payables Ageing", "How overdue your bills are: 0-30, 31-60, 61-90 and over 90 days.", "What you owe", "/reports/payables-ageing", "asAt", { ...BIZ, supplier: true }, "payables-ageing", true),
-  def("supplier-statement", "Supplier Statement", "One supplier's bills and payments. Pick the supplier first.", "What you owe", "/reports/supplier-statement", "party+period", { ...NONE, supplier: true }, "supplier-statement", true, { partyKind: "supplier" }),
+  def("supplier-statement", "Supplier Statement", "One supplier's bills and payments. Pick the supplier first.", "What you owe", "/reports/supplier-statement", "party+period", NONE, "supplier-statement", true, { partyKind: "supplier" }),
 
   // Sales
   def("sales-by-customer", "Sales by Customer", "How much you sold to each customer.", "Sales", "/reports/sales-by-customer", "period", SALES, "sales-by-customer", false),

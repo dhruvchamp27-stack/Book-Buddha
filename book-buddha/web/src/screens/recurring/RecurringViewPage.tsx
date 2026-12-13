@@ -87,7 +87,6 @@ export function RecurringViewPage(): ReactElement {
           {t.active && <Button variant="outline" disabled={busy} onClick={() => setConfirming(true)}>Stop</Button>}
         </div>
       </header>
-      <p className="text-body text-text-muted">Invoices made this way are drafts. You issue them. To change the customer or lines, stop this template and make a new one.</p>
       {error !== undefined && <p role="alert" className="rounded-md border border-danger bg-danger-tint px-ds-4 py-ds-2 text-body text-danger">{error}</p>}
 
       <section aria-label="Schedule" className="flex flex-col gap-ds-2 rounded-md border border-border p-ds-4">

@@ -38,9 +38,6 @@ export function CustomerFirstTimeEmpty({ onNew }: { onNew: () => void }): ReactE
   return (
     <div className="mx-auto flex max-w-[520px] flex-col items-center gap-ds-4 px-ds-4 py-ds-8 text-center">
       <h2 className="text-h2">No customers yet</h2>
-      <p className="text-body text-text-muted">
-        Customers are the schools, libraries and people you sell to. Add one and you can raise invoices for them.
-      </p>
       <button
         type="button"
         onClick={onNew}

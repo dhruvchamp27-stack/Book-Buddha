@@ -192,15 +192,15 @@ function Editor(props: { bill: BillForReturn; returns: PurchaseReturn[]; today: 
         </p>
       )}
 
-      <p role="status" className="m-0 rounded-md bg-surface-sunken px-ds-4 py-ds-3 text-body">
-        {previewRefusal !== undefined ? (
-          <span className="text-danger">{previewRefusal}</span>
-        ) : wanted !== null && settled === wanted && preview.data !== undefined ? (
-          effectWords(preview.data, supplier ?? "the supplier")
-        ) : (
-          <>This reduces what you owe {supplier ?? "the supplier"}. The exact amount, with GST, is worked out by the server when you save and post, and is shown on the next screen.</>
-        )}
-      </p>
+      {(previewRefusal !== undefined || (wanted !== null && settled === wanted && preview.data !== undefined)) && (
+        <p role="status" className="m-0 rounded-md bg-surface-sunken px-ds-4 py-ds-3 text-body">
+          {previewRefusal !== undefined ? (
+            <span className="text-danger">{previewRefusal}</span>
+          ) : preview.data !== undefined ? (
+            effectWords(preview.data, supplier ?? "the supplier")
+          ) : null}
+        </p>
+      )}
 
       <StickyActionBar start={<Button type="button" variant="ghost" onClick={() => void navigate(`/bills/${bill.id}`)}>Cancel</Button>}>
         <Button type="button" disabled={busy} className="min-w-[150px]" onClick={() => void submit()}>

@@ -72,7 +72,6 @@ function Review({ code }: { code: string }): ReactElement {
           Bank accounts
         </Link>
         <h1 className="truncate text-h1">{name}</h1>
-        <p className="text-body text-text-muted">Bank lines from your statements. Pick a category or accept the match, then press the row's button. Nothing posts by itself.</p>
       </div>
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)}>

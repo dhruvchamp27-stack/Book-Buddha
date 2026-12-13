@@ -53,7 +53,6 @@ function BankAccountsHome(): ReactElement {
     body = (
       <div className="mx-auto flex max-w-[520px] flex-col items-center gap-ds-4 px-ds-4 py-ds-8 text-center">
         <h2 className="text-h2">No bank accounts yet</h2>
-        <p className="text-body text-text-muted">Add a bank account first, then come back here to import its statement and check it against your books.</p>
         <Link to={BANK_SETUP_PATH} className={`inline-flex h-9 items-center rounded-md bg-primary px-ds-4 text-body-medium text-primary-contrast shadow-sm hover:bg-primary-hover ${FOCUS_RING}`}>
           Add a bank account
         </Link>

@@ -1,7 +1,7 @@
 import { useState, type ReactElement } from "react";
 import { useNavigate } from "react-router";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select } from "@/components/ui/select";
 import { useCurrentBusiness } from "../../app/BusinessSwitcher.js";
 import { useCustomerNames } from "../invoices/api.js";
@@ -16,10 +16,9 @@ export function InvoicePickerDialog(props: { open: boolean; onOpenChange: (open:
   const [chosen, setChosen] = useState("");
   return (
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
-      <DialogContent>
+      <DialogContent aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>Which invoice is this against?</DialogTitle>
-          <DialogDescription>Only issued invoices can have a credit note.</DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-1">
           <label htmlFor="cn-pick-invoice" className="text-small text-text-muted">Invoice</label>

@@ -66,10 +66,9 @@ export function usePostingConfirm(): {
 
   const dialog = (
     <Dialog open={ask !== null} onOpenChange={(o) => { if (!o) settle(null) }}>
-      <DialogContent>
+      <DialogContent aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>Post with this date?</DialogTitle>
-          <DialogDescription>Tick each line to confirm you meant it. Nothing is posted until you do.</DialogDescription>
         </DialogHeader>
         <div className="grid gap-ds-2">
           {ask?.needs.map((n) => {

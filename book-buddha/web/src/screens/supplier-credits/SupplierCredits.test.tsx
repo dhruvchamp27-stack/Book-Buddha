@@ -188,12 +188,13 @@ describe("Undo a use", () => {
 });
 
 describe("Refund received from the supplier", () => {
-  it("starts with no date and no account, refuses to send until chosen, then posts the chosen account", async () => {
+  it("starts on today with no account, refuses to send until chosen, refuses to send until chosen, then posts the chosen account", async () => {
     fake.credits = [OPENING_ROW];
     const user = mount();
     await user.click(await screen.findByRole("button", { name: "Refund Opening credit" }));
     expect(await screen.findByText("Refund ₹500.01 from Opening credit", { selector: "h2" })).toBeTruthy();
-    expect((screen.getByLabelText(/^Date/) as HTMLInputElement).value).toBe("");
+    await waitFor(() => expect((screen.getByLabelText(/^Date/) as HTMLInputElement).value).toBe("24/11/25"));
+    await user.clear(screen.getByLabelText(/^Date/));
     expect((screen.getByLabelText(/^Received into/) as HTMLSelectElement).value).toBe("");
     await user.type(screen.getByLabelText("Amount"), "600");
     await user.click(screen.getByRole("button", { name: "Record refund" }));

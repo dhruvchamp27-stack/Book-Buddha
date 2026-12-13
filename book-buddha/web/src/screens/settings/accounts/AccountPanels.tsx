@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { Sheet, SheetBody, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetBody, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { messageOf, useCreateAccount, useRenameAccount, type AccountType, type ChartAccountRow } from "../api.js";
 
 export const TYPE_ORDER: readonly AccountType[] = ["INCOME", "EXPENSE", "ASSET", "LIABILITY", "EQUITY"];
@@ -76,15 +76,12 @@ export function AddAccountPanel(props: { companyId: string; accounts: readonly C
   return (
     <Sheet open onOpenChange={() => undefined}>
       <SheetContent
-        aria-describedby="account-form-intro"
+        aria-describedby={undefined}
         onEscapeKeyDown={(e) => { e.preventDefault(); requestClose(); }}
         onInteractOutside={(e) => { e.preventDefault(); requestClose(); }}
       >
         <SheetHeader>
-          <div className="flex flex-col gap-1">
-            <SheetTitle>Add account</SheetTitle>
-            <SheetDescription id="account-form-intro">A new line in your chart of accounts.</SheetDescription>
-          </div>
+          <SheetTitle>Add account</SheetTitle>
           <Button type="button" variant="ghost" size="sm" onClick={requestClose} disabled={busy}>Close</Button>
         </SheetHeader>
         <SheetBody className="flex flex-col gap-ds-4">

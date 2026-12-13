@@ -77,7 +77,6 @@ export function ReconcileReportPage(): ReactElement {
 
       <section aria-labelledby="rep-uncleared" className="flex flex-col gap-ds-2">
         <h2 id="rep-uncleared" className="text-h2">Not cleared ({r.unclearedLines.length})</h2>
-        <p className="text-small text-text-muted">Lines dated on or before the statement end date that were still not on a statement when this was finished.</p>
         <div className="overflow-hidden rounded-md border border-border bg-surface shadow-md">
           <LinesTable caption="Lines not cleared when this was finished" lines={r.unclearedLines} empty="Every line up to the statement date was cleared." />
         </div>
@@ -86,7 +85,6 @@ export function ReconcileReportPage(): ReactElement {
       {r.changedAfterFinishing.length > 0 && (
         <section aria-labelledby="rep-changed" className="flex flex-col gap-ds-2">
           <h2 id="rep-changed" className="text-h2">Changed after finishing ({r.changedAfterFinishing.length})</h2>
-          <p className="text-small text-text-muted">Entries added or cancelled since this was finished. The cleared figures above did not change.</p>
           <div className="overflow-hidden rounded-md border border-border bg-surface shadow-md">
             <LinesTable
               caption="Changes after this reconciliation was finished"

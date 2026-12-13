@@ -28,6 +28,15 @@ describe("DateInput", () => {
     expect(box().value).toBe("22/10/25");
     expect(latest).toBe("2025-10-22");
   });
+  it("clicking a filled box selects its text so typing replaces it", async () => {
+    const user = userEvent.setup();
+    render(<Harness initial="2025-10-31" />);
+    await user.click(box());
+    await user.keyboard("011125");
+    expect(box().value).toBe("011125");
+    await user.tab();
+    expect(box().value).toBe("01/11/25");
+  });
   it("T gives today and M the first of the month", async () => {
     const user = userEvent.setup();
     render(<Harness />);

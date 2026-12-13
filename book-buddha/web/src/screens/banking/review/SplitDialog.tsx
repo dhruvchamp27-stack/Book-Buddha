@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactElement } from "react";
 import { AmountBox } from "@/components/ui/amount-box";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { FOCUS_RING } from "../../../app/BusinessSwitcher.js";
@@ -37,6 +37,8 @@ export function SplitDialog(props: {
 }): ReactElement {
   const { line, categories } = props;
   const [rows, setRows] = useState<Row[]>(() => [blank(props.firstAccount), blank()]);
+  // An amount error only shows once that amount box was typed in.
+  const [touched, setTouched] = useState<Set<number>>(() => new Set());
 
   const update = (key: number, patch: Partial<Row>): void => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
 
@@ -79,9 +81,6 @@ export function SplitDialog(props: {
       <DialogContent className="flex max-h-[90vh] w-[min(880px,calc(100%-32px))] flex-col gap-0 overflow-hidden p-0">
         <DialogHeader className="px-ds-6 pt-ds-6 pb-ds-3">
           <DialogTitle>Split this bank line</DialogTitle>
-          <DialogDescription>
-            Share the bank amount between accounts, for example Printing and GST. Post is available when the difference reaches zero.
-          </DialogDescription>
         </DialogHeader>
         <div className="flex-1 overflow-y-auto px-ds-6 pb-ds-4">
           <ul className="m-0 flex list-none flex-col gap-ds-3 p-0">
@@ -96,7 +95,7 @@ export function SplitDialog(props: {
                       {categories.map((a) => <option key={a.code} value={a.code}>{a.name}</option>)}
                     </Select>
                   </div>
-                  <AmountBox id={`split-amount-${r.key}`} label="Amount" accessibleName={`Amount for line ${i + 1}`} value={r.amount} onChange={(v) => update(r.key, { amount: v })} {...(problem !== undefined && r.accountCode !== "" ? { error: problem } : {})} />
+                  <AmountBox id={`split-amount-${r.key}`} label="Amount" accessibleName={`Amount for line ${i + 1}`} value={r.amount} onChange={(v) => { setTouched((t) => new Set(t).add(r.key)); update(r.key, { amount: v }); }} {...(problem !== undefined && r.accountCode !== "" && touched.has(r.key) ? { error: problem } : {})} />
                   <div className="flex min-w-[160px] flex-[2_1_160px] flex-col gap-1">
                     <label htmlFor={`split-desc-${r.key}`} className="text-small text-text-muted">Description (optional)</label>
                     <Input id={`split-desc-${r.key}`} value={r.description} onChange={(e) => update(r.key, { description: e.target.value })} />

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type DragEvent, type ReactElement } from "react";
+import { useEffect, useRef, useState, type DragEvent, type ReactElement } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -62,7 +62,6 @@ export function StatementImportPage(): ReactElement {
   const heading = useRef<HTMLHeadingElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
-  const hintId = useId();
 
   const inspect = useInspect();
   const preview = usePreview();
@@ -152,7 +151,6 @@ export function StatementImportPage(): ReactElement {
         <p className="text-small text-text-muted">Import bank transactions · {accountName}</p>
         <h1 ref={heading} tabIndex={-1} className="text-h1 outline-none">{titles[step]}</h1>
         <Steps step={step} />
-        {step < 4 && <p className="text-small text-text-muted">Nothing is saved until you choose Import. Lines you import wait in the review list; none reaches your books by itself.</p>}
       </header>
 
       {problem !== undefined && <p role="alert" className="rounded-md border border-danger bg-danger-tint px-ds-4 py-ds-2 text-body text-danger">{problem}</p>}
@@ -168,11 +166,10 @@ export function StatementImportPage(): ReactElement {
           >
             <UploadIcon size={20} />
             <p className="text-body">Drag your bank statement here, or</p>
-            <Button type="button" variant="outline" disabled={busy} aria-describedby={hintId} onClick={() => input.current?.click()}>
+            <Button type="button" variant="outline" disabled={busy} onClick={() => input.current?.click()}>
               {busy ? "Reading the file…" : "Choose a file"}
             </Button>
             <input ref={input} type="file" accept=".csv,.xlsx" aria-label="Bank statement file" tabIndex={-1} className="sr-only" onChange={(e) => void take(e.target.files)} />
-            <p id={hintId} className="text-small text-text-muted">A CSV or Excel (.xlsx) file, up to 14 MB. Most banks let you download one from net banking.</p>
           </div>
           {file !== null && inspection !== null && (
             <p role="status" className="text-body">
@@ -228,7 +225,7 @@ function EarlierImports({ companyId, code }: { companyId: string | null; code: s
     <section aria-labelledby="earlier-imports" className="flex flex-col gap-ds-2">
       <h2 id="earlier-imports" className="text-h2">Earlier imports</h2>
       {q.data.length === 0 ? (
-        <p className="text-body text-text-muted">Nothing has been imported into this account yet.</p>
+        <p className="text-body text-text-muted">Nothing imported yet.</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="min-w-full border-collapse">

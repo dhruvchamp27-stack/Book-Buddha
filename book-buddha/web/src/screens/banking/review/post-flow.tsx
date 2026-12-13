@@ -1,6 +1,6 @@
 import { useState, type ReactElement, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { MoneyText } from "@/components/ui/money-text";
 import { usePostingConfirm } from "@/components/ui/posting-confirm";
 import { formatDateShort } from "../../../lib/date-entry.js";
@@ -59,7 +59,6 @@ export function PostConfirmDialog(props: {
       <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{props.title}</DialogTitle>
-          <DialogDescription>Nothing is posted until you confirm. This is what will be recorded.</DialogDescription>
         </DialogHeader>
         {backdated && (
           <p role="alert" className="rounded-md border border-warning bg-warning-tint p-ds-3 text-body" data-testid="backdated-question">

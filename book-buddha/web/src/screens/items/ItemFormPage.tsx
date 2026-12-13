@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { FOCUS_RING, useCurrentBusiness } from "../../app/BusinessSwitcher.js";
 import { formatRupees, parseRupees } from "../../lib/format.js";
-import { Chip, NotTrackedPanel, PANEL, StockHelpPanel, StockSummary } from "./StockSummary.js";
+import { Chip, NotTrackedPanel, PANEL, StockSummary } from "./StockSummary.js";
 import {
   createItem,
   DEFAULT_UNIT,
@@ -57,7 +57,7 @@ function initialValues(existing: ItemRow | undefined): Values {
     mrp: paiseToInput(existing?.mrpPaise),
     barcode: existing?.barcode ?? "",
     reorder: existing?.reorderThreshold === null || existing?.reorderThreshold === undefined ? "" : String(existing.reorderThreshold),
-    trackStock: existing?.trackStock ?? false,
+    trackStock: existing?.trackStock ?? true,
   };
 }
 
@@ -533,9 +533,7 @@ export function ItemForm({
                 <FieldLabel htmlFor="item-track-stock">Track stock</FieldLabel>
               </div>
               <FieldDescription id="item-track-stock-hint">
-                {existing !== undefined
-                  ? "Track stock is set when the item is created and cannot be changed here."
-                  : "Turn this on to count how many you have. It is set now and cannot be changed later."}
+                Can't be changed later.
               </FieldDescription>
             </Field>
             <TextField
@@ -549,12 +547,11 @@ export function ItemForm({
               onChange={(v) => set("reorder", v)}
               error={err("reorder")}
             />
-            <p className="-mt-ds-3 text-small text-text-muted">You are warned when stock falls to this number. Leave blank for no warning.</p>
           </Section>
         </section>
 
         {embedded === undefined && <aside className="flex min-w-0 flex-col gap-ds-4">
-          {existing === undefined ? <StockHelpPanel /> : existing.trackStock ? <StockSummary item={existing} /> : <NotTrackedPanel />}
+          {existing === undefined ? null : existing.trackStock ? <StockSummary item={existing} /> : <NotTrackedPanel />}
 
           {existing !== undefined && (
             <section aria-labelledby="item-record" className={PANEL}>

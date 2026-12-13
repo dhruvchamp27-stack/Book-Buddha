@@ -27,7 +27,6 @@ export function CustomerStatementPanel(): ReactElement {
     <div className="flex min-w-0 flex-col gap-ds-4">
       <div className="flex flex-col gap-1">
         <h1 className="text-h1">{s ? `Statement for ${s.customerName}` : "Customer statement"}</h1>
-        <p className="text-body text-text-muted">Statement of all activity. A date range comes in a later update.</p>
       </div>
       {q.isPending && <p role="status" className="text-body text-text-muted">Loading the statement…</p>}
       {q.isError && (

@@ -98,7 +98,7 @@ function Body({ source, close }: { source: CreditSource; close: () => void }): R
       <SheetHeader>
         <div className="flex flex-col gap-1">
           <SheetTitle>Use credit</SheetTitle>
-          <SheetDescription id="use-intro">{source.label} has {left} left. It can only be used on this customer's invoices.</SheetDescription>
+          <SheetDescription id="use-intro">{source.label} has {left} left.</SheetDescription>
         </div>
         <Button type="button" variant="ghost" size="sm" onClick={close} disabled={busy}>Close</Button>
       </SheetHeader>

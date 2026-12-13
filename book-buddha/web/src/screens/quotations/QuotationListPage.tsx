@@ -49,9 +49,6 @@ function QuotationList(): ReactElement {
     body = (
       <div className="mx-auto flex max-w-[520px] flex-col items-center gap-ds-2 px-ds-4 py-ds-8 text-center">
         <h2 className="text-h2">No quotations yet</h2>
-        <p className="text-body text-text-muted">
-          A quotation shows a customer the price before you invoice. It posts nothing to your books.
-        </p>
       </div>
     );
   } else {

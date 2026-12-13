@@ -98,6 +98,9 @@ export function sectionFor(pathname: string): string | undefined {
     const hit = item.activeOn ? item.activeOn.test(pathname) : matchPath({ path: item.to, end: false }, pathname) !== null;
     if (hit) return item.label;
   }
+  // Pages the menu has no entry for still say what they are.
+  if (/^\/supplier-returns(\/|$)/.test(pathname)) return "Debit notes";
+  if (/^\/supplier-credits(\/|$)/.test(pathname)) return "Supplier credits";
   return undefined;
 }
 

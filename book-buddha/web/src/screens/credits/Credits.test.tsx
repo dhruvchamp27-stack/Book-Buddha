@@ -99,13 +99,14 @@ const openNote = (): ReturnType<typeof userEvent.setup> => {
 };
 
 describe("Refund panel", () => {
-  it("starts with no date and no account, refuses to send, and blocks more than is left", async () => {
+  it("starts on today with no account, refuses to send, and blocks more than is left", async () => {
     const user = openNote();
     await user.click(await screen.findByRole("button", { name: "Refund" }));
     expect(await screen.findByText("Refund ₹1,000.00 from CN-001/25-26", { selector: "h2" })).toBeTruthy();
-    expect((screen.getByLabelText(/^Date/) as HTMLInputElement).value).toBe("");
+    expect((screen.getByLabelText(/^Date/) as HTMLInputElement).value).not.toBe("");
     expect((screen.getByLabelText(/^Paid from/) as HTMLSelectElement).value).toBe("");
     expect(screen.getByRole("option", { name: "Choose account" })).toBeTruthy();
+    await user.clear(screen.getByLabelText(/^Date/));
     await user.click(screen.getByRole("button", { name: "Refund customer" }));
     expect(await screen.findByText("Enter the date the refund was paid.")).toBeTruthy();
     expect(screen.getByText("Choose the account the refund is paid from.")).toBeTruthy();
@@ -211,7 +212,6 @@ describe("Customer credits", () => {
     expect(within(rows[1]!).getByText("987.65")).toBeTruthy();
     expect(within(rows[2]!).getByText("Opening credit")).toBeTruthy();
     expect(screen.queryByText("1,487.66")).toBeNull();
-    expect(screen.getByText(/see each credit below/i)).toBeTruthy();
 
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Refund Opening credit" }));

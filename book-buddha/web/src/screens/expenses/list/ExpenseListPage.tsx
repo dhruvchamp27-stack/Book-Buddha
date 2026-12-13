@@ -103,7 +103,6 @@ function ExpenseList(): ReactElement {
     body = (
       <div className="mx-auto flex max-w-[520px] flex-col items-center gap-ds-4 px-ds-4 py-ds-8 text-center">
         <h2 className="text-h2">No expenses yet</h2>
-        <p className="text-body text-text-muted">Rent, travel, tea, printing: anything you spend on the business goes here, paid now or still owed to a supplier.</p>
         {newButton}
       </div>
     );

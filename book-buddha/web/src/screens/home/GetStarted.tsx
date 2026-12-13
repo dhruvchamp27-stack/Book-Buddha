@@ -27,7 +27,6 @@ export function useFirstSteps(): { steps: Step[]; loaded: boolean } {
 export function GetStarted({ steps }: { steps: Step[] }): ReactElement {
   return (
     <Card title="Get started">
-      <p className="m-0 mb-ds-3 text-body text-text-muted">Three steps to your first invoice. Each one ticks itself off when it is done.</p>
       <ol className="m-0 flex list-none flex-col gap-ds-2 p-0">
         {steps.map((s) => (
           <li key={s.key} className="flex items-center gap-ds-3">

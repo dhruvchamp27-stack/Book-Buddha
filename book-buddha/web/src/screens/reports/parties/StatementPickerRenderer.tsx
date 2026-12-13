@@ -29,7 +29,6 @@ function StatementPicker({ kind }: { kind: PartyKind }): ReactElement {
           </option>
         ))}
       </Select>
-      <p className="m-0 text-body text-text-muted">The statement opens on its own page.</p>
     </div>
   );
 }

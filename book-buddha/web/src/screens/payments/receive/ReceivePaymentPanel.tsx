@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { usePostingConfirm } from "@/components/ui/posting-confirm";
 import { Select } from "@/components/ui/select";
-import { Sheet, SheetBody, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetBody, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useCurrentBusiness } from "../../../app/BusinessSwitcher.js";
 import { ApiError } from "../../../lib/api.js";
 import { formatRupees } from "../../../lib/format.js";
@@ -53,7 +53,7 @@ function PanelContent({ invoiceId, close: closeNow }: { invoiceId: string; close
   return (
     <>
       <SheetContent
-        aria-describedby="receive-intro"
+        aria-describedby={undefined}
         // A stray click on the dimmed page must not lose what was typed.
         onInteractOutside={(e) => e.preventDefault()}
         onEscapeKeyDown={(e) => {
@@ -117,11 +117,12 @@ function PanelBody(props: {
 
   const [amountText, setAmountText] = useState<string | null>(null);
   const [dateIso, setDateIso] = useState<string | null>(null);
-  const [account, setAccount] = useState("CASH");
+  const [account, setAccount] = useState("");
   const [mode, setMode] = useState("");
   const [reference, setReference] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const [tried, setTried] = useState(false);
 
   const data = invoice.data;
   const balance = data?.balanceDuePaise ?? 0;
@@ -138,7 +139,7 @@ function PanelBody(props: {
     const acc = next.account ?? account;
     const m = next.mode ?? mode;
     const r = next.reference ?? reference;
-    props.onDirty((a !== null && a !== prefill) || (d !== null && d !== today) || acc !== "CASH" || m !== "" || r !== "");
+    props.onDirty((a !== null && a !== prefill) || (d !== null && d !== today) || acc !== "" || m !== "" || r !== "");
   };
 
   const checked = checkAmount(amountShown);
@@ -151,10 +152,16 @@ function PanelBody(props: {
   const referenceError = refs.length > 100 ? "Keep the reference to 100 characters." : undefined;
   const blocked = !payable || amountError !== undefined || dateError !== undefined || referenceError !== undefined || today === undefined;
 
+  const accountError = tried && account === "" ? "Choose the account the money was received into." : undefined;
   const accounts = banks.filter((b) => b.type === "ASSET" && b.active && b.code !== "CASH");
 
   async function save(): Promise<void> {
     if (busyRef.current || blocked || data === undefined) return;
+    if (account === "") {
+      setTried(true);
+      document.getElementById("receive-account")?.focus();
+      return;
+    }
     busyRef.current = true;
     setBusy(true);
     props.onBusy(true);
@@ -186,10 +193,7 @@ function PanelBody(props: {
   return (
     <>
       <SheetHeader>
-        <div className="flex flex-col gap-1">
-          <SheetTitle>Receive payment</SheetTitle>
-          <SheetDescription id="receive-intro">Money received for one invoice.</SheetDescription>
-        </div>
+        <SheetTitle>Receive payment</SheetTitle>
         <Button type="button" variant="ghost" size="sm" onClick={props.requestClose} disabled={busy}>
           Close
         </Button>
@@ -265,16 +269,21 @@ function PanelBody(props: {
                   </div>
                   <div className="flex w-[200px] flex-col gap-1">
                     <label htmlFor="receive-account" className="text-small text-text-muted">
-                      Received into
+                      Received into <span aria-hidden="true" className="text-danger">*</span>
                     </label>
                     <Select
                       id="receive-account"
+                      required
+                      aria-required="true"
+                      aria-invalid={accountError !== undefined}
+                      aria-describedby={accountError !== undefined ? "receive-account-error" : undefined}
                       value={account}
                       onChange={(e) => {
                         setAccount(e.target.value);
                         change({ account: e.target.value });
                       }}
                     >
+                      <option value="">Choose account</option>
                       <option value="CASH">Cash</option>
                       {accounts.map((b) => (
                         <option key={b.code} value={b.code}>
@@ -282,6 +291,11 @@ function PanelBody(props: {
                         </option>
                       ))}
                     </Select>
+                    {accountError !== undefined && (
+                      <p id="receive-account-error" className="text-small text-danger">
+                        {accountError}
+                      </p>
+                    )}
                   </div>
                 </div>
                 <div className="flex w-[300px] flex-col gap-1">

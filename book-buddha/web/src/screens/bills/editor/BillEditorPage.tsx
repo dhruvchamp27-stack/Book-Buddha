@@ -187,7 +187,6 @@ function BillEditor({ today, initialBusinessId }: { today: string; initialBusine
       <header className="flex flex-wrap items-center justify-between gap-ds-3">
         <div className="flex flex-col gap-0.5">
           <h1 className="text-h1">New bill</h1>
-          <p className="text-small text-text-muted">Nothing reaches your books until you post it.</p>
         </div>
         <div className="flex items-center gap-ds-2">
           <DocumentStatusChip status="DRAFT" />
@@ -232,7 +231,12 @@ function BillEditor({ today, initialBusinessId }: { today: string; initialBusine
           <ProjectPicker id="bill-project" projects={projects} value={form.projectId} onChange={(projectId) => patch({ projectId })} />
           <div className="flex w-[200px] flex-col gap-1">
             <label htmlFor="bill-tax-type" className="text-small text-text-muted">GST</label>
-            <Select id="bill-tax-type" value={form.taxType} onChange={(e) => { setTaxNote(false); patch({ taxType: e.target.value as TaxType }); }}>
+            <Select id="bill-tax-type" value={form.taxType} onChange={(e) => {
+              const taxType = e.target.value as TaxType;
+              setTaxNote(false);
+              // A GST type with no rate would be refused ("requires a positive tax rate"), so start at 18.
+              patch(taxType !== "NONE" && form.docRate.trim() === "" ? { taxType, docRate: "18" } : { taxType });
+            }}>
               {TAX_TYPE_LABELS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
             </Select>
             {taxNote && <p className="text-small text-text-muted">Tax type set from the item's GST rate. Change it if the supplier is in another state.</p>}
@@ -255,7 +259,7 @@ function BillEditor({ today, initialBusinessId }: { today: string; initialBusine
           onItemPicked={(item) => {
             const rate = item.defaultTaxRateBasisPoints ?? 0;
             if (form.taxType === "NONE" && rate > 0) {
-              patch({ taxType: "CGST_SGST" });
+              patch(form.docRate.trim() === "" ? { taxType: "CGST_SGST", docRate: String(rate / 100) } : { taxType: "CGST_SGST" });
               setTaxNote(true);
             }
           }}

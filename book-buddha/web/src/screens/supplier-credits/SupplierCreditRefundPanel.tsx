@@ -7,7 +7,7 @@ import { DateInput } from "@/components/ui/date-input";
 import { Input } from "@/components/ui/input";
 import { usePostingConfirm } from "@/components/ui/posting-confirm";
 import { Select } from "@/components/ui/select";
-import { Sheet, SheetBody, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetBody, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useCurrentBusiness } from "../../app/BusinessSwitcher.js";
 import { formatRupees } from "../../lib/format.js";
 import { plainError } from "../credit-notes/CreditNoteEditorPage.js";
@@ -17,12 +17,12 @@ import { postReceipt, refreshAfterSupplierCredit, type OpeningCreditSource, type
 
 /**
  * Record money the supplier paid back on an opening credit. The account it arrives in is ALWAYS chosen
- * here, never suggested, and the date starts empty: nothing is filled in on the person's behalf.
+ * here, never suggested, and the date starts on the books' today.
  */
 export function SupplierCreditRefundPanel(props: { source: OpeningCreditSource; open: boolean; onOpenChange: (open: boolean) => void }): ReactElement {
   return (
     <Sheet open={props.open} onOpenChange={props.onOpenChange}>
-      <SheetContent aria-describedby="scref-intro">
+      <SheetContent aria-describedby={undefined}>
         <Body source={props.source} close={() => props.onOpenChange(false)} />
       </SheetContent>
     </Sheet>
@@ -37,7 +37,8 @@ function Body({ source, close }: { source: OpeningCreditSource; close: () => voi
   const modes = usePaymentModes(companyId).data ?? [];
   const confirm = usePostingConfirm();
   const [amount, setAmount] = useState("");
-  const [date, setDate] = useState("");
+  const [typedDate, setDate] = useState<string | undefined>(undefined);
+  const date = typedDate ?? today;
   const [account, setAccount] = useState("");
   const [mode, setMode] = useState("");
   const [reference, setReference] = useState("");
@@ -96,10 +97,7 @@ function Body({ source, close }: { source: OpeningCreditSource; close: () => voi
   return (
     <>
       <SheetHeader>
-        <div className="flex flex-col gap-1">
-          <SheetTitle>Refund {left} from {source.label}</SheetTitle>
-          <SheetDescription id="scref-intro">Record money the supplier paid back. It arrives in the account you choose.</SheetDescription>
-        </div>
+        <SheetTitle>Refund {left} from {source.label}</SheetTitle>
         <Button type="button" variant="ghost" size="sm" onClick={close} disabled={busy}>Close</Button>
       </SheetHeader>
       <SheetBody className="flex flex-col gap-ds-4">

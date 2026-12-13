@@ -128,7 +128,6 @@ export function BillViewPage({
       {state === "DRAFT" && (
         <div data-print="hide" className="flex flex-wrap items-center gap-ds-3 rounded-md border border-border bg-surface-sunken px-ds-4 py-ds-3">
           <p className="m-0 text-body-medium">Not posted yet</p>
-          <p className="m-0 text-small text-text-muted">Nothing is recorded in your books until you post this bill.</p>
           <Button type="button" className="ml-auto" disabled={busy} onClick={() => void post()}>
             {busy ? "Posting…" : "Post"}
           </Button>

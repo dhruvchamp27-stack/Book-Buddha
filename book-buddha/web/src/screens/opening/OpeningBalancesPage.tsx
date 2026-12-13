@@ -72,9 +72,6 @@ function PickBusiness(): ReactElement {
   return (
     <div className="mx-auto flex max-w-[520px] flex-col gap-ds-4 py-ds-8">
       <h1 className="text-h1">Opening balances</h1>
-      <p className="text-body text-text-muted">
-        Opening balances belong to one business. Pick the business you are entering them for.
-      </p>
       <div className="flex flex-col gap-1">
         <label htmlFor="op-pick-business" className="text-small text-text-muted">
           Business
@@ -274,11 +271,14 @@ function OpeningBalances({ businessId, businessName }: { businessId: string; bus
 export function OpeningBalancesPage(): ReactElement {
   const { companyId, businessId } = useCurrentBusiness();
   const businesses = useBusinesses(companyId);
-  if (businessId === null) return <PickBusiness />;
-  const name = businesses?.find((b) => b.id === businessId)?.name ?? "";
+  // One business: no need to ask which.
+  const only = businesses?.length === 1 ? businesses[0] : undefined;
+  const chosenId = businessId ?? only?.id ?? null;
+  if (chosenId === null) return <PickBusiness />;
+  const name = businesses?.find((b) => b.id === chosenId)?.name ?? "";
   return (
     <WriterProvider>
-      <OpeningBalances key={businessId} businessId={businessId} businessName={name} />
+      <OpeningBalances key={chosenId} businessId={chosenId} businessName={name} />
     </WriterProvider>
   );
 }

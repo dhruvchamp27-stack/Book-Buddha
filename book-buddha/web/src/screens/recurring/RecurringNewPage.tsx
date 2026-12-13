@@ -146,7 +146,6 @@ function Form({ today }: { today: string }): ReactElement {
     <div className="flex min-w-0 flex-col gap-ds-6" onSubmit={(e) => e.preventDefault()}>
       <header className="flex flex-col gap-0.5">
         <h1 className="text-h1">New recurring template</h1>
-        <p className="text-small text-text-muted">Invoices made this way are drafts. You issue them.</p>
       </header>
       {top !== undefined && <p role="alert" className="rounded-md border border-danger bg-danger-tint px-ds-4 py-ds-2 text-body text-danger">{top}</p>}
 

@@ -154,7 +154,6 @@ function ExpenseForm_({ today, initialBusinessId }: { today: string; initialBusi
     <div className="flex min-w-0 flex-col gap-ds-6" onSubmit={(e) => e.preventDefault()}>
       <header className="flex flex-col gap-0.5">
         <h1 className="text-h1">New expense</h1>
-        <p className="text-small text-text-muted">Not posted yet. Nothing reaches your books until you post it.</p>
       </header>
 
       {top !== undefined && <p role="alert" className="rounded-md border border-danger bg-danger-tint px-ds-4 py-ds-2 text-body text-danger">{top}</p>}
@@ -170,10 +169,10 @@ function ExpenseForm_({ today, initialBusinessId }: { today: string; initialBusi
               </Select>
             </Field>
           )}
-          <Field id="exp-number" label="Expense no." hint="The number on the receipt or your own reference" error={errors["exp-number"]} width="w-[260px]">
+          <Field id="exp-number" label="Expense no." error={errors["exp-number"]} width="w-[260px]">
             <Input
               id="exp-number" value={form.number} required aria-required={true} aria-invalid={errors["exp-number"] !== undefined}
-              aria-describedby={errors["exp-number"] !== undefined ? "exp-number-error" : "exp-number-hint"}
+              aria-describedby={errors["exp-number"] !== undefined ? "exp-number-error" : undefined}
               onChange={(e) => patch({ number: e.target.value })}
             />
           </Field>

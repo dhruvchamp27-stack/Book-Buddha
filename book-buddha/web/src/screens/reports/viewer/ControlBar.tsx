@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import { useState, type ReactElement } from "react";
 import { DateInput } from "../../../components/ui/date-input.js";
 import { Select } from "../../../components/ui/select.js";
 import type { ReportDef } from "../catalogue.js";
@@ -96,15 +96,17 @@ function ColumnsControls({ def, state, onChange }: Pick<Props, "def" | "state" |
   const pnl = def.columnsOptions === "pnl";
   const columnsOptions = COLUMNS_BY_OPTIONS.filter((o) => pnl || (o.value !== "business" && o.value !== "project"));
   const compareOptions = COMPARE_OPTIONS.filter((o) => pnl || o.value === "none" || o.value === "previous-period" || o.value === "previous-year");
+  // Said only at the moment a pick really sets the other one back.
+  const [reset, setReset] = useState<string | null>(null);
   return (
     <>
       <Field id="report-columns-by" label="Display columns by">
         <Select
           id="report-columns-by"
-          aria-describedby="report-columns-hint"
           value={state.columnsBy}
           onChange={(e) => {
             const columnsBy = e.target.value as ColumnsBy;
+            setReset(columnsBy !== "total" && state.compare !== "none" ? "Compare to set back to none." : null);
             onChange({
               columnsBy,
               ...(columnsBy !== "total" ? { compare: "none" as const } : {}),
@@ -123,10 +125,10 @@ function ColumnsControls({ def, state, onChange }: Pick<Props, "def" | "state" |
       <Field id="report-compare" label="Compare to">
         <Select
           id="report-compare"
-          aria-describedby="report-columns-hint"
           value={state.compare}
           onChange={(e) => {
             const compare = e.target.value as CompareTo;
+            setReset(compare !== "none" && state.columnsBy !== "total" ? "Columns set back to Total." : null);
             // "% of row" divides by a Total column that a comparison does not have, so it goes back to none.
             onChange({ compare, ...(compare !== "none" ? { columnsBy: "total" as const, ...(state.percent === "row" ? { percent: "none" as const } : {}) } : {}) });
           }}
@@ -138,9 +140,7 @@ function ColumnsControls({ def, state, onChange }: Pick<Props, "def" | "state" |
           ))}
         </Select>
       </Field>
-      <p id="report-columns-hint" className="m-0 max-w-[16rem] self-end text-small text-text-muted">
-        Compare to works with the Total column only. Picking one sets the other back.
-      </p>
+      {reset !== null && <p role="status" className="m-0 max-w-[16rem] self-end text-small text-text-muted">{reset}</p>}
     </>
   );
 }

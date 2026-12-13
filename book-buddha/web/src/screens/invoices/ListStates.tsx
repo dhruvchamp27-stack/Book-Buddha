@@ -58,10 +58,6 @@ export function FirstTimeEmpty({ onNew }: { onNew: () => void }): ReactElement {
         </svg>
       </div>
       <h2 className="text-h2">No invoices yet</h2>
-      <p className="text-body text-text-muted">
-        Invoices you raise will appear here, with what has been paid and what is still owed. An invoice needs a customer
-        and at least one item, and you can add both while you write it.
-      </p>
       <div className="flex flex-wrap items-center justify-center gap-ds-2">
         <button
           type="button"
@@ -73,7 +69,6 @@ export function FirstTimeEmpty({ onNew }: { onNew: () => void }): ReactElement {
         </button>
         <ComingSoon label="Import from Excel" icon={<UploadIcon size={16} />} className="border border-border" />
       </div>
-      <p className="text-small text-text-muted">The summary boxes and filters appear after your first invoice.</p>
     </div>
   );
 }

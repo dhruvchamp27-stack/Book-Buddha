@@ -171,9 +171,7 @@ export function LinePanel(props: {
         </TabsList>
 
         <TabsContent value="categorise" className="flex flex-col gap-ds-3 pt-ds-2">
-          <p className="text-small text-text-muted">
-            {suggestion?.action === "ADD" ? `Filled in from your rule "${suggestion.ruleName}". Check it, then post.` : "Say where this money belongs. You confirm before anything is posted."}
-          </p>
+          {suggestion?.action === "ADD" && <p className="text-small text-text-muted">{`Filled in from your rule "${suggestion.ruleName}".`}</p>}
           <div className="flex flex-wrap gap-ds-3">
             <div className={FIELD}>
               <label htmlFor={`account-${line.id}`} className={LABEL}>Account (category)</label>
@@ -205,9 +203,6 @@ export function LinePanel(props: {
         </TabsContent>
 
         <TabsContent value="transfer" className="flex flex-col gap-ds-3 pt-ds-2">
-          <p className="text-small text-text-muted">
-            {moneyOut ? "This money went to" : "This money came from"} another of your own cash or bank accounts, not to or from anyone else.
-          </p>
           <div className={FIELD + " max-w-[360px]"}>
             <label htmlFor={`other-${line.id}`} className={LABEL}>{moneyOut ? "Moved to" : "Moved from"}</label>
             <Select id={`other-${line.id}`} value={other} onChange={(e) => setOther(e.target.value)}>
@@ -327,9 +322,7 @@ function MatchTab(props: {
     list = <p role="alert" className="text-body text-danger">{errorText(matches.error)}</p>;
   } else if (docs.length === 0 && posted.length === 0) {
     list = (
-      <p className="text-body text-text-muted">
-        Nothing found that matches this line. Use Categorise to add it, or Find other matches to look through open {line.amountPaise > 0 ? "invoices" : "bills"}.
-      </p>
+      <p className="text-body text-text-muted">No matches found.</p>
     );
   } else {
     list = (

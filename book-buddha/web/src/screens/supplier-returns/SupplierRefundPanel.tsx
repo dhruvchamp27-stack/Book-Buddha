@@ -7,7 +7,7 @@ import { DateInput } from "@/components/ui/date-input";
 import { Input } from "@/components/ui/input";
 import { usePostingConfirm } from "@/components/ui/posting-confirm";
 import { Select } from "@/components/ui/select";
-import { Sheet, SheetBody, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetBody, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useCurrentBusiness } from "../../app/BusinessSwitcher.js";
 import { formatRupees } from "../../lib/format.js";
 import { useAppToday } from "../invoices/api.js";
@@ -24,12 +24,12 @@ export interface RefundSource {
 
 /**
  * Record money the supplier paid back. The account it arrives in is ALWAYS chosen here, never suggested,
- * and the date starts empty: nothing is filled in on the person's behalf.
+ * and the date starts on the books' today.
  */
 export function SupplierRefundPanel(props: { source: RefundSource; open: boolean; onOpenChange: (open: boolean) => void }): ReactElement {
   return (
     <Sheet open={props.open} onOpenChange={props.onOpenChange}>
-      <SheetContent aria-describedby="sref-intro">
+      <SheetContent aria-describedby={undefined}>
         <Body source={props.source} close={() => props.onOpenChange(false)} />
       </SheetContent>
     </Sheet>
@@ -44,7 +44,8 @@ function Body({ source, close }: { source: RefundSource; close: () => void }): R
   const modes = usePaymentModes(companyId).data ?? [];
   const confirm = usePostingConfirm();
   const [amount, setAmount] = useState("");
-  const [date, setDate] = useState("");
+  const [typedDate, setDate] = useState<string | undefined>(undefined);
+  const date = typedDate ?? today;
   const [account, setAccount] = useState("");
   const [mode, setMode] = useState("");
   const [reference, setReference] = useState("");
@@ -102,10 +103,7 @@ function Body({ source, close }: { source: RefundSource; close: () => void }): R
   return (
     <>
       <SheetHeader>
-        <div className="flex flex-col gap-1">
-          <SheetTitle>Refund {left} on {source.label}</SheetTitle>
-          <SheetDescription id="sref-intro">Record money the supplier paid back. It arrives in the account you choose.</SheetDescription>
-        </div>
+        <SheetTitle>Refund {left} on {source.label}</SheetTitle>
         <Button type="button" variant="ghost" size="sm" onClick={close} disabled={busy}>Close</Button>
       </SheetHeader>
       <SheetBody className="flex flex-col gap-ds-4">

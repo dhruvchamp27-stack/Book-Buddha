@@ -97,7 +97,7 @@ describe("Recovery code", () => {
     await user.type(await screen.findByLabelText("Current password", { selector: "#rc-password" }), "old-pass-1");
     await user.click(screen.getByRole("button", { name: "Make the code" }));
     expect((await screen.findByTestId("recovery-code")).textContent).toBe("ABCD-EFGH-JKLM-NPQR");
-    expect(screen.getByText("Write this down; it will not be shown again.")).toBeTruthy();
+    expect(screen.getByText("Save this code. It's the only way back in if you forget your password.")).toBeTruthy();
     expect(writes()[0]).toMatchObject({ path: "/auth/recovery-code", body: { currentPassword: "old-pass-1" } });
     await user.click(screen.getByRole("button", { name: "I have written it down" }));
     await waitFor(() => expect(screen.queryByTestId("recovery-code")).toBeNull());

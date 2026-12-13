@@ -156,7 +156,7 @@ export function ReviewTable(props: {
         return next;
       });
       toggleTick(id, false);
-      toast.success("Posted", { duration: TOAST_MS, action: { label: "Undo", onClick: () => void undo(id) } });
+      toast.success(item.kind === "match" ? "Matched" : "Posted", { duration: TOAST_MS, action: { label: "Undo", onClick: () => void undo(id) } });
       await props.afterChange();
     } catch (err) {
       setError(id, errorText(err));

@@ -84,7 +84,6 @@ describe("Opening stock tab: typing", () => {
     await fill(user, 2, "Notebook", "100", "20");
     expect(screen.getByLabelText("Value for row 1").textContent).toBe("₹30,000.00");
     expect(screen.getByLabelText("Value for row 2").textContent).toBe("₹2,000.00");
-    expect(screen.getByText(/adds the stock to Inventory and the same amount to Opening Balance Equity/)).toBeTruthy();
     await save(user);
     await screen.findByText("Saved.");
     const sent = posts();
@@ -237,7 +236,6 @@ describe("Opening stock tab: recorded list", () => {
     expect(within(rows[0]!).getByText("Live")).toBeTruthy();
     expect(within(rows[1]!).getByText("Reversed")).toBeTruthy();
     expect(within(rows[1]!).queryByRole("button", { name: /Reverse/ })).toBeNull();
-    expect(screen.getByText("Shows opening stock recorded for all businesses.")).toBeTruthy();
 
     await user.click(within(rows[0]!).getByRole("button", { name: /Reverse opening stock of Novel A/ }));
     await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Reverse" }));

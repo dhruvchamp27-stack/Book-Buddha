@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { ApiError, apiGet, apiPost } from "../../lib/api.js";
 import { messageOf } from "../customers/api.js";
+import type { PostingFlags } from "../../lib/posting.js";
 
 export { messageOf };
 
@@ -183,3 +184,20 @@ export function useStockMovements() {
 export const saveStockMovement = (body: Record<string, unknown>): Promise<unknown> => apiPost("/inventory/movements", body);
 export const reverseStockMovement = (id: string, reason: string): Promise<unknown> =>
   apiPost(`/inventory/movements/${encodeURIComponent(id)}/reverse`, { reason });
+
+/** Money against an opening balance: a customer paying us ("receive") or us paying a supplier ("pay"). */
+export type MoneyDirection = "receive" | "pay";
+
+/** POST /opening-customer-balances/:id/receipts (receivedOn) or /opening-supplier-balances/:id/settlements (paidOn). */
+export function postOpeningMoney(
+  direction: MoneyDirection,
+  balanceId: string,
+  body: { amountPaise: number; moneyAccount: string; paymentMode?: string; paymentReference?: string },
+  date: string,
+  flags: PostingFlags,
+): Promise<unknown> {
+  const id = encodeURIComponent(balanceId);
+  return direction === "receive"
+    ? apiPost(`${ROUTES.customerBalances}/${id}/receipts`, { ...body, receivedOn: date, ...flags })
+    : apiPost(`${ROUTES.supplierBalances}/${id}/settlements`, { ...body, paidOn: date, ...flags });
+}

@@ -164,7 +164,7 @@ describe("Payment voucher form", () => {
   it("asks first, then sends the body, and shows the server's number and total", async () => {
     const { user } = await voucherFormReady();
     expect(screen.getByRole("heading", { level: 1, name: "Payment voucher" })).toBeTruthy();
-    expect(screen.getByText("Money in or out that is not on an invoice or bill.")).toBeTruthy();
+    expect(screen.queryByText("Money in or out that is not on an invoice or bill.")).toBeNull();
     await fillPayment(user);
     await user.click(screen.getByRole("button", { name: "Save and post" }));
 

@@ -47,7 +47,8 @@ function PanelBody({ invoice, close }: { invoice: { id: string; number: string }
   const modes = usePaymentModes(companyId).data ?? [];
   const confirm = usePostingConfirm();
   const [reason, setReason] = useState("");
-  const [noteDate, setNoteDate] = useState("");
+  const [typedNotedate, setNoteDate] = useState<string | undefined>(undefined);
+  const noteDate = typedNotedate ?? today;
   const [account, setAccount] = useState("");
   const [mode, setMode] = useState("");
   const [reference, setReference] = useState("");
@@ -220,7 +221,7 @@ function PanelBody({ invoice, close }: { invoice: { id: string; number: string }
         </div>
 
         {total !== undefined && (
-          <p role="status" className="m-0 rounded-md bg-lotus-tint px-ds-3 py-ds-2 text-body">
+          <p role="status" className="m-0 rounded-md bg-surface-sunken px-ds-3 py-ds-2 text-body">
             {account === ""
               ? `This returns goods worth ₹${formatRupees(total)}. Choose the account the refund is paid from.`
               : `This returns goods worth ₹${formatRupees(total)} and pays ₹${formatRupees(total)} back from ${accountName}.`}

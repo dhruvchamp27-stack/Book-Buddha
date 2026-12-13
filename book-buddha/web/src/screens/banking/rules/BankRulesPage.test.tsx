@@ -163,11 +163,10 @@ describe("BankRulesPage", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
-  it("explains what a rule does when there are none", async () => {
+  it("shows a short empty state when there are none", async () => {
     rules = [];
     show();
-    await screen.findByText("No bank rules yet");
-    expect(screen.getByText(/A rule never posts anything/)).toBeTruthy();
+    await screen.findByText("No rules yet.");
     expect(screen.getAllByRole("button", { name: "New rule" }).length).toBe(2);
   });
 

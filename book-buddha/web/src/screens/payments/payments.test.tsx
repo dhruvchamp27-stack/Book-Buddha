@@ -139,7 +139,6 @@ describe("Customer statement", () => {
   it("shows the server's figures verbatim, negatives in brackets", async () => {
     renderAt("/customers/c1/statement");
     await screen.findByText("Statement for Raman Traders");
-    expect(screen.getByText(/A date range comes in a later update/)).toBeTruthy();
     expect(screen.getAllByText("12,345.67").length).toBeGreaterThan(0);
     expect(screen.getAllByText("(2,500.33)").length).toBe(1);
     expect(screen.getAllByText("9,845.34").length).toBe(2);

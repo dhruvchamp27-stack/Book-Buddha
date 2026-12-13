@@ -110,13 +110,10 @@ export function AccountsTab({
 
   return (
     <div className="flex min-w-0 flex-col gap-ds-6">
-      <SectionCard
-        title="What the business had and owed"
-        hint="Pick each account and type its balance on the opening date. Customers and suppliers go in their own tabs."
-      >
+      <SectionCard title="What the business had and owed">
         {hasLive ? (
           <p role="status" className="rounded-md border border-border bg-surface-sunken px-ds-4 py-ds-3 text-body">
-            These balances are already saved. To change them, reverse the set below, then enter the corrected one.
+            Already saved. Reverse the set below to change it.
           </p>
         ) : (
           <>

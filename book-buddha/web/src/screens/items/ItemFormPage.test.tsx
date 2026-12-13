@@ -43,7 +43,7 @@ describe("New item form", () => {
     await user.type(screen.getByLabelText(/^Name/), "Pencil");
     await user.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByRole("heading", { name: "Items & stock" });
-    expect(writes(fake)).toEqual([{ method: "POST", path: "/items", body: { companyId: "co1", name: "Pencil", unit: "each" } }]);
+    expect(writes(fake)).toEqual([{ method: "POST", path: "/items", body: { companyId: "co1", name: "Pencil", unit: "each", trackStock: true } }]);
   });
 
   it("blocks a blank name, focuses it and sends nothing", async () => {
@@ -80,7 +80,6 @@ describe("New item form", () => {
     await user.type(screen.getByLabelText("Selling price"), "10.5");
     await user.type(screen.getByLabelText("Cost price"), "0.07");
     await user.type(screen.getByLabelText("MRP"), "1,234.50");
-    await user.click(screen.getByRole("switch", { name: "Track stock" }));
     await user.type(screen.getByLabelText("Reorder level"), "5");
     await user.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByRole("heading", { name: "Items & stock" });
@@ -188,7 +187,7 @@ describe("Edit item form", () => {
     const sw = screen.getByRole("switch", { name: "Track stock" }) as HTMLInputElement;
     expect(sw.checked).toBe(true);
     expect(sw.disabled).toBe(true);
-    expect(screen.getByText("Track stock is set when the item is created and cannot be changed here.")).toBeTruthy();
+    expect(screen.getByText("Can't be changed later.")).toBeTruthy();
   });
 
   it("sends only the changed fields, and null for a cleared one, never trackStock", async () => {
@@ -278,9 +277,10 @@ describe("Item page layout", () => {
     expect(price.value).toBe("1.234");
   });
 
-  it("create shows the 'How stock comes in' help panel", async () => {
+  it("create starts with Track stock on and only the short reason, no help panel", async () => {
     await openNew();
-    expect(screen.getByRole("heading", { name: "How stock comes in" })).toBeTruthy();
+    expect((screen.getByRole("switch", { name: "Track stock" }) as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByText("Can't be changed later.")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Stock on hand" })).toBeNull();
   });
 

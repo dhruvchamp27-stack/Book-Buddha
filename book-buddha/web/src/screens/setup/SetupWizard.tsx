@@ -61,7 +61,6 @@ interface StepProps {
 function StepShell(props: {
   step: number;
   title: string;
-  line: string;
   error: string | null;
   busy: boolean;
   continueLabel?: string;
@@ -80,7 +79,6 @@ function StepShell(props: {
         <div className="flex flex-col gap-1">
           <p className="text-sm text-muted-foreground">{`Step ${props.step} of ${TOTAL_STEPS}`}</p>
           <h1 className="font-display text-2xl font-bold text-foreground">{props.title}</h1>
-          <p className="text-sm text-muted-foreground">{props.line}</p>
         </div>
         <FieldGroup>{props.children}</FieldGroup>
         {props.error !== null && <FieldError>{props.error}</FieldError>}
@@ -147,7 +145,6 @@ function CompanyStep({ onNext }: StepProps): ReactElement {
     <StepShell
       step={1}
       title="Your company"
-      line="The company is the legal entity that owns the books."
       error={error}
       busy={busy}
       onSubmit={() => void submit()}
@@ -272,7 +269,6 @@ function BusinessesStep({ onNext, onBack }: StepProps): ReactElement {
     <StepShell
       step={2}
       title="Your businesses"
-      line="Each business keeps its own invoices and numbering, inside one company."
       error={error}
       busy={busy}
       onBack={onBack}
@@ -390,7 +386,6 @@ function FinancialYearStep({ onNext, onBack }: StepProps): ReactElement {
     <StepShell
       step={3}
       title="Financial year"
-      line="Indian financial years run from April to March."
       error={error}
       busy={busy}
       continueDisabled={lacking.length > 0 && range === null}
@@ -444,7 +439,6 @@ function AccountsStep({ onNext, onBack }: StepProps): ReactElement {
     <StepShell
       step={4}
       title="Chart of accounts"
-      line="This is the standard chart of accounts. You can add accounts later."
       error={accounts.isError ? messageOf(accounts.error) : null}
       busy={false}
       onBack={onBack}
@@ -544,7 +538,6 @@ function BankStep({ onBack, onFinish }: { onBack(): void; onFinish(): Promise<vo
     <StepShell
       step={5}
       title="Cash and bank"
-      line="Cash is ready to use."
       error={error ?? (banks.isError ? messageOf(banks.error) : null)}
       busy={busy}
       continueLabel="Finish"

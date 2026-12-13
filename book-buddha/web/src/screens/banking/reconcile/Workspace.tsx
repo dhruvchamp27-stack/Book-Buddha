@@ -154,7 +154,7 @@ export function Workspace(props: {
       <div className="flex flex-wrap items-end gap-ds-3">
         <div className="flex min-w-0 flex-[1_1_240px] flex-col">
           <h1 className="truncate text-h1">Reconcile {props.accountName}</h1>
-          <p className="text-body text-text-muted">Statement ending {formatDateShort(header.statementEndDate)}. Tick each line you can see on your statement.</p>
+          <p className="text-body text-text-muted">Statement ending {formatDateShort(header.statementEndDate)}.</p>
         </div>
         <div className="flex flex-wrap items-center gap-ds-2">
           <Button ref={editButton} type="button" variant="outline" size="sm" onClick={() => setEditing(true)}>Edit info</Button>

@@ -14,9 +14,14 @@ export function Providers({ children }: { children: ReactNode }): ReactElement {
       {children}
       <Toaster />
       {Agentation && (
-        <Suspense fallback={null}>
-          <Agentation />
-        </Suspense>
+        <>
+          {/* The toolbar mounts its own fixed element on <body>, so a wrapper cannot move it: this rule moves it from
+              the bottom-right (where it covered side-panel Save buttons) to the bottom-left, just past the sidebar. */}
+          <style>{"agentation-toolbar { right: auto !important; left: 64px !important; }"}</style>
+          <Suspense fallback={null}>
+            <Agentation />
+          </Suspense>
+        </>
       )}
     </QueryClientProvider>
   );

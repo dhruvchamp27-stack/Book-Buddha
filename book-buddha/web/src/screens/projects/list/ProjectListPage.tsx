@@ -107,7 +107,6 @@ export function ProjectListPage(): ReactElement {
     body = (
       <div className="mx-auto flex max-w-[520px] flex-col items-center gap-ds-4 px-ds-4 py-ds-8 text-center">
         <h2 className="text-h2">No projects yet</h2>
-        <p className="text-body text-text-muted">A project follows the money of one job for one customer, such as a book fair, from first invoice to final cost.</p>
         {newButton}
       </div>
     );

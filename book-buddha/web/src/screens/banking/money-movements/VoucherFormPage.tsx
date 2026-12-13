@@ -175,7 +175,6 @@ function VoucherForm({ kind, today, initialBusinessId }: { kind: VoucherKind; to
     <div className="flex min-w-0 flex-col gap-ds-6" onSubmit={(e) => e.preventDefault()}>
       <header className="flex flex-col gap-0.5">
         <h1 className="text-h1">{title}</h1>
-        <p className="text-small text-text-muted">Money in or out that is not on an invoice or bill.</p>
       </header>
 
       {top !== undefined && <p role="alert" className="rounded-md border border-danger bg-danger-tint px-ds-4 py-ds-2 text-body text-danger">{top}</p>}

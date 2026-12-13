@@ -50,9 +50,6 @@ export function CreditNoteListPage(): ReactElement {
       ) : rows.length === 0 ? (
         <div className="mx-auto flex max-w-[520px] flex-col items-center gap-ds-3 px-ds-4 py-ds-8 text-center">
           <h2 className="m-0 text-h2">No credit notes yet</h2>
-          <p className="m-0 text-body text-text-muted">
-            A credit note records goods a customer returned or an amount you owe them back. It does not move money — a refund does.
-          </p>
           <Button type="button" onClick={() => setPicking(true)}>New credit note</Button>
         </div>
       ) : (

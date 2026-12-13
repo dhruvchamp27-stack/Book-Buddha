@@ -107,11 +107,7 @@ export function BankRulesPage(): ReactElement {
   } else if (list.length === 0) {
     body = (
       <div className="mx-auto flex max-w-[560px] flex-col items-center gap-ds-4 px-ds-4 py-ds-8 text-center">
-        <h2 className="text-h2">No bank rules yet</h2>
-        <p className="text-body text-text-muted">
-          A rule saves you typing. Say, for example, that any bank line with "UPI" in its text is probably Printing, and the next time you import a statement,
-          Book Buddha fills in Printing as a suggestion for those lines. A rule never posts anything: you still check and confirm every line yourself.
-        </p>
+        <h2 className="text-h2">No rules yet.</h2>
         <Button
           type="button"
           onClick={(e) => {
@@ -188,9 +184,6 @@ export function BankRulesPage(): ReactElement {
       <div className="flex flex-wrap items-start justify-between gap-ds-4">
         <div className="flex min-w-0 flex-col gap-1">
           <h1 className="text-h1">Bank rules</h1>
-          <p className="max-w-[640px] text-body text-text-muted">
-            Rules fill in suggestions for bank lines waiting for review, trying the first rule first. They never post anything.
-          </p>
         </div>
         <Button
           ref={newButton}

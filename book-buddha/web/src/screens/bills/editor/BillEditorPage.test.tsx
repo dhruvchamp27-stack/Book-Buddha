@@ -102,7 +102,7 @@ async function fill(user: ReturnType<typeof userEvent.setup>, opts: { supplierIn
   await user.type(screen.getByLabelText(/^Bill no\./), "PB-009");
   if (opts.supplierInvoice !== undefined) await user.type(screen.getByLabelText("Supplier's invoice no."), opts.supplierInvoice);
   await user.selectOptions(screen.getByLabelText("GST"), "CGST_SGST");
-  await user.type(screen.getByLabelText("Default GST %"), "18");
+  expect((screen.getByLabelText("Default GST %") as HTMLInputElement).value).toBe("18"); // filled in when the GST type is picked
   await user.type(screen.getByLabelText("Description, line 1"), "Atlas");
   const qty = screen.getByLabelText("Quantity, line 1");
   await user.clear(qty);

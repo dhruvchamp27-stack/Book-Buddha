@@ -381,7 +381,7 @@ describe("Invoice editor", () => {
     await user.click(screen.getByRole("button", { name: "+ Add line" }));
     await user.selectOptions(screen.getByLabelText("Item, line 2"), "__new__");
     const dialog = await screen.findByRole("dialog", { name: "New item" });
-    expect(within(dialog).getByText(/set now and cannot be changed later/)).toBeTruthy();
+    expect(within(dialog).getByText("Can't be changed later.")).toBeTruthy();
     await user.type(within(dialog).getByLabelText(/^Name/), "Globe");
     await user.type(within(dialog).getByLabelText("Selling price"), "250");
     await user.click(within(dialog).getByRole("button", { name: "Save" }));

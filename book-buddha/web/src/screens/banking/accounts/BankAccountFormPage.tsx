@@ -259,7 +259,6 @@ function AccountForm({ companyId, account }: { companyId: string | null; account
     }
   }
 
-  const kindHint = KINDS.find((k) => k.value === form.kind)?.hint;
   const kindLabel = KINDS.find((k) => k.value === form.kind)?.label ?? form.kind;
   const describe = (id: string, hasHint: boolean): string | undefined => {
     const ids = [hasHint ? `${id}-hint` : null, errors[id] !== undefined ? `${id}-error` : null].filter((x) => x !== null);
@@ -271,14 +270,11 @@ function AccountForm({ companyId, account }: { companyId: string | null; account
       <div className="flex max-w-[640px] flex-col gap-ds-6">
         <header className="flex flex-col gap-0.5">
           <h1 className="text-h1">{editing ? "Edit bank account" : "Add bank account"}</h1>
-          <p className="text-small text-text-muted">
-            {editing ? "Change the details of this account. Your entries and balance stay as they are." : "Add an account you keep money in, or borrow from, at a bank."}
-          </p>
         </header>
 
         {editing && !account.active && (
           <p role="status" className="rounded-md border border-border bg-surface-sunken px-ds-4 py-ds-2 text-body">
-            This account is switched off, so it is not offered for new entries. Use "Reactivate" below to bring it back.
+            This account is switched off.
           </p>
         )}
         {top !== undefined && <p role="alert" className="rounded-md border border-danger bg-danger-tint px-ds-4 py-ds-2 text-body text-danger">{top}</p>}
@@ -291,10 +287,9 @@ function AccountForm({ companyId, account }: { companyId: string | null; account
           <div className="flex flex-col gap-1">
             <span className="text-small text-text-muted">Kind</span>
             <p className="m-0 text-body">{kindLabel}</p>
-            <p className="text-small text-text-muted">The kind cannot be changed after the account is created, because it decides how the account sits in your books. To use a different kind, add a new account.</p>
           </div>
         ) : (
-          <Row id="ba-kind" label="Kind" hint={kindHint}>
+          <Row id="ba-kind" label="Kind">
             {(d) => (
               <Select id="ba-kind" value={form.kind} aria-describedby={d} onChange={(e) => { const kind = e.target.value as BankKind; patch({ kind, cash: !isCredit(kind) }); }}>
                 {KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
@@ -306,7 +301,6 @@ function AccountForm({ companyId, account }: { companyId: string | null; account
         {credit && (
           <div className="w-[240px] max-w-full">
             <AmountBox id="ba-limit" label="Sanctioned limit (₹)" value={form.limit} className="w-[220px]" error={errors["ba-limit"]} onChange={(v) => patch({ limit: v })} />
-            <p className="mt-1 text-small text-text-muted">The most the bank allows you to use. Leave blank if you do not know it.</p>
           </div>
         )}
 
@@ -331,22 +325,14 @@ function AccountForm({ companyId, account }: { companyId: string | null; account
 
         <div className="flex flex-col gap-1">
           <label htmlFor="ba-cash" className="flex min-h-6 items-center gap-ds-2 text-body">
-            <Checkbox id="ba-cash" checked={form.cash} aria-describedby={describe("ba-cash", true)} onCheckedChange={(v) => patch({ cash: v === true })} />
+            <Checkbox id="ba-cash" checked={form.cash} aria-describedby={describe("ba-cash", false)} onCheckedChange={(v) => patch({ cash: v === true })} />
             Count this account as cash
           </label>
-          <p id="ba-cash-hint" className="text-small text-text-muted">
-            Your cash flow statement counts the money here as cash you hold. Turn it off for a loan-type account such as an overdraft, so what you borrow shows as financing.
-          </p>
         </div>
 
         {editing && (
           <section aria-label={account.active ? "Deactivate" : "Reactivate"} className="flex flex-col gap-ds-2 border-t border-border pt-ds-4">
             <h2 className="text-h3">{account.active ? "Deactivate this account" : "Reactivate this account"}</h2>
-            <p className="text-small text-text-muted">
-              {account.active
-                ? "Switch it off when you no longer use it. It stops being offered for new entries and leaves the bank accounts page, but your past entries stay. You can switch it back on any time. Book Buddha refuses while the account still has a balance."
-                : "Switch it back on so it is offered for new entries and shows on the bank accounts page again."}
-            </p>
             <div>
               {account.active ? (
                 <Button type="button" variant="outline" disabled={busy} onClick={() => { setAskError(undefined); setAsking(true); }}>Deactivate</Button>

@@ -130,7 +130,7 @@ describe("StatementImportPage: the October HDFC statement", () => {
     const input = (await screen.findByLabelText("Bank statement file")) as HTMLInputElement;
     expect(input.type).toBe("file");
     expect(screen.getByRole("button", { name: "Choose a file" })).toBeTruthy();
-    expect(await screen.findByText("Nothing has been imported into this account yet.")).toBeTruthy();
+    expect(await screen.findByText("Nothing imported yet.")).toBeTruthy();
   });
 
   it("sends the file as base64, previews the server's totals, and imports 4 lines", async () => {

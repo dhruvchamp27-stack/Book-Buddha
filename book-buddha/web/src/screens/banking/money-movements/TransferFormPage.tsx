@@ -131,7 +131,6 @@ function TransferForm({ today, initialBusinessId }: { today: string; initialBusi
     <div className="flex min-w-0 flex-col gap-ds-6" onSubmit={(e) => e.preventDefault()}>
       <header className="flex flex-col gap-0.5">
         <h1 className="text-h1">Transfer</h1>
-        <p className="text-small text-text-muted">Move money between your own bank and cash accounts. It does not change your profit.</p>
       </header>
 
       {top !== undefined && <p role="alert" className="rounded-md border border-danger bg-danger-tint px-ds-4 py-ds-2 text-body text-danger">{top}</p>}

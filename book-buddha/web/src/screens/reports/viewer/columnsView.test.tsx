@@ -179,18 +179,20 @@ describe("Statement columns view", () => {
     await waitFor(() => expect(where()).toBe("/reports/profit-and-loss?preset=this-fy"));
   });
 
-  it("Compare to and Display columns by exclude each other, with a hint", async () => {
+  it("Compare to and Display columns by exclude each other, with a note only when one is set back", async () => {
     const user = userEvent.setup();
     renderAt("/reports/profit-and-loss?columnsBy=month&preset=this-fy");
     await screen.findByRole("row", { name: /Net profit/ }, T);
     const columnsBy = screen.getByLabelText("Display columns by") as HTMLSelectElement;
     const compare = screen.getByLabelText("Compare to") as HTMLSelectElement;
-    expect(screen.getByText(/Compare to works with the Total column only/)).toBeTruthy();
+    expect(screen.queryByText(/Compare to works with the Total column only/)).toBeNull();
     await user.selectOptions(compare, "previous-year");
+    expect(screen.getByText("Columns set back to Total.")).toBeTruthy();
     expect(columnsBy.value).toBe("total");
     expect(compare.value).toBe("previous-year");
     await waitFor(() => expect(colUrls("profit-and-loss").some((p) => p.get("compare") === "previous-year" && !p.has("columnsBy"))).toBe(true));
     await user.selectOptions(columnsBy, "quarter");
+    expect(screen.getByText("Compare to set back to none.")).toBeTruthy();
     expect(compare.value).toBe("none");
     expect(columnsBy.value).toBe("quarter");
     // there is no 'by customer' column choice

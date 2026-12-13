@@ -109,6 +109,11 @@ function renderAt(path: string): void {
 
 const panel = async (): Promise<HTMLElement> => screen.findByRole("dialog", { name: "Pay supplier" });
 const amountBox = (p: HTMLElement): HTMLInputElement => within(p).getByLabelText("Amount") as HTMLInputElement;
+const accountBox = (p: HTMLElement): HTMLSelectElement => within(p).getByLabelText(/^Paid from/) as HTMLSelectElement;
+/** The account is never suggested, so a test that wants to save picks one first (unless it already did). */
+async function pickCash(p: HTMLElement): Promise<void> {
+  if (accountBox(p).value === "") await userEvent.selectOptions(accountBox(p), "CASH");
+}
 const payButton = (p: HTMLElement): HTMLElement => within(p).getByRole("button", { name: /^(Pay|Saving…)$/ });
 
 async function openBillPanel(): Promise<HTMLElement> {
@@ -124,8 +129,19 @@ describe("Pay supplier panel", () => {
     const p = await openBillPanel();
     expect(within(p).getByRole("status").textContent).toBe("PB-001 · Om Publishers · Balance due ₹18,000.00");
     expect((within(p).getByLabelText(/^Date/) as HTMLInputElement).value).toBe("24/11/25");
-    expect((within(p).getByLabelText("Paid from") as HTMLSelectElement).value).toBe("CASH");
+    expect(accountBox(p).value).toBe("");
     expect(within(p).queryByText(/discount|remainder/i)).toBeNull();
+  });
+
+  it("makes you choose the account: nothing is sent until one is picked", async () => {
+    const p = await openBillPanel();
+    await userEvent.click(payButton(p));
+    expect(await within(p).findByText("Choose the account the money was paid from.")).toBeTruthy();
+    expect(posts).toHaveLength(0);
+    await userEvent.selectOptions(accountBox(p), "HDFC");
+    await userEvent.click(payButton(p));
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0]?.body["moneyAccount"]).toBe("HDFC");
   });
 
   it("October: pays PB-001 18,000 on 15/10/25 from HDFC by Cheque, body matches the backend schema", async () => {
@@ -134,9 +150,10 @@ describe("Pay supplier panel", () => {
     await userEvent.clear(date);
     await userEvent.type(date, "15/10/25");
     await userEvent.tab();
-    await userEvent.selectOptions(within(p).getByLabelText("Paid from"), "HDFC");
+    await userEvent.selectOptions(within(p).getByLabelText(/^Paid from/), "HDFC");
     await userEvent.selectOptions(within(p).getByLabelText("Method"), "CHEQUE");
     await userEvent.type(within(p).getByLabelText("Reference"), "CHQ 000451");
+    await pickCash(p);
     await userEvent.click(payButton(p));
     await waitFor(() => expect(posts).toHaveLength(1));
     expect(posts[0]).toEqual({
@@ -154,6 +171,7 @@ describe("Pay supplier panel", () => {
     renderAt("/expenses/e1/pay");
     const p = await panel();
     await waitFor(() => expect(amountBox(p).value).toBe("1,000.00"));
+    await pickCash(p);
     await userEvent.click(payButton(p));
     await waitFor(() => expect(posts).toHaveLength(1));
     expect(posts[0]?.body).toEqual({ expenseId: "e1", amountPaise: 100_000, paidOn: "2025-11-24", moneyAccount: "CASH" });
@@ -171,6 +189,7 @@ describe("Pay supplier panel", () => {
     postReplies = [{ status: 400, body: { message: "Payment cannot exceed what is still owed on this bill." } }];
     await userEvent.clear(amountBox(p));
     await userEvent.type(amountBox(p), "17000");
+    await pickCash(p);
     await userEvent.click(payButton(p));
     expect((await within(p).findByRole("alert")).textContent).toBe("Payment cannot exceed what is still owed on this bill.");
     expect(toast.success).not.toHaveBeenCalled();
@@ -179,6 +198,7 @@ describe("Pay supplier panel", () => {
   it("asks once on CONFIRMATION_REQUIRED, then retries with the flag", async () => {
     postReplies = [{ status: 409, body: CONFIRM }, { status: 201, body: {} }];
     const p = await openBillPanel();
+    await pickCash(p);
     await userEvent.click(payButton(p));
     const ask = await screen.findByRole("dialog", { name: "Post with this date?" });
     expect(posts).toHaveLength(1);
@@ -196,6 +216,7 @@ describe("Pay supplier panel", () => {
       release = resolve;
     });
     const p = await openBillPanel();
+    await pickCash(p);
     await userEvent.dblClick(payButton(p));
     release();
     await waitFor(() => expect(toast.success).toHaveBeenCalled());

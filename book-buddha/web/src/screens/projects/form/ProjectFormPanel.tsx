@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { Sheet, SheetBody, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetBody, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { useCustomers } from "../../customers/api.js";
 import { useAppToday } from "../../invoices/api.js";
@@ -142,17 +142,12 @@ function Body({ companyId, project, onClose, onSaved }: { companyId: string; pro
 
   return (
     <SheetContent
-      aria-describedby="project-form-intro"
+      aria-describedby={undefined}
       onEscapeKeyDown={(e) => { e.preventDefault(); requestClose(); }}
       onInteractOutside={(e) => { e.preventDefault(); requestClose(); }}
     >
       <SheetHeader>
-        <div className="flex flex-col gap-1">
-          <SheetTitle>{editing ? "Edit project" : "New project"}</SheetTitle>
-          <SheetDescription id="project-form-intro">
-            {editing ? "Change the project's details." : "A project groups one customer's invoices, bills and expenses so you can see its profit."}
-          </SheetDescription>
-        </div>
+        <SheetTitle>{editing ? "Edit project" : "New project"}</SheetTitle>
         <Button type="button" variant="ghost" size="sm" onClick={requestClose} disabled={busy}>Close</Button>
       </SheetHeader>
       <SheetBody className="flex flex-col gap-ds-4">

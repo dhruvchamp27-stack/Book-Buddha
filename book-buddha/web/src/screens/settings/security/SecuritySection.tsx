@@ -99,7 +99,7 @@ function RecoveryCard(): ReactElement {
     <section aria-label="Recovery code" className={card}>
       <h2 className="text-h2">Recovery code</h2>
       <p className="text-body text-text-muted">
-        If you forget your password, the recovery code is the only way back in. Making a new one stops the old one from working.
+        It's the only way back in if you forget your password.
       </p>
       <div>
         <Button type="button" variant="outline" onClick={() => setAsking(true)}>Make a new recovery code</Button>
@@ -135,10 +135,9 @@ function AskDialog({ onClose, onCode }: { onClose: () => void; onCode: (code: st
 
   return (
     <Dialog open onOpenChange={(o) => { if (!o && !make.isPending) onClose(); }}>
-      <DialogContent>
+      <DialogContent aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle>Make a new recovery code</DialogTitle>
-          <DialogDescription>Enter your current password to make sure it is you.</DialogDescription>
         </DialogHeader>
         {error !== undefined && (
           <p role="alert" className="m-0 rounded-md border border-danger bg-danger-tint px-ds-3 py-ds-2 text-small text-danger">{error}</p>
@@ -179,7 +178,7 @@ function ShowCodeDialog({ code, onDone }: { code: string; onDone: () => void }):
       <DialogContent onEscapeKeyDown={(e) => e.preventDefault()} onInteractOutside={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>Your new recovery code</DialogTitle>
-          <DialogDescription>Write this down; it will not be shown again.</DialogDescription>
+          <DialogDescription>Save this code. It's the only way back in if you forget your password.</DialogDescription>
         </DialogHeader>
         <p data-testid="recovery-code" className="m-0 break-all rounded-md border border-border bg-surface-sunken p-ds-4 text-center text-h2 font-semibold tracking-wide">{code}</p>
         <DialogFooter>

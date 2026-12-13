@@ -11,8 +11,7 @@ import { formatDateShort } from "../../../lib/date-entry.js";
 import { formatRupees } from "../../../lib/format.js";
 import { editRec, errorText, parseSignedRupees, type RecDetail, type RecHeader } from "./api.js";
 
-export const OVERDRAFT_HINT =
-  "Balances are money held. If the statement shows an overdraft or an amount you owe the bank, type a minus sign first, like -1,50,000.00.";
+export const OVERDRAFT_HINT = "Overdraft? Start with a minus.";
 
 /** "Your difference isn't ₹0.00 yet": quotes the server's own sentence. Go back is the primary button; nothing can be adjusted and finished from here. */
 export function FinishRefusedDialog(props: { message: string; code: string; onClose: () => void }): ReactElement {

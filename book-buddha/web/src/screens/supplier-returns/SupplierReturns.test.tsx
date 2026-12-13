@@ -171,7 +171,6 @@ describe("Supplier return editor", () => {
     const { user, qty } = await openEditor();
     await user.type(qty, "10");
     expect(screen.queryByText(/1,500/)).toBeNull();
-    expect(screen.getByText(/worked out by the server when you save and post/)).toBeTruthy();
   });
 
   it("shows what the return does from the server's preview: reduces what is owed", async () => {
@@ -283,10 +282,11 @@ describe("Supplier refund panel", () => {
     return user;
   }
 
-  it("starts with no date and no account, requires them, and sends nothing", async () => {
+  it("starts on today with no account, requires a date and an account, and sends nothing, requires them, and sends nothing", async () => {
     const user = openPanel();
     expect(await screen.findByText("Refund ₹1,500.00 on PR-001/25-26", { selector: "h2" })).toBeTruthy();
-    expect((screen.getByLabelText(/^Date/) as HTMLInputElement).value).toBe("");
+    await waitFor(() => expect((screen.getByLabelText(/^Date/) as HTMLInputElement).value).toBe("24/11/25"));
+    await user.clear(screen.getByLabelText(/^Date/));
     expect((screen.getByLabelText(/^Refunded into/) as HTMLSelectElement).value).toBe("");
     await user.type(screen.getByLabelText("Amount"), "500");
     await user.click(screen.getByRole("button", { name: "Record refund" }));

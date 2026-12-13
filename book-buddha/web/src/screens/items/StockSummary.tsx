@@ -91,29 +91,9 @@ export function StockSummary({ item }: { item: ItemRow }): ReactElement {
 export function NotTrackedPanel(): ReactElement {
   return (
     <section aria-labelledby="stock-not-tracked" className={PANEL}>
-      <h2 id="stock-not-tracked" className="mb-ds-2 text-h2">
+      <h2 id="stock-not-tracked" className="text-h2">
         Stock is not tracked for this item
       </h2>
-      <p className="text-body text-text-muted">
-        Track stock is chosen when an item is created, so there are no stock figures to show here.
-      </p>
-    </section>
-  );
-}
-
-/** Side panel on the new-item form. */
-export function StockHelpPanel(): ReactElement {
-  return (
-    <section aria-labelledby="stock-help" className={PANEL}>
-      <h2 id="stock-help" className="mb-ds-2 text-h2">
-        How stock comes in
-      </h2>
-      <p className="text-body text-text-muted">
-        Stock is added by a purchase bill, by opening stock, or by a stock adjustment. It is never typed on this page.
-      </p>
-      <p className="mt-ds-2 text-body text-text-muted">
-        Track stock is chosen now and cannot be changed later.
-      </p>
     </section>
   );
 }

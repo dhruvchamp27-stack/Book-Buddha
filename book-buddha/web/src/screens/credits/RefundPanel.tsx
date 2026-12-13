@@ -7,7 +7,7 @@ import { DateInput } from "@/components/ui/date-input";
 import { Input } from "@/components/ui/input";
 import { usePostingConfirm } from "@/components/ui/posting-confirm";
 import { Select } from "@/components/ui/select";
-import { Sheet, SheetBody, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetBody, SheetContent, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useCurrentBusiness } from "../../app/BusinessSwitcher.js";
 import { formatRupees } from "../../lib/format.js";
 import { plainError } from "../credit-notes/CreditNoteEditorPage.js";
@@ -17,12 +17,12 @@ import { postRefund, refreshAfterCredit, type CreditSource, type RefundBody } fr
 
 /**
  * Pay a credit back to the customer. The account it is paid from is ALWAYS chosen here, never suggested,
- * and the date starts empty: nothing is filled in on the person's behalf.
+ * and the date starts on the books' today, like every money panel (S53-3).
  */
 export function RefundPanel(props: { source: CreditSource; open: boolean; onOpenChange: (open: boolean) => void }): ReactElement {
   return (
     <Sheet open={props.open} onOpenChange={props.onOpenChange}>
-      <SheetContent aria-describedby="refund-intro">
+      <SheetContent aria-describedby={undefined}>
         <Body source={props.source} close={() => props.onOpenChange(false)} />
       </SheetContent>
     </Sheet>
@@ -37,7 +37,8 @@ function Body({ source, close }: { source: CreditSource; close: () => void }): R
   const modes = usePaymentModes(companyId).data ?? [];
   const confirm = usePostingConfirm();
   const [amount, setAmount] = useState("");
-  const [date, setDate] = useState("");
+  const [typedDate, setDate] = useState<string | undefined>(undefined);
+  const date = typedDate ?? today;
   const [account, setAccount] = useState("");
   const [mode, setMode] = useState("");
   const [reference, setReference] = useState("");
@@ -102,10 +103,7 @@ function Body({ source, close }: { source: CreditSource; close: () => void }): R
   return (
     <>
       <SheetHeader>
-        <div className="flex flex-col gap-1">
-          <SheetTitle>Refund {left} from {source.label}</SheetTitle>
-          <SheetDescription id="refund-intro">Pay the customer back. Money leaves the account you choose.</SheetDescription>
-        </div>
+        <SheetTitle>Refund {left} from {source.label}</SheetTitle>
         <Button type="button" variant="ghost" size="sm" onClick={close} disabled={busy}>Close</Button>
       </SheetHeader>
       <SheetBody className="flex flex-col gap-ds-4">

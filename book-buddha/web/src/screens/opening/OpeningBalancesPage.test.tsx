@@ -44,9 +44,16 @@ async function fillRow(user: ReturnType<typeof userEvent.setup>, n: number, acco
 }
 
 describe("business choice", () => {
-  it("on All businesses asks for a business and loads nothing", async () => {
+  it("on All businesses with one business, uses it without asking", async () => {
     await renderOpening(null);
-    expect(await screen.findByText(/Pick the business you are entering them for/)).toBeTruthy();
+    expect(await screen.findByRole("tablist")).toBeTruthy();
+    expect(screen.queryByLabelText("Business")).toBeNull();
+  });
+
+  it("on All businesses with several asks for a business and loads nothing", async () => {
+    fake.secondBusiness = true;
+    await renderOpening(null);
+    expect(await screen.findByLabelText("Business")).toBeTruthy();
     expect(screen.queryByRole("tablist")).toBeNull();
     await new Promise((r) => setTimeout(r, 30));
     expect(fake.calls.filter((c) => c.path.startsWith("/opening") || c.path.startsWith("/accounts"))).toEqual([]);

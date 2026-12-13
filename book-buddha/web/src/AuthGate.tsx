@@ -346,11 +346,7 @@ export function AuthGate({ children }: { children: ReactNode }): ReactElement {
       <Frame>
         <FieldGroup>
           <Heading title="Your recovery code" headingRef={codeHeadingRef} />
-          <p className="text-sm text-muted-foreground">
-            This is the only thing that can reset your password if you forget it. It is shown once and
-            cannot be retrieved later, because Book Buddha keeps only a scrambled copy. Write it on paper
-            and keep it away from this PC.
-          </p>
+          <p className="text-sm text-muted-foreground">Save this code. It's the only way back in if you forget your password.</p>
           {/* Lines may end only after a dash, never inside a group of five. <wbr /> gives the
               browser a break point after every dash (it will not break before a digit on its own),
               and a group itself has no break point. The text stays exactly the dashed code. */}
@@ -361,10 +357,6 @@ export function AuthGate({ children }: { children: ReactNode }): ReactElement {
                 {index < groups.length - 1 && <wbr />}
               </Fragment>
             ))}
-          </p>
-          <p className="text-sm text-destructive">
-            If you lose both the password and this code, the books in this workspace cannot be opened
-            again.
           </p>
           {afterCode === "login" && codeOrigin === "setup" && (
             <p className="text-sm text-destructive">
@@ -426,11 +418,6 @@ export function AuthGate({ children }: { children: ReactNode }): ReactElement {
       : new Date(lockedUntil).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
   const title = isSetup ? "Set up Book Buddha" : isRecover ? "Reset your password" : "Sign in";
-  const line = isSetup
-    ? "Choose the administrator password. It protects your books on this PC."
-    : isRecover
-      ? "Enter the recovery code you wrote down when Book Buddha was set up."
-      : "Enter your password. Your books stay on this PC.";
   const submitLabel = busy
     ? isSetup
       ? "Setting up…"
@@ -461,7 +448,7 @@ export function AuthGate({ children }: { children: ReactNode }): ReactElement {
     <Frame>
       <form key={phase} className="flex flex-col gap-6" onSubmit={(event) => void submit(event)}>
         <FieldGroup>
-          <Heading title={title} line={line} />
+          <Heading title={title} />
           {notice !== null && (
             <p role="status" className="text-center text-sm text-foreground">
               {notice}

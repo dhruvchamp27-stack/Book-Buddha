@@ -46,7 +46,6 @@ function Movements(): ReactElement {
       <div className="flex flex-wrap items-end gap-ds-4">
         <div className="flex min-w-0 flex-[1_1_240px] flex-col gap-1">
           <h1 className="text-h1">Transfers and vouchers</h1>
-          <p className="text-body text-text-muted">Money in or out that is not on an invoice or bill, and money moved between your own accounts.</p>
         </div>
         <button
           type="button" onClick={() => void navigate(NEW_PATH[tab])}
@@ -112,11 +111,10 @@ function Frame(props: { label: string; state: QueryState; empty: ReactElement | 
   );
 }
 
-function Empty({ title, text }: { title: string; text: string }): ReactElement {
+function Empty({ title }: { title: string }): ReactElement {
   return (
     <div className="mx-auto flex max-w-[520px] flex-col items-center gap-ds-2 px-ds-4 py-ds-8 text-center">
       <h2 className="text-h2">{title}</h2>
-      <p className="text-body text-text-muted">{text}</p>
     </div>
   );
 }
@@ -129,10 +127,7 @@ function VoucherTable(props: { kind: VoucherKind; rows: VoucherRecord[]; state: 
     <Frame
       label={label} state={props.state}
       empty={props.rows.length === 0
-        ? <Empty
-            title={receipt ? "No receipt vouchers yet" : "No payment vouchers yet"}
-            text={receipt ? "Money that came in without an invoice (interest, a refund, a gift) is recorded here." : "Money that went out without a bill (bank charges, a tip, a small cash spend) is recorded here."}
-          />
+        ? <Empty title={receipt ? "No receipt vouchers yet" : "No payment vouchers yet"} />
         : null}
     >
       <table className="w-full min-w-[760px] border-collapse">
@@ -172,7 +167,7 @@ function TransferTable(props: { rows: TransferRecord[]; state: QueryState; nameO
   return (
     <Frame
       label="Transfers" state={props.state}
-      empty={props.rows.length === 0 ? <Empty title="No transfers yet" text="Money you move between your own bank and cash accounts is recorded here. It does not change your profit." /> : null}
+      empty={props.rows.length === 0 ? <Empty title="No transfers yet" /> : null}
     >
       <table className="w-full min-w-[760px] border-collapse">
         <caption className="sr-only">Transfers</caption>

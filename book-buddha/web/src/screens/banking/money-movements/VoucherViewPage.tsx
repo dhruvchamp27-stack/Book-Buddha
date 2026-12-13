@@ -114,7 +114,6 @@ export function VoucherViewPage(): ReactElement {
 
       <section aria-labelledby="files-heading" className="flex min-w-0 flex-col gap-ds-3 rounded-md border border-border bg-surface p-ds-6 print:hidden">
         <h2 id="files-heading" className="m-0 text-h3">Files</h2>
-        <p className="m-0 text-small text-text-muted">Keep the receipt, bank advice or bill behind this voucher here. Files are kept even if the voucher is cancelled.</p>
         <AttachmentDrop entityType="VOUCHER" entityId={v.id} />
         <AttachmentList entityType="VOUCHER" entityId={v.id} />
       </section>

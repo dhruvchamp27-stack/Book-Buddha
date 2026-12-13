@@ -14,6 +14,7 @@ import {
   type RouteKey,
 } from "./api.js";
 import { AmountBox, checkAmount } from "@/components/ui/amount-box";
+import { MONEY_BUTTON_WORDS, MoneyPanel } from "./MoneyPanel.js";
 import { ReverseButton, SectionCard, StatusChip, TD, TDR, TH, THR } from "./fields.js";
 import { useWriter } from "./writer.js";
 
@@ -35,7 +36,6 @@ interface Party {
 
 interface SectionProps {
   title: string;
-  hint: string;
   route: RouteKey;
   partyWord: "Customer" | "Supplier";
   partyField: "customerId" | "supplierId";
@@ -54,6 +54,25 @@ interface SectionProps {
   addLabel: string;
   /** Where to add the first one, and what to call it ("supplier"). */
   newHref: string;
+  /** "receive" / "pay" puts a money button on each open row (customer / supplier balances only). */
+  money?: "receive" | "pay";
+}
+
+/** The money button for one row; the panel is mounted only while open, so each opening starts fresh. */
+function MoneyCell({ direction, row, name }: { direction: "receive" | "pay"; row: ViewRow; name: string }): ReactElement | null {
+  const [open, setOpen] = useState(false);
+  if (row.reversed || row.leftPaise <= 0) return null;
+  const label = direction === "receive" ? `Receive payment from ${name}` : `Pay ${name}`;
+  return (
+    <>
+      <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)} aria-label={label}>
+        {MONEY_BUTTON_WORDS[direction]}
+      </Button>
+      {open && (
+        <MoneyPanel key={row.id} direction={direction} target={{ id: row.id, partyName: name, leftPaise: row.leftPaise }} open={open} onOpenChange={setOpen} />
+      )}
+    </>
+  );
 }
 
 function PartySection(p: SectionProps): ReactElement {
@@ -87,7 +106,7 @@ function PartySection(p: SectionProps): ReactElement {
   };
 
   return (
-    <SectionCard title={p.title} hint={p.hint}>
+    <SectionCard title={p.title}>
       {noParties ? (
         <p className="text-body text-text-muted">
           {`No ${p.partyWord.toLowerCase()}s yet. `}
@@ -156,7 +175,12 @@ function PartySection(p: SectionProps): ReactElement {
                     <td className={TD}>
                       <StatusChip reversed={r.reversed} />
                     </td>
-                    <td className={TDR}>{!r.reversed && <ReverseButton route={p.route} id={r.id} what={`the opening figure for ${name}`} />}</td>
+                    <td className={TDR}>
+                      <div className="flex justify-end gap-ds-2">
+                        {p.money !== undefined && <MoneyCell direction={p.money} row={r} name={name} />}
+                        {!r.reversed && <ReverseButton route={p.route} id={r.id} what={`the opening figure for ${name}`} />}
+                      </div>
+                    </td>
                   </tr>
                 );
               })}
@@ -215,8 +239,8 @@ export function CustomersTab({
       <PartySection
         {...common}
         title="Customers who owed you"
-        hint="Money customers still had to pay you on the opening date."
         route="customerBalances"
+        money="receive"
         usedHeader="Received so far"
         rows={balanceRows}
         parties={all}
@@ -229,7 +253,6 @@ export function CustomersTab({
       <PartySection
         {...common}
         title="Customers you owed (in credit)"
-        hint="Money you were holding for customers on the opening date: advances, or credit they had with you."
         route="customerCredits"
         usedHeader="Used so far"
         rows={creditRows}
@@ -278,8 +301,8 @@ export function SuppliersTab({
       <PartySection
         {...common}
         title="Suppliers you owed"
-        hint="Money you still had to pay suppliers on the opening date."
         route="supplierBalances"
+        money="pay"
         usedHeader="Paid so far"
         rows={balanceRows}
         parties={all}
@@ -292,7 +315,6 @@ export function SuppliersTab({
       <PartySection
         {...common}
         title="Suppliers who owed you (in credit)"
-        hint="Money suppliers were holding for you on the opening date: advances you paid, or credit you had with them."
         route="supplierCredits"
         usedHeader="Used so far"
         rows={creditRows}

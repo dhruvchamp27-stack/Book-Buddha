@@ -83,7 +83,6 @@ export function Setup(props: {
     <div className="flex min-w-0 flex-col gap-ds-6">
       <div className="flex flex-col gap-1">
         <h1 className="text-h1">Reconcile</h1>
-        <p className="text-body text-text-muted">Check your books against a bank statement. Nothing is posted by reconciling.</p>
       </div>
 
       <section aria-label="Start a reconciliation" className="flex max-w-[560px] flex-col gap-ds-6 rounded-md border border-border bg-surface p-ds-6 shadow-md">
@@ -121,7 +120,6 @@ export function Setup(props: {
                 <dd className="m-0 text-body-medium" data-testid="setup-last">{lastFinished === null ? "Never" : formatDateShort(lastFinished.statementEndDate)}</dd>
               </div>
             </dl>
-            <p className="text-body">Add the following from your bank statement.</p>
             <div className="flex flex-wrap items-start gap-ds-6">
               <DateInput
                 id="rec-end-date"
@@ -165,7 +163,7 @@ export function Setup(props: {
         <section aria-labelledby="rec-history" className="flex flex-col gap-ds-3">
           <h2 id="rec-history" className="text-h2">History</h2>
           {history.length === 0 ? (
-            <p className="text-body text-text-muted">Nothing reconciled yet. Finished reconciliations of this account will be listed here.</p>
+            <p className="text-body text-text-muted">Nothing reconciled yet.</p>
           ) : (
             <div className="overflow-hidden rounded-md border border-border bg-surface shadow-md">
               {/* Statement end 100 + Ending balance 140 + Status 90 + Finished on 100 + Actions 220 = 650; fits 719 (1024 window). */}

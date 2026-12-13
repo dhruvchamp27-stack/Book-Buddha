@@ -71,9 +71,6 @@ function TodayCard({ setting }: { setting: TodaySetting }): ReactElement {
         <p className="text-h2" data-testid="today-value">{formatDate(setting.today)}</p>
         <p className="text-small text-text-muted">{source}</p>
       </div>
-      <p className="text-body text-text-muted">
-        New invoices, bills and payments start on this date, and Book Buddha asks you to confirm anything dated in an earlier month.
-      </p>
       {error !== undefined && (
         <p role="alert" className="m-0 rounded-md border border-danger bg-danger-tint px-ds-3 py-ds-2 text-small text-danger">{error}</p>
       )}
