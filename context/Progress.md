@@ -2,8 +2,8 @@
 *Whole file ≤ 60 lines (S17-11). Test details → Testing.md; definitions → architecture.md; rules → decisions.md.*
 
 ## Start here next session
-- **Frontend (`Prototype`):** Phases 1–11 committed; **Phases 9 and 11 built + checked (S51; gates 2,078 / 174 + 1,015 / 96;
-  pushed).** **Phase 12 plan approved (S52-1); build begun, paused** → resume Phase 12 (HOT NEXT STEP).
+- **Frontend (`Prototype`):** Phases 1–11 committed (9, 11 await his walk). **Phase 12: 12.0–12.2 done + checked (S53;
+  gates 2,084 / 174 + 1,030 / 97 + smoke; pushed)** → next 12.3 October storyline (HOT NEXT STEP).
 - **Slice 3 (Batch A):** GST parked for MVP (S44-1); non-GST parts build on `Prototype` (S44-3) when he picks it.
 
 ## Development — by slice
@@ -38,6 +38,7 @@
 | Phase 8 Projects (S48) | v49 status/notes, summary, projectId filters; list, panel, project page 4 tabs, Add to project | ✅ 36790cf, 7cb40b5 | backend 1,951 · web 831 | figures ✅ (S48-3); walk pending |
 | Phase 10 Control (S48–49) | v50 address; audit timeline, books check, business edit; Settings 10 sections, tamper banner | ✅ 53ffd56, fa8721e | 1,972 · 857 | walked S49 at 1280 (1024 partly) |
 | Phase 11 Home + first run (S51) | `GET /dashboard`; Home tiles, Needs attention, Profit, Get started; invoice "+ New customer/item"; nav review | ✅ 0d762f2, 008c821, 6492e7c, 5ae1ce4, 742d7de | 2,078 · 1,015 | his walk pending |
+| Phase 12 Proof (S53) | 12.0 Playwright harness; 12.1 Oct dry walk on screen; 12.2 opening Receive/Pay, walk fixes, S53-2 sweep; GL links | ✅ 7b026ba, d8d90ca, 3a3b43c | 2,084 · 1,030 + smoke | 12.3–12.5 left |
 | Phase 9 Reports (S50–51) | Hub, viewer, 31 reports + 9 presets, drill-down, Customize, columns/compare/%, Save As (v51), PDF follows Customize, ledger doc links | ✅ 9.0b–9.8c (8ac6ccd, 05a9ca0, b1d4193, 0836be0) | 2,060 · 984 | his Oct walk pending |
 | Bank party picker (S49-4) | One "Supplier/Customer" picker; pays open invoices/bills oldest first; over-payment refused; QBO grid | ✅ 1ad60a0 | +10 server, +8 web | walk pending |
 | R15 | Bill/expense OCR → checked proposal → draft + attachment; confirm new supplier; Gujarati second read (S24-1/2) | ✅ (1fbddb2, f498a4c) | 113 | ✅ hand-checked S24 (2199 PDF + scan, GST photo) |
@@ -49,12 +50,11 @@
 - Pushed through S52 (origin at c16f5f9, 13 Dec).
 
 ## Last 3 sessions
+- **Session 53 (13 Dec):** Phase 12.0 harness + 12.1 dry walk (all Oct figures ✓ on screen) + 12.2 G1/G2, walk fixes and
+  S53-2 text sweep + GL Type/amount links; 3 workers + my checks; 4 commits, pushed. Design session (logo/loaders) started.
 - **Session 52 (13 Dec):** pushed S51; Phase 12 Proof planned + approved; 2 workers started, stopped at his pause.
 - **Session 51 (12 Dec):** Phase 9 finished by 2 workers + my checks on a fresh Oct DB: columns/compare/% + 9 presets,
   PDF follows Customize, Save As (v51), ledger CN/PR links · then Phase 11 built (plan S51-9) + 2 first-run walks. Not pushed.
-- **Session 50 (12 Dec):** Phase 9 planned on QBO, approved, built by 12 workers, all checked + committed (7, by phase);
-  his fixes S50-3..7; Customize 9.8a done, 9.8b/c planned (S50-8: server gaps first). Pushed.
 <!-- END OF SUMMARY: session-start reads only above this line -->
 ## Working area (live briefs, one or two lines each)
-- P12 S53: 12.0, 12.1 walk, 12.2 (G1/G2 + walk fixes + S53-2 sweep) and GL links all CHECKED + committed (7b026ba, d8d90ca,
-  3a3b43c); gates 2,084 / 1,030 + smoke. Next: 12.3 storyline (selectors in S53 walk notes) → 12.4 → 12.5.
+- (none open; S53 briefs closed and committed)

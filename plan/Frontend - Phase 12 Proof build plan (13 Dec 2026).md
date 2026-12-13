@@ -85,3 +85,28 @@
 4. **Your pending Phase 9 and 11 walks:** fixes from them may change screens; the test is then updated in the same commit. OK?
 5. **TST:** your hand walk only for now *(recommended)*; I automate the accounting-corners table later only if you ask.
 6. **Order:** recorded as "Phase 12 before 13 and 14" (you said begin with 12).
+
+## 12.3 brief notes — from the S53 dry walk (13 Dec)
+Use ids, roles and labels only, never explanatory text (S53-2 removed most of it). Every post may open a confirm
+("Post now" / "Post"); date boxes select on focus, so `fill()` replaces. Fold `smoke.story.ts` into chapter 1 and move
+`STORY_ADMIN_PASSWORD` into a helper (one DB per run).
+- First run: "Password", "Confirm password", button "Create and sign in", button "I have written it down". Setup: "Company
+  name" (accrual default) → "Business name" → "When do your books start?" (date 2025-04-01) → chart "Continue" → "Bank
+  account name" + "Add bank account" (HDFC Current) → "Finish". Settings → /settings/today: date "31/10/25" + reason, "Save".
+- Masters: /customers/new "Name", #customer-classification, #customer-numbering (Raman Business/RET, Sunrise Business/SCH);
+  /suppliers/new "Name"; /items/new "Name", "Selling price", "Cost price", Track stock (now ON by default); accounts via
+  Settings → Chart (PRINTING, BANK_CHARGES); project panel (Pune Book Fair, Sunrise, 20–22/10/25).
+- Opening balances (/opening-balances, tabs Accounts/Customers/Suppliers/Opening stock): G1 "Receive payment from Raman
+  Books", G2 "Pay Om Publishers" → #opmoney-amount #opmoney-date #opmoney-account #opmoney-mode, "Record payment received".
+- Invoice: #inv-project (fills + locks customer) #inv-customer #inv-date #inv-terms #inv-tax-type ("Default GST %")
+  #inv-buyer-name; lines aria "Item, line 1" / "Quantity, line 1" / label "Rate, line 1"; radios "On credit"/"Paid now";
+  #inv-pay-account; "Issue invoice". Receive payment: #receive-amount #receive-date #receive-account (now must be chosen),
+  "Save payment"; "Cancel payment…" → Reason → "Cancel payment". Return: "Return goods and refund now" → #rr-reason
+  #rr-date, aria "Return quantity for Novel A", #rr-account, "Return and refund".
+- Purchases: bill #bill-tax-rate (18 fills on GST pick); pay supplier panel account now must be chosen; debit-note
+  refund "Refund" → #sref-amount #sref-date #sref-account "Record refund". Expense: #exp-number #exp-date #exp-description
+  #exp-project #exp-amount #exp-tax-type "GST %" #exp-pay-account "Save and post".
+- Bank: import file input (CSV `seed-october.ts` lines), rule (Money out, text "chgs", Bank Charges), review row "Post",
+  line panel Match tab, "Split…" → #split-account-N #split-amount-N "Add line" "Post" → confirm "Post". Reconcile:
+  #rec-account #rec-end-date #rec-ending "Start reconciling", tick the opening line, "Finish".
+- Expected figures: section 4 (Home overdue 5,000, S53-1). All matched on screen in the S53 walk (Testing.md, 13 Dec row).
