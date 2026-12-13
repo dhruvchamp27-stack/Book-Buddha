@@ -405,6 +405,19 @@ auto-reply in thread 56c913b2 claims "version 3" fixed it; NOT verified; he said
   session ASK what he meant (likely only the input boxes white, they are `bg-transparent` today) before any change.
 - **S51-9 (12 Dec) — PHASE 11 PLAN APPROVED** ("Yes to all seven"): P11-Q1..Q7 as recommended (4 tiles + Needs
   attention + Profit card, no chart; Home = landing; fresh company = 3 first steps; exact figures; dead menu entries greyed).
+- **S53-1 (13 Dec) — HOME OVERDUE 5,000 ACCEPTED** ("Accept 5,000"): on the screen path the invoice form's default
+  "Due on receipt" makes INV-004 (22/10) 9 days overdue on 31/10; plan §4 Home = overdue 5,000 (the API seed sends no
+  due date, which never counts as overdue). The storyline keeps the form default.
+- **S53-2 (13 Dec) — NO LONG EXPLAINER TEXT** (his words: "Either we remove them or replace them with either any kind of
+  error message or another message that occurs or appears after any action has been taken by the user… keep it generic"):
+  standing subtitles, hints and banners that explain a screen go; short messages appear only after an action (error,
+  toast, confirm). Sweep list from the S53 walk awaits his item-by-item OK (confirm-dialog text and real warnings asked).
+- **S53-3 (13 Dec) — S53 WALK FIXES APPROVED** ("Approve as proposed"): frontend snags + S53-2 sweep built on `Prototype`.
+  SERVER items go to the backend list, never faked in the browser: (a) journal memos name things — "Cash to HDFC Current",
+  "Receipt from Raman Books", DD/MM/YY — not codes, UUIDs or ISO dates (seen in reconcile, register, reports); (b) opening
+  stock "Recorded on" and a cancelled payment's status carry the books' date, not the PC's (13/12/26); (c) bill GST error
+  "A taxable purchase requires a positive tax rate." in plain words. Left as is: generic "Bank" account, account codes on
+  add, no starter expense categories, no payee on split bank lines (his calls if he wants them).
 - **S52-2 (13 Dec) — ORDER BEFORE HIS WALKTHROUGH** (his words: "I'll first take with the walkthrough is changes that I
   want, but before that merging the frontend and backend both will take place and other things too, like mobile version or
   tab version"): his walkthrough (Phases 9/11 walks + the changes he wants) comes AFTER (a) merging the frontend and backend

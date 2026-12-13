@@ -56,5 +56,5 @@
   his fixes S50-3..7; Customize 9.8a done, 9.8b/c planned (S50-8: server gaps first). Pushed.
 <!-- END OF SUMMARY: session-start reads only above this line -->
 ## Working area (live briefs, one or two lines each)
-- P12 (S52-1), PAUSED: W-HARNESS 12.0 + W-OPEN 12.2 stopped mid-way, partial files uncommitted and unchecked (HOT);
-  12.1 dry walk: only the admin password set on dry.db. Next: re-brief both, check, then 12.1 → 12.3.
+- P12 S53: 12.0, 12.1 walk, 12.2 (G1/G2 + walk fixes + S53-2 sweep) and GL links all CHECKED + committed (7b026ba, d8d90ca,
+  3a3b43c); gates 2,084 / 1,030 + smoke. Next: 12.3 storyline (selectors in S53 walk notes) → 12.4 → 12.5.

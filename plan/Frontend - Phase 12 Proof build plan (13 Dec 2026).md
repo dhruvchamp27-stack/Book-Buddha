@@ -65,7 +65,7 @@
 | HDFC register | 50,000 / 62,000 / 85,600 / 67,600 / 66,420 / 72,320 … ends 71,966 |
 | Reconcile | difference 0, finished; book 71,966 = 84,066 − 18,000 + 5,900 |
 | Inventory Valuation | total 15,550 |
-| Home | owed 5,000 · overdue 0 · cash 80,516 (HDFC 71,966, Cash 8,550) · this month net 13,850 |
+| Home | owed 5,000 · overdue 5,000 (INV-004, 9 days; S53-1) · cash 80,516 (HDFC 71,966, Cash 8,550) · this month net 13,850 |
 | Sales ledger | closes at 35,600 |
 
 ## 5. Slices
