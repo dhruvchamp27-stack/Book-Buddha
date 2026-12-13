@@ -148,7 +148,7 @@ describe("stock, sales and transaction totals", () => {
       expect(rows.length).toBeGreaterThan(0);
     }
     const rows = await get<Array<Record<string, unknown>>>("/reports/transactions");
-    expect(Object.keys(rows[0]!).sort()).toEqual(["businessId", "businessName", "date", "description", "documentId", "documentNumber", "documentType", "entryId", "isReversal", "projectId", "projectName", "sourceId", "sourceType", "totalPaise"]);
+    expect(Object.keys(rows[0]!).sort()).toEqual(["businessId", "businessName", "date", "description", "documentId", "documentNumber", "documentType", "entryId", "isReversal", "openId", "openType", "projectId", "projectName", "sourceId", "sourceType", "totalPaise"]);
   });
   it("stock movements", async () => {
     for (const q of ["", "?fromDate=2025-12-12", `?customerId=${ids.customerId}`]) {

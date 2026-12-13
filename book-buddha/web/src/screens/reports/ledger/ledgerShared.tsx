@@ -3,7 +3,7 @@ import type { ReactElement } from "react";
 import { Link } from "react-router";
 import { ReportMoney } from "../viewer/customize/ReportMoney.js";
 import { apiGet } from "../../../lib/api.js";
-import { formatDate } from "../../../lib/format.js";
+import { formatDate, formatRupees } from "../../../lib/format.js";
 
 /** Server shapes (src/database/reports-transactions.ts). All money is integer paise, shown as the server sent it. */
 export interface TransactionDetailRow {
@@ -20,6 +20,9 @@ export interface TransactionDetailRow {
   documentType?: string | null;
   documentId?: string | null;
   documentNumber?: string | null;
+  /** The screen this row opens (server: journal-document.ts), kept apart from documentType/documentId. Absent on an older server. */
+  openType?: string | null;
+  openId?: string | null;
 }
 export interface TransactionDetailAccount {
   account: string;
@@ -48,6 +51,8 @@ export interface TransactionListRow {
   documentType?: string | null;
   documentId?: string | null;
   documentNumber?: string | null;
+  openType?: string | null;
+  openId?: string | null;
 }
 
 export interface LedgerQuery {
@@ -68,7 +73,7 @@ const TYPE_WORDS: Record<string, string> = {
   PAYMENT: "Payment received",
   OPENING_BALANCE: "Opening balance",
   STOCK_MOVEMENT: "Stock adjustment",
-  INTERNAL_TRANSFER: "Transfer between accounts",
+  INTERNAL_TRANSFER: "Transfer",
   MONEY_VOUCHER: "Voucher",
   CREDIT_NOTE: "Credit note",
   CREDIT_NOTE_REFUND: "Credit note refund",
@@ -119,13 +124,60 @@ export function documentLink(documentType: string, documentId: string | null): s
 }
 
 /**
- * The Type cell of a ledger row: its words and link. Uses the server's document fields when it sends them, so a credit
- * note reads "Credit note" and opens the note (not the invoice it was raised against). Falls back to the journal source.
+ * Where the server's `openType` + `openId` open: the screen behind a ledger row. Unlike documentLink this also covers
+ * payments (they open their invoice, bill or expense), opening balances (the Opening balances page, no id) and stock
+ * entries (they open the item). The server works the target out; the browser never reads an entry id.
  */
-export function rowDocument(row: { sourceType: string; documentType?: string | null; documentId?: string | null }, fallbackLink: () => string | null): { label: string; to: string | null } {
-  if (row.documentType === undefined) return { label: documentTypeLabel(row.sourceType), to: fallbackLink() };
-  if (row.documentType === null) return { label: documentTypeLabel(row.sourceType), to: null };
-  return { label: documentTypeLabel(row.documentType), to: documentLink(row.documentType, row.documentId ?? null) };
+export function openLink(openType: string | null | undefined, openId: string | null | undefined): string | null {
+  if (openType === "OPENING_BALANCE") return "/opening-balances";
+  if (openType === "ITEM") return openId === null || openId === undefined || openId === "" ? null : `/items/${encodeURIComponent(openId)}`;
+  if (openType === null || openType === undefined) return null;
+  return documentLink(openType, openId ?? null);
+}
+
+interface DocumentRow {
+  sourceType: string;
+  documentType?: string | null;
+  documentId?: string | null;
+  documentNumber?: string | null;
+  openType?: string | null;
+  openId?: string | null;
+}
+
+/**
+ * The Type cell of a ledger row: its words and link. The words come from the server's document type, so a credit
+ * note reads "Credit note". The link comes from the server's open target when it sends one (older servers: from the
+ * document fields, then the journal source). `number` is the document's own number, for the link's spoken label.
+ */
+export function rowDocument(row: DocumentRow, fallbackLink: () => string | null): { label: string; to: string | null; number: string | null } {
+  const number = row.documentNumber ?? null;
+  if (row.documentType === undefined) return { label: documentTypeLabel(row.sourceType), to: row.openType === undefined ? fallbackLink() : openLink(row.openType, row.openId), number };
+  const label = documentTypeLabel(row.documentType ?? row.sourceType);
+  if (row.openType !== undefined) return { label, to: openLink(row.openType, row.openId), number };
+  return { label, to: row.documentType === null ? null : documentLink(row.documentType, row.documentId ?? null), number };
+}
+
+const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+
+/** The spoken name of a row link, e.g. "Open Invoice INV-001/25-26: 23,600.00". */
+function linkName(typeText: string, number: string | null, detail: string): string {
+  return `Open ${typeText}${number === null ? "" : ` ${number}`}: ${detail}`;
+}
+
+/** The Type word as a link (or plain when nothing opens). */
+export function TypeCell({ label, to, number, description }: { label: string; to: string | null; number: string | null; description: string }): ReactElement {
+  if (to === null) return <>{label}</>;
+  return <Link to={to} aria-label={linkName(label, number, description)} className={`text-primary hover:underline ${FOCUS}`}>{label}</Link>;
+}
+
+/** An amount that opens the same screen as the row's Type word. Right-aligned by its cell; figures stay tabular. */
+export function AmountCell({ paise, to, label, number }: { paise: number; to: string | null; label: string; number: string | null }): ReactElement {
+  if (to === null) return <ReportMoney paise={paise} />;
+  return (
+    <Link to={to} aria-label={linkName(label, number, formatRupees(paise))} className={`tabular-nums text-primary hover:underline ${FOCUS}`}>
+      <ReportMoney paise={paise} />
+    </Link>
+  );
 }
 
 function cleanQuery(q: LedgerQuery): Record<string, string | undefined> {
@@ -179,11 +231,10 @@ export function linkLookup(list: readonly TransactionListRow[] | undefined): (en
   };
 }
 
-const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 const TH = "py-ds-2 pr-ds-3 text-body-strong";
 
-function Amount({ paise }: { paise: number }): ReactElement | null {
-  return paise === 0 ? null : <ReportMoney paise={paise} />;
+function Amount({ paise, to, label, number }: { paise: number; to: string | null; label: string; number: string | null }): ReactElement | null {
+  return paise === 0 ? null : <AmountCell paise={paise} to={to} label={label} number={number} />;
 }
 
 /** One account: opening balance, each entry with its running balance, the totals and the closing balance. */
@@ -209,20 +260,16 @@ export function AccountLedgerTable({ block, linkFor, showTitle }: { block: Trans
             <td className="py-ds-1 text-right"><ReportMoney paise={block.openingBalancePaise} /></td>
           </tr>
           {block.rows.map((row, i) => {
-            const { label: typeText, to } = rowDocument(row, () => linkFor(row.entryId, row.sourceType));
+            const { label: typeText, to, number } = rowDocument(row, () => linkFor(row.entryId, row.sourceType));
             return (
               <tr key={`${row.entryId}-${i}`} className="border-t border-border">
                 <td className="py-ds-1 pr-ds-3 whitespace-nowrap">{formatDate(row.date)}</td>
                 <td className="py-ds-1 pr-ds-3">
-                  {to !== null ? (
-                    <Link to={to} aria-label={`Open ${typeText}: ${row.description}`} className={`text-primary hover:underline ${FOCUS}`}>{typeText}</Link>
-                  ) : (
-                    typeText
-                  )}
+                  <TypeCell label={typeText} to={to} number={number} description={row.description} />
                 </td>
                 <td className="py-ds-1 pr-ds-3">{row.description}</td>
-                <td className="py-ds-1 pr-ds-3 text-right"><Amount paise={row.debitPaise} /></td>
-                <td className="py-ds-1 pr-ds-3 text-right"><Amount paise={row.creditPaise} /></td>
+                <td className="py-ds-1 pr-ds-3 text-right"><Amount paise={row.debitPaise} to={to} label={typeText} number={number} /></td>
+                <td className="py-ds-1 pr-ds-3 text-right"><Amount paise={row.creditPaise} to={to} label={typeText} number={number} /></td>
                 <td className="py-ds-1 text-right"><ReportMoney paise={row.balancePaise} /></td>
               </tr>
             );

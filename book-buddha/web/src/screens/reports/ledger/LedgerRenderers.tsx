@@ -1,11 +1,10 @@
 import type { ReactElement } from "react";
-import { Link } from "react-router";
 import { ReportMoney } from "../viewer/customize/ReportMoney.js";
 import { ApiError } from "../../../lib/api.js";
 import { formatDate } from "../../../lib/format.js";
 import { ReportEmpty, ReportError, ReportSkeleton } from "../viewer/ReportTable.js";
 import type { ReportRendererProps } from "../viewer/types.js";
-import { AccountLedgerTable, documentPath, linkLookup, rowDocument, useTransactionDetail, useTransactionList, useTransactionTotals, type LedgerQuery } from "./ledgerShared.js";
+import { AccountLedgerTable, AmountCell, TypeCell, documentPath, linkLookup, rowDocument, useTransactionDetail, useTransactionList, useTransactionTotals, type LedgerQuery } from "./ledgerShared.js";
 
 const queryOf = (p: ReportRendererProps["params"]): LedgerQuery => ({
   fromDate: p.fromDate,
@@ -56,16 +55,16 @@ export function TransactionListRenderer({ params }: ReportRendererProps): ReactE
       </thead>
       <tbody>
         {list.data.map((t) => {
-          const { label: typeText, to } = rowDocument(t, () => documentPath(t.sourceType, t.sourceId));
+          const { label: typeText, to, number } = rowDocument(t, () => documentPath(t.sourceType, t.sourceId));
           return (
             <tr key={t.entryId} className="border-t border-border">
               <td className="py-ds-1 pr-ds-3 whitespace-nowrap">{formatDate(t.date)}</td>
               <td className="py-ds-1 pr-ds-3">
-                {to !== null ? <Link to={to} aria-label={`Open ${typeText}: ${t.description}`} className="text-primary hover:underline">{typeText}</Link> : typeText}
+                <TypeCell label={typeText} to={to} number={number} description={t.description} />
               </td>
               <td className="py-ds-1 pr-ds-3">{t.description}</td>
               <td className="py-ds-1 pr-ds-3">{t.businessName}{t.projectName !== "" ? ` · ${t.projectName}` : ""}</td>
-              <td className="py-ds-1 text-right"><ReportMoney paise={t.totalPaise} /></td>
+              <td className="py-ds-1 text-right"><AmountCell paise={t.totalPaise} to={to} label={typeText} number={number} /></td>
             </tr>
           );
         })}

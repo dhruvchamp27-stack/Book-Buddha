@@ -314,3 +314,86 @@ describe("stockMovementReport", () => {
     expect(query?.rows).toBe(1);
   });
 });
+
+/**
+ * Owner's ask: every ledger row opens the screen behind it. `openType` / `openId` say WHICH screen, kept apart from
+ * documentType / documentId (what the entry is). Each rule of journal-document.ts is checked here, reversals included.
+ */
+describe("ledger rows: the screen a row opens (openType / openId)", () => {
+  const openOf = (db: Database.Database, entryId: string) => {
+    const row = transactionListByDate(db).find((r) => r.entryId === entryId);
+    expect(row, entryId).toBeDefined();
+    return { documentType: row?.documentType, openType: row?.openType, openId: row?.openId };
+  };
+
+  it("a customer payment and its cancellation open the INVOICE", () => {
+    const w = world();
+    const paymentId = (w.repository.db.prepare("SELECT id FROM payments WHERE invoice_id = 'INV-S1'").get() as { id: string }).id;
+    expect(openOf(w.repository.db, `je-payment-${paymentId}`)).toEqual({ documentType: "RECEIPT", openType: "INVOICE", openId: "INV-S1" });
+    w.repository.cancelPayment(paymentId, "wrong");
+    expect(openOf(w.repository.db, `je-payment-${paymentId}-reversal`)).toEqual({ documentType: "RECEIPT", openType: "INVOICE", openId: "INV-S1" });
+  });
+
+  it("documents that already link open themselves: invoice and credit note", () => {
+    const w = world();
+    expect(openOf(w.repository.db, "je-INV-S1")).toEqual({ documentType: "INVOICE", openType: "INVOICE", openId: "INV-S1" });
+    expect(openOf(w.repository.db, "je-inventory-INV-S1")).toEqual({ documentType: "INVOICE", openType: "INVOICE", openId: "INV-S1" });
+    expect(openOf(w.repository.db, "je-credit-note-CN-S1")).toEqual({ documentType: "CREDIT_NOTE", openType: "CREDIT_NOTE", openId: "CN-S1" });
+  });
+
+  it("a supplier payment opens its bill, or its expense, and so does the cancellation", () => {
+    const w = world();
+    const supplierId = w.repository.createSupplier({ companyId: w.companyId, name: "Paper House" });
+    const bill = w.repository.createPurchaseBill({
+      id: "PB1", businessId: w.bizA, supplierId, number: "PB1", billDate: "2026-03-16", paymentAccount: "PAYABLES",
+      lines: [{ description: "Stall hire", quantity: 1, unitPricePaise: 8000 }],
+    });
+    w.repository.finalizePurchaseBill(bill.id);
+    const billPayment = w.repository.recordSupplierPayment({ billId: "PB1", amountPaise: 2000 });
+    w.repository.createExpense({
+      id: "EX1", businessId: w.bizA, number: "EX1", expenseDate: "2026-03-16", description: "Transport", amountPaise: 5000, paymentAccount: "PAYABLES", supplierId,
+    });
+    w.repository.finalizeExpense("EX1");
+    const expensePayment = w.repository.recordSupplierPayment({ expenseId: "EX1", amountPaise: 1000 });
+    const db = w.repository.db;
+    expect(openOf(db, `je-supplier-payment-${billPayment.id}`)).toEqual({ documentType: "SUPPLIER_PAYMENT", openType: "PURCHASE_BILL", openId: "PB1" });
+    expect(openOf(db, `je-supplier-payment-${expensePayment.id}`)).toEqual({ documentType: "SUPPLIER_PAYMENT", openType: "EXPENSE", openId: "EX1" });
+    w.repository.cancelSupplierPayment(billPayment.id, "wrong");
+    expect(openOf(db, `je-supplier-payment-${billPayment.id}-reversal`)).toEqual({ documentType: "SUPPLIER_PAYMENT", openType: "PURCHASE_BILL", openId: "PB1" });
+    expect(openOf(db, "je-bill-PB1").openType).toBe("PURCHASE_BILL");
+    expect(openOf(db, "je-expense-EX1")).toEqual({ documentType: "EXPENSE", openType: "EXPENSE", openId: "EX1" });
+  });
+
+  it("an opening-balance entry opens the Opening balances page (no id)", () => {
+    const w = world();
+    postJournalEntry(w.repository.db, {
+      id: "je-opening-balance-set1", sourceId: "set1", sourceType: "OPENING_BALANCE", description: "Opening", isReversal: false,
+      lines: [{ account: "CASH", debitPaise: 100, creditPaise: 0 }, { account: "OPENING_BALANCE_EQUITY", debitPaise: 0, creditPaise: 100 }],
+    }, { businessId: w.bizA, entryDate: "2026-03-02" });
+    expect(openOf(w.repository.db, "je-opening-balance-set1")).toEqual({ documentType: "OPENING_BALANCE", openType: "OPENING_BALANCE", openId: null });
+  });
+
+  it("stock entries open the ITEM: an adjustment, its reversal, and a write-down with its reversal", () => {
+    const w = world();
+    const db = w.repository.db;
+    const movement = db.prepare("SELECT id FROM stock_movements WHERE item_id = ? AND movement_type = 'OPENING'").get(w.atlas) as { id: string };
+    expect(openOf(db, `je-stock-movement-${movement.id}`)).toEqual({ documentType: "STOCK_MOVEMENT", openType: "ITEM", openId: w.atlas });
+    const adjustment = db.prepare("SELECT id FROM stock_movements WHERE item_id = ? AND movement_type = 'ADJUSTMENT'").get(w.atlas) as { id: string };
+    w.repository.reverseStockMovement(adjustment.id);
+    expect(openOf(db, `je-stock-movement-${adjustment.id}-reversal`)).toEqual({ documentType: "STOCK_MOVEMENT", openType: "ITEM", openId: w.atlas });
+    const writeDown = w.repository.writeDownStock({ itemId: w.banyan, quantity: 1, businessId: w.bizB });
+    const writedownEntry = transactionListByDate(db).find((r) => r.entryId.startsWith("je-stock-writedown-") && !r.entryId.endsWith("-reversal"));
+    expect(writedownEntry).toMatchObject({ openType: "ITEM", openId: w.banyan });
+    w.repository.reverseStockMovement(writeDown.writedownId);
+    const reversed = transactionListByDate(db).find((r) => r.entryId.startsWith("je-stock-writedown-") && r.entryId.endsWith("-reversal"));
+    expect(reversed).toMatchObject({ openType: "ITEM", openId: w.banyan });
+  });
+
+  it("the account-detail rows carry the same fields", () => {
+    const w = world();
+    const cash = transactionDetailByAccount(w.repository.db, { account: "RECEIVABLES" }).flatMap((g) => g.rows);
+    expect(cash.length).toBeGreaterThan(0);
+    for (const r of cash) expect(r).toHaveProperty("openType");
+    expect(cash.find((r) => r.documentType === "CREDIT_NOTE")).toMatchObject({ openType: "CREDIT_NOTE", openId: "CN-S1" });
+  });
+});

@@ -1,6 +1,6 @@
 import type Database from "better-sqlite3";
 import { RepositoryValidationError } from "./errors.js";
-import { createEntryDocumentResolver, type DocumentType } from "./journal-document.js";
+import { createEntryDocumentResolver, type DocumentType, type OpenType } from "./journal-document.js";
 import { assertReportProjectExists, reportConditions } from "./report-filters-sql.js";
 
 /**
@@ -41,6 +41,9 @@ export interface TransactionListRow {
   readonly documentType: DocumentType | null;
   readonly documentId: string | null;
   readonly documentNumber: string | null;
+  /** The screen this row opens (see EntryDocument in journal-document.ts); separate from documentType/documentId. */
+  readonly openType: OpenType | null;
+  readonly openId: string | null;
   readonly isReversal: boolean;
   readonly businessId: string | null;
   readonly businessName: string;
@@ -58,6 +61,9 @@ export interface TransactionDetailRow {
   readonly documentType: DocumentType | null;
   readonly documentId: string | null;
   readonly documentNumber: string | null;
+  /** The screen this row opens (see EntryDocument in journal-document.ts); separate from documentType/documentId. */
+  readonly openType: OpenType | null;
+  readonly openId: string | null;
   readonly businessId: string | null;
   readonly projectId: string | null;
   readonly debitPaise: number;
