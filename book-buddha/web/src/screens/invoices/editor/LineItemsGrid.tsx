@@ -65,7 +65,7 @@ export function LineItemsGrid(props: {
       return;
     }
     const patch: Partial<LineState> = { itemId, description: item.name };
-    const rateP = props.rateFor !== undefined ? props.rateFor(item) : item.sellingPricePaise;
+    const rateP = props.rateFor !== undefined ? props.rateFor(item) : (item.currentPricePaise ?? item.sellingPricePaise);
     if (rateP !== null) patch.rate = formatRupees(rateP);
     if (item.defaultTaxRateBasisPoints !== null && item.defaultTaxRateBasisPoints !== undefined) patch.gst = bpToPercent(item.defaultTaxRateBasisPoints);
     props.onChange(key, patch);

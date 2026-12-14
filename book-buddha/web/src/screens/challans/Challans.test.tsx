@@ -303,6 +303,21 @@ describe("Challan view", () => {
     expect(writes()[1]?.body).toEqual({ confirmBackdatedMonth: true });
   });
 
+  it("I4: a challan dated on or before the opening date asks the same confirm and resends with confirmBeforeOpening", async () => {
+    fake.one = challan({ status: "DRAFT" });
+    fake.finalize = [{ status: 400, body: { error: "Confirm", code: "CONFIRMATION_REQUIRED", details: { needs: ["BEFORE_OPENING"], openingDate: "2026-04-01" } } }];
+    const user = userEvent.setup();
+    mount(routes, "/challans/ch1");
+    await screen.findByRole("heading", { name: "CH-001/26-27" });
+    await user.click(screen.getByRole("button", { name: "Finalise" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog.textContent).toContain("on or before your opening date");
+    await user.click(within(dialog).getByRole("checkbox"));
+    await user.click(within(dialog).getByRole("button", { name: "Post anyway" }));
+    await waitFor(() => expect(writes().filter((c) => c.path === "/challans/ch1/finalize").length).toBe(2));
+    expect(writes()[1]?.body).toEqual({ confirmBeforeOpening: true });
+  });
+
   it("cancel needs a reason, then posts it", async () => {
     const user = userEvent.setup();
     mount(routes, "/challans/ch1");

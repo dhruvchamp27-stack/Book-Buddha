@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildApi } from "./server.js";
 import { AccountingRepository } from "../database/repository.js";
+import { createVoucher } from "../banking/vouchers.js";
 
 /**
  * Task 8: the magazine-subscription routes. The Sunrise story runs entirely through HTTP:
@@ -323,5 +324,49 @@ describe("reports and exports", () => {
     expect(text).toMatch(/Total/);
     expect((await call("GET", "/exports/subscription-reconciliation?format=csv&status=NOPE")).status).toBe(400);
     expect((await call("GET", "/exports/trial-balance?format=csv&status=OPEN")).status).toBe(400);
+  });
+
+  it("S55-9 C1: a voucher to Unearned Revenue shows as 'Not linked to a subscription' in the report and exports, but not in the settlement picker", async () => {
+    const inv = await issueSubscription();
+    createVoucher(repo.db, { kind: "RECEIPT", businessId: ids.businessId, date: "2026-04-01", moneyAccount: "CASH", lines: [{ account: "UNEARNED_REVENUE", amountPaise: 70000 }] });
+    const rows = (await report(`asOf=2026-04-01&businessId=${ids.businessId}`)).body as any[];
+    expect(rows).toHaveLength(2);
+    expect(rows.find((r) => r.unlinked)).toMatchObject({ customerName: "Not linked to a subscription", balancePaise: 70000, invoiceLineId: null });
+    expect(rows.reduce((s, r) => s + r.balancePaise, 0)).toBe(120000 + 70000);
+    expect((await report(`asOf=2026-04-01&customerId=${ids.customerId}`)).body.some((r: any) => r.unlinked)).toBe(false);
+    const lines = (await call("GET", `/subscription-lines?customerId=${ids.customerId}`)).body as any[];
+    expect(lines.map((l) => l.invoiceLineId)).toEqual([inv.lineId]);
+    const csv = (await call("GET", `/exports/subscription-reconciliation?format=csv&asAtDate=2026-04-01`)).raw.body;
+    expect(csv).toContain("Not linked to a subscription");
+    expect(csv).toContain("700.00");
+    expect(csv).toContain("1,900.00".replace(",", "")); // total balance 1200.00 + 700.00
+  });
+
+  it("I4: finalising a challan on or before the opening date answers CONFIRMATION_REQUIRED (BEFORE_OPENING); the flag posts it", async () => {
+    const inv = await issueSubscription();
+    const c = await call("POST", "/challans", { businessId: ids.businessId, customerId: ids.customerId, invoiceId: inv.id, challanDate: "2026-04-01" });
+    expect(c.status).toBe(201);
+    repo.saveOpeningBalances({
+      id: "ob-1", businessId: ids.businessId, asAt: "2026-04-01", confirmOpeningOverlap: true,
+      lines: [{ account: "CASH", debitPaise: 1000, creditPaise: 0 }, { account: "CAPITAL", debitPaise: 0, creditPaise: 1000 }],
+    });
+    const refused = await call("POST", `/challans/${c.body.id}/finalize`, {});
+    expect(refused.status).toBe(400);
+    expect(refused.body).toMatchObject({ code: "CONFIRMATION_REQUIRED", details: { needs: ["BEFORE_OPENING"] } });
+    expect((await call("POST", `/challans/${c.body.id}/finalize`, { confirmBeforeOpening: true })).status).toBe(200);
+  });
+
+  it("M3: a discount or extra charge on a subscription invoice gets the subscription message, not the subtotal one", async () => {
+    const discount = await call("POST", "/invoices", subscriptionBody({ discountPaise: 500 }));
+    expect(discount.status).toBe(400);
+    expect(discount.body.error).toBe("A subscription invoice cannot carry a discount.");
+    const extra = await call("POST", "/invoices", subscriptionBody({ extraChargePaise: 500 }));
+    expect(extra.status).toBe(400);
+    expect(extra.body.error).toBe("A subscription invoice cannot carry an extra charge.");
+    // An ordinary invoice keeps its own rule.
+    const plain = await call("POST", "/invoices", { businessId: ids.businessId, customerId: ids.customerId, paymentAccount: "RECEIVABLES", invoiceDate: "2026-04-01", discountPaise: 99999,
+      lines: [{ description: "Book", quantity: 1, unitPricePaise: 1000 }] });
+    expect(plain.status).toBe(400);
+    expect(JSON.stringify(plain.body)).toContain("Discount cannot exceed the invoice subtotal.");
   });
 });

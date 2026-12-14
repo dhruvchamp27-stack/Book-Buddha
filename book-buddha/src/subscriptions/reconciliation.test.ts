@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { AccountingRepository } from "../database/repository.js";
+import { createVoucher } from "../banking/vouchers.js";
 import { addItemPrice } from "./item-prices.js";
 import { subscriptionReconciliation, unearnedLedgerBalance, type ReconRow } from "./reconciliation.js";
 
@@ -243,5 +244,66 @@ describe("subscription reconciliation", () => {
     }
     expect(tied("2026-04-10", "b1")[0]).toMatchObject({ prepaidPaise: 0, balancePaise: -10000 });
     expect(tied("2026-04-10", "b2")[0]).toMatchObject({ prepaidPaise: 120000, balancePaise: 120000 });
+  });
+
+  it("S55-9 C1: an opening balance on Unearned Revenue shows as one 'Not linked to a subscription' row and the report ties", () => {
+    repo.saveOpeningBalances({
+      id: "ob-1", businessId: "b1", asAt: "2026-04-01",
+      lines: [{ account: "CASH", debitPaise: 50000, creditPaise: 0 }, { account: "UNEARNED_REVENUE", debitPaise: 0, creditPaise: 50000 }],
+    });
+    const rows = tied("2026-04-01");
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ unlinked: true, customerName: "Not linked to a subscription", balancePaise: 50000, invoiceLineId: null, invoiceId: null });
+    expect(subscriptionReconciliation(repo.db, { asOf: "2026-04-01", status: "OPEN" })).toHaveLength(1);
+    expect(subscriptionReconciliation(repo.db, { asOf: "2026-04-01", status: "SETTLED" })).toHaveLength(0);
+    expect(tied("2026-03-31")).toHaveLength(0); // before the opening date: nothing
+  });
+
+  it("S55-9 C1: a receipt voucher to Unearned Revenue, plus a normal subscription: one extra row, tie on several dates and filters", () => {
+    today = "2026-03-31";
+    repo.saveOpeningBalances({
+      id: "ob-2", businessId: "b1", asAt: "2026-03-31",
+      lines: [{ account: "CASH", debitPaise: 3000, creditPaise: 0 }, { account: "UNEARNED_REVENUE", debitPaise: 0, creditPaise: 3000 }],
+    });
+    today = "2026-04-01";
+    const inv = subscription();
+    deliver(inv, [4, 5, 6]);
+    today = "2026-06-20";
+    createVoucher(repo.db, { kind: "RECEIPT", businessId: "b1", date: "2026-06-20", moneyAccount: "CASH", lines: [{ account: "UNEARNED_REVENUE", amountPaise: 7000 }] });
+    for (const asOf of ["2026-04-01", "2026-06-19", "2026-06-20", "2026-12-01"]) {
+      const rows = tied(asOf);
+      expect(rows.filter((r) => r.unlinked)).toHaveLength(1);
+      tied(asOf, "b1");
+      expect(tied(asOf, "b2")).toHaveLength(0);
+    }
+    // The row belongs to no customer or magazine: a customer or item filter hides it.
+    expect(subscriptionReconciliation(repo.db, { asOf: "2026-06-20", customerId: "c1" }).some((r) => r.unlinked)).toBe(false);
+    expect(subscriptionReconciliation(repo.db, { asOf: "2026-06-20", itemId: magA }).some((r) => r.unlinked)).toBe(false);
+    // Opening balance and voucher together: still one row for the business, summed.
+    expect(tied("2026-06-20").filter((r) => r.unlinked)).toHaveLength(1);
+    expect(tied("2026-06-20").find((r) => r.unlinked)?.balancePaise).toBe(10000);
+  });
+
+  it("S55-9 C1: a business with its own unlinked postings gets its own row", () => {
+    createVoucher(repo.db, { kind: "RECEIPT", businessId: "b1", date: "2026-04-01", moneyAccount: "CASH", lines: [{ account: "UNEARNED_REVENUE", amountPaise: 100 }] });
+    createVoucher(repo.db, { kind: "RECEIPT", businessId: "b2", date: "2026-04-01", moneyAccount: "CASH", lines: [{ account: "UNEARNED_REVENUE", amountPaise: 200 }] });
+    expect(tied("2026-04-01").filter((r) => r.unlinked).map((r) => r.balancePaise).sort()).toEqual([100, 200]);
+    expect(tied("2026-04-01", "b2").filter((r) => r.unlinked).map((r) => r.balancePaise)).toEqual([200]);
+  });
+
+  it("I2: quarterly line, 3 of 4 delivered, period over: still Open (an issue is undelivered), not Settled", () => {
+    const q = repo.createItem({ companyId: "co", name: "Quarterly", unit: "copy", sellingPricePaise: 10000, issueFrequency: "QUARTERLY" });
+    addItemPrice(repo.db, "dhruv", { itemId: q, pricePaise: 10000, effectiveFrom: "2026-04-01" });
+    const inv = subscription({ itemId: q, to: "2027-03-31", issues: 4 });
+    for (const date of ["2026-04-01", "2026-07-01", "2026-10-01"]) {
+      today = date;
+      const c = repo.createChallan({ businessId: "b1", customerId: "c1", invoiceId: inv.id, challanDate: date, lines: [{ invoiceLineId: inv.lineId, copies: 1 }] }, "dhruv");
+      repo.finalizeChallan(c.id, "dhruv");
+    }
+    today = "2027-04-05";
+    const rows = tied("2027-04-05");
+    expect(rows[0]).toMatchObject({ ordered: 4, delivered: 3, stillToCome: 0, short: 1 });
+    expect(subscriptionReconciliation(repo.db, { asOf: "2027-04-05", status: "OPEN" })).toHaveLength(1);
+    expect(subscriptionReconciliation(repo.db, { asOf: "2027-04-05", status: "SETTLED" })).toHaveLength(0);
   });
 });

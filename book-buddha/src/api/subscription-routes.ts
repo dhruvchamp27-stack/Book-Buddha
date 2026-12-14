@@ -9,7 +9,7 @@
  *   GET    /challans?businessId&customerId&invoiceId&invoiceLineId&status
  *   POST   /challans                               { businessId, customerId, invoiceId, challanDate, notes?, lines? }  (a `number` is refused)
  *   GET    /challans/:id   PUT /challans/:id       (a DRAFT only)
- *   POST   /challans/:id/finalize                  { confirmBackdatedMonth? }
+ *   POST   /challans/:id/finalize                  { confirmBackdatedMonth?, confirmBeforeOpening? }
  *   POST   /challans/:id/cancel                    { reason }
  *   GET    /invoices/:invoiceId/subscription       -> per subscription line { ordered, delivered, pending, challans[] }
  *   GET    /subscription-lines?customerId[&businessId] -> open lines for the "previous subscription balance" picker
@@ -54,7 +54,7 @@ const challanUpdateBody = z.object({
   lines: z.array(challanLineInput).optional(),
 });
 /** Same flag, same meaning as an invoice's finalize body. */
-const finalizeBody = z.object({ confirmBackdatedMonth: z.boolean().optional() }).optional();
+const finalizeBody = z.object({ confirmBackdatedMonth: z.boolean().optional(), confirmBeforeOpening: z.boolean().optional() }).optional();
 const cancelBody = z.object({ reason: z.string().trim().min(1, "Say why the challan is cancelled.") });
 const challanQuery = z.object({
   businessId: id.optional(),
@@ -170,7 +170,10 @@ export function registerSubscriptionRoutes(app: FastifyInstance, context: Subscr
   app.post<{ Params: { id: string } }>("/challans/:id/finalize", async (request) => {
     requireRow("challans", request.params.id, "Challan");
     const input = parse(finalizeBody, request.body);
-    const challan = repository.finalizeChallan(request.params.id, actor(), input?.confirmBackdatedMonth === true ? { confirmBackdatedMonth: true } : {});
+    const challan = repository.finalizeChallan(request.params.id, actor(), {
+      ...(input?.confirmBackdatedMonth === true ? { confirmBackdatedMonth: true } : {}),
+      ...(input?.confirmBeforeOpening === true ? { confirmBeforeOpening: true } : {}),
+    });
     return present([challan])[0];
   });
 
@@ -206,7 +209,7 @@ export function registerSubscriptionRoutes(app: FastifyInstance, context: Subscr
     const q = parse(linesQuery, request.query);
     return subscriptionReconciliation(db, {
       asOf: repository.today(), customerId: q.customerId, status: "OPEN", ...(q.businessId === undefined ? {} : { businessId: q.businessId }),
-    }).map((r) => ({
+    }).filter((r) => !r.unlinked).map((r) => ({
       invoiceLineId: r.invoiceLineId, invoiceId: r.invoiceId, invoiceNumber: r.invoiceNumber, itemId: r.itemId, itemName: r.itemName,
       periodFrom: r.periodFrom, periodTo: r.periodTo, toCollectOrPayBackPaise: r.toCollectOrPayBackPaise, balancePaise: r.balancePaise,
     }));

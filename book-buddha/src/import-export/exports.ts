@@ -763,12 +763,15 @@ function subscriptionReconciliationTable(repository: AccountingRepository, scope
     "Customer", "Invoice", "Magazine", "Period", "Copies per issue", "Issues", "Ordered", "Due", "Delivered", "Short", "Still to come",
     "Prepaid", "Delivered value", "Price effect", "Settled", "Balance", "Left to deliver", "To collect or pay back",
   ];
-  const out: string[][] = rows.map((r) => [
-    r.customerName, r.invoiceNumber, r.itemName, `${r.periodFrom} to ${r.periodTo}`, String(r.copiesPerIssue), String(r.issues),
-    String(r.ordered), String(r.due), String(r.delivered), String(r.short), String(r.stillToCome),
-    money(r.prepaidPaise), money(r.deliveredValuePaise), money(r.priceEffectPaise), money(r.settledPaise), money(r.balancePaise),
-    money(r.leftToDeliverPaise), money(r.toCollectOrPayBackPaise),
-  ]);
+  // The "Not linked to a subscription" row carries only its label and its Balance; every other column is blank.
+  const out: string[][] = rows.map((r) => r.unlinked
+    ? [r.customerName, "", r.itemName, "", "", "", "", "", "", "", "", "", "", "", "", money(r.balancePaise), "", ""]
+    : [
+      r.customerName, r.invoiceNumber, r.itemName, `${r.periodFrom} to ${r.periodTo}`, String(r.copiesPerIssue), String(r.issues),
+      String(r.ordered), String(r.due), String(r.delivered), String(r.short), String(r.stillToCome),
+      money(r.prepaidPaise), money(r.deliveredValuePaise), money(r.priceEffectPaise), money(r.settledPaise), money(r.balancePaise),
+      money(r.leftToDeliverPaise), money(r.toCollectOrPayBackPaise),
+    ]);
   out.push([
     "Total", "", "", "", "", "", String(sum(rows.map((r) => r.ordered))), String(sum(rows.map((r) => r.due))),
     String(sum(rows.map((r) => r.delivered))), String(sum(rows.map((r) => r.short))), String(sum(rows.map((r) => r.stillToCome))),

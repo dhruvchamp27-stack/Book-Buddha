@@ -74,6 +74,8 @@ export interface ChallanHost {
   today(): string;
   nextNumber(businessId: string, date: string): string;
   assertPostable(businessId: string, date: string, confirmed: boolean | undefined, noun: string, verb: string): void;
+  /** S21-3: dated on or before the opening date needs the user's confirm (the opening balances already include it). */
+  assertOverlapConfirmed(businessId: string, date: string, confirmed: boolean | undefined): void;
   assertMasterActive(kind: "customer" | "item", id: string, doing: string): void;
   postEntry(entry: JournalEntry, dims: { businessId: string; entryDate: string; projectId?: string }): void;
   isTracked(itemId: string): boolean;
@@ -271,7 +273,7 @@ export function updateChallan(db: Database.Database, host: ChallanHost, actor: s
  */
 export function finalizeChallan(
   db: Database.Database, host: ChallanHost, actor: string, id: string,
-  options: { readonly confirmBackdatedMonth?: boolean | undefined } = {},
+  options: { readonly confirmBackdatedMonth?: boolean | undefined; readonly confirmBeforeOpening?: boolean | undefined } = {},
 ): Challan {
   return db.transaction(() => {
     const challan = readChallan(db, id);
@@ -280,6 +282,7 @@ export function finalizeChallan(
     assertDeliverable(invoice, challan.customerId, challan.businessId);
     host.assertMasterActive("customer", challan.customerId, "finalise this challan");
     for (const line of challan.lines) host.assertMasterActive("item", line.itemId, "finalise this challan");
+    host.assertOverlapConfirmed(challan.businessId, challan.challanDate, options.confirmBeforeOpening);
     host.assertPostable(challan.businessId, challan.challanDate, options.confirmBackdatedMonth, "challan", "finalise");
 
     // Over-delivery: what is already delivered on each invoice line, plus this challan, may not pass copies x issues.

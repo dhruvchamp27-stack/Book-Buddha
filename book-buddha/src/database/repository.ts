@@ -2739,6 +2739,7 @@ export class AccountingRepository {
       today: () => this.today(),
       nextNumber: (businessId, date) => this.nextBusinessNumber("CH", businessId, date),
       assertPostable: (businessId, date, confirmed, noun, verb) => this.assertPostable(businessId, date, confirmed, noun, verb),
+      assertOverlapConfirmed: (businessId, date, confirmed) => this.assertOverlapConfirmed(businessId, date, confirmed),
       assertMasterActive: (kind, id, doing) => this.assertMasterActive(kind, id, doing),
       postEntry: (entry, dims) => this.insertJournalEntry(entry, dims),
       isTracked: (itemId) => this.isTrackedItem(itemId),
@@ -2771,7 +2772,7 @@ export class AccountingRepository {
     return updateChallan(this.db, this.challanHost(), actor, id, input);
   }
 
-  public finalizeChallan(id: string, actor: string, options: { readonly confirmBackdatedMonth?: boolean } = {}): Challan {
+  public finalizeChallan(id: string, actor: string, options: { readonly confirmBackdatedMonth?: boolean; readonly confirmBeforeOpening?: boolean } = {}): Challan {
     return finalizeChallan(this.db, this.challanHost(), actor, id, options);
   }
 
@@ -5181,6 +5182,8 @@ export class AccountingRepository {
     //
     // TOLERANCE, checked PER ALLOCATION and never on a report total (see
     // assertRoundingWithinTolerance). `lineCount` is the bound for THIS allocation.
+    const unearnedShareOf = (shares: ReadonlyArray<{ account: string; amountPaise: number }>): number =>
+      shares.reduce((total, share) => total + (share.account === "UNEARNED_REVENUE" ? share.amountPaise : 0), 0);
     const roundingFor = (
       doc: { type: "INVOICE" | "PURCHASE_BILL" | "EXPENSE"; id: string },
       cashPaise: number,
@@ -5618,7 +5621,7 @@ export class AccountingRepository {
           }
           cashPaise -= paid.amountPaise;
           if (doc.type === "INVOICE" && inPeriod(event.date)) {
-            invoiceCollections.push({ date: event.date, amountPaise: -paid.amountPaise });
+            invoiceCollections.push({ date: event.date, amountPaise: -(paid.amountPaise - unearnedShareOf(paid.shares)) });
           }
           paymentLedger.delete(event.paymentId);
           // What is still to be recognised is re-based on what is now outstanding, exactly as after a note.
@@ -5726,7 +5729,9 @@ export class AccountingRepository {
           segmentPaid = segmentPaidAfter;
         }
         if (doc.type === "INVOICE" && inPeriod(event.date)) {
-          invoiceCollections.push({ date: event.date, amountPaise: event.amountPaise });
+          // The Unearned Revenue share of a collection (a subscription advance, or the settlement part of an invoice) is
+          // not a sale: gross sales count only what the paid-at-once path counts (Sales, GST, round-off).
+          invoiceCollections.push({ date: event.date, amountPaise: event.amountPaise - unearnedShareOf(paymentShares) });
         }
         cashPaise += event.amountPaise;
       }
@@ -5750,6 +5755,8 @@ export class AccountingRepository {
       const amountPaise = natural(row);
       if (amountPaise !== 0) {
         recognitions.push({ date: row.entry_date, account: row.account, amountPaise, documentType: row.source_type === "CHALLAN" ? "CHALLAN" : "MONEY_VOUCHER", documentId: row.source_id });
+        // A delivery is the sale: its Sales line (and its reversal, negative) is gross sales on its own date.
+        if (row.source_type === "CHALLAN" && row.account === "SALES") invoiceCollections.push({ date: row.entry_date, amountPaise });
       }
     }
 

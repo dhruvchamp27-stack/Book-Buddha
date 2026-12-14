@@ -21,6 +21,8 @@ export interface ItemOption {
   name: string;
   description: string | null;
   sellingPricePaise: number | null;
+  /** The server's dated price on today (magazines); a normal line's rate starts from it when present. */
+  currentPricePaise?: number | null;
   costPricePaise?: number | null;
   defaultTaxRateBasisPoints?: number | null;
   /** Magazines: WEEKLY / FORTNIGHTLY / MONTHLY / QUARTERLY, or none. */

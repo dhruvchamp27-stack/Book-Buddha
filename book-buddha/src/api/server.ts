@@ -292,7 +292,10 @@ const invoiceInput = z.object({
     (total, line) => total + (line.quantity ?? 0) * (line.unitPricePaise ?? 0),
     0,
   );
-  if (input.discountPaise > subtotal) {
+  // A subscription document has no subtotal here (its rate comes from the item's dated price), so the subtotal rule
+  // does not apply to it: the subscription rules refuse a discount with their own message.
+  const isSubscription = input.subscriptionFrom !== undefined || input.subscriptionTo !== undefined;
+  if (!isSubscription && input.discountPaise > subtotal) {
     context.addIssue({
       code: z.ZodIssueCode.custom,
       path: ["discountPaise"],

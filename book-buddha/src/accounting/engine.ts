@@ -227,7 +227,9 @@ export function invoiceTotalsFor(invoice: Invoice): { preRoundTotalPaise: number
   // The round-off is worked on lines PLUS settlements, the same way it is on lines alone: the settlement
   // itself stays exact, the rupee rounding lands in ROUND_OFF.
   const preRoundTotalPaise = breakdown.preRoundTotalPaise + settlementPaise;
-  const roundOffPaise = invoiceRoundOffPaise(preRoundTotalPaise);
+  // A subscription document is never rounded (finalize stores 0 and posts the exact figure), so what a draft, a
+  // quotation or a list row shows is what the ledger will hold.
+  const roundOffPaise = isSubscriptionInvoice(invoice) ? 0 : invoiceRoundOffPaise(preRoundTotalPaise);
   return { preRoundTotalPaise, roundOffPaise, totalPaise: preRoundTotalPaise + roundOffPaise };
 }
 

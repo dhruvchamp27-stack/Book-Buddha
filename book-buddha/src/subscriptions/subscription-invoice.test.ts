@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { AccountingRepository, RepositoryValidationError } from "../database/repository.js";
+import { invoiceMoney, previewInvoiceTotals, storedInvoiceTotals } from "../database/document-reads.js";
 import { addItemPrice } from "./item-prices.js";
 import { isSubscriptionInvoice, subscriptionLineDefaults } from "./subscription-invoice.js";
 
@@ -198,5 +199,24 @@ describe("subscription invoices and quotations", () => {
     repo.db.prepare("INSERT INTO subscription_settlements (id, document_type, document_id, invoice_line_id, amount_paise, created_at) VALUES ('s1', 'INVOICE', ?, ?, 5000, ?)")
       .run(other, lineId, NOW);
     expect(() => repo.cancelInvoice(id)).toThrow(/invoice INV-\d+\/26-27 settles against it/);
+  });
+
+  it("I1: 12 issues x Rs 33.33 - the draft, the preview, the list and the posting all say 399.96 (no round-off)", () => {
+    const input = sub({}, { unitPricePaise: 3333 });
+    const id = (input as { id: string }).id;
+    repo.saveDraft(input);
+    const draft = repo.getInvoice(id);
+    expect(previewInvoiceTotals(draft)).toMatchObject({ roundOffPaise: 0, totalPaise: 39996 });
+    expect(storedInvoiceTotals(draft)).toMatchObject({ roundOffPaise: 0, totalPaise: 39996 });
+    expect(invoiceMoney(repo, draft).totalPaise).toBe(39996);
+    repo.finalizeInvoice(id);
+    const posted = journal(id).reduce((s, l) => s + l.credit_paise, 0);
+    expect(posted).toBe(39996);
+    expect(invoiceMoney(repo, repo.getInvoice(id)).totalPaise).toBe(39996);
+    // A plain (non-subscription) invoice still rounds to the rupee.
+    const plainInput = { id: randomUUID(), businessId: "b1", customerId: "c1", invoiceDate: "2026-04-01", paymentAccount: "RECEIVABLES", status: "DRAFT",
+      lines: [{ itemId: noFreq, description: "Digest", quantity: 12, unitPricePaise: 3333 }] } as never;
+    repo.saveDraft(plainInput);
+    expect(previewInvoiceTotals(repo.getInvoice((plainInput as { id: string }).id))).toMatchObject({ roundOffPaise: 4, totalPaise: 40000 });
   });
 });

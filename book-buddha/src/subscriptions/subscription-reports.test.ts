@@ -213,6 +213,40 @@ describe("existing reports see subscriptions", () => {
       expect(cash().totalExpensesPaise).toBe(0);
     });
 
+    it("I3: gross sales on the cash basis ignore subscription advances - they are not sales until delivered", () => {
+      const inv = subscription();
+      repo.recordPayment(inv.id, 50000, "2026-05-01");
+      repo.recordPayment(inv.id, 70000, "2026-06-01");
+      expect(cash()).toMatchObject({ totalIncomePaise: 0, grossSalesPaise: 0 });
+      today = "2026-04-01";
+      deliver(inv, "2026-04-01");
+      // One challan = 100.00 of sales; the 1200.00 advance adds nothing on top.
+      expect(cash().grossSalesPaise).toBe(cash().totalIncomePaise + cash().gstOnSalesPaise);
+      expect(cash().grossSalesPaise).toBe(10000);
+      // Taking a payment back leaves gross sales exactly where it was.
+      const paymentId = (repo.db.prepare("SELECT id FROM payments WHERE invoice_id = ? ORDER BY rowid LIMIT 1").get(inv.id) as { id: string }).id;
+      today = "2026-07-01";
+      repo.cancelPayment(paymentId);
+      expect(cash().grossSalesPaise).toBe(10000);
+    });
+
+    it("I3: a settlement's Unearned share collected through an ordinary invoice is not gross sales", () => {
+      const sub1 = subscription();
+      deliverYear(sub1); // 1320.00 delivered against 1200.00 prepaid: 120.00 to collect
+      today = "2027-04-05";
+      const set = randomUUID();
+      repo.saveDraft({
+        id: set, businessId: "b1", customerId: "c1", paymentAccount: "RECEIVABLES", status: "DRAFT", invoiceDate: "2027-04-05",
+        lines: [{ description: "Extra", quantity: 1, unitPricePaise: 5000 }], subscriptionSettlements: [{ invoiceLineId: sub1.lineId, amountPaise: 12000 }],
+      } as never);
+      repo.finalizeInvoice(set);
+      repo.recordPayment(set, 17000, "2027-04-06");
+      const c = repo.getProfitAndLoss({ basis: "CASH", fromDate: "2027-04-01", toDate: "2027-04-30" });
+      // Only the 50.00 of Sales (and nothing else) is a gross sale; the 120.00 settles the subscription balance.
+      expect(c.grossSalesPaise).toBe(c.totalIncomePaise + c.gstOnSalesPaise);
+      expect(c.grossSalesPaise).toBe(5000);
+    });
+
     it("a tracked challan's cost counts on its challan date", () => {
       const tracked = trackedItem();
       const inv = subscription({ itemId: tracked });

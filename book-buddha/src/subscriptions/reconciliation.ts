@@ -7,7 +7,7 @@ import { priceOn } from "./item-prices.js";
  *
  * Sign convention: balancePaise = prepaid - deliveredValue + settled; positive = we still hold the customer's money.
  * toCollectOrPayBackPaise = balance - leftToDeliver; NEGATIVE = to collect, POSITIVE = to pay back.
- * SETTLED = toCollectOrPayBackPaise === 0 && stillToCome === 0. Settled = invoice settlements (as stored, +/-)
+ * SETTLED = toCollectOrPayBackPaise === 0 && stillToCome === 0 && delivered >= ordered. Settled = invoice settlements (as stored, +/-)
  * minus credit-note settlements (stored > 0).
  *
  * As-of effectiveness (anti-goal 1): a document counts on asOf iff its posting date <= asOf AND NOT (it is
@@ -25,11 +25,14 @@ export interface ReconFilter {
 }
 
 export interface ReconRow {
-  invoiceLineId: number;
-  invoiceId: string;
+  /** null only on the "Not linked to a subscription" row (see UNLINKED_LABEL). */
+  invoiceLineId: number | null;
+  invoiceId: string | null;
   invoiceNumber: string;
-  customerId: string;
+  customerId: string | null;
   customerName: string;
+  /** true on the one extra row per business that holds Unearned postings no subscription document made. */
+  unlinked: boolean;
   itemId: string | null;
   itemName: string;
   periodFrom: string;
@@ -79,6 +82,11 @@ export function unearnedLedgerBalance(db: Database.Database, asOf: string, busin
   ).get(...(businessId === undefined ? [asOf] : [asOf, businessId])) as { n: number };
   return row.n;
 }
+
+/** Owner ruling S55-9: Unearned postings made outside a subscription document are shown, never blocked. */
+export const UNLINKED_LABEL = "Not linked to a subscription";
+/** Journal source types a subscription document posts under (a settlement rides on an invoice or a credit note). */
+const SUBSCRIPTION_SOURCES = "'INVOICE', 'CHALLAN', 'CREDIT_NOTE'";
 
 const day = (column: string): string => `substr(${column}, 1, 10)`;
 
@@ -180,15 +188,37 @@ ${businessSql}
     const leftToDeliverPaise = Math.max(0, ordered - d.copies) * priceOf(l.item_id);
     const stillToCome = ordered - due;
     const toCollectOrPayBackPaise = balancePaise - leftToDeliverPaise;
-    const isSettled = toCollectOrPayBackPaise === 0 && stillToCome === 0;
+    // Settled needs the money square AND nothing left to deliver (delivered >= ordered).
+    const isSettled = toCollectOrPayBackPaise === 0 && stillToCome === 0 && d.copies >= ordered;
     if (status === "SETTLED" && !isSettled) continue;
     if (status === "OPEN" && isSettled) continue;
     rows.push({
       invoiceLineId: l.line_id, invoiceId: l.invoice_id, invoiceNumber: l.number, customerId: l.customer_id, customerName: l.customer_name,
+      unlinked: false,
       itemId: l.item_id, itemName: l.item_name ?? l.description, periodFrom: l.subscription_from, periodTo: l.subscription_to,
       copiesPerIssue, issues, ordered, due, delivered: d.copies, short: Math.max(0, due - d.copies), stillToCome,
       prepaidPaise, deliveredValuePaise: d.value, priceEffectPaise: d.effect, settledPaise, balancePaise, leftToDeliverPaise, toCollectOrPayBackPaise,
     });
+  }
+  // 5. The extra row: Unearned postings no subscription document made (opening balances, vouchers). One row per business,
+  //    shown only while it is not zero, so that the sum of every Balance is the Unearned Revenue ledger. It belongs to no
+  //    customer or magazine, so any customer/item filter hides it, and so does a SETTLED-only status filter.
+  if (filter.customerId === undefined && filter.itemId === undefined && status !== "SETTLED") {
+    for (const u of db.prepare(
+      `SELECT je.business_id AS business_id, b.name AS business_name, SUM(jl.credit_paise - jl.debit_paise) AS n
+         FROM journal_lines jl JOIN journal_entries je ON je.id = jl.journal_entry_id
+         LEFT JOIN businesses b ON b.id = je.business_id
+        WHERE jl.account = 'UNEARNED_REVENUE' AND je.entry_date <= ? AND je.source_type NOT IN (${SUBSCRIPTION_SOURCES})
+          ${filter.businessId === undefined ? "" : "AND je.business_id = ?"}
+        GROUP BY je.business_id HAVING n <> 0 ORDER BY b.name`,
+    ).all(...(filter.businessId === undefined ? [asOf] : [asOf, filter.businessId])) as Array<{ business_id: string | null; business_name: string | null; n: number }>) {
+      rows.push({
+        invoiceLineId: null, invoiceId: null, invoiceNumber: "", customerId: null, customerName: UNLINKED_LABEL, unlinked: true,
+        itemId: null, itemName: u.business_name ?? "", periodFrom: "", periodTo: "", copiesPerIssue: 0, issues: 0, ordered: 0, due: 0,
+        delivered: 0, short: 0, stillToCome: 0, prepaidPaise: 0, deliveredValuePaise: 0, priceEffectPaise: 0, settledPaise: 0,
+        balancePaise: u.n, leftToDeliverPaise: 0, toCollectOrPayBackPaise: 0,
+      });
+    }
   }
   return rows;
 }

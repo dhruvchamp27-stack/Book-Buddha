@@ -130,6 +130,21 @@ describe("challans", () => {
     expect(net("SALES")).toBe(10000);
   });
 
+  it("I4: a challan dated on or before the opening date asks for the same confirm as other documents, then posts once", () => {
+    const inv = subscription();
+    const c = challan(inv, "2026-04-01");
+    repo.saveOpeningBalances({
+      id: "ob-1", businessId: "b1", asAt: "2026-04-01", confirmOpeningOverlap: true,
+      lines: [{ account: "CASH", debitPaise: 1000, creditPaise: 0 }, { account: "CAPITAL", debitPaise: 0, creditPaise: 1000 }],
+    });
+    const before = journalCount();
+    expect(() => repo.finalizeChallan(c.id, "dhruv")).toThrow(/on or before your opening date/);
+    expect(journalCount()).toBe(before);
+    expect(repo.getChallan(c.id).status).toBe("DRAFT");
+    repo.finalizeChallan(c.id, "dhruv", { confirmBeforeOpening: true });
+    expect(net("SALES")).toBe(10000);
+  });
+
   it("a stock-tracked magazine takes copies out FIFO and posts COGS / INVENTORY with the revenue", () => {
     const tracked = repo.createItem({ companyId: "co", name: "Tracked Mag", unit: "copy", sellingPricePaise: 10000, issueFrequency: "MONTHLY", trackStock: true });
     repo.addStockMovement({ itemId: tracked, movementType: "OPENING", quantity: 2, unitCostPaise: 3000, businessId: "b1", occurredOn: "2026-04-01" });

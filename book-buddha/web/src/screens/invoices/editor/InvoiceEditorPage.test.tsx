@@ -232,6 +232,13 @@ describe("Invoice editor", () => {
     expect((screen.getByLabelText("Rate, line 1") as HTMLInputElement).value).toBe("450.00");
   });
 
+  it("M1: a normal line's rate starts from the item's current dated price when the server sends one", async () => {
+    itemList = [{ id: "it1", name: "Atlas of India", description: null, sellingPricePaise: 45000, currentPricePaise: 52000, defaultTaxRateBasisPoints: 1200, active: true }];
+    const { user } = await ready();
+    await user.selectOptions(screen.getByLabelText("Item, line 1"), "it1");
+    expect((screen.getByLabelText("Rate, line 1") as HTMLInputElement).value).toBe("520.00");
+  });
+
   it("picking an item with a GST rate fills the line GST % and sets the tax type with a note", async () => {
     const { user } = await ready();
     await user.selectOptions(screen.getByLabelText("Item, line 1"), "it1");

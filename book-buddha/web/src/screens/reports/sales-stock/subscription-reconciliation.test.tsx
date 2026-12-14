@@ -76,11 +76,24 @@ describe("Subscription reconciliation report", () => {
   });
 
   it("words the last column: to collect, to pay back, settled", async () => {
-    show([row({ invoiceLineId: 1, toCollectOrPayBackPaise: -12000 }), row({ invoiceLineId: 2, toCollectOrPayBackPaise: 6000 }), row({ invoiceLineId: 3, toCollectOrPayBackPaise: 0 })]);
+    show([row({ invoiceLineId: 1, toCollectOrPayBackPaise: -12000 }), row({ invoiceLineId: 2, toCollectOrPayBackPaise: 6000 }), row({ invoiceLineId: 3, toCollectOrPayBackPaise: 0, ordered: 24, due: 24, delivered: 24, short: 0, stillToCome: 0 }), row({ invoiceLineId: 4, toCollectOrPayBackPaise: 0 })]);
     await screen.findAllByText("Sunrise Traders");
+    expect(screen.getAllByText("Nothing due").some((e) => e.tagName === "TD")).toBe(true); // 0 due but 6 still to come
     expect(screen.getByText("₹120.00 to collect")).toBeDefined();
     expect(screen.getByText("₹60.00 to pay back")).toBeDefined();
     expect(screen.getAllByText("Settled").some((e) => e.tagName === "TD")).toBe(true);
+  });
+
+  it("shows the server's 'Not linked to a subscription' row with its label and Balance only, and no links", async () => {
+    show([row({}), { invoiceLineId: null, invoiceId: null, invoiceNumber: "", customerId: null, customerName: "Not linked to a subscription", unlinked: true, itemId: null, itemName: "Sunrise Books",
+      periodFrom: "", periodTo: "", copiesPerIssue: 0, issues: 0, ordered: 0, due: 0, delivered: 0, short: 0, stillToCome: 0, prepaidPaise: 0, deliveredValuePaise: 0, priceEffectPaise: 0,
+      settledPaise: 0, balancePaise: 700000, leftToDeliverPaise: 0, toCollectOrPayBackPaise: 0 }]);
+    const cell = await screen.findByText("Not linked to a subscription");
+    const tr = cell.closest("tr") as HTMLElement;
+    expect(tr.querySelectorAll("a").length).toBe(0);
+    expect(tr.textContent).toContain("7,000.00");
+    expect(tr.textContent).not.toContain("Settled");
+    expect(tr.textContent).not.toContain("Nothing due");
   });
 
   it("the status choice travels in the page address and the export, only for this report", () => {
