@@ -2,9 +2,12 @@
 *Whole file ≤ 60 lines (S17-11). Test details → Testing.md; definitions → architecture.md; rules → decisions.md.*
 
 ## Start here next session
-- **Magazines (S55):** DONE — built, walked, Opus final review fixes in (036f104..2ce6934); gates 2,216 / 1,092 of 1,093.
-  Left: B-1/B-2 (he discards drafts by hand → cherry-pick 76629e3 → AuthGate red goes green). Pushed. His calls answered (S55-9).
-- **Next (S55-10):** brainstorm → spec → plan: LAN invoicing users + roles, tablet/phone layouts, bank PDF+OCR import (V1).
+- **Magazines (S55):** DONE, fixes 2ce6934 verified S56 (re-review Approved). B-1/B-2 SKIPPED by him (S56-1): drafts
+  (AuthGate.tsx, components/brand, brand.css, logo png) still on disk; cherry-pick 76629e3 only after he clears them.
+- **V1 brainstorm (S55-10 + S56-2), NOTHING BUILT:** 4 items — (1) LAN invoicing users + roles: ASK HIM where the PC is
+  during a fair + how the tablet connects; (4) manual JEs: spec DRAFTED `plan/Spec - Manual journal entries (14 Dec 2026).md`
+  (his rulings S56-2); then (2) tablet/phone, (3) bank PDF+OCR. End: spec + build plan per item (slice table, hours), builder
+  check, present all together (his ask). Recon facts: decisions.md S56-3.
 - **Slice 3 (Batch A):** GST parked for MVP (S44-1); non-GST parts build on `Prototype` (S44-3) when he picks it.
 
 ## Development — by slice
@@ -46,14 +49,12 @@
 | R15 | Bill/expense OCR → checked proposal → draft + attachment; confirm new supplier; Gujarati second read (S24-1/2) | ✅ (1fbddb2, f498a4c) | 113 | ✅ hand-checked S24 (2199 PDF + scan, GST photo) |
 ## Known issues / review items
 - FIX-4 done S22; RC-6 deferred. DEF-1..4 (500-on-bad-input, error format, statement range, thin audit list) planned (backend plan Part 3).
-- PDF fonts in `book-buddha/assets/fonts`, OCR models in `assets/ocr-models`: ship both beside `dist` (SETUP.md).
-- Pushed through S55 (origin at 4a543ac, 14 Dec).
+- PDF fonts in `book-buddha/assets/fonts`, OCR models in `assets/ocr-models`: ship both beside `dist` (SETUP.md). Pushed through S56.
 
 ## Last 2 sessions
+- **Session 56 (14 Dec):** fix wave verified (gates + re-review); V1 recon (3 Haiku readers) + brainstorm; JE spec drafted.
 - **Session 55 (14 Dec):** magazine slice A–C (Tasks 1–14, Sonnet workers + per-task reviews, Opus final review) +
   Sunrise walk on screen; 4 commits; his comments stacked (CR-7..21, B-1..5, L-1..4).
-- **Session 53 (13 Dec):** Phase 12.0 harness + 12.1 dry walk (all Oct figures ✓ on screen) + 12.2 G1/G2, walk fixes and
-  S53-2 text sweep + GL Type/amount links; 3 workers + my checks; 4 commits, pushed. Design session (logo/loaders) started.
 <!-- END OF SUMMARY: session-start reads only above this line -->
 ## Working area (live briefs, one or two lines each)
-- S55 closed: fix wave 2ce6934 approved (scoped re-review). Next session: B-1/B-2 cherry-pick, then S55-10 brainstorm.
+- S56: no live briefs. Gates: server 2,214/2,216 (r10 timing) · web 1,091/1,093 (AuthGate B-1; CreditNotes load-flaky).

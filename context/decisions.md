@@ -476,6 +476,22 @@ auto-reply in thread 56c913b2 claims "version 3" fixed it; NOT verified; he said
   S55-8 table reports show all 18 columns (no picker). **His answers (14 Dec):** S55-9 opening balances to Unearned
   Revenue are allowed ("It okay to post opening balance"; no manual JE exists) → report shows an "Opening balance – not
   linked to a subscription" row so Σ still ties (built 2ce6934; Magazine cell shows the business name — my call). S55-6, S55-7, S55-8 agreed. B-1/B-2 brand step agreed. CR roadmap after magazines. CR-26 report redesign stacked (later).
+  **S56-1 (14 Dec)** B-1 brand cherry-pick SKIPPED (his pick): the draft brand files are still on disk and differ from
+  76629e3 (only the logo png is identical); the hook blocks me from discarding them — he clears them first.
+  **S56-2 (14 Dec) — MANUAL JOURNAL ENTRIES INTO V1** ("to make it a proper accounting SaaS"). His rulings: works "the same
+  way it works on QBO! respecting the scope of this app" → Receivables/Payables lines need a customer/supplier and act as
+  their open items; Inventory allowed value-only with a "Not linked to stock" row (his "B"); "Edit allowed but never
+  deleting allowed, reversal allowed too" (edit = reversal + repost under the same number underneath, my build call);
+  recurring JEs yes ("Need 1 only"), JE import later; approach A = own Journal entry document. "Do not build anything" —
+  brainstorm all items, present every spec + plan together. Spec: `plan/Spec - Manual journal entries (14 Dec 2026).md`.
+  **S56-3 recon facts (for the V1 specs):** one ADMIN only (`auth_users.role` CHECK 'ADMIN', no role checks anywhere);
+  audit actor = user id per request (good for per-user history); API binds 127.0.0.1 and does NOT serve the web build
+  (Vite does), no TLS, no CORS; SQLite no WAL/busy_timeout; no invoice print route; invoice editor has no barcode box
+  (`GET /items/by-barcode` exists). Layout: drawer under 1024 px already, Playwright 1280×800 only, editor grid min 860 px,
+  invoice table ~956 px, design-system.md §9 says phone not in docs. Bank import = CSV/XLSX/JSON only, 3 amount
+  layouts, fingerprint dedupe; OCR = liteparse + OCRia-nano (text layer first, all-or-nothing OCR, 5 pages max), text
+  only (no word boxes used), Tesseract eng+guj second read; no PDF password handling. OPEN Q (item 1, asked twice): where
+  is the PC during a fair, and how does the tablet connect — decides LAN vs internet/offline-sync.
   **S55-10 (14 Dec) — THREE V2 ITEMS MOVE INTO V1** ("we need them in V1"): (1) invoicing-only users on other devices
   (tablet at a fair, over the LAN) + roles; (2) tablet and phone layouts; (3) bank statement import from PDF with OCR.
   Supersedes S51-10 and PRD §2/§16 "v2" for these three. Brainstorm → spec → plan in a NEW session (his choice); not started.
