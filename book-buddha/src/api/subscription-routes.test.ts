@@ -265,13 +265,28 @@ describe("credit-note settlement through HTTP", () => {
     const note = await call("POST", "/credit-notes", body);
     expect(note.status).toBe(201);
     const stored = await call("GET", `/credit-notes/${note.body.id}`);
-    expect(stored.body.subscriptionSettlements).toEqual([{ invoiceLineId: inv.lineId, amountPaise: 5000 }]);
+    const original = (await call("GET", `/invoices/${inv.id}`)).body;
+    expect(stored.body.subscriptionSettlements).toEqual([{ invoiceLineId: inv.lineId, amountPaise: 5000, invoiceNumber: original.number, itemName: "Magazine A" }]);
     expect((await call("POST", `/credit-notes/${note.body.id}/finalize`, {})).status).toBe(200);
     const row = (await report("asOf=2026-04-01")).body[0];
     expect(row).toMatchObject({ prepaidPaise: 120000, settledPaise: -5000, balancePaise: 115000 });
     const bad = await call("POST", "/credit-notes", { ...body, subscriptionSettlements: [{ invoiceLineId: inv.lineId, amountPaise: -5000 }] });
     expect(bad.status).toBe(400);
     expect(bad.body.code).toBe("VALIDATION");
+  });
+});
+
+describe("settlement labels on the invoice read", () => {
+  it("GET /invoices/:id gives each settlement the settled line's invoice number and magazine name", async () => {
+    const inv = await issueSubscription();
+    const original = (await call("GET", `/invoices/${inv.id}`)).body;
+    const settle = await call("POST", "/invoices", {
+      businessId: ids.businessId, customerId: ids.customerId, paymentAccount: "RECEIVABLES", invoiceDate: "2026-04-01",
+      lines: [], subscriptionSettlements: [{ invoiceLineId: inv.lineId, amountPaise: -6000 }],
+    });
+    expect(settle.status).toBe(201);
+    const read = await call("GET", `/invoices/${settle.body.id}`);
+    expect(read.body.subscriptionSettlements).toEqual([{ invoiceLineId: inv.lineId, amountPaise: -6000, invoiceNumber: original.number, itemName: "Magazine A" }]);
   });
 });
 

@@ -166,7 +166,8 @@ export function listInvoiceRows(
 export function invoiceWithTotals(repository: AccountingRepository, invoiceId: string) {
   const invoice = repository.getInvoice(invoiceId);
   const money = invoiceMoney(repository, invoice);
-  return { ...invoice, totals: storedInvoiceTotals(invoice), ...money };
+  const labelled = invoice.subscriptionSettlements === undefined ? {} : { subscriptionSettlements: repository.labelSettlements(invoice.subscriptionSettlements) };
+  return { ...invoice, ...labelled, totals: storedInvoiceTotals(invoice), ...money };
 }
 
 // ---------------------------------------------------------------- summary

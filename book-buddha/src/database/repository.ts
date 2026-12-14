@@ -4015,6 +4015,21 @@ export class AccountingRepository {
     });
   }
 
+  /**
+   * READ ONLY. Adds the words a printed "previous subscription balance" row needs to each settlement:
+   * the number of the invoice the settled line is on and the magazine's name (the line's description when it has no item).
+   */
+  public labelSettlements(settlements: readonly SubscriptionSettlement[]): Array<SubscriptionSettlement & { invoiceNumber: string; itemName: string }> {
+    const stmt = this.db.prepare(
+      `SELECT i.number AS number, COALESCE(it.name, l.description) AS name
+         FROM invoice_lines l JOIN invoices i ON i.id = l.invoice_id LEFT JOIN items it ON it.id = l.item_id WHERE l.id = ?`,
+    );
+    return settlements.map((s) => {
+      const found = stmt.get(s.invoiceLineId) as { number: string; name: string } | undefined;
+      return { ...s, invoiceNumber: found?.number ?? "", itemName: found?.name ?? "" };
+    });
+  }
+
   public getCreditNote(creditNoteId: string): CreditNote {
     const row = this.db.prepare("SELECT id, invoice_id, number, reason, status, note_date, before_opening, round_off_paise FROM credit_notes WHERE id = ?")
       .get(creditNoteId) as { id: string; invoice_id: string; number: string; reason: string; status: CreditNote["status"]; note_date: string | null; before_opening: number; round_off_paise: number } | undefined;
@@ -4027,7 +4042,7 @@ export class AccountingRepository {
       ...(row.note_date === null ? {} : { noteDate: row.note_date }), status: row.status,
       beforeOpening: row.before_opening === 1,
       roundOffPaise: row.round_off_paise,
-      ...(settlementRows.length === 0 ? {} : { subscriptionSettlements: settlementRows }),
+      ...(settlementRows.length === 0 ? {} : { subscriptionSettlements: this.labelSettlements(settlementRows) }),
       lines: lines.map((line) => ({
         ...(line.item_id === null ? {} : { itemId: line.item_id }), description: line.description, quantity: line.quantity, unitPricePaise: line.unit_price_paise,
         ...(line.tax_rate_basis_points === null ? {} : { taxRateBasisPoints: line.tax_rate_basis_points }),
