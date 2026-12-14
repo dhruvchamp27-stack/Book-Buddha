@@ -107,7 +107,8 @@ export function openCustomerItemRows(
                 + COALESCE((SELECT SUM(oa.amount_paise) FROM opening_customer_credit_applications oa
                              WHERE oa.invoice_id = i.id AND oa.reversed_on IS NULL), 0) AS paid_paise
          FROM invoices i
-         JOIN invoice_lines il ON il.invoice_id = i.id
+         -- LEFT: a settlement-only invoice has no item lines and must still be owed (its total comes from the entry).
+         LEFT JOIN invoice_lines il ON il.invoice_id = i.id
          -- Every FINALIZED invoice has this entry; LEFT so a missing one cannot silently
          -- drop the invoice from what the customer owes.
          LEFT JOIN journal_entries je ON je.id = 'je-' || i.id

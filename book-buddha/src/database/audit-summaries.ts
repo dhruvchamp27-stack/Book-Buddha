@@ -91,6 +91,7 @@ const SOURCES: Record<string, Source> = {
   invoice: { table: "invoices", key: "id", expr: "number" },
   bill: { table: "purchase_bills", key: "id", expr: "number" },
   credit_note: { table: "credit_notes", key: "id", expr: "number" },
+  challan: { table: "challans", key: "id", expr: "number" },
   expense: { table: "expenses", key: "id", expr: "number" },
   purchase_return: { table: "purchase_returns", key: "id", expr: "number" },
   customer: { table: "customers", key: "id", expr: "name" },
@@ -230,6 +231,21 @@ const opening = (source: string, noun: string, verb: string): Planner => (e) => 
   },
 });
 
+/** "Price 120.00 from 01/10/2026 for Magazine A added": amount and date from the event's own values, item name looked up. */
+const itemPrice = (noun: string, verb: string): Planner => (e) => {
+  const values = e.after ?? e.before;
+  const itemId = str(values, "itemId");
+  const paise = values?.["pricePaise"];
+  const from = str(values, "effectiveFrom");
+  return {
+    refs: itemId === undefined ? [] : [{ source: "item", id: itemId }],
+    render: (get) => {
+      const name = itemId === undefined ? undefined : get({ source: "item", id: itemId });
+      return `${noun}${typeof paise === "number" ? ` ${money(paise)}` : ""}${from === undefined ? "" : ` from ${fmtDate(from)}`}${name === undefined ? "" : ` for ${name}`} ${verb}`;
+    },
+  };
+};
+
 const bankLine = (verb: string): Planner => named("bank_line", "Bank line", verb);
 
 /** Bill or expense: a supplier payment's entity is whichever document was paid. */
@@ -362,6 +378,12 @@ export const ACTIONS: Readonly<Record<string, Planner>> = {
   "item.updated": named("item", "Item", "updated"),
   "item.activated": named("item", "Item", "made active"),
   "item.deactivated": named("item", "Item", "made inactive"),
+  "challan.created": named("challan", "Challan", "created"),
+  "challan.updated": named("challan", "Challan", "edited"),
+  "challan.finalized": named("challan", "Challan", "posted"),
+  "challan.cancelled": named("challan", "Challan", "cancelled"),
+  "item.price_added": itemPrice("Price", "added"),
+  "item.price_removed": itemPrice("Price", "removed"),
   "project.updated": named("project", "Project", "updated"),
   "project.status_changed": (e) => ({
     refs: [{ source: "project", id: e.entityId }],
@@ -547,6 +569,7 @@ const ACTION_TYPE_PREFIXES: ReadonlyArray<readonly [string, string]> = [
   ["supplier_payment_", "supplier_payment"],
   ["quotation_", "quotation"],
   ["credit_note_", "credit_note"],
+  ["challan_", "challan"],
   ["purchase_bill_", "purchase_bill"],
   ["purchase_return_", "purchase_return"],
   ["expense_category_", "expense_category"],
@@ -600,6 +623,7 @@ const TYPE_LABELS: Readonly<Record<string, string>> = {
   invoice: "Invoices",
   purchase_bill: "Bills",
   credit_note: "Credit notes",
+  challan: "Challans",
   expense: "Expenses",
   purchase_return: "Purchase returns",
   quotation: "Quotations",

@@ -55,6 +55,9 @@ const invoiceLine = z.object({
 });
 /** I-2: a credit-note line may also name the invoice line it gives back. */
 const creditNoteLine = invoiceLine.extend({ invoiceLineId: z.number().int().positive().optional() });
+/** Magazine subscriptions: a "previous subscription balance" names one subscription invoice line (the repository checks the rest). */
+const subscriptionSettlement = z.object({ invoiceLineId: z.number().int().positive(), amountPaise: z.number().int().refine((n) => n !== 0, "Enter a non-zero amount.") });
+const subscriptionSettlements = z.array(subscriptionSettlement).optional();
 /** Maps a parsed line to what the repository takes, dropping what the client left out. */
 /** A preview body may leave the number out (the app numbers a document only when it is saved). */
 const withPreviewNumber = (body: unknown): unknown =>
@@ -227,8 +230,12 @@ const invoiceInput = z.object({
   paymentTerms: z.string().trim().optional(),
   taxType: z.enum(["NONE", "CGST_SGST", "IGST"]).default("NONE"),
   taxRateBasisPoints: z.number().int().min(0).max(10000).default(0),
-  lines: z.array(invoiceLine).min(1),
+  lines: z.array(invoiceLine),
+  subscriptionSettlements,
 }).superRefine((input, context) => {
+  if (input.lines.length === 0 && (input.subscriptionSettlements ?? []).length === 0) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["lines"], message: "Add at least one line or a previous subscription balance." });
+  }
   if (input.dueDate !== undefined && input.invoiceDate !== undefined && input.dueDate < input.invoiceDate) {
     context.addIssue({
       code: z.ZodIssueCode.custom,
@@ -427,7 +434,10 @@ const creditNoteInput = z.object({
   invoiceId: id,
   reason: name,
   noteDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date written as YYYY-MM-DD.").optional(),
-  lines: z.array(creditNoteLine).min(1),
+  lines: z.array(creditNoteLine),
+  subscriptionSettlements,
+}).refine((input) => input.lines.length > 0 || (input.subscriptionSettlements ?? []).length > 0, {
+  path: ["lines"], message: "Add at least one line or a previous subscription balance.",
 });
 
 /**
@@ -472,11 +482,14 @@ const returnAndRefundInput = z.object({
   invoiceId: id,
   reason: name,
   noteDate: z.string().date("Use a real date written as YYYY-MM-DD."),
-  lines: z.array(creditNoteLine).min(1),
+  lines: z.array(creditNoteLine),
+  subscriptionSettlements,
   paymentAccount: z.enum(["CASH", "BANK"]).optional(),
   confirmBackdatedMonth: z.boolean().optional(),
   confirmBeforeOpening: z.boolean().optional(),
   ...moneyFields,
+}).refine((input) => input.lines.length > 0 || (input.subscriptionSettlements ?? []).length > 0, {
+  path: ["lines"], message: "Add at least one line or a previous subscription balance.",
 });
 /** The supplier mirror: a purchase return on a paid-at-once bill plus the supplier's refund, dated returnDate. */
 const purchaseReturnAndRefundInput = z.object({

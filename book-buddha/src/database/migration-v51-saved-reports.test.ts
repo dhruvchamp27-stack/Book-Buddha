@@ -30,7 +30,7 @@ describe("v51 saved reports", () => {
 
     const repo = new AccountingRepository(file);
     try {
-      expect(repo.db.prepare("SELECT MAX(version) AS v FROM schema_migrations").get()).toEqual({ v: 51 });
+      expect(repo.db.prepare("SELECT MAX(version) AS v FROM schema_migrations").get()).toEqual({ v: 52 });
       expect(listSavedReports(repo, "co")).toEqual([]);
       createSavedReport(repo, { companyId: "co", name: "Monthly P&L", reportKey: "profit-and-loss", choices: { divideBy1000: true } });
       expect(repo.db.pragma("foreign_key_check")).toEqual([]);

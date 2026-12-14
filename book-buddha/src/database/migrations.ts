@@ -42,6 +42,7 @@ import { applyAppSettingsSchema } from "./app-settings-schema.js";
 import { applyProjectRenameSchema } from "./project-rename-schema.js";
 import { applyProjectStatusSchema } from "./project-status-schema.js";
 import { applyBusinessAddressSchema } from "./business-address-schema.js";
+import { applyMagazineSubscriptionsSchema } from "./magazine-subscriptions-schema.js";
 import { applySavedReportsSchema } from "./saved-reports-schema.js";
 
 export interface Migration {
@@ -443,6 +444,8 @@ export const migrations: readonly Migration[] = [
   { version: 50, name: "business_address", up: applyBusinessAddressSchema },
   // Slice 9.8c: saved_reports (a named set of display choices for a report; the server stores them as opaque JSON). Additive.
   { version: 51, name: "saved_reports", up: applySavedReportsSchema },
+  // Magazine subscriptions: items.issue_frequency, item_prices, subscription period + line columns, challans, challan_lines, subscription_settlements. Additive.
+  { version: 52, name: "magazine_subscriptions", up: applyMagazineSubscriptionsSchema },
 ];
 
 export function runMigrations(

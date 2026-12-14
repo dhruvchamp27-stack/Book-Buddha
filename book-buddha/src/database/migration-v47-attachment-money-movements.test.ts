@@ -47,6 +47,6 @@ describe("v47 attachments on vouchers and transfers", () => {
 
   it("schema version is 50 (v47 plus the project rename, status and business address) on a fresh repository", () => {
     runMigrations(db);
-    expect((db.prepare("SELECT MAX(version) AS v FROM schema_migrations").get() as { v: number }).v).toBe(51);
+    expect((db.prepare("SELECT MAX(version) AS v FROM schema_migrations").get() as { v: number }).v).toBe(52);
   });
 });

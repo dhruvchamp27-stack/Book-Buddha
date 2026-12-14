@@ -192,14 +192,18 @@ function sumTotals(rows: readonly SalesTotals[]): SalesTotals {
 /**
  * One aggregate over journal lines on income (and, for the tax report, output-GST) accounts. The
  * account class comes from a JOIN to chart_accounts. invoices is LEFT-joined so income that cannot
- * be traced to an invoice still lands in a row of its own instead of vanishing.
+ * be traced to an invoice still lands in a row of its own instead of vanishing. A challan's entry
+ * (source_type CHALLAN: Dr UNEARNED_REVENUE / Cr SALES) is traced through `challans` to the subscription
+ * invoice it delivers against, so its sale lands on that invoice's customer; business and project are on
+ * the entry itself. A subscription invoice's own entry credits UNEARNED_REVENUE (a liability), so it has
+ * no INCOME line here and is never counted as a sale.
  */
 function aggregate(
   db: Database.Database,
   filter: SalesReportFilter,
   shape: { select: string; joins: string; groupBy: string; orderBy: string; includeTax: boolean },
 ): AggregateRow[] {
-  const extras: Array<{ sql: string; param?: string }> = [{ sql: "je.source_type = 'INVOICE'" }];
+  const extras: Array<{ sql: string; param?: string }> = [{ sql: "je.source_type IN ('INVOICE', 'CHALLAN')" }];
   if (filter.customerId !== undefined) extras.push({ sql: "i.customer_id = ?", param: filter.customerId });
   const { where, params } = withConditions(db, filter, extras);
   // I-Q7: the rupee round-off (ROUND_OFF) is income on the books but not a sale, so no sales figure counts it.
@@ -215,7 +219,8 @@ function aggregate(
       FROM journal_entries je
       JOIN journal_lines jl ON jl.journal_entry_id = je.id
       JOIN chart_accounts ca ON ca.code = jl.account AND ${accountTest}
-      LEFT JOIN invoices i ON i.id = je.source_id
+      LEFT JOIN challans ch ON je.source_type = 'CHALLAN' AND ch.id = je.source_id
+      LEFT JOIN invoices i ON i.id = COALESCE(ch.invoice_id, je.source_id)
       LEFT JOIN credit_notes cn ON je.id = 'je-credit-note-' || cn.id
       ${shape.joins}
       ${where}
@@ -494,11 +499,15 @@ export function salesByItem(db: Database.Database, filter: CreditNoteReportFilte
   if (filter.customerId !== undefined) extras.push({ sql: "inv.customer_id = ?", param: filter.customerId });
   if (filter.itemId !== undefined) extras.push({ sql: "il.item_id = ?", param: filter.itemId });
   const { where, params } = withConditions(db, filter, extras);
-  const gross = db.prepare(
+  // Two arms feed the same shape. Invoices: subscription invoices are Unearned Revenue, not a sale, so they are left
+  // out. Challans: each FINALIZED challan IS the sale (copies x frozen rate), dated and dimensioned by its own entry.
+  // Both arms share `where`, whose aliases (inv, il, je) the challan arm supplies through small derived tables.
+  type GrossRow = { item_id: string | null; item_name: string; quantity: number; sales_paise: number };
+  const invoiceGross = db.prepare(
     `SELECT il.item_id, COALESCE(it.name, il.description) AS item_name,
             SUM(il.quantity) AS quantity, SUM(il.quantity * il.unit_price_paise) AS sales_paise
        FROM invoice_lines il
-       JOIN invoices inv ON inv.id = il.invoice_id
+       JOIN invoices inv ON inv.id = il.invoice_id AND inv.subscription_from IS NULL
        JOIN (SELECT source_id AS id, MIN(entry_date) AS entry_date, business_id, project_id
                FROM journal_entries
               WHERE source_type = 'INVOICE' AND is_reversal = 0
@@ -507,7 +516,21 @@ export function salesByItem(db: Database.Database, filter: CreditNoteReportFilte
        ${where}
       GROUP BY il.item_id, CASE WHEN il.item_id IS NULL THEN il.description END
       ORDER BY item_name, il.item_id`,
-  ).all(...params) as Array<{ item_id: string | null; item_name: string; quantity: number; sales_paise: number }>;
+  ).all(...params) as GrossRow[];
+  const challanGross = db.prepare(
+    `SELECT il.item_id, it.name AS item_name,
+            SUM(il.quantity) AS quantity, SUM(il.amount_paise) AS sales_paise
+       FROM (SELECT challan_id AS invoice_id, item_id, copies AS quantity, amount_paise FROM challan_lines) il
+       JOIN (SELECT id, status, customer_id, 0 AS before_opening FROM challans) inv ON inv.id = il.invoice_id
+       JOIN (SELECT source_id AS id, MIN(entry_date) AS entry_date, business_id, project_id
+               FROM journal_entries
+              WHERE source_type = 'CHALLAN' AND is_reversal = 0
+              GROUP BY source_id) je ON je.id = inv.id
+       JOIN items it ON it.id = il.item_id
+       ${where}
+      GROUP BY il.item_id
+      ORDER BY item_name, il.item_id`,
+  ).all(...params) as GrossRow[];
 
   const units = new Map(
     (db.prepare("SELECT id, unit FROM items").all() as Array<{ id: string; unit: string }>).map((row) => [row.id, row.unit] as const),
@@ -516,10 +539,13 @@ export function salesByItem(db: Database.Database, filter: CreditNoteReportFilte
   const keyOf = (itemId: string | null, itemName: string): string => (itemId === null ? `description:${itemName}` : `item:${itemId}`);
 
   const merged = new Map<string, { itemId: string | null; itemName: string; quantity: number; salesPaise: number; returnedQuantity: number; returnsPaise: number }>();
-  for (const row of gross) {
-    merged.set(keyOf(row.item_id, row.item_name), {
+  for (const row of [...invoiceGross, ...challanGross]) {
+    const key = keyOf(row.item_id, row.item_name);
+    const existing = merged.get(key);
+    merged.set(key, {
       itemId: row.item_id, itemName: row.item_name,
-      quantity: row.quantity, salesPaise: row.sales_paise, returnedQuantity: 0, returnsPaise: 0,
+      quantity: (existing?.quantity ?? 0) + row.quantity, salesPaise: (existing?.salesPaise ?? 0) + row.sales_paise,
+      returnedQuantity: 0, returnsPaise: 0,
     });
   }
   for (const row of salesReturnReport(db, filter).byItem) {

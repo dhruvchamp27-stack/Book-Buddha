@@ -240,6 +240,12 @@ function movementDateResolver(
   const invoiceReversalDates = pairs(
     `SELECT source_id AS k, MIN(entry_date) AS d FROM journal_entries
       WHERE source_type = 'INVOICE' AND is_reversal = 1 AND source_id IN (${sources}) GROUP BY source_id`, itemId);
+  // A challan (magazine delivery) is dated by the challan itself: its SALE rows by challan_date, its SALE_REVERSAL
+  // rows by cancelled_on (the day the cancel posted). Back-dated challans therefore sit on their own date,
+  // exactly as the ledger's Inventory does, not on the day they were finalised.
+  const challanDates = pairs(`SELECT id AS k, challan_date AS d FROM challans WHERE id IN (${sources})`, itemId);
+  const challanCancelDates = pairs(
+    `SELECT id AS k, cancelled_on AS d FROM challans WHERE cancelled_on IS NOT NULL AND id IN (${sources})`, itemId);
   // Entries whose id is derived from a source id: id -> entry date.
   const entryDates = pairs(
     `SELECT id AS k, entry_date AS d FROM journal_entries
@@ -297,10 +303,10 @@ function movementDateResolver(
     if (source !== null) {
       switch (row.movement_type) {
         case "SALE":
-          date = invoiceDates.get(source) ?? entryDates.get(`je-credit-note-cancel-${source}`);
+          date = invoiceDates.get(source) ?? challanDates.get(source) ?? entryDates.get(`je-credit-note-cancel-${source}`);
           break;
         case "SALE_REVERSAL":
-          date = invoiceReversalDates.get(source);
+          date = invoiceReversalDates.get(source) ?? challanCancelDates.get(source);
           break;
         case "PURCHASE_REVERSAL":
           date = nearest(source, "OUT", row.occurred_at);

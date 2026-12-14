@@ -38,8 +38,19 @@ import type {
   PurchasePaymentAccount,
   SupplierPayment,
 } from "../accounting/types.js";
+import { isSubscriptionInvoice, prepareSubscriptionDocument, assertSubscriptionInvoiceCancellable } from "../subscriptions/subscription-invoice.js";
 import { ACCOUNT_CODES, rateTagOf, withRateTag, type AccountingBasis } from "../accounting/types.js";
 import { AGEING_BANDS } from "./ageing-bands.js";
+import { addItemPrice, assertIssueFrequency, listItemPrices, priceOn, removeItemPrice, type ItemPriceRow } from "../subscriptions/item-prices.js";
+import type { IssueFrequency } from "../subscriptions/issue-calendar.js";
+import {
+  cancelChallan, createChallan, finalizeChallan, getChallan, listChallans, updateChallan,
+  type Challan, type ChallanFilter, type ChallanHost, type CreateChallanInput, type UpdateChallanInput,
+} from "../subscriptions/challans.js";
+import {
+  assertSettlementsValid, readSettlements, replaceSettlements, settlementTotalPaise,
+  type SubscriptionSettlement,
+} from "../subscriptions/settlements.js";
 import { assertBackdatedConfirmed, isBackdatedMonth, istDateOf, readableDate, registerToday, todayOf } from "./ist-date.js";
 import { openCustomerItemRows, type OpenCustomerItem, type OpenCustomerItemRow } from "./open-items.js";
 
@@ -267,6 +278,8 @@ interface InvoiceRow {
   tax_type: Invoice["taxType"] | null;
   tax_rate_basis_points: number;
   round_off_paise: number;
+  subscription_from?: string | null;
+  subscription_to?: string | null;
   created_at?: string;
   before_opening?: number;
 }
@@ -278,6 +291,9 @@ interface InvoiceLineRow {
   description: string;
   quantity: number;
   unit_price_paise: number;
+  copies_per_issue?: number | null;
+  issues?: number | null;
+  frequency_snapshot?: NonNullable<InvoiceLine["frequencySnapshot"]> | null;
 }
 
 interface JournalEntryRow {
@@ -366,6 +382,8 @@ export interface ItemInput {
   readonly defaultTaxRateBasisPoints?: number;
   /** S23-2: scanned/typed barcode (ISBN etc.). Stored normalised; a duplicate is allowed (warn-and-allow). */
   readonly barcode?: string | null;
+  /** Magazine items: how often an issue comes out; null/absent for everything else. */
+  readonly issueFrequency?: IssueFrequency | null;
 }
 
 /** Editable item fields. `null` clears an optional value. track_stock is not editable. */
@@ -380,6 +398,8 @@ export interface ItemPatch {
   readonly defaultTaxRateBasisPoints?: number | null;
   /** S23-2: `null` clears the barcode. Stored normalised. */
   readonly barcode?: string | null;
+  /** `null` clears the frequency. */
+  readonly issueFrequency?: IssueFrequency | null;
 }
 
 export interface InventoryValuationRow {
@@ -568,7 +588,7 @@ export interface CashRecognitionRow {
   /** A chart_accounts code, extensible at runtime - NOT a fixed union. */
   readonly account: string;
   readonly amountPaise: number;
-  readonly documentType: "INVOICE" | "PURCHASE_BILL" | "EXPENSE" | "OPENING_BALANCE" | "MONEY_VOUCHER";
+  readonly documentType: "INVOICE" | "PURCHASE_BILL" | "EXPENSE" | "OPENING_BALANCE" | "MONEY_VOUCHER" | "CHALLAN";
   readonly documentId: string;
 }
 
@@ -1008,6 +1028,9 @@ export interface ItemRecord {
   /** S23-2: normalised barcode, or null. */
   readonly barcode: string | null;
   readonly active: boolean;
+  readonly issueFrequency: IssueFrequency | null;
+  /** The dated price in force on the app's "today" (falls back to the selling price, else 0). */
+  readonly currentPricePaise: number;
 }
 
 /** S23-2: one row of a barcode scan lookup. `stockOnHand` is null for an item that does not track stock. */
@@ -1781,14 +1804,15 @@ export class AccountingRepository {
     this.validateOptionalPaise("MRP", input.mrpPaise);
     this.validateReorderThreshold(input.reorderThreshold);
     this.validateDefaultTaxRate(input.defaultTaxRateBasisPoints);
+    assertIssueFrequency(input.issueFrequency);
     const barcode = input.barcode === undefined || input.barcode === null ? null : normaliseBarcode(input.barcode);
     const id = input.id ?? randomUUID();
     this.db.transaction(() => {
       this.db
         .prepare(
           `INSERT INTO items (id, company_id, name, unit, track_stock, created_at, description, selling_price_paise,
-             cost_price_paise, mrp_paise, reorder_threshold, default_tax_rate_basis_points, barcode)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             cost_price_paise, mrp_paise, reorder_threshold, default_tax_rate_basis_points, barcode, issue_frequency)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(
           id,
@@ -1804,6 +1828,7 @@ export class AccountingRepository {
           input.reorderThreshold ?? null,
           input.defaultTaxRateBasisPoints ?? null,
           barcode,
+          input.issueFrequency ?? null,
         );
       this.insertAuditEvent({ action: "item.created", entityId: id, occurredAt: new Date().toISOString() });
     })();
@@ -1818,6 +1843,7 @@ export class AccountingRepository {
     this.validateOptionalPaise("MRP", patch.mrpPaise);
     this.validateReorderThreshold(patch.reorderThreshold);
     this.validateDefaultTaxRate(patch.defaultTaxRateBasisPoints);
+    assertIssueFrequency(patch.issueFrequency);
     if (patch.name !== undefined && patch.name.trim() === "") throw new RepositoryValidationError("Item name cannot be empty.");
     if (patch.unit !== undefined && patch.unit.trim() === "") throw new RepositoryValidationError("Item unit cannot be empty.");
     const barcode = patch.barcode === undefined || patch.barcode === null ? patch.barcode : normaliseBarcode(patch.barcode);
@@ -1826,6 +1852,7 @@ export class AccountingRepository {
       ["selling_price_paise", patch.sellingPricePaise], ["cost_price_paise", patch.costPricePaise],
       ["mrp_paise", patch.mrpPaise], ["reorder_threshold", patch.reorderThreshold],
       ["default_tax_rate_basis_points", patch.defaultTaxRateBasisPoints], ["barcode", barcode],
+      ["issue_frequency", patch.issueFrequency],
     ];
     const changed = columns.filter(([, value]) => value !== undefined);
     if (changed.length === 0) return;
@@ -2662,12 +2689,14 @@ export class AccountingRepository {
     const where = conditions.length === 0 ? "" : ` WHERE ${conditions.join(" AND ")}`;
     const rows = this.db.prepare(
       `SELECT id, company_id, name, unit, track_stock, description, selling_price_paise, cost_price_paise,
-              mrp_paise, reorder_threshold, default_tax_rate_basis_points, barcode, active FROM items${where} ORDER BY name, id`,
+              mrp_paise, reorder_threshold, default_tax_rate_basis_points, barcode, active, issue_frequency FROM items${where} ORDER BY name, id`,
     ).all(...params) as Array<{
       id: string; company_id: string; name: string; unit: string; track_stock: number; description: string | null;
       selling_price_paise: number | null; cost_price_paise: number | null; mrp_paise: number | null;
       reorder_threshold: number | null; default_tax_rate_basis_points: number | null; barcode: string | null; active: number;
+      issue_frequency: IssueFrequency | null;
     }>;
+    const today = this.today();
     return rows.map((row) => ({
       id: row.id,
       companyId: row.company_id,
@@ -2682,7 +2711,80 @@ export class AccountingRepository {
       defaultTaxRateBasisPoints: row.default_tax_rate_basis_points,
       barcode: row.barcode,
       active: row.active === 1,
+      issueFrequency: row.issue_frequency,
+      currentPricePaise: priceOn(this.db, row.id, today),
     }));
+  }
+
+  /** Magazine subscriptions: the item's dated price list, newest first. */
+  public listItemPrices(itemId: string): ItemPriceRow[] {
+    this.requireItem(itemId);
+    return listItemPrices(this.db, itemId);
+  }
+
+  public addItemPrice(input: { readonly itemId: string; readonly pricePaise: number; readonly effectiveFrom: string }, actor: string): { id: string; frozenChallans: number } {
+    this.assertMasterActive("item", input.itemId, "change its price");
+    return addItemPrice(this.db, actor, input);
+  }
+
+  public removeItemPrice(id: string, actor: string): void {
+    removeItemPrice(this.db, actor, id);
+  }
+
+  // ---------------------------------------------------------------- Challans (magazine subscriptions)
+
+  /** What a challan borrows from this repository: the one clock, numbering, the posting door, the period rules and FIFO stock. */
+  private challanHost(): ChallanHost {
+    return {
+      today: () => this.today(),
+      nextNumber: (businessId, date) => this.nextBusinessNumber("CH", businessId, date),
+      assertPostable: (businessId, date, confirmed, noun, verb) => this.assertPostable(businessId, date, confirmed, noun, verb),
+      assertMasterActive: (kind, id, doing) => this.assertMasterActive(kind, id, doing),
+      postEntry: (entry, dims) => this.insertJournalEntry(entry, dims),
+      isTracked: (itemId) => this.isTrackedItem(itemId),
+      consumeStock: (itemId, copies, challanId, projectId) => {
+        let remaining = copies;
+        let cost = 0;
+        for (const layer of this.getStockLayers(itemId)) {
+          if (remaining === 0) break;
+          const quantity = Math.min(remaining, layer.quantity);
+          // sourceId = the challan, so the movement report can tell it from an invoice SALE.
+          this.insertStockMovement({
+            itemId, sourceId: challanId, movementType: "SALE", quantityDelta: -quantity,
+            unitCostPaise: layer.unitCostPaise, ...projectDim(projectId),
+          });
+          cost += quantity * layer.unitCostPaise;
+          remaining -= quantity;
+        }
+        if (remaining > 0) throw new RepositoryValidationError(`Insufficient stock for ${this.itemLabel(itemId)}.`);
+        return cost;
+      },
+      restoreStock: (challanId, projectId) => this.restoreInvoiceStock(challanId, projectId),
+    };
+  }
+
+  public createChallan(input: CreateChallanInput, actor: string): Challan {
+    return createChallan(this.db, this.challanHost(), actor, input);
+  }
+
+  public updateChallan(id: string, input: UpdateChallanInput, actor: string): Challan {
+    return updateChallan(this.db, this.challanHost(), actor, id, input);
+  }
+
+  public finalizeChallan(id: string, actor: string, options: { readonly confirmBackdatedMonth?: boolean } = {}): Challan {
+    return finalizeChallan(this.db, this.challanHost(), actor, id, options);
+  }
+
+  public cancelChallan(id: string, reason: string, actor: string): Challan {
+    return cancelChallan(this.db, this.challanHost(), actor, id, reason);
+  }
+
+  public getChallan(id: string): Challan {
+    return getChallan(this.db, id);
+  }
+
+  public listChallans(filter: ChallanFilter = {}): Challan[] {
+    return listChallans(this.db, filter);
   }
 
   /**
@@ -2837,7 +2939,7 @@ export class AccountingRepository {
    * cancelled document keeps its number. Invoices (INV) read only non-quotation rows, quotations
    * (QUO) only quotations, though both live in `invoices`.
    */
-  private nextBusinessNumber(kind: "INV" | "QUO" | "CN" | "PR", businessId: string, date: string): string {
+  private nextBusinessNumber(kind: "INV" | "QUO" | "CN" | "PR" | "CH", businessId: string, date: string): string {
     const label = financialYearLabel(date);
     const like = `${kind}-%/${label}`;
     const sql = {
@@ -2845,6 +2947,7 @@ export class AccountingRepository {
       QUO: "SELECT number FROM invoices WHERE business_id = ? AND status = 'QUOTATION' AND number LIKE ?",
       CN: "SELECT cn.number FROM credit_notes cn JOIN invoices i ON i.id = cn.invoice_id WHERE i.business_id = ? AND cn.number LIKE ?",
       PR: "SELECT pr.number FROM purchase_returns pr JOIN purchase_bills b ON b.id = pr.bill_id WHERE b.business_id = ? AND pr.number LIKE ?",
+      CH: "SELECT number FROM challans WHERE business_id = ? AND number LIKE ?",
     }[kind];
     const rows = this.db.prepare(sql).all(businessId, like) as Array<{ number: string }>;
     return nextNumberAfter(rows.map((r) => r.number), kind, label);
@@ -2861,15 +2964,19 @@ export class AccountingRepository {
     })();
   }
 
-  private saveDraftNumbered(invoice: Invoice & MoneyFieldsInput & { readonly sourceQuotationId?: string | null }): void {
+  private saveDraftNumbered(input: Invoice & MoneyFieldsInput & { readonly sourceQuotationId?: string | null }): void {
     const transaction = this.db.transaction(() => {
+      // Magazine subscriptions: works out issues / quantity / rate and refuses what a subscription may not carry.
+      // A normal document comes back as the very same object.
+      const invoice = prepareSubscriptionDocument(this.db, input);
       if (invoice.status !== "QUOTATION") this.assertInvoiceNumberFree(invoice.businessId, invoice.number);
       this.assertLineRates(invoice.taxType ?? "NONE", invoice.lines);
       this.validateInvoiceReferences(invoice);
+      this.assertInvoiceSettlements(invoice);
       const money = this.resolveDocumentMoney(invoice.businessId, invoice.paymentAccount, invoice);
       this.db
         .prepare(
-          "INSERT INTO invoices (id, business_id, customer_id, project_id, buyer_name, buyer_contact, number, invoice_date, due_date, discount_paise, extra_charge_paise, notes, payment_terms, tax_type, tax_rate_basis_points, payment_account, status, converted_invoice_id, created_at, money_account, payment_mode, payment_reference, source_quotation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+          "INSERT INTO invoices (id, business_id, customer_id, project_id, buyer_name, buyer_contact, number, invoice_date, due_date, discount_paise, extra_charge_paise, notes, payment_terms, tax_type, tax_rate_basis_points, payment_account, status, converted_invoice_id, created_at, money_account, payment_mode, payment_reference, source_quotation_id, subscription_from, subscription_to) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         )
         .run(
           invoice.id,
@@ -2900,9 +3007,11 @@ export class AccountingRepository {
           money.paymentMode,
           money.paymentReference,
           invoice.sourceQuotationId ?? null,
+          invoice.subscriptionFrom ?? null,
+          invoice.subscriptionTo ?? null,
         );
       const lineStatement = this.db.prepare(
-        "INSERT INTO invoice_lines (invoice_id, item_id, description, quantity, unit_price_paise, tax_rate_basis_points) VALUES (?, ?, ?, ?, ?, ?)",
+        "INSERT INTO invoice_lines (invoice_id, item_id, description, quantity, unit_price_paise, tax_rate_basis_points, copies_per_issue, issues, frequency_snapshot) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
       );
       for (const line of invoice.lines) {
         lineStatement.run(
@@ -2912,10 +3021,26 @@ export class AccountingRepository {
           line.quantity,
           line.unitPricePaise,
           line.taxRateBasisPoints ?? null,
+          line.copiesPerIssue ?? null,
+          line.issues ?? null,
+          line.frequencySnapshot ?? null,
         );
       }
+      replaceSettlements(this.db, "INVOICE", invoice.id, invoice.subscriptionSettlements);
     });
     transaction();
+  }
+
+  /** Previous subscription balances on an invoice: the shared rules, checked at save and again at finalise. */
+  private assertInvoiceSettlements(invoice: Invoice): void {
+    assertSettlementsValid(this.db, {
+      type: "INVOICE",
+      customerId: invoice.customerId,
+      businessId: invoice.businessId,
+      settlements: invoice.subscriptionSettlements,
+      carrierInvoiceId: invoice.id,
+      carrierIsQuotation: invoice.status === "QUOTATION",
+    });
   }
 
   /**
@@ -2965,9 +3090,10 @@ export class AccountingRepository {
       if (ownFormat !== null && ownFormat[1] !== financialYearLabel(newDate)) {
         number = this.nextBusinessNumber(prefix, input.businessId, newDate);
       }
-      const invoice = { ...input, number };
+      const invoice = prepareSubscriptionDocument(this.db, { ...input, number });
       this.assertLineRates(invoice.taxType ?? "NONE", invoice.lines);
       this.validateInvoiceReferences(invoice);
+      this.assertInvoiceSettlements(invoice);
       // Owner ruling S17: an edit never changes the money account / mode / reference unless the
       // user sends a new one (CASH included, which is then a new choice). Anything left out keeps
       // the stored value. A document edited into a credit one gets what saveDraft stores for it.
@@ -2988,7 +3114,7 @@ export class AccountingRepository {
       }
       this.db
         .prepare(
-          "UPDATE invoices SET business_id = ?, customer_id = ?, project_id = ?, buyer_name = ?, buyer_contact = ?, number = ?, invoice_date = ?, due_date = ?, discount_paise = ?, extra_charge_paise = ?, notes = ?, payment_terms = ?, tax_type = ?, tax_rate_basis_points = ?, payment_account = ?, status = ?, money_account = ?, payment_mode = ?, payment_reference = ? WHERE id = ?",
+          "UPDATE invoices SET business_id = ?, customer_id = ?, project_id = ?, buyer_name = ?, buyer_contact = ?, number = ?, invoice_date = ?, due_date = ?, discount_paise = ?, extra_charge_paise = ?, notes = ?, payment_terms = ?, tax_type = ?, tax_rate_basis_points = ?, payment_account = ?, status = ?, money_account = ?, payment_mode = ?, payment_reference = ?, subscription_from = ?, subscription_to = ? WHERE id = ?",
         )
         .run(
           invoice.businessId,
@@ -3015,13 +3141,15 @@ export class AccountingRepository {
           money.moneyAccount,
           money.paymentMode,
           money.paymentReference,
+          invoice.subscriptionFrom ?? null,
+          invoice.subscriptionTo ?? null,
           invoice.id,
         );
       this.db
         .prepare("DELETE FROM invoice_lines WHERE invoice_id = ?")
         .run(invoice.id);
       const lineStatement = this.db.prepare(
-        "INSERT INTO invoice_lines (invoice_id, item_id, description, quantity, unit_price_paise, tax_rate_basis_points) VALUES (?, ?, ?, ?, ?, ?)",
+        "INSERT INTO invoice_lines (invoice_id, item_id, description, quantity, unit_price_paise, tax_rate_basis_points, copies_per_issue, issues, frequency_snapshot) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
       );
       for (const line of invoice.lines) {
         lineStatement.run(
@@ -3031,8 +3159,12 @@ export class AccountingRepository {
           line.quantity,
           line.unitPricePaise,
           line.taxRateBasisPoints ?? null,
+          line.copiesPerIssue ?? null,
+          line.issues ?? null,
+          line.frequencySnapshot ?? null,
         );
       }
+      replaceSettlements(this.db, "INVOICE", invoice.id, invoice.subscriptionSettlements);
       this.insertAuditEvent({
         action: "invoice.draft_updated",
         entityId: invoice.id,
@@ -3094,8 +3226,9 @@ export class AccountingRepository {
     const invoice = this.getInvoice(note.invoiceId);
     this.assertDocumentMastersActive({ customerId: invoice.customerId, projectId: invoice.projectId, lines: note.lines }, "raise a credit note");
     if (invoice.status !== "FINALIZED") throw new RepositoryValidationError("Credit notes require a finalized invoice.");
-    if (note.status !== "DRAFT" || note.lines.length === 0) throw new RepositoryValidationError("Credit notes must start as non-empty drafts.");
+    if (note.status !== "DRAFT" || (note.lines.length === 0 && (note.subscriptionSettlements ?? []).length === 0)) throw new RepositoryValidationError("Credit notes must start as non-empty drafts.");
     this.validateCreditNoteLines(invoice, note.lines);
+    this.assertCreditNoteSettlements(invoice, note);
     // S11-20: NULL when no date is given. The date is SPECIFIED, never guessed from "today at save".
     const noteDate = note.noteDate ?? null;
     if (noteDate !== null) this.assertIsoDate("Credit note date", noteDate);
@@ -3107,10 +3240,22 @@ export class AccountingRepository {
       for (const line of note.lines) {
         statement.run(note.id, line.itemId ?? null, line.description, line.quantity, line.unitPricePaise, line.taxRateBasisPoints ?? null, line.invoiceLineId ?? null);
       }
+      replaceSettlements(this.db, "CREDIT_NOTE", note.id, note.subscriptionSettlements);
       this.insertAuditEvent({ action: "credit_note.created", entityId: note.id, occurredAt: new Date().toISOString() });
       return number;
     });
     return transaction();
+  }
+
+  /** A credit note's previous subscription balances: the shared rules, raised against the invoice of the line it settles. */
+  private assertCreditNoteSettlements(invoice: Invoice, note: { readonly subscriptionSettlements?: readonly SubscriptionSettlement[] | undefined }): void {
+    assertSettlementsValid(this.db, {
+      type: "CREDIT_NOTE",
+      customerId: invoice.customerId,
+      businessId: invoice.businessId,
+      settlements: note.subscriptionSettlements,
+      creditNoteInvoiceId: invoice.id,
+    });
   }
 
   public finalizeCreditNote(creditNoteId: string, options: { readonly confirmBackdatedMonth?: boolean | undefined; readonly confirmBeforeOpening?: boolean } = {}): JournalEntry {
@@ -3131,19 +3276,30 @@ export class AccountingRepository {
         this.assertPostable(invoice.businessId, note.noteDate, options.confirmBackdatedMonth, "credit note", "finalize");
       }
       this.validateCreditNoteLines(invoice, note.lines);
+      this.assertCreditNoteSettlements(invoice, note);
       // One place decides the sales and GST lines, per rate group, capped per account and rate and
-      // sweeping what is left on a full return (see creditNotePostings).
-      const { taxablePaise, sales, tax: taxLines } = this.creditNotePostings(invoice, note.lines);
+      // sweeping what is left on a full return (see creditNotePostings). A settlement-only note (the
+      // only kind a subscription invoice takes) has no item lines, no tax and no round-off to carry.
+      const settledPaise = settlementTotalPaise(note.subscriptionSettlements);
+      const settlementOnly = note.lines.length === 0;
+      const posted = settlementOnly
+        ? { taxablePaise: 0, sales: [] as JournalEntry["lines"], tax: [] as Array<{ account: string; debitPaise: number; creditPaise: number }> }
+        : this.creditNotePostings(invoice, note.lines);
+      const { taxablePaise, tax: taxLines } = posted;
+      // Previous subscription balances come out of Unearned Revenue, never Sales.
+      const sales: JournalEntry["lines"] = settledPaise > 0
+        ? [...posted.sales, { account: "UNEARNED_REVENUE", debitPaise: settledPaise, creditPaise: 0 }]
+        : posted.sales;
       // The settlement credit follows the tax ACTUALLY posted, or the caps would unbalance the
       // entry and the door would reject it.
       const postedTaxPaise = taxLines.reduce((sum, line) => sum + line.debitPaise, 0);
       // I-Q8 / call (c): only the note that COMPLETES the invoice (its pre-round total, less every
       // live note's, comes to exactly nothing) gives back the invoice's round-off.
-      const roundOffPaise = this.creditNoteCarriedRoundOff(invoice, taxablePaise + postedTaxPaise);
+      const roundOffPaise = settlementOnly ? 0 : this.creditNoteCarriedRoundOff(invoice, taxablePaise + postedTaxPaise);
       const roundOffLines: JournalEntry["lines"] = roundOffPaise > 0
         ? [{ account: "ROUND_OFF", debitPaise: roundOffPaise, creditPaise: 0 }]
         : roundOffPaise < 0 ? [{ account: "ROUND_OFF", debitPaise: 0, creditPaise: -roundOffPaise }] : [];
-      const noteInclusivePaise = taxablePaise + postedTaxPaise + roundOffPaise;
+      const noteInclusivePaise = taxablePaise + postedTaxPaise + roundOffPaise + settledPaise;
       // S4-1: the settlement credit SPLITS. Up to what the invoice still owes, the note reduces
       // the customer's bill. Anything beyond that is money owed BACK to them, which is a
       // LIABILITY, not a negative asset - so receivables land on zero instead of going negative
@@ -3833,7 +3989,7 @@ export class AccountingRepository {
     }>;
     return rows.map((row) => {
       const note = this.getCreditNote(row.id);
-      const subtotalPaise = note.lines.reduce((sum, line) => sum + line.quantity * line.unitPricePaise, 0);
+      const subtotalPaise = note.lines.reduce((sum, line) => sum + line.quantity * line.unitPricePaise, 0) + settlementTotalPaise(note.subscriptionSettlements);
       // A note that was posted shows the tax actually POSTED (clamped, swept on completion); a draft
       // (or a history note) shows what it would charge, each line at its own rate, per rate group.
       const posted = this.db.prepare(
@@ -3865,11 +4021,13 @@ export class AccountingRepository {
     if (row === undefined) throw new RepositoryNotFoundError(`Credit note ${creditNoteId} was not found.`, creditNoteId);
     const lines = this.db.prepare("SELECT item_id, description, quantity, unit_price_paise, tax_rate_basis_points, invoice_line_id FROM credit_note_lines WHERE credit_note_id = ? ORDER BY id")
       .all(creditNoteId) as Array<{ item_id: string | null; description: string; quantity: number; unit_price_paise: number; tax_rate_basis_points: number | null; invoice_line_id: number | null }>;
+    const settlementRows = readSettlements(this.db, "CREDIT_NOTE", creditNoteId);
     return {
       id: row.id, invoiceId: row.invoice_id, number: row.number, reason: row.reason,
       ...(row.note_date === null ? {} : { noteDate: row.note_date }), status: row.status,
       beforeOpening: row.before_opening === 1,
       roundOffPaise: row.round_off_paise,
+      ...(settlementRows.length === 0 ? {} : { subscriptionSettlements: settlementRows }),
       lines: lines.map((line) => ({
         ...(line.item_id === null ? {} : { itemId: line.item_id }), description: line.description, quantity: line.quantity, unitPricePaise: line.unit_price_paise,
         ...(line.tax_rate_basis_points === null ? {} : { taxRateBasisPoints: line.tax_rate_basis_points }),
@@ -3895,7 +4053,7 @@ export class AccountingRepository {
 
     const lines = this.db
       .prepare(
-        "SELECT id, item_id, description, quantity, unit_price_paise, tax_rate_basis_points FROM invoice_lines WHERE invoice_id = ? ORDER BY id",
+        "SELECT id, item_id, description, quantity, unit_price_paise, tax_rate_basis_points, copies_per_issue, issues, frequency_snapshot FROM invoice_lines WHERE invoice_id = ? ORDER BY id",
       )
       .all(invoiceId) as InvoiceLineRow[];
     const readLines = lines.map((line): InvoiceLine => ({
@@ -3905,17 +4063,23 @@ export class AccountingRepository {
       quantity: line.quantity,
       unitPricePaise: line.unit_price_paise,
       ...(line.tax_rate_basis_points === null || line.tax_rate_basis_points === undefined ? {} : { taxRateBasisPoints: line.tax_rate_basis_points }),
+      ...(line.copies_per_issue === null || line.copies_per_issue === undefined ? {} : { copiesPerIssue: line.copies_per_issue }),
+      ...(line.issues === null || line.issues === undefined ? {} : { issues: line.issues }),
+      ...(line.frequency_snapshot === null || line.frequency_snapshot === undefined ? {} : { frequencySnapshot: line.frequency_snapshot }),
     }));
+    const settlements = readSettlements(this.db, "INVOICE", invoiceId);
     // I-Q5 / call (g): a finalized (or cancelled) invoice carries the round-off STORED when it was
     // finalized and never recomputed (I-Q10); a draft or quotation shows what finalizing would store.
     let roundOffPaise = row.round_off_paise;
-    if (row.status === "DRAFT" || row.status === "QUOTATION") {
+    // A subscription invoice is never rounded (it must credit Unearned Revenue exactly).
+    if ((row.status === "DRAFT" || row.status === "QUOTATION") && row.subscription_from == null) {
       try {
         roundOffPaise = invoiceTotalsFor({
           id: row.id, number: row.number, businessId: row.business_id, customerId: row.customer_id,
           discountPaise: row.discount_paise, extraChargePaise: row.extra_charge_paise,
           taxType: row.tax_type ?? "NONE", taxRateBasisPoints: row.tax_rate_basis_points,
           lines: readLines, paymentAccount: row.payment_account, status: row.status,
+          ...(settlements.length === 0 ? {} : { subscriptionSettlements: settlements }),
         }).roundOffPaise;
       } catch {
         roundOffPaise = 0; // an invalid draft cannot be totalled; finalizing it says why
@@ -3938,6 +4102,8 @@ export class AccountingRepository {
       ...(row.converted_invoice_id === null ? {} : { convertedInvoiceId: row.converted_invoice_id }),
       sourceQuotationId: row.source_quotation_id ?? null,
       ...(row.status === "QUOTATION" ? { convertedInvoiceIds: this.convertedInvoiceIdsOf(row.id) } : {}),
+      ...(row.subscription_from == null ? {} : { subscriptionFrom: row.subscription_from }),
+      ...(row.subscription_to == null ? {} : { subscriptionTo: row.subscription_to }),
       ...(row.project_id === null ? {} : { projectId: row.project_id }),
       ...(row.buyer_name === null ? {} : { buyerName: row.buyer_name }),
       ...(row.buyer_contact === null ? {} : { buyerContact: row.buyer_contact }),
@@ -3948,6 +4114,7 @@ export class AccountingRepository {
       status: row.status,
       beforeOpening: row.before_opening === 1,
       lines: readLines,
+      ...(settlements.length === 0 ? {} : { subscriptionSettlements: settlements }),
     };
   }
 
@@ -4008,10 +4175,12 @@ export class AccountingRepository {
       // S25-1 (D1): a plain refusal (400) instead of the engine's internal error.
       if ((drafted.status as string) !== "DRAFT") throw new RepositoryValidationError("Only draft invoices can be finalized.");
       this.assertDocumentMastersActive(drafted, "finalize this invoice");
+      this.assertInvoiceSettlements(drafted); // the target may have been cancelled since the draft was saved
       if (drafted.status !== "QUOTATION") this.assertInvoiceNumberFree(drafted.businessId, drafted.number, drafted.id); // safety net (D11)
       // I-Q5 / call (g): the rupee round-off is worked out here, ONCE, stored on the invoice, and
       // never recomputed. The engine validates the invoice (a bad draft fails before anything is stored).
-      const roundOffPaise = drafted.status === "DRAFT" ? invoiceTotalsFor(drafted).roundOffPaise : 0;
+      const subscription = isSubscriptionInvoice(drafted);
+      const roundOffPaise = drafted.status === "DRAFT" && !subscription ? invoiceTotalsFor(drafted).roundOffPaise : 0;
       const invoice = { ...drafted, roundOffPaise };
       const result = finalizeInvoice(invoice);
       // S21-3: dated on or before the opening date it still posts, once the user confirms the double count.
@@ -4028,7 +4197,8 @@ export class AccountingRepository {
           lines: journalEntry.lines.map((line, index) => (index === 0 ? { ...line, account: invoice.moneyAccount } : line)),
         };
       }
-      const inventoryCostPaise = this.consumeInvoiceStock(invoice);
+      // A subscription invoice is money in advance: nothing is delivered yet, so no stock moves.
+      const inventoryCostPaise = subscription ? 0 : this.consumeInvoiceStock(invoice);
       this.db
         .prepare("UPDATE invoices SET status = ?, round_off_paise = ? WHERE id = ?")
         .run(result.invoice.status, roundOffPaise, invoiceId);
@@ -4047,6 +4217,7 @@ export class AccountingRepository {
     const cancelled = this.db.transaction(() => {
       const invoice = this.getInvoice(invoiceId);
       this.assertDocumentMastersActive(invoice, "cancel this invoice");
+      if (isSubscriptionInvoice(invoice)) assertSubscriptionInvoiceCancellable(this.db, invoiceId);
       // Symmetry with bills and expenses: a document with money against it cannot be
       // cancelled. Reversing the whole invoice while the receipt stands would drive
       // RECEIVABLES negative and leave the cash with nowhere to go (there is no refund
@@ -5552,14 +5723,18 @@ export class AccountingRepository {
     // entry's date. A reversal is a mirror entry of the same source type, so it recognises the
     // negative on ITS date, with no special case. INTERNAL_TRANSFER entries touch only settlement
     // accounts, so they leave lineRows altogether and nothing is recognised for them.
+    // CHALLANS (magazine subscriptions) follow the same rule. A challan is the delivery that earns the sale (Dr UNEARNED_REVENUE
+    // / Cr SALES) and its stock cost (Dr COGS / Cr INVENTORY): the cash arrived earlier, on the subscription invoice, so each
+    // challan entry and its reversal is recognised in full on its OWN entry date. The subscription invoice itself carries no
+    // income (only UNEARNED_REVENUE), so it adds nothing here.
     for (const row of lineRows) {
-      if (row.source_type !== "MONEY_VOUCHER") continue;
+      if (row.source_type !== "MONEY_VOUCHER" && row.source_type !== "CHALLAN") continue;
       if (filter.businessId !== undefined && row.business_id !== filter.businessId) continue;
       if (filter.projectId !== undefined && row.project_id !== filter.projectId) continue;
       if (!inPeriod(row.entry_date)) continue;
       const amountPaise = natural(row);
       if (amountPaise !== 0) {
-        recognitions.push({ date: row.entry_date, account: row.account, amountPaise, documentType: "MONEY_VOUCHER", documentId: row.source_id });
+        recognitions.push({ date: row.entry_date, account: row.account, amountPaise, documentType: row.source_type === "CHALLAN" ? "CHALLAN" : "MONEY_VOUCHER", documentId: row.source_id });
       }
     }
 
@@ -5851,9 +6026,13 @@ export class AccountingRepository {
     });
   }
 
-  /** What the invoice is worth: pre-round total plus its STORED round-off (I-Q10: never re-rounded). */
+  /**
+   * What the invoice is worth: pre-round total plus its previous subscription balances (exact paise) plus its
+   * STORED round-off (I-Q10: never re-rounded). `invoiceBreakdown` stays lines-and-tax only: settlements are not
+   * sales and carry no tax.
+   */
   private invoiceTotal(invoice: Invoice): number {
-    return this.invoiceBreakdown(invoice).preRoundTotalPaise + (invoice.roundOffPaise ?? 0);
+    return this.invoiceBreakdown(invoice).preRoundTotalPaise + settlementTotalPaise(invoice.subscriptionSettlements) + (invoice.roundOffPaise ?? 0);
   }
 
   /**
@@ -6030,7 +6209,7 @@ export class AccountingRepository {
    * READ-ONLY. What a credit note on this invoice would post, nothing saved: the same refusals as saving one
    * (validateCreditNoteLines) and the same posting split (creditNotePostings, carried round-off) as finalizing.
    */
-  public previewCreditNote(invoiceId: string, lines: readonly CreditNoteLine[]): {
+  public previewCreditNote(invoiceId: string, lines: readonly CreditNoteLine[], settlements: readonly SubscriptionSettlement[] = []): {
     taxablePaise: number;
     groups: ReadonlyArray<{ rateBasisPoints: number; taxablePaise: number; taxPaise: number; cgstPaise: number; sgstPaise: number; igstPaise: number }>;
     taxPaise: number;
@@ -6038,8 +6217,11 @@ export class AccountingRepository {
   } {
     const invoice = this.getInvoice(invoiceId);
     if (invoice.status !== "FINALIZED") throw new RepositoryValidationError("Credit notes require a finalized invoice.");
-    if (lines.length === 0) throw new RepositoryValidationError("Credit notes must start as non-empty drafts.");
+    if (lines.length === 0 && settlements.length === 0) throw new RepositoryValidationError("Credit notes must start as non-empty drafts.");
     this.validateCreditNoteLines(invoice, lines);
+    this.assertCreditNoteSettlements(invoice, { subscriptionSettlements: settlements });
+    // A settlement-only note has no item lines, no tax and no round-off: its value is the settlements.
+    if (lines.length === 0) return { taxablePaise: 0, groups: [], taxPaise: 0, roundOffPaise: 0 };
     const { taxablePaise, sales, tax } = this.creditNotePostings(invoice, lines);
     const byRate = new Map<number, { taxable: number; cgst: number; sgst: number; igst: number }>();
     const slot = (rate: number) => {
@@ -6062,6 +6244,12 @@ export class AccountingRepository {
   }
 
   private validateCreditNoteLines(invoice: Invoice, lines: readonly CreditNoteLine[]): void {
+    // An item-line note would debit SALES that a subscription invoice never recognised (it credited Unearned Revenue).
+    if (isSubscriptionInvoice(invoice) && lines.length > 0) {
+      throw new RepositoryValidationError(
+        "A subscription is credited with a \"previous subscription balance\" line, or by cancelling a challan - not with item lines.",
+      );
+    }
     const sold = new Map<string, number>();
     for (const line of invoice.lines) {
       if (line.itemId !== undefined) sold.set(line.itemId, (sold.get(line.itemId) ?? 0) + line.quantity);

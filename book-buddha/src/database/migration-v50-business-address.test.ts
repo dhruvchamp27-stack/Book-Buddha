@@ -32,7 +32,7 @@ describe("v50 business address", () => {
 
     const repo = new AccountingRepository(file);
     try {
-      expect(repo.db.prepare("SELECT MAX(version) AS v FROM schema_migrations").get()).toEqual({ v: 51 });
+      expect(repo.db.prepare("SELECT MAX(version) AS v FROM schema_migrations").get()).toEqual({ v: 52 });
       expect(repo.listBusinesses("co")).toEqual([{ id: "b1", companyId: "co", name: "Books", address: null }]);
       repo.updateBusiness("b1", { address: "1 High Street" });
       expect(repo.listBusinesses("co")[0]).toMatchObject({ address: "1 High Street" });

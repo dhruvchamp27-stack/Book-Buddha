@@ -11,6 +11,7 @@ import type {
   PurchasePaymentAccount,
 } from "./types.js";
 import { rateTagOf, withRateTag } from "./types.js";
+import { isSubscriptionInvoice } from "../subscriptions/subscription-invoice.js";
 
 export class AccountingError extends Error {
   public constructor(message: string) {
@@ -169,9 +170,15 @@ function groupTaxLines(
 }
 
 /** Validates an invoice and works out its figures (the round-off is whatever the invoice already carries). */
-function invoiceFigures(invoice: Invoice): { breakdown: TaxBreakdown; totalPaise: number } {
-  if (invoice.lines.length === 0) {
+function invoiceFigures(invoice: Invoice): { breakdown: TaxBreakdown; settlementPaise: number; totalPaise: number } {
+  const settlements = invoice.subscriptionSettlements ?? [];
+  if (invoice.lines.length === 0 && settlements.length === 0) {
     throw new AccountingError("An invoice must contain at least one line.");
+  }
+  for (const settlement of settlements) {
+    if (!Number.isInteger(settlement.amountPaise) || settlement.amountPaise === 0) {
+      throw new AccountingError("A previous subscription balance must be a non-zero whole number of paise.");
+    }
   }
   for (const line of invoice.lines) {
     if (!Number.isInteger(line.quantity) || line.quantity <= 0) {
@@ -206,14 +213,22 @@ function invoiceFigures(invoice: Invoice): { breakdown: TaxBreakdown; totalPaise
   if (taxType !== "NONE" && !breakdown.groups.some((group) => group.rateBasisPoints > 0)) {
     throw new AccountingError("A taxable invoice requires a positive tax rate.");
   }
-  return { breakdown, totalPaise: breakdown.preRoundTotalPaise + (invoice.roundOffPaise ?? 0) };
+  // Previous subscription balances are exact paise on top of the lines (they never carry tax or round away).
+  const settlementPaise = settlements.reduce((sum, s) => sum + s.amountPaise, 0);
+  if (settlements.length > 0 && breakdown.preRoundTotalPaise + settlementPaise <= 0) {
+    throw new AccountingError("An invoice must total more than nothing once its previous subscription balances are counted.");
+  }
+  return { breakdown, settlementPaise, totalPaise: breakdown.preRoundTotalPaise + settlementPaise + (invoice.roundOffPaise ?? 0) };
 }
 
 /** Pre-round total and the round-off a finalize would store, for a draft or quotation to show. */
 export function invoiceTotalsFor(invoice: Invoice): { preRoundTotalPaise: number; roundOffPaise: number; totalPaise: number } {
-  const { breakdown } = invoiceFigures({ ...invoice, roundOffPaise: 0 });
-  const roundOffPaise = invoiceRoundOffPaise(breakdown.preRoundTotalPaise);
-  return { preRoundTotalPaise: breakdown.preRoundTotalPaise, roundOffPaise, totalPaise: breakdown.preRoundTotalPaise + roundOffPaise };
+  const { breakdown, settlementPaise } = invoiceFigures({ ...invoice, roundOffPaise: 0 });
+  // The round-off is worked on lines PLUS settlements, the same way it is on lines alone: the settlement
+  // itself stays exact, the rupee rounding lands in ROUND_OFF.
+  const preRoundTotalPaise = breakdown.preRoundTotalPaise + settlementPaise;
+  const roundOffPaise = invoiceRoundOffPaise(preRoundTotalPaise);
+  return { preRoundTotalPaise, roundOffPaise, totalPaise: preRoundTotalPaise + roundOffPaise };
 }
 
 function balancedLines(lines: readonly JournalLine[]): readonly JournalLine[] {
@@ -238,9 +253,12 @@ export function finalizeInvoice(invoice: Invoice): FinalizedInvoice {
     throw new AccountingError("Only draft invoices can be finalized.");
   }
 
-  const { breakdown, totalPaise: amountPaise } = invoiceFigures(invoice);
+  const { breakdown, settlementPaise, totalPaise: amountPaise } = invoiceFigures(invoice);
   const taxType = invoice.taxType ?? "NONE";
   const roundOffPaise = invoice.roundOffPaise ?? 0;
+  // A subscription invoice is money received in advance: it credits Unearned Revenue (a liability),
+  // not Sales. Challans move it to Sales as each issue is delivered.
+  const revenueAccount = isSubscriptionInvoice(invoice) ? "UNEARNED_REVENUE" : "SALES";
   const lines: readonly JournalLine[] = [
     {
       account: invoice.paymentAccount,
@@ -251,8 +269,11 @@ export function finalizeInvoice(invoice: Invoice): FinalizedInvoice {
     // line it always was.
     ...breakdown.groups
       .filter((group) => group.taxablePaise > 0)
-      .map((group) => withRateTag({ account: "SALES", debitPaise: 0, creditPaise: group.taxablePaise }, group.rateBasisPoints)),
+      .map((group) => withRateTag({ account: revenueAccount, debitPaise: 0, creditPaise: group.taxablePaise }, group.rateBasisPoints)),
     ...breakdown.groups.flatMap((group) => groupTaxLines(taxType, group, "OUTPUT")),
+    // Previous subscription balances post to Unearned Revenue, NEVER Sales: + collects (Cr), - gives back (Dr).
+    ...(settlementPaise > 0 ? [{ account: "UNEARNED_REVENUE", debitPaise: 0, creditPaise: settlementPaise }] : []),
+    ...(settlementPaise < 0 ? [{ account: "UNEARNED_REVENUE", debitPaise: -settlementPaise, creditPaise: 0 }] : []),
     // I-Q7: the rupee round-off posts signed to ROUND_OFF (income): +44 is Cr 0.44, -40 is Dr 0.40.
     ...(roundOffPaise > 0 ? [{ account: "ROUND_OFF", debitPaise: 0, creditPaise: roundOffPaise }] : []),
     ...(roundOffPaise < 0 ? [{ account: "ROUND_OFF", debitPaise: -roundOffPaise, creditPaise: 0 }] : []),

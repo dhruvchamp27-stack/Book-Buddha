@@ -9,6 +9,8 @@
  * Integer paise everywhere; dates are ISO.
  */
 import { computeTaxBreakdown, effectiveLineRate, invoiceTotalsFor } from "../accounting/engine.js";
+import { settlementTotalPaise } from "../subscriptions/settlements.js";
+import type { SubscriptionSettlement } from "../accounting/types.js";
 import type { CreditNoteLine, Invoice, InvoiceTaxType } from "../accounting/types.js";
 import type { PurchaseBillInput } from "./purchasing-types.js";
 import { RepositoryNotFoundError, RepositoryValidationError } from "./errors.js";
@@ -35,7 +37,10 @@ export interface InvoiceTotals {
   readonly lines: ReadonlyArray<{ readonly amountPaise: number }>;
   readonly groups: readonly TotalsGroup[];
   readonly taxPaise: number;
+  /** Lines + tax + previous subscription balances, before the rupee round-off. */
   readonly preRoundTotalPaise: number;
+  /** Magazine subscriptions: the net of the previous subscription balances inside the total (absent when none). */
+  readonly subscriptionSettlementsPaise?: number;
   readonly roundOffPaise: number;
   readonly totalPaise: number;
 }
@@ -58,6 +63,7 @@ function totalsWith(invoice: Invoice, roundOffPaise: number): InvoiceTotals {
   const breakdown = computeTaxBreakdown({
     lines: invoice.lines, discountPaise, extraChargePaise, taxType, documentRateBasisPoints: invoice.taxRateBasisPoints ?? 0,
   });
+  const settlementPaise = settlementTotalPaise(invoice.subscriptionSettlements);
   return {
     subtotalPaise: breakdown.subtotalPaise,
     discountPaise,
@@ -72,9 +78,10 @@ function totalsWith(invoice: Invoice, roundOffPaise: number): InvoiceTotals {
       ...splitTax(taxType, group.taxPaise),
     })),
     taxPaise: breakdown.taxPaise,
-    preRoundTotalPaise: breakdown.preRoundTotalPaise,
+    preRoundTotalPaise: breakdown.preRoundTotalPaise + settlementPaise,
+    ...(settlementPaise === 0 ? {} : { subscriptionSettlementsPaise: settlementPaise }),
     roundOffPaise,
-    totalPaise: breakdown.preRoundTotalPaise + roundOffPaise,
+    totalPaise: breakdown.preRoundTotalPaise + settlementPaise + roundOffPaise,
   };
 }
 
@@ -249,17 +256,20 @@ export interface CreditNoteTotals {
 const amountOf = (lines: readonly CreditNoteLine[]) => lines.map((line) => ({ amountPaise: line.quantity * line.unitPricePaise }));
 
 /** What a credit note would be (nothing saved): the repository's own refusals and posting split. */
-export function previewCreditNoteTotals(repository: AccountingRepository, invoiceId: string, lines: readonly CreditNoteLine[]): CreditNoteTotals {
+export function previewCreditNoteTotals(
+  repository: AccountingRepository, invoiceId: string, lines: readonly CreditNoteLine[], settlements: readonly SubscriptionSettlement[] = [],
+): CreditNoteTotals {
   const invoice = repository.getInvoice(invoiceId);
-  const preview = repository.previewCreditNote(invoiceId, lines);
+  const preview = repository.previewCreditNote(invoiceId, lines, settlements);
+  const settledPaise = settlementTotalPaise(settlements);
   return {
-    subtotalPaise: preview.taxablePaise,
+    subtotalPaise: preview.taxablePaise + settledPaise,
     taxType: invoice.taxType ?? "NONE",
     lines: amountOf(lines),
     groups: preview.groups,
     taxPaise: preview.taxPaise,
     roundOffPaise: preview.roundOffPaise,
-    totalPaise: preview.taxablePaise + preview.taxPaise + preview.roundOffPaise,
+    totalPaise: preview.taxablePaise + settledPaise + preview.taxPaise + preview.roundOffPaise,
   };
 }
 
@@ -273,7 +283,7 @@ export function storedCreditNoteTotals(repository: AccountingRepository, creditN
   const invoice = repository.getInvoice(note.invoiceId);
   if (note.status === "DRAFT") {
     try {
-      return previewCreditNoteTotals(repository, note.invoiceId, note.lines);
+      return previewCreditNoteTotals(repository, note.invoiceId, note.lines, note.subscriptionSettlements ?? []);
     } catch {
       return null;
     }
@@ -296,7 +306,8 @@ export function storedCreditNoteTotals(repository: AccountingRepository, creditN
     rateBasisPoints, taxablePaise: g.taxable, taxPaise: g.cgst + g.sgst + g.igst, cgstPaise: g.cgst, sgstPaise: g.sgst, igstPaise: g.igst,
   }));
   const taxPaise = groups.reduce((sum, g) => sum + g.taxPaise, 0);
-  const subtotalPaise = groups.reduce((sum, g) => sum + g.taxablePaise, 0);
+  // Previous subscription balances debit Unearned Revenue, not Sales, so they are added from the note itself.
+  const subtotalPaise = groups.reduce((sum, g) => sum + g.taxablePaise, 0) + settlementTotalPaise(note.subscriptionSettlements);
   const roundOffPaise = note.roundOffPaise ?? 0;
   return {
     subtotalPaise, taxType: invoice.taxType ?? "NONE", lines: amountOf(note.lines), groups, taxPaise, roundOffPaise,

@@ -16,7 +16,7 @@ import type Database from "better-sqlite3";
  */
 export type DocumentType =
   | "INVOICE" | "CREDIT_NOTE" | "CREDIT_NOTE_REFUND" | "PURCHASE_BILL" | "PURCHASE_RETURN" | "SUPPLIER_REFUND"
-  | "EXPENSE" | "SUPPLIER_PAYMENT" | "RECEIPT" | "MONEY_VOUCHER" | "INTERNAL_TRANSFER" | "OPENING_BALANCE" | "STOCK_MOVEMENT";
+  | "EXPENSE" | "SUPPLIER_PAYMENT" | "RECEIPT" | "MONEY_VOUCHER" | "INTERNAL_TRANSFER" | "OPENING_BALANCE" | "STOCK_MOVEMENT" | "CHALLAN";
 
 /** What a ledger row can open: a document type, or an ITEM (stock entries open the item's page). */
 export type OpenType = DocumentType | "ITEM";
@@ -51,6 +51,7 @@ const NUMBER_SQL: Partial<Record<DocumentType, string>> = {
   EXPENSE: "SELECT number FROM expenses WHERE id = ?",
   MONEY_VOUCHER: "SELECT number FROM vouchers WHERE id = ?",
   INTERNAL_TRANSFER: "SELECT number FROM internal_transfers WHERE id = ?",
+  CHALLAN: "SELECT number FROM challans WHERE id = ?",
 };
 
 /** id prefix written by the posting code -> the document type. `own` = the rest of the id is the document's id. */
@@ -135,6 +136,7 @@ export function createEntryDocumentResolver(db: Database.Database): EntryDocumen
       if (entryId.startsWith(prefix)) return done(type, stripReversal(entryId.slice(prefix.length)), sourceId);
     }
     // `je-<invoice id>`, `je-inventory-<invoice id>` and their `-reversal`: source_id IS the invoice.
+    if (sourceType === "CHALLAN") return done("CHALLAN", sourceId, sourceId);
     if (sourceType === "INVOICE") return done("INVOICE", sourceId, sourceId);
     if (sourceType === "PURCHASE_BILL") return done("PURCHASE_BILL", sourceId, sourceId);
     if (sourceType === "EXPENSE") return done("EXPENSE", sourceId, sourceId);

@@ -23,6 +23,22 @@ export interface InvoiceLine {
   readonly unitPricePaise: number;
   /** I-Q1: this line's GST rate. Absent / null = the line states none, so the document rate applies. */
   readonly taxRateBasisPoints?: number | null;
+  /** Magazine subscriptions: copies sent per issue (set only on a subscription invoice's lines). */
+  readonly copiesPerIssue?: number;
+  /** Magazine subscriptions: how many issues this line covers; `quantity` = copiesPerIssue x issues. */
+  readonly issues?: number;
+  /** Magazine subscriptions: the item's issue frequency when the invoice was saved (absent when the item has none). */
+  readonly frequencySnapshot?: "WEEKLY" | "FORTNIGHTLY" | "MONTHLY" | "QUARTERLY";
+}
+
+/**
+ * Magazine subscriptions: a "Previous subscription balance" line. It names ONE line of a finalised subscription
+ * invoice and settles money owed on it through Unearned Revenue, never Sales. Invoice: + collects, - gives back.
+ * Credit note: > 0 only. Stored as entered.
+ */
+export interface SubscriptionSettlement {
+  readonly invoiceLineId: number;
+  readonly amountPaise: number;
 }
 
 export interface Invoice {
@@ -46,7 +62,12 @@ export interface Invoice {
   readonly projectId?: string;
   readonly buyerName?: string;
   readonly buyerContact?: string;
+  /** Magazine subscriptions: the period covered (both or neither). Set = a subscription invoice (credits Unearned Revenue). */
+  readonly subscriptionFrom?: string;
+  readonly subscriptionTo?: string;
   readonly lines: readonly InvoiceLine[];
+  /** Previous subscription balances this invoice collects or gives back (absent when none). */
+  readonly subscriptionSettlements?: readonly SubscriptionSettlement[];
   readonly paymentAccount: AccountCode;
   readonly status: InvoiceStatus;
   readonly convertedInvoiceId?: string;
@@ -93,6 +114,8 @@ export interface CreditNote {
   readonly noteDate?: string;
   readonly status: CreditNoteStatus;
   readonly lines: readonly CreditNoteLine[];
+  /** Previous subscription balances this credit note settles (a note on a subscription invoice carries these and no item lines). */
+  readonly subscriptionSettlements?: readonly SubscriptionSettlement[];
   /** Always false since S21-3 (FIX-2): everything posts; the v33 `before_opening` column stays but is never written. */
   readonly beforeOpening?: boolean;
   /** I-Q8: the invoice's round-off, carried only by the note that completes the invoice; stored at finalize. */
@@ -156,7 +179,9 @@ export type JournalSourceType =
    * other account (interest received, capital, loans, bank charges, GST paid). Cash moves on the
    * entry's own date, so the cash view recognises its income/expense lines on that date.
    */
-  | "MONEY_VOUCHER";
+  | "MONEY_VOUCHER"
+  /** A magazine challan: moves a delivery from Unearned Revenue to Sales (and stock to COGS). source_id = the challan id. */
+  | "CHALLAN";
 
 export interface JournalEntry {
   readonly id: string;

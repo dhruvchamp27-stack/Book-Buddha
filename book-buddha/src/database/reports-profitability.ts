@@ -119,6 +119,14 @@ export function itemProfitability(db: Database.Database, filter: ItemProfitabili
                       GROUP BY source_id) j ON j.id = inv.id
               WHERE inv.status = 'FINALIZED'
              UNION ALL
+             SELECT ch.id AS id, j.entry_date AS entry_date, j.business_id AS business_id, j.project_id AS project_id
+               FROM challans ch
+               JOIN (SELECT source_id AS id, MIN(entry_date) AS entry_date, business_id, project_id
+                       FROM journal_entries
+                      WHERE source_type = 'CHALLAN' AND is_reversal = 0
+                      GROUP BY source_id) j ON j.id = ch.id
+              WHERE ch.status = 'FINALIZED'
+             UNION ALL
              SELECT cn.id AS id, j.entry_date AS entry_date, j.business_id AS business_id, j.project_id AS project_id
                FROM credit_notes cn
                JOIN journal_entries j ON j.id = 'je-credit-note-' || cn.id

@@ -140,7 +140,10 @@ function customerCondition(filter: TransactionReportFilter): Array<{ sql: string
   return filter.customerId === undefined
     ? []
     : [{
-        sql: "je.source_type = 'INVOICE' AND EXISTS (SELECT 1 FROM invoices ci WHERE ci.id = je.source_id AND ci.customer_id = ?)",
+        // A challan's entry (source_type CHALLAN) belongs to the customer on the challan.
+        sql: `je.source_type IN ('INVOICE', 'CHALLAN') AND EXISTS (
+                SELECT 1 FROM (SELECT id, customer_id FROM invoices UNION ALL SELECT id, customer_id FROM challans) ci
+                 WHERE ci.id = je.source_id AND ci.customer_id = ?)`,
         param: filter.customerId,
       }];
 }
@@ -331,13 +334,14 @@ export function stockMovementReport(db: Database.Database, filter: StockMovement
        SELECT sm.rowid AS rid, sm.id, sm.item_id, it.name AS item_name, it.unit, sm.movement_type,
               sm.quantity_delta, sm.unit_cost_paise, sm.occurred_at, sm.source_id, sm.project_id,
               date(sm.occurred_at, '+330 minutes') AS movement_date,
-              COALESCE(inv.customer_id, note_inv.customer_id) AS customer_id,
+              COALESCE(inv.customer_id, note_inv.customer_id, chl.customer_id) AS customer_id,
               SUM(sm.quantity_delta) OVER (PARTITION BY sm.item_id ORDER BY sm.occurred_at, sm.rowid) AS quantity_on_hand
          FROM stock_movements sm
          JOIN items it ON it.id = sm.item_id
          LEFT JOIN invoices inv ON inv.id = sm.source_id
          LEFT JOIN credit_notes cn ON cn.id = sm.source_id
          LEFT JOIN invoices note_inv ON note_inv.id = cn.invoice_id
+         LEFT JOIN challans chl ON chl.id = sm.source_id
      ) m
      ${where}
      ORDER BY m.item_name, m.item_id, m.occurred_at, m.rid`,

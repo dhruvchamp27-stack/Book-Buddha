@@ -41,7 +41,7 @@ describe("v49 project status and notes", () => {
     seedV48File();
     const repo = new AccountingRepository(file);
     try {
-      expect(repo.db.prepare("SELECT MAX(version) AS v FROM schema_migrations").get()).toEqual({ v: 51 });
+      expect(repo.db.prepare("SELECT MAX(version) AS v FROM schema_migrations").get()).toEqual({ v: 52 });
       expect(repo.db.prepare("SELECT id, status, active, notes, name FROM projects ORDER BY id").all()).toEqual([
         { id: "p-open", status: "IN_PROGRESS", active: 1, notes: null, name: "Open one" },
         { id: "p-shut", status: "COMPLETED", active: 0, notes: null, name: "Shut one" },
