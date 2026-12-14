@@ -156,6 +156,25 @@ auto-reply in thread 56c913b2 claims "version 3" fixed it; NOT verified; he said
 
 ## Session decisions (harness convention, newest first)
 
+- **S35-1..6 (2026-12-05) — BACKEND ARCHITECTURE RULINGS, carried in S54** from `Desktop\Book Buddha\context\decisions.md`,
+  where they were never committed (S54-2). Verbatim in substance:
+  - S35-1 **STOCK IS OWNED PER BUSINESS** ("stock need to belong to the business in which it is being recorded"). Item list
+    shared company-wide; stock quantities and costs belong to one business. Today FIFO uses one company-wide pool per item,
+    so a buy in A and a sale in B leaves each business's books wrong (bought Rs 1,000 in A, sold Rs 1,500 in B → A shows
+    Inventory Dr 1,000 with 0 units; B shows Inventory Cr 1,000). Plan: `plan/Backend - Per-business stock and company rules
+    (5 Dec 2026).md` (carried in S54; UNBUILT).
+  - S35-2 **SHARED vs PER BUSINESS** ("Agreed"). Company-wide: customers, suppliers, item list, projects, chart of accounts,
+    bank and cash accounts, bank rules, expense categories. Per business: invoices, quotations, credit notes, receipts, bills,
+    expenses, supplier payments, every ledger entry, stock quantities and costs, financial years and locks, opening balances,
+    document numbering.
+  - S35-3 **USER-DEFINED, NOT FIXED** ("accepted your recommendation"): customer numbering categories become a user list
+    (today fixed SCH/LIB/CLG/RET/GEN); financial-year start month a setting (April default); each business has its own
+    address, logo, GSTIN and document prefixes (INV-001 in one, MAG-001 in another).
+  - S35-4 **ONE COMPANY PER INSTALL** ("accepted"): a second company is refused; "All businesses" = that company's only.
+  - S35-5 **S34-8 STAYS FOR NOW** ("Then let's go with that only for now…"): two businesses, Books and Magazines; only
+    S35-1 and S35-6 change it.
+  - S35-6 **PROJECTS (FAIRS): VERY IMPORTANT, PARKED** ("Will work out on this soon… Mark it very important for now.").
+    (Since taken up: Phase 8 renamed fairs → projects, S46.)
 - **S36 (2026-12-05) — FRONTEND RULINGS, Prototype session** (numbered S36 because the backend session took S35-1..6 for
   the architecture rulings: per-business stock, shared/per-business split, user-defined lists + business details, one
   company per install, S34-8 stays, Projects VERY IMPORTANT parked — see the backend folder's decisions.md and
@@ -418,6 +437,62 @@ auto-reply in thread 56c913b2 claims "version 3" fixed it; NOT verified; he said
   stock "Recorded on" and a cancelled payment's status carry the books' date, not the PC's (13/12/26); (c) bill GST error
   "A taxable purchase requires a positive tax rate." in plain words. Left as is: generic "Bank" account, account codes on
   add, no starter expense categories, no payee on split bank lines (his calls if he wants them).
+- **S54-1 (13 Dec) — STANDING ORDER TO THE MERGE AND E2E TESTING, FOR EVERY SESSION** ("Your order - but mark this order
+  for all the upcoming sessions"; replaces his first ask to clear gaps + SMTP before the merge). Steps, in order:
+  (1) clean-up of 4 stray `.xlsx` — DONE S54 (Recycle Bin); (2) Phase 12.3 October storyline + 12.4 Playwright in the
+  gates — the measure for the merge; (3) read the backend folder (outside this repo: ASK his OK first) — unpushed work,
+  migration numbers (v43–v46 reserved there, S45-5); (4) tidy the uncommitted files here (his call per file) and decide
+  the design branch `claude/brand-design`; (5) merge frontend + backend on a NEW branch (his OK for the branch), then
+  every gate + October storyline; (6) close gaps 4, 5, 9 (pdf-check `display`, BS columns A = L + E, doc links beyond Oct);
+  (7) SMTP email OTP password recovery (S37-2) as its own small slice — sender + app password from him, never stored by me;
+  (8) end-to-end testing with him. Gaps 1, 2, 3, 6, 8 (P&L by party, by item, Cash Flow columns, PDF > 12 months,
+  documentType in exports) = his call, now or after the MVP; gap 7 (paper print) = his hand check. 12.5 TST, mobile/tablet
+  (S52-2) and his walkthrough follow after step 8 unless he re-orders. Why: work done on one side before the merge adds
+  conflicts; the October storyline proves the merged app against his figures.
+- **S54-2 (13 Dec) — NO MERGE: `Prototype` IS THE ONE MVP LINE; SHIP TO `main` WHEN READY** (his words: "the whole MVP will
+  be designed over here only, along with the back end and the front end, and full MVP will be developed on this branch
+  only. And as things gets ready, and as things that gets decided, we will push it to the main for production"). REVISES
+  S54-1: the frontend/backend merge (steps 3–5) is dropped. The backend has lived on `Prototype` since S46-4;
+  `origin/autonomous/book-buddha-finish` (6 commits, 5 Dec) and `Desktop\Book Buddha` (v42) are retired and left untouched.
+  Their one code change, B1/B2 invoice list amounts, was rebuilt here (S42-2); its batching (5,000 invoices 16 s → 0.26 s)
+  is to be checked against ours. Read S54 (his OK): no unsent commits there; S35-1..6 rulings and the per-business stock
+  plan existed only uncommitted there and are now carried in (above, and `plan/`). Shipping to `main` later first needs
+  hard rule 3 and the main-branch git hooks changed, on his OK at that time. Revised order (HOT): 12.3/12.4 → tidy
+  uncommitted files + bring the design branch's sign-in into `Prototype` once he approves it → invoice-list speed check →
+  gaps 4, 5, 9 → SMTP OTP recovery → e2e testing with him → ship to `main` when he says. Per-business stock (S35-1,
+  unbuilt) = his call on when.
+- **S54-3 (13 Dec) — PER-BUSINESS STOCK, Q1: REFUSE THE SALE** ("Refuse the sale"): a business selling an item it holds
+  no stock of is refused, with a message naming who holds it (stock plan §2). No stock transfer between businesses
+  (slice 3 dropped). He chose to start with the stock build plan (plan §0 revision S54); Q2–Q7 still open.
+- **S55 (14 Dec) — MAGAZINES BUILT (036f104, 8f925a1, 3b0c4a0, 46dac58); rulings made for him, each his to overturn:**
+  S55-1 commit/push without asking, this session only ("do not wait for my approval only for this session").
+  S55-2 a challan is numbered at create (invoice parity); draft challans can't be cancelled or deleted.
+  S55-3 report "effective on as-of": posted ≤ as-of and not reversed ≤ as-of (challans `cancelled_on`; invoices/CNs their
+  reversal date) — reversals are dated the cancel day. S55-4 a challan dated before its invoice is reported as an orphan,
+  not refused. S55-5 a renewal (subscription) invoice MAY settle OTHER invoices' lines, never its own; item-line credit
+  notes against a subscription invoice refused; a credit note settles only lines of its own invoice (server rule).
+  S55-6 CASH basis: challan income/COGS recognised on the challan date (MONEY_VOUCHER pattern), even if the invoice is
+  unpaid; cash "gross sales" still counts invoice cash. S55-7 report default status = All (Σ Balance ties to Unearned).
+  S55-8 table reports show all 18 columns (no picker). **His answers (14 Dec):** S55-9 opening balances to Unearned
+  Revenue are allowed ("It okay to post opening balance"; no manual JE exists) → report shows an "Opening balance – not
+  linked to a subscription" row so Σ still ties (built 2ce6934; Magazine cell shows the business name — my call). S55-6, S55-7, S55-8 agreed. B-1/B-2 brand step agreed. CR roadmap after magazines. CR-26 report redesign stacked (later).
+  **S55-10 (14 Dec) — THREE V2 ITEMS MOVE INTO V1** ("we need them in V1"): (1) invoicing-only users on other devices
+  (tablet at a fair, over the LAN) + roles; (2) tablet and phone layouts; (3) bank statement import from PDF with OCR.
+  Supersedes S51-10 and PRD §2/§16 "v2" for these three. Brainstorm → spec → plan in a NEW session (his choice); not started.
+  Recon so far: server listens on 127.0.0.1 only (src/api/main.ts:8); bank import = src/banking/statement-import.ts;
+  bill OCR engine src/ocr (R15) is the likely base for PDF statements.
+- **S54-4..S54-9 (13 Dec) — MAGAZINE SUBSCRIPTIONS, CHALLANS, RECONCILIATION REPORT** (brainstorm; spec
+  `plan/Spec - Magazine subscriptions, challans and reconciliation (13 Dec 2026).md`). Supersedes the deferral in S1-5/S46-2.
+  **S54-4** price lives on the item only, same for all customers ("price change is effected in stock master or inventory
+  list only"); dated price list, several changes a year; item gets an issue frequency ("We need this definitely").
+  **S54-5** accounting per PRD §5.9: subscription invoice → Unearned Revenue, challan moves its share to Sales ("I meant as
+  PRD only" — booking the whole period as a sale up front "is not appropriate"). **S54-6** a challan posts at the price in
+  effect on its date ("Use the latest effective price always"); the challan is the printable delivery note. **S54-7** the
+  reconciliation is a read-only report in Reports, true on any date ("if opened any time, it reveals the truth"); the app
+  assumes nothing about delivery. **S54-8** settlement stays generic — credit note, new invoice, a line on next period's
+  invoice, or a discount ("try to keep it generic"); settlement lines post to Unearned Revenue, not Sales (my proposal, in
+  spec §6.4, for his check). **S54-9** calendar (frequency) + challans together ("A is needed and maybe B too");
+  multi-invoice challans ignored for now. Build: one new session, backend → API → frontend.
 - **S52-2 (13 Dec) — ORDER BEFORE HIS WALKTHROUGH** (his words: "I'll first take with the walkthrough is changes that I
   want, but before that merging the frontend and backend both will take place and other things too, like mobile version or
   tab version"): his walkthrough (Phases 9/11 walks + the changes he wants) comes AFTER (a) merging the frontend and backend

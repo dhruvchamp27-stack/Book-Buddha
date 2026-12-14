@@ -2,8 +2,9 @@
 *Whole file ≤ 60 lines (S17-11). Test details → Testing.md; definitions → architecture.md; rules → decisions.md.*
 
 ## Start here next session
-- **Frontend (`Prototype`):** Phases 1–11 committed (9, 11 await his walk). **Phase 12: 12.0–12.2 done + checked (S53;
-  gates 2,084 / 174 + 1,030 / 97 + smoke; pushed)** → next 12.3 October storyline (HOT NEXT STEP).
+- **Magazines (S55):** DONE — built, walked, Opus final review fixes in (036f104..2ce6934); gates 2,216 / 1,092 of 1,093.
+  Left: B-1/B-2 (he discards drafts by hand → cherry-pick 76629e3 → AuthGate red goes green) → push. His calls answered (S55-9).
+- **Next (S55-10):** brainstorm → spec → plan: LAN invoicing users + roles, tablet/phone layouts, bank PDF+OCR import (V1).
 - **Slice 3 (Batch A):** GST parked for MVP (S44-1); non-GST parts build on `Prototype` (S44-3) when he picks it.
 
 ## Development — by slice
@@ -41,20 +42,18 @@
 | Phase 12 Proof (S53) | 12.0 Playwright harness; 12.1 Oct dry walk on screen; 12.2 opening Receive/Pay, walk fixes, S53-2 sweep; GL links | ✅ 7b026ba, d8d90ca, 3a3b43c | 2,084 · 1,030 + smoke | 12.3–12.5 left |
 | Phase 9 Reports (S50–51) | Hub, viewer, 31 reports + 9 presets, drill-down, Customize, columns/compare/%, Save As (v51), PDF follows Customize, ledger doc links | ✅ 9.0b–9.8c (8ac6ccd, 05a9ca0, b1d4193, 0836be0) | 2,060 · 984 | his Oct walk pending |
 | Bank party picker (S49-4) | One "Supplier/Customer" picker; pays open invoices/bills oldest first; over-payment refused; QBO grid | ✅ 1ad60a0 | +10 server, +8 web | walk pending |
+| Magazines (S55) | v52 dated prices, subscription invoices → Unearned, challans → Sales, settlements, reconciliation report + screens | ✅ 036f104..2ce6934 | 2,216 · 1,092 | walk ✓ (Sunrise ₹120 → 0); his 3 calls open |
 | R15 | Bill/expense OCR → checked proposal → draft + attachment; confirm new supplier; Gujarati second read (S24-1/2) | ✅ (1fbddb2, f498a4c) | 113 | ✅ hand-checked S24 (2199 PDF + scan, GST photo) |
-
 ## Known issues / review items
 - FIX-4 done S22; RC-6 deferred. DEF-1..4 (500-on-bad-input, error format, statement range, thin audit list) planned (backend plan Part 3).
-- Purchase lines keep no MRP/discount % (net price is booked) — a possible small extra if he wants it.
 - PDF fonts in `book-buddha/assets/fonts`, OCR models in `assets/ocr-models`: ship both beside `dist` (SETUP.md).
 - Pushed through S52 (origin at c16f5f9, 13 Dec).
 
-## Last 3 sessions
+## Last 2 sessions
+- **Session 55 (14 Dec):** magazine slice A–C (Tasks 1–14, Sonnet workers + per-task reviews, Opus final review) +
+  Sunrise walk on screen; 4 commits; his comments stacked (CR-7..21, B-1..5, L-1..4).
 - **Session 53 (13 Dec):** Phase 12.0 harness + 12.1 dry walk (all Oct figures ✓ on screen) + 12.2 G1/G2, walk fixes and
   S53-2 text sweep + GL Type/amount links; 3 workers + my checks; 4 commits, pushed. Design session (logo/loaders) started.
-- **Session 52 (13 Dec):** pushed S51; Phase 12 Proof planned + approved; 2 workers started, stopped at his pause.
-- **Session 51 (12 Dec):** Phase 9 finished by 2 workers + my checks on a fresh Oct DB: columns/compare/% + 9 presets,
-  PDF follows Customize, Save As (v51), ledger CN/PR links · then Phase 11 built (plan S51-9) + 2 first-run walks. Not pushed.
 <!-- END OF SUMMARY: session-start reads only above this line -->
 ## Working area (live briefs, one or two lines each)
-- (none open; S53 briefs closed and committed)
+- S55 closed: fix wave 2ce6934 approved (scoped re-review). Next session: B-1/B-2 cherry-pick, push, then S55-10 brainstorm.
