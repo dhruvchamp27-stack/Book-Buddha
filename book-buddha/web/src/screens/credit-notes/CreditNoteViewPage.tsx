@@ -12,6 +12,7 @@ import { useCustomerNames } from "../invoices/api.js";
 import { RefundPanel } from "../credits/RefundPanel.js";
 import { UseCreditPanel } from "../credits/UseCreditPanel.js";
 import { useInvoiceDetail, useMoneyWords } from "../invoices/view/api.js";
+import { settlementLabel } from "../invoices/view/settlement-label.js";
 import { finalizeNote, refreshAfterPosting, useCreditBalance, useCreditNote, type CreditNoteDetail } from "./api.js";
 import { CancelCreditNoteDialog } from "./CancelCreditNoteDialog.js";
 import { CreditNoteBand, plainError } from "./CreditNoteEditorPage.js";
@@ -198,6 +199,12 @@ function Document(props: { note: CreditNoteDetail; invoiceNumber: string | undef
               </tr>
             );
           })}
+          {(note.subscriptionSettlements ?? []).map((s, i) => (
+            <tr key={`s${s.invoiceLineId}-${i}`}>
+              <td colSpan={4} className={TD}>{settlementLabel(s)}</td>
+              <td className={`${TD} text-right`}><MoneyText paise={s.amountPaise} /></td>
+            </tr>
+          ))}
         </tbody>
       </table>
       <div className="flex justify-end">

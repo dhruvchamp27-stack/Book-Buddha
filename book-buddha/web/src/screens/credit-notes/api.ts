@@ -1,6 +1,8 @@
 import { keepPreviousData, useQuery, type QueryClient } from "@tanstack/react-query";
 import { apiGet, apiPost } from "../../lib/api.js";
 import { projectKeys } from "../projects/api.js";
+import type { SettlementBody } from "../invoices/editor/settlements.js";
+import type { SettlementView } from "../invoices/view/settlement-label.js";
 import type { PostingFlags } from "../../lib/posting.js";
 
 /** GET /invoices/:id/returnable. [] for an invoice that is not issued. */
@@ -30,6 +32,8 @@ export interface NoteBody {
   reason: string;
   noteDate?: string;
   lines: NoteLineBody[];
+  /** Previous subscription balances (only when there are some). */
+  subscriptionSettlements?: SettlementBody[];
 }
 
 export interface TaxGroup {
@@ -74,6 +78,8 @@ export interface CreditNoteDetail {
   noteDate?: string;
   roundOffPaise: number;
   lines: NoteLineBody[];
+  /** Previous subscription balances this note takes off (positive amounts); absent when none. */
+  subscriptionSettlements?: SettlementView[];
   totals: NoteTotals | null;
 }
 

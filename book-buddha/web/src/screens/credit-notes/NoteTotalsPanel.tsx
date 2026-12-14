@@ -27,7 +27,7 @@ export function NoteTotalsPanel(props: { totals: NoteTotals | null | undefined; 
       )}
       {t === undefined || t === null ? (
         <p role="status" className="text-small text-text-muted">
-          Enter a return quantity to see the totals.
+          Enter a return quantity or a balance to see the totals.
         </p>
       ) : (
         <dl className={`m-0 flex flex-col gap-ds-2 ${props.loading === true || props.message !== undefined ? "opacity-50" : ""}`} aria-busy={props.loading === true}>

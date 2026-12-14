@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiPost } from "../../../lib/api.js";
 import { projectKeys } from "../../projects/api.js";
 import type { ListStatus } from "../api.js";
+import type { SettlementView } from "./settlement-label.js";
 
 export interface TaxGroup {
   rateBasisPoints: number;
@@ -25,6 +26,8 @@ export interface ViewTotals {
   preRoundTotalPaise: number;
   roundOffPaise: number;
   totalPaise: number;
+  /** Net of the previous subscription balances inside the total (absent when there are none). */
+  subscriptionSettlementsPaise?: number;
 }
 
 export interface ViewLine {
@@ -59,12 +62,37 @@ export interface InvoiceDetail {
   paymentMode?: string | null;
   paymentReference?: string | null;
   status: "DRAFT" | "FINALIZED" | "CANCELLED" | "QUOTATION";
+  /** Set on a subscription invoice: the period it covers. */
+  subscriptionFrom?: string | null;
+  subscriptionTo?: string | null;
   lines: ViewLine[];
+  /** Previous subscription balances this invoice collects (+) or gives back (-); absent when none. */
+  subscriptionSettlements?: SettlementView[];
   totals: ViewTotals | null;
   paidPaise: number;
   creditedPaise: number;
   balanceDuePaise: number;
   listStatus: ListStatus;
+}
+
+/** GET /invoices/:id/subscription: one entry per subscription line. delivered / pending count finalised challans only. */
+export interface DeliveryLine {
+  invoiceLineId: number;
+  itemId: string;
+  itemName: string;
+  ordered: number;
+  delivered: number;
+  pending: number;
+  challans: Array<{ id: string; number: string; challanDate: string; copies: number; status: "DRAFT" | "FINALIZED" | "CANCELLED" }>;
+}
+
+export function useSubscriptionDeliveries(id: string, enabled: boolean) {
+  return useQuery({
+    queryKey: ["invoice-subscription", id],
+    queryFn: () => apiGet<DeliveryLine[]>(`/invoices/${encodeURIComponent(id)}/subscription`),
+    enabled,
+    retry: false,
+  });
 }
 
 /** GET /invoices/:id/payments */

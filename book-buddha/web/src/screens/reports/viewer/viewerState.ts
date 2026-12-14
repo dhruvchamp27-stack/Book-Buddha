@@ -35,6 +35,7 @@ export function initialControlState(def: ReportDef, choices: ReportChoices, toda
     supplierId: def.filters.supplier ? (choices.supplierId ?? null) : null,
     itemId: def.filters.item ? (choices.itemId ?? null) : null,
     basis: choices.basis ?? "ACCRUAL",
+    status: def.filters.status === true ? (choices.status ?? "ALL") : "ALL",
     ...columns,
   };
 }
@@ -57,6 +58,7 @@ export function stateToChoices(def: ReportDef, state: ControlState, today: strin
   if (state.supplierId !== null && def.filters.supplier) out.supplierId = state.supplierId;
   if (state.itemId !== null && def.filters.item) out.itemId = state.itemId;
   if (def.basisToggle && state.basis === "CASH") out.basis = "CASH";
+  if (def.filters.status === true && state.status !== "ALL") out.status = state.status;
   if (state.columnsBy !== "total") out.columnsBy = state.columnsBy;
   if (state.compare !== "none") out.compare = state.compare;
   if (state.percent !== "none") out.percent = state.percent;

@@ -351,3 +351,99 @@ describe("Item form money boxes and the saved message", () => {
     expect(toastSuccess).not.toHaveBeenCalled();
   });
 });
+
+describe("Issue frequency and dated prices", () => {
+  it("saves the chosen issue frequency, and None clears it to null", async () => {
+    const user = userEvent.setup();
+    await renderItems("/items/i1");
+    await screen.findByRole("heading", { name: "Atlas of India" });
+    await user.selectOptions(screen.getByLabelText("Issue frequency"), "MONTHLY");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByRole("heading", { name: "Items & stock" });
+    expect(writes(fake)).toEqual([{ method: "PATCH", path: "/items/i1", body: { issueFrequency: "MONTHLY" } }]);
+  });
+
+  it("clearing the frequency sends null", async () => {
+    fake.rows[0] = item({ id: "i1", name: "Atlas of India", issueFrequency: "WEEKLY" });
+    const user = userEvent.setup();
+    await renderItems("/items/i1");
+    await screen.findByRole("heading", { name: "Atlas of India" });
+    expect((screen.getByLabelText("Issue frequency") as HTMLSelectElement).value).toBe("WEEKLY");
+    await user.selectOptions(screen.getByLabelText("Issue frequency"), "");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByRole("heading", { name: "Items & stock" });
+    expect(writes(fake)).toEqual([{ method: "PATCH", path: "/items/i1", body: { issueFrequency: null } }]);
+  });
+
+  it("a new item can be created with a frequency, and shows no dated prices yet", async () => {
+    const user = await openNew();
+    expect(screen.queryByRole("button", { name: "Add price" })).toBeNull();
+    await user.type(screen.getByLabelText(/^Name/), "Monthly Mag");
+    await user.selectOptions(screen.getByLabelText("Issue frequency"), "QUARTERLY");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByRole("heading", { name: "Items & stock" });
+    expect(writes(fake)[0]?.body).toMatchObject({ name: "Monthly Mag", issueFrequency: "QUARTERLY" });
+  });
+
+  it("adding a price posts to /items/:id/prices and the list shows both rows, newest first", async () => {
+    fake.prices["i1"] = [{ id: "p1", pricePaise: 10000, effectiveFrom: "2026-04-01" }];
+    const user = userEvent.setup();
+    await renderItems("/items/i1");
+    await screen.findByRole("heading", { name: "Atlas of India" });
+    const table = await screen.findByRole("table", { name: "Dated prices" });
+    await within(table).findByText("₹100.00");
+    await user.type(screen.getByLabelText("Price from"), "01/10/26");
+    await user.type(screen.getByLabelText("New price"), "120");
+    await user.click(screen.getByRole("button", { name: "Add price" }));
+    await waitFor(() => expect(writes(fake)).toEqual([{ method: "POST", path: "/items/i1/prices", body: { pricePaise: 12000, effectiveFrom: "2026-10-01" } }]));
+    await waitFor(() => expect(within(table).getAllByRole("row")).toHaveLength(3));
+    const rows = within(table).getAllByRole("row").slice(1);
+    expect(rows[0]?.textContent).toContain("₹120.00");
+    expect(rows[1]?.textContent).toContain("₹100.00");
+    expect(toastSuccess).toHaveBeenCalledWith("Saved.");
+  });
+
+  it("says how many delivered challans keep their old rate", async () => {
+    fake.frozenChallans = 2;
+    const user = userEvent.setup();
+    await renderItems("/items/i1");
+    await screen.findByRole("heading", { name: "Atlas of India" });
+    await user.type(await screen.findByLabelText("Price from"), "01/04/26");
+    await user.type(screen.getByLabelText("New price"), "95");
+    await user.click(screen.getByRole("button", { name: "Add price" }));
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith("Saved. 2 delivered challans keep their old rate."));
+  });
+
+  it("says it in the singular for one delivered challan", async () => {
+    fake.frozenChallans = 1;
+    const user = userEvent.setup();
+    await renderItems("/items/i1");
+    await screen.findByRole("heading", { name: "Atlas of India" });
+    await user.type(await screen.findByLabelText("Price from"), "01/04/26");
+    await user.type(screen.getByLabelText("New price"), "95");
+    await user.click(screen.getByRole("button", { name: "Add price" }));
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith("Saved. 1 delivered challan keeps its old rate."));
+  });
+
+  it("removes a price, and shows the server's message when it refuses", async () => {
+    fake.prices["i1"] = [
+      { id: "p1", pricePaise: 10000, effectiveFrom: "2026-04-01" },
+      { id: "p2", pricePaise: 12000, effectiveFrom: "2026-10-01" },
+    ];
+    const user = userEvent.setup();
+    await renderItems("/items/i1");
+    await screen.findByRole("heading", { name: "Atlas of India" });
+    await user.click(await screen.findByRole("button", { name: "Remove price from 01/04/26" }));
+    await waitFor(() => expect(writes(fake)).toEqual([{ method: "DELETE", path: "/items/i1/prices/p1", body: undefined }]));
+    fake.refuse["DELETE /items/i1/prices/p2"] = { status: 400, body: { error: "A delivered challan uses this price." } };
+    await user.click(await screen.findByRole("button", { name: "Remove price from 01/10/26" }));
+    await screen.findByText("A delivered challan uses this price.");
+  });
+
+  it("shows the current price when it differs from the selling price", async () => {
+    fake.rows[0] = item({ id: "i1", name: "Atlas of India", sellingPricePaise: 45000, currentPricePaise: 50000 });
+    await renderItems("/items/i1");
+    await screen.findByText(/Current price/);
+    expect(screen.getByText(/Current price/).textContent).toContain("₹500.00");
+  });
+});

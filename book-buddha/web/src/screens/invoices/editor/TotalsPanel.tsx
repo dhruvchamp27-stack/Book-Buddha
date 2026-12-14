@@ -23,6 +23,8 @@ export function TotalsPanel(props: {
   message?: string | undefined;
   /** What the idle state says. Default is the invoice wording. */
   idleText?: string;
+  /** A subscription invoice is never rounded, so the row is left out. */
+  hideRoundOff?: boolean;
 }): ReactElement {
   const [math, setMath] = useState(false);
   const t = props.totals;
@@ -60,7 +62,8 @@ export function TotalsPanel(props: {
             }
             return [];
           })}
-          <Row label="Round off" paise={t.roundOffPaise} />
+          {t.subscriptionSettlementsPaise !== undefined && <Row label="Previous subscription balance" paise={t.subscriptionSettlementsPaise} />}
+          {props.hideRoundOff !== true && <Row label="Round off" paise={t.roundOffPaise} />}
           <Row label="Total" paise={t.totalPaise} strong />
         </dl>
       )}

@@ -11,6 +11,8 @@ export interface Cell {
   value: string | number | null;
   /** Makes the cell a link to an existing screen. */
   to?: string;
+  /** Force right alignment for a text cell that holds a figure. */
+  right?: boolean;
 }
 
 export interface Column {
@@ -31,6 +33,8 @@ export interface TableModel {
   sections: TableSection[];
   /** Plain sentences the server sent with the report. */
   notes?: string[];
+  /** Many columns: the table scrolls sideways inside its own box. */
+  wide?: boolean;
 }
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
@@ -71,7 +75,7 @@ function CellContent({ cell }: { cell: Cell }): ReactElement {
   );
 }
 
-const isRight = (cell: Cell): boolean => cell.kind !== "text" && cell.kind !== "date";
+const isRight = (cell: Cell): boolean => cell.right === true || (cell.kind !== "text" && cell.kind !== "date");
 
 /** A row is "zero" when it has money figures and every one of them is 0 or empty. */
 function isZeroRow(row: Cell[]): boolean {
@@ -79,12 +83,13 @@ function isZeroRow(row: Cell[]): boolean {
   return money.length > 0 && money.every((c) => c.value === null || c.value === 0);
 }
 
-function Section({ section }: { section: TableSection }): ReactElement {
+function Section({ section, wide }: { section: TableSection; wide: boolean }): ReactElement {
   const { sectionTitle, hideRow } = useReportFormat();
   const rows = section.rows.filter((row) => !hideRow(undefined, isZeroRow(row)));
   return (
     <section className="flex flex-col gap-ds-2">
       {section.title !== undefined && <h2 className="m-0 text-h2">{sectionTitle(section.id, section.title)}</h2>}
+      <div className={wide ? "overflow-x-auto p-ds-1" : undefined}>
       <table className="w-full border-collapse text-body">
         <thead>
           <tr className="border-b border-border-strong">
@@ -118,6 +123,7 @@ function Section({ section }: { section: TableSection }): ReactElement {
           </tfoot>
         )}
       </table>
+      </div>
     </section>
   );
 }
@@ -128,7 +134,7 @@ export function TableReport({ model }: { model: TableModel }): ReactElement {
   return (
     <div className="flex flex-col gap-ds-6">
       {model.sections.map((s) => (
-        <Section key={s.id} section={s} />
+        <Section key={s.id} section={s} wide={model.wide === true} />
       ))}
       {model.notes !== undefined && model.notes.length > 0 && (
         <ul className="m-0 flex list-none flex-col gap-ds-1 p-0 text-body text-text-muted">

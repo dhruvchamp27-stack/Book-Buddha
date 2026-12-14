@@ -44,6 +44,8 @@ interface Fake {
   cancel: { status: number; body: unknown };
   notes: unknown[];
   note: unknown;
+  /** GET /subscription-lines answers. */
+  subLines: Array<Record<string, unknown>>;
 }
 let fake: Fake;
 const writes = (): Call[] => fake.calls.filter((c) => c.method !== "GET" && c.path !== "/credit-notes/preview");
@@ -58,6 +60,7 @@ beforeEach(() => {
     refund: [],
     cancel: { status: 200, body: { journalEntry: {} } },
     notes: [],
+    subLines: [],
     note: {
       id: "cn1", invoiceId: "i2", number: "CN-001/25-26", reason: "Returned", status: "FINALIZED", noteDate: "2025-10-22", roundOffPaise: 0,
       lines: [{ description: "Book", quantity: 5, unitPricePaise: 20000, invoiceLineId: 7 }], totals: PREVIEW_1000,
@@ -76,6 +79,7 @@ beforeEach(() => {
       if (path === "/settings/today") return json({ today: "2025-11-24", source: "system" });
       if (path === "/bank-accounts") return json({ bankAccounts: [{ code: "CASH", name: "Cash", type: "ASSET", active: true }, { code: "HDFC", name: "HDFC Current", type: "ASSET", active: true }] });
       if (path === "/payment-modes") return json({ paymentModes: [{ code: "UPI", label: "UPI", active: true }] });
+      if (path === "/subscription-lines") return json(fake.subLines);
       if (path === "/invoices/i2/returnable") return json(RETURNABLE);
       if (path === "/invoices/i2") return json(INVOICE);
       if (path === "/invoices") return json([{ ...INVOICE, invoiceDate: "2025-10-21" }]);
@@ -200,6 +204,78 @@ describe("Credit note editor", () => {
   });
 });
 
+describe("Credit note editor: previous subscription balance", () => {
+  const SUB = (invoiceLineId: number, invoiceId: string, over: Record<string, unknown> = {}) => ({
+    invoiceLineId, invoiceId, invoiceNumber: invoiceId === "i2" ? "INV-002/25-26" : "INV-099/25-26", itemId: "m1", itemName: "Wisdom Monthly",
+    periodFrom: "2025-04-01", periodTo: "2026-03-31", toCollectOrPayBackPaise: 6000, balancePaise: 0, ...over,
+  });
+  beforeEach(() => {
+    fake.subLines = [SUB(21, "i2"), SUB(22, "i2", { itemName: "Annual Digest", toCollectOrPayBackPaise: -9000 }), SUB(23, "other")];
+    fake.preview = { subtotalPaise: 555500, taxType: "NONE", lines: [], groups: [], taxPaise: 0, roundOffPaise: 0, totalPaise: 555500 };
+  });
+  const add = async (user: ReturnType<typeof userEvent.setup>) =>
+    user.click(await screen.findByRole("button", { name: "Add previous subscription balance" }));
+
+  it("offers only this invoice's open lines, with the server's wording, and prefills the pay-back figure", async () => {
+    const { user } = await openEditor();
+    await add(user);
+    const select = screen.getByLabelText("Subscription line, row 1");
+    await waitFor(() => expect(within(select).queryAllByText(/Wisdom Monthly/, { exact: false }).length).toBeGreaterThan(0));
+    expect(within(select).getByText("Sunrise Public School · INV-002/25-26 · Wisdom Monthly · ₹60.00 to pay back")).toBeTruthy();
+    expect(within(select).getByText("Sunrise Public School · INV-002/25-26 · Annual Digest · ₹90.00 to collect")).toBeTruthy();
+    expect(within(select).queryByText(/INV-099/, { exact: false })).toBeNull();
+    expect(fake.calls.some((c) => c.path === "/subscription-lines")).toBe(true);
+    await user.selectOptions(select, "21");
+    expect((screen.getByLabelText("Amount (₹), row 1") as HTMLInputElement).value).toBe("60.00");
+  });
+
+  it("with only a balance row (no return quantity), previews, shows the server's total and saves the rows", async () => {
+    const { user } = await openEditor();
+    await add(user);
+    const select = screen.getByLabelText("Subscription line, row 1");
+    await waitFor(() => expect(within(select).queryAllByText(/Wisdom Monthly/, { exact: false }).length).toBeGreaterThan(0));
+    await user.selectOptions(select, "21");
+    const totals = await screen.findByRole("region", { name: "Totals" });
+    await waitFor(() => expect(within(totals).getByText("Total").parentElement!.textContent).toContain("5,555.00"));
+    const preview = fake.calls.filter((c) => c.path === "/credit-notes/preview").at(-1)!;
+    expect(preview.body!.subscriptionSettlements).toEqual([{ invoiceLineId: 21, amountPaise: 6000 }]);
+    expect(preview.body!.lines).toEqual([]);
+    await user.type(screen.getByLabelText(/^Reason/), "Short delivery");
+    await user.click(screen.getByRole("button", { name: "Save draft" }));
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    expect(writes()[0]!.body).toMatchObject({ invoiceId: "i2", reason: "Short delivery", lines: [], subscriptionSettlements: [{ invoiceLineId: 21, amountPaise: 6000 }] });
+  });
+
+  it("refuses a negative or zero amount on screen and saves nothing", async () => {
+    const { user } = await openEditor();
+    await add(user);
+    const select = screen.getByLabelText("Subscription line, row 1");
+    await waitFor(() => expect(within(select).queryAllByText(/Wisdom Monthly/, { exact: false }).length).toBeGreaterThan(0));
+    await user.selectOptions(select, "21");
+    await user.type(screen.getByLabelText(/^Reason/), "Short delivery");
+    const amount = screen.getByLabelText("Amount (₹), row 1");
+    await user.clear(amount);
+    await user.type(amount, "-50");
+    await user.click(screen.getByRole("button", { name: "Save draft" }));
+    expect(await screen.findByText("Enter an amount above zero.")).toBeTruthy();
+    expect(writes()).toHaveLength(0);
+    expect(fake.calls.filter((c) => c.path === "/credit-notes/preview").every((c) => (c.body!.subscriptionSettlements as unknown[] | undefined) === undefined)).toBe(true);
+    await user.clear(amount);
+    await user.type(amount, "0");
+    await user.click(screen.getByRole("button", { name: "Save draft" }));
+    expect(await screen.findByText("Enter an amount above zero.")).toBeTruthy();
+    expect(writes()).toHaveLength(0);
+  });
+
+  it("without a return quantity or a balance row it still asks for one", async () => {
+    const { user } = await openEditor();
+    await user.type(screen.getByLabelText(/^Reason/), "x");
+    await user.click(screen.getByRole("button", { name: "Save draft" }));
+    expect(await screen.findByText("Enter a return quantity for at least one line.")).toBeTruthy();
+    expect(writes()).toHaveLength(0);
+  });
+});
+
 describe("Credit note view", () => {
   const viewRoutes: RouteObject[] = [{ path: "/credit-notes/:id", element: <CreditNoteViewPage /> }];
 
@@ -212,6 +288,17 @@ describe("Credit note view", () => {
     expect(screen.getByRole("tab", { name: /Refunds/ })).toBeTruthy();
     expect(screen.getByRole("tab", { name: /Uses/ })).toBeTruthy();
     expect(screen.getByRole("tab", { name: /Attachments/ })).toBeTruthy();
+  });
+
+  it("shows a row per previous subscription balance with the settled invoice and magazine", async () => {
+    fake.note = {
+      ...(fake.note as object), lines: [],
+      subscriptionSettlements: [{ invoiceLineId: 21, amountPaise: 6000, invoiceNumber: "INV-004/25-26", itemName: "Sunrise Monthly" }],
+      totals: { ...PREVIEW, subtotalPaise: 6000, lines: [], totalPaise: 6000 },
+    };
+    mount(viewRoutes, "/credit-notes/cn1");
+    const label = await screen.findByText("Previous subscription balance — INV-004/25-26 · Sunrise Monthly");
+    expect(within(label.closest("tr") as HTMLElement).getByText("60.00")).toBeTruthy();
   });
 
   it("shows the server's own words when cancelling is refused", async () => {

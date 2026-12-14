@@ -1,3 +1,4 @@
+import type { SettlementBody } from "../invoices/editor/settlements.js";
 import type { NoteBody, NoteLineBody, ReturnableLine } from "./api.js";
 
 /** Return quantity as typed. "" and "0" mean "not returning this line". null = not a whole number. */
@@ -57,6 +58,8 @@ export function noteBody(input: {
   returnable: readonly ReturnableLine[];
   qty: Readonly<Record<string, string>>;
   forPreview?: boolean;
+  /** Rows ready to send (see usableSettlements). */
+  settlements?: readonly SettlementBody[];
 }): { body: NoteBody; keys: string[] } {
   const chosen = chosenLines(input.returnable, input.qty);
   const preview = input.forPreview === true;
@@ -67,6 +70,7 @@ export function noteBody(input: {
       reason: preview ? "Return" : input.reason.trim(),
       ...(preview || input.noteDate === "" ? {} : { noteDate: input.noteDate }),
       lines: chosen.map((c) => c.line),
+      ...(input.settlements === undefined || input.settlements.length === 0 ? {} : { subscriptionSettlements: [...input.settlements] }),
     },
   };
 }

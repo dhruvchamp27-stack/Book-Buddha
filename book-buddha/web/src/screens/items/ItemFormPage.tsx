@@ -6,13 +6,16 @@ import { AMOUNT_ERROR, AmountBox } from "@/components/ui/amount-box";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { FOCUS_RING, useCurrentBusiness } from "../../app/BusinessSwitcher.js";
 import { formatRupees, parseRupees } from "../../lib/format.js";
+import { DatedPrices } from "./DatedPrices.js";
 import { Chip, NotTrackedPanel, PANEL, StockSummary } from "./StockSummary.js";
 import {
   createItem,
   DEFAULT_UNIT,
+  FREQUENCY_OPTIONS,
   findBarcodeDuplicates,
   findSameName,
   ITEM_QUERY_KEYS,
@@ -21,11 +24,12 @@ import {
   setItemActive,
   useItems,
   type ItemRow,
+  type IssueFrequency,
   type ItemWarning,
 } from "./api.js";
 
 type FieldKey = "name" | "unit" | "description" | "sellingPrice" | "costPrice" | "mrp" | "barcode" | "reorder";
-type Values = Record<FieldKey, string> & { trackStock: boolean };
+type Values = Record<FieldKey, string> & { trackStock: boolean; issueFrequency: IssueFrequency | "" };
 type Errors = Partial<Record<FieldKey, string>>;
 
 /** Top-to-bottom order of the checked fields, and the id of each one's input. */
@@ -58,6 +62,7 @@ function initialValues(existing: ItemRow | undefined): Values {
     barcode: existing?.barcode ?? "",
     reorder: existing?.reorderThreshold === null || existing?.reorderThreshold === undefined ? "" : String(existing.reorderThreshold),
     trackStock: existing?.trackStock ?? true,
+    issueFrequency: existing?.issueFrequency ?? "",
   };
 }
 
@@ -93,6 +98,7 @@ function createBody(companyId: string, values: Values): Record<string, unknown> 
   const barcode = optionalText(values.barcode);
   if (barcode !== null) body.barcode = barcode;
   if (values.reorder.trim() !== "") body.reorderThreshold = Number(values.reorder.trim());
+  if (values.issueFrequency !== "") body.issueFrequency = values.issueFrequency;
   return body;
 }
 
@@ -115,6 +121,8 @@ function changedFields(values: Values, existing: ItemRow): Record<string, unknow
   if (values.barcode !== (existing.barcode ?? "")) patch.barcode = optionalText(values.barcode);
   const reorder = values.reorder.trim() === "" ? null : Number(values.reorder.trim());
   if (reorder !== existing.reorderThreshold) patch.reorderThreshold = reorder;
+  const frequency = values.issueFrequency === "" ? null : values.issueFrequency;
+  if (frequency !== (existing.issueFrequency ?? null)) patch.issueFrequency = frequency;
   return patch;
 }
 
@@ -500,6 +508,24 @@ export function ItemForm({
               error={err("barcode")}
               hint="Optional. Spaces and hyphens are ignored."
             />
+            <Field className="w-[200px] gap-1.5">
+              <FieldLabel htmlFor="item-frequency">Issue frequency</FieldLabel>
+              <Select
+                id="item-frequency"
+                value={values.issueFrequency}
+                onChange={(e) => {
+                  const next = e.target.value as IssueFrequency | "";
+                  setValues((prev) => ({ ...prev, issueFrequency: next }));
+                  setDuplicates(null);
+                }}
+              >
+                {FREQUENCY_OPTIONS.map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </Select>
+            </Field>
             <Field className="gap-1.5">
               <FieldLabel htmlFor="item-description">Description</FieldLabel>
               <Textarea id="item-description" rows={3} value={values.description} onChange={(e) => set("description", e.target.value)} />
@@ -512,6 +538,7 @@ export function ItemForm({
               {money("mrp", "item-mrp", "MRP")}
               {money("costPrice", "item-cost-price", "Cost price")}
             </div>
+            {existing !== undefined && embedded === undefined && <DatedPrices item={existing} />}
           </Section>
 
           <Section title="Stock">

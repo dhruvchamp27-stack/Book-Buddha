@@ -15,6 +15,8 @@ import { useDebounced } from "../invoices/editor/editor-api.js";
 import { useInvoiceDetail, type InvoiceDetail } from "../invoices/view/api.js";
 import { createNote, finalizeNote, refreshAfterPosting, useNotePreview, useReturnable, type ReturnableLine } from "./api.js";
 import { anyQtyProblem, chosenLines, noteBody } from "./form.js";
+import { SettlementSection } from "../invoices/editor/SettlementSection.js";
+import { newSettlementRow, settlementErrors, useSubscriptionLines, usableSettlements, type SettlementRow } from "../invoices/editor/settlements.js";
 import { NoteTotalsPanel } from "./NoteTotalsPanel.js";
 import { ReturnLinesTable } from "./ReturnLinesTable.js";
 
@@ -81,17 +83,21 @@ function Editor(props: { invoice: InvoiceDetail; returnable: ReturnableLine[]; t
   const queryClient = useQueryClient();
   const { companyId } = useCurrentBusiness();
   const customers = useCustomerNames(companyId);
+  // A credit note settles lines of the invoice it is raised against, and no other.
+  const subLines = useSubscriptionLines(invoice.customerId, invoice.businessId ?? "");
+  const settleOptions = (subLines.data ?? []).filter((o) => o.invoiceId === invoice.id);
   const confirm = usePostingConfirm();
   const [reason, setReason] = useState("");
   const [noteDate, setNoteDate] = useState(today);
   const [qty, setQty] = useState<Record<string, string>>({});
+  const [settlements, setSettlements] = useState<SettlementRow[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [top, setTop] = useState<string | undefined>(undefined);
   const [busy, setBusy] = useState<"draft" | "issue" | null>(null);
   const [goTo, setGoTo] = useState<{ to: string; state?: Record<string, string> } | null>(null);
   const busyRef = useRef(false);
-  const baseline = useRef(JSON.stringify({ reason: "", noteDate: today, qty: {} }));
-  const dirty = goTo === null && JSON.stringify({ reason, noteDate, qty }) !== baseline.current;
+  const baseline = useRef(JSON.stringify({ reason: "", noteDate: today, qty: {}, settlements: [] }));
+  const dirty = goTo === null && JSON.stringify({ reason, noteDate, qty, settlements }) !== baseline.current;
   const guard = useLeaveGuard(dirty);
 
   useEffect(() => {
@@ -99,11 +105,12 @@ function Editor(props: { invoice: InvoiceDetail; returnable: ReturnableLine[]; t
   }, [goTo, navigate]);
 
   // Totals: asked from the server, never worked out here. Nothing is asked while a quantity is too high or nothing is chosen.
+  const ready = useMemo(() => usableSettlements(settlements, "credit-note"), [settlements]);
   const wanted = useMemo(() => {
     if (anyQtyProblem(returnable, qty)) return null;
-    const { body, keys } = noteBody({ invoiceId: invoice.id, reason: "", noteDate: "", returnable, qty, forPreview: true });
-    return body.lines.length === 0 ? null : { body, keys };
-  }, [returnable, qty, invoice.id]);
+    const { body, keys } = noteBody({ invoiceId: invoice.id, reason: "", noteDate: "", returnable, qty, forPreview: true, settlements: ready });
+    return body.lines.length === 0 && ready.length === 0 ? null : { body, keys };
+  }, [returnable, qty, invoice.id, ready]);
   const settled = useDebounced(wanted, 400);
   const preview = useNotePreview(settled?.body ?? null);
   const lastGood = useRef<{ keys: string[]; amounts: number[] } | null>(null);
@@ -125,8 +132,8 @@ function Editor(props: { invoice: InvoiceDetail; returnable: ReturnableLine[]; t
     if (reason.trim() === "") e["cn-reason"] = "Say why the goods came back.";
     if (noteDate === "") e["cn-date"] = "Enter the note date.";
     if (anyQtyProblem(returnable, qty)) e["cn-lines"] = "Fix the quantities marked above.";
-    else if (chosenLines(returnable, qty).length === 0) e["cn-lines"] = "Enter a return quantity for at least one line.";
-    return e;
+    else if (chosenLines(returnable, qty).length === 0 && settlements.length === 0) e["cn-lines"] = "Enter a return quantity for at least one line.";
+    return { ...e, ...settlementErrors(settlements, "credit-note") };
   }
 
   async function submit(kind: "draft" | "issue"): Promise<void> {
@@ -143,7 +150,7 @@ function Editor(props: { invoice: InvoiceDetail; returnable: ReturnableLine[]; t
     setBusy(kind);
     setTop(undefined);
     try {
-      const { body } = noteBody({ invoiceId: invoice.id, reason, noteDate, returnable, qty });
+      const { body } = noteBody({ invoiceId: invoice.id, reason, noteDate, returnable, qty, settlements: ready });
       let created: { id: string; number: string };
       try {
         created = await createNote(body);
@@ -227,6 +234,13 @@ function Editor(props: { invoice: InvoiceDetail; returnable: ReturnableLine[]; t
           {errors["cn-lines"]}
         </p>
       )}
+
+      <SettlementSection
+        mode="credit-note" rows={settlements} options={settleOptions} loaded={subLines.isSuccess} customerName={customers.get(invoice.customerId) ?? "—"} errors={errors}
+        onAdd={() => setSettlements((r) => [...r, newSettlementRow()])}
+        onChange={(key, p) => setSettlements((r) => r.map((x) => (x.key === key ? { ...x, ...p } : x)))}
+        onRemove={(key) => setSettlements((r) => r.filter((x) => x.key !== key))}
+      />
 
       <div className="flex justify-end">
         <NoteTotalsPanel totals={preview.data} loading={loading} message={previewError} />

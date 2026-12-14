@@ -11,6 +11,7 @@ import { useInvoiceDetail, useMoneyWords, type PaymentRow } from "./api.js";
 import { InvoiceDocument } from "./InvoiceDocument.js";
 import { InvoiceRail } from "./InvoiceRail.js";
 import { InvoiceTabs } from "./InvoiceTabs.js";
+import { SubscriptionDeliveries } from "./SubscriptionDeliveries.js";
 
 const bar = "rounded-sm bg-surface-sunken motion-safe:animate-pulse";
 
@@ -118,6 +119,8 @@ export function InvoiceViewPage({
         />
         <InvoiceRail invoice={data} onReceivePayment={onReceivePayment ?? openPay} onPrint={print} />
       </div>
+
+      {data.subscriptionFrom ? <SubscriptionDeliveries invoiceId={data.id} finalized={data.status === "FINALIZED"} /> : null}
 
       <InvoiceTabs
         invoiceId={data.id}

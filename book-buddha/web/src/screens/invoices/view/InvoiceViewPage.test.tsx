@@ -67,12 +67,14 @@ let payments: unknown;
 let creditNotes: unknown;
 let cancelResult: { status: number; body: unknown };
 let calls: Array<{ method: string; url: string }>;
+let deliveries: unknown;
 
 const json = (body: unknown, status = 200): Response => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
 beforeEach(() => {
   localStorage.clear();
   calls = [];
+  deliveries = [];
   invoice = make();
   payments = [];
   creditNotes = [];
@@ -92,6 +94,7 @@ beforeEach(() => {
       if (url.startsWith("/api/payment-modes")) return json({ paymentModes: [{ code: "UPI", label: "UPI" }] });
       if (url.startsWith("/api/invoices/i1/payments")) return json(payments);
       if (url.startsWith("/api/invoices/i1/returnable")) return json([]);
+      if (url.startsWith("/api/invoices/i1/subscription")) return json(deliveries);
       if (url.startsWith("/api/invoices/i1/cancel")) return json(cancelResult.body, cancelResult.status);
       if (url.startsWith("/api/invoices/")) {
         if ("totals" in invoice || "number" in invoice) return json(invoice);
@@ -130,6 +133,8 @@ function renderPage(): void {
             <Route path="/invoices/:id/edit" element={<p>Editor page</p>} />
             <Route path="/quotations/:id/edit" element={<p>Quotation editor page</p>} />
             <Route path="/invoices" element={<p>Invoice list page</p>} />
+            <Route path="/challans/new" element={<p>New challan page</p>} />
+            <Route path="/challans/:id" element={<p>Challan page</p>} />
             <Route path="/credit-notes/new" element={<p>New credit note page</p>} />
           </Routes>
         </BusinessProvider>
@@ -188,6 +193,46 @@ describe("Invoice view: figures", () => {
     expect(doc.classList.contains("invoice-print-doc")).toBe(true);
     expect(doc.querySelector(".invoice-print-mark")?.textContent).toBe("PAID");
     expect(document.querySelector(".invoice-view-page")).not.toBeNull();
+  });
+});
+
+describe("Invoice view: previous subscription balance", () => {
+  const SETTLED = {
+    lines: [],
+    totals: { ...TOTALS, subtotalPaise: 0, discountPaise: 0, extraChargePaise: 0, taxablePaise: 0, taxType: "NONE" as const, lines: [], groups: [], taxPaise: 0, preRoundTotalPaise: 12000, subscriptionSettlementsPaise: 12000, roundOffPaise: 0, totalPaise: 12000 },
+    discountPaise: 0, extraChargePaise: 0, paidPaise: 0, creditedPaise: 0, balanceDuePaise: 12000, listStatus: "ISSUED" as const,
+    subscriptionSettlements: [{ invoiceLineId: 9, amountPaise: 12000, invoiceNumber: "INV-004/25-26", itemName: "Sunrise Monthly" }],
+  };
+
+  it("shows a row naming the settled invoice and magazine with the server's amount, and a totals row", async () => {
+    invoice = make(SETTLED);
+    renderPage();
+    await loaded();
+    const doc = screen.getByRole("article");
+    const table = within(doc).getByRole("table");
+    const row = within(table).getByText("Previous subscription balance — INV-004/25-26 · Sunrise Monthly").closest("tr") as HTMLElement;
+    expect(within(row).getByText("120.00")).toBeTruthy();
+    const totals = within(doc).getByRole("region", { name: "Totals" });
+    expect(totals.textContent).toMatch(/Previous subscription balance120\.00/);
+    expect(totals.textContent).toMatch(/Balance due120\.00/);
+  });
+
+  it("shows a give-back as a negative amount", async () => {
+    invoice = make({
+      ...SETTLED,
+      subscriptionSettlements: [{ invoiceLineId: 9, amountPaise: -6000, invoiceNumber: "INV-004/25-26", itemName: "Sunrise Monthly" }],
+      totals: { ...SETTLED.totals, subscriptionSettlementsPaise: -6000, preRoundTotalPaise: -6000, totalPaise: -6000 },
+    });
+    renderPage();
+    await loaded();
+    const row = within(screen.getByRole("table")).getByText("Previous subscription balance — INV-004/25-26 · Sunrise Monthly").closest("tr") as HTMLElement;
+    expect(row.textContent).toContain("(60.00)");
+  });
+
+  it("shows nothing extra when the invoice has no such rows", async () => {
+    renderPage();
+    await loaded();
+    expect(screen.queryByText(/Previous subscription balance/)).toBeNull();
   });
 });
 
@@ -357,5 +402,52 @@ describe("Invoice view: other states", () => {
   it("shows a loading status first", () => {
     renderPage();
     expect(screen.getByText("Loading invoice")).toBeTruthy();
+  });
+});
+
+describe("Invoice view: subscription deliveries", () => {
+  beforeEach(() => {
+    invoice = make({ subscriptionFrom: "2026-04-01", subscriptionTo: "2027-03-31", discountPaise: 0, extraChargePaise: 0, taxType: "NONE", taxRateBasisPoints: 0 });
+    deliveries = [
+      {
+        invoiceLineId: 1, itemId: "it2", itemName: "Wisdom Monthly", ordered: 24, delivered: 7, pending: 17,
+        challans: [
+          { id: "ch1", number: "CH-001/26-27", challanDate: "2026-05-02", copies: 4, status: "FINALIZED" },
+          { id: "ch2", number: "CH-002/26-27", challanDate: "2026-06-02", copies: 3, status: "DRAFT" },
+        ],
+      },
+    ];
+  });
+
+  it("shows Ordered, Delivered and Pending from the subscription route, each challan as a link, and New challan", async () => {
+    renderPage();
+    await loaded();
+    const table = await screen.findByRole("table", { name: "Deliveries" });
+    const row = within(table).getByText("Wisdom Monthly").closest("tr")!;
+    const cells = Array.from(row.querySelectorAll("td")).map((c) => c.textContent);
+    expect(cells).toEqual(["Wisdom Monthly", "24", "7", "17"]);
+    expect(calls.some((c) => c.url.startsWith("/api/invoices/i1/subscription"))).toBe(true);
+    const link = screen.getByRole("link", { name: "CH-001/26-27" });
+    expect(link.getAttribute("href")).toBe("/challans/ch1");
+    expect(screen.getByRole("link", { name: "CH-002/26-27" }).getAttribute("href")).toBe("/challans/ch2");
+    expect(screen.getByText("Finalized")).toBeTruthy();
+    expect(screen.getByText("Draft")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "New challan" }).getAttribute("href")).toBe("/challans/new?invoiceId=i1");
+  });
+
+  it("New challan is offered only on a finalised invoice", async () => {
+    invoice = make({ status: "CANCELLED", listStatus: "CANCELLED", subscriptionFrom: "2026-04-01", subscriptionTo: "2027-03-31" });
+    renderPage();
+    await loaded();
+    await screen.findByRole("table", { name: "Deliveries" });
+    expect(screen.queryByRole("link", { name: "New challan" })).toBeNull();
+  });
+
+  it("an ordinary invoice never asks for deliveries and shows no Deliveries table", async () => {
+    invoice = make();
+    renderPage();
+    await loaded();
+    expect(screen.queryByRole("table", { name: "Deliveries" })).toBeNull();
+    expect(calls.some((c) => c.url.includes("/subscription"))).toBe(false);
   });
 });

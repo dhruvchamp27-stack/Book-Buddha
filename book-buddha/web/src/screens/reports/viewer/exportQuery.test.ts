@@ -35,6 +35,7 @@ const SERVER_ACCEPTS: Record<string, readonly string[]> = {
   "credit-notes-report": ["businessId", "projectId", "customerId", "itemId", "fromDate", "toDate"],
   "sales-returns": ["businessId", "projectId", "customerId", "itemId", "fromDate", "toDate"],
   "transactions": ["businessId", "projectId", "customerId", "fromDate", "toDate"],
+  "subscription-reconciliation": ["businessId", "customerId", "itemId", "asAtDate", "status"],
   "inventory-valuation": [],
   "low-stock": [],
   "stock-movements-report": ["itemId", "projectId", "customerId", "fromDate", "toDate"],

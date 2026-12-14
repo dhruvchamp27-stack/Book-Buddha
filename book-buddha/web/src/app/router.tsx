@@ -14,6 +14,9 @@ import { OpeningBalancesPage } from "../screens/opening/OpeningBalancesPage.js";
 import { InvoiceListPage } from "../screens/invoices/InvoiceListPage.js";
 import { InvoiceEditorPage } from "../screens/invoices/editor/InvoiceEditorPage.js";
 import { InvoiceViewPage } from "../screens/invoices/view/InvoiceViewPage.js";
+import { ChallanListPage } from "../screens/challans/ChallanListPage.js";
+import { ChallanEditorPage } from "../screens/challans/ChallanEditorPage.js";
+import { ChallanViewPage } from "../screens/challans/ChallanViewPage.js";
 import { PaymentListPage } from "../screens/payments/PaymentListPage.js";
 import { CustomerStatementPanel } from "../screens/payments/CustomerStatementPanel.js";
 import { QuotationEditPage } from "../screens/quotations/QuotationEditPage.js";
@@ -112,6 +115,10 @@ export const routes = [
         // /invoices/:id/pay is the same page with the Receive payment panel open (the page reads the address itself).
         children: [{ path: "pay", element: null }],
       },
+      { path: "challans", element: <ChallanListPage /> },
+      { path: "challans/new", element: <ChallanEditorPage /> },
+      { path: "challans/:id/edit", element: <ChallanEditorPage /> },
+      { path: "challans/:id", element: <ChallanViewPage /> },
       { path: "credit-notes", element: <CreditNoteListPage /> },
       { path: "credit-notes/new", element: <CreditNoteEditorPage /> },
       { path: "credit-notes/:id", element: <CreditNoteViewPage /> },

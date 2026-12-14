@@ -162,6 +162,7 @@ function Viewer({ reportKey, today }: { reportKey: string; today: string }): Rea
     supplierId: def.filters.supplier ? state.supplierId : null,
     itemId: def.filters.item ? state.itemId : null,
     basis: def.basisToggle ? state.basis : "ACCRUAL",
+    ...(def.filters.status === true ? { status: state.status } : {}),
     nonZeroOnly: format.showRows === "non-zero",
     ...(def.columnsOptions === undefined
       ? {}

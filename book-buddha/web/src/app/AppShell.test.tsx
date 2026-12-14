@@ -114,11 +114,11 @@ describe("AppShell", () => {
   it("shows a tooltip on a long menu name and on a greyed item, and keeps Coming soon tags short", async () => {
     const user = userEvent.setup();
     renderShell();
-    await user.hover(screen.getByText("Challans").closest("[aria-disabled]")!);
-    expect((await screen.findByRole("tooltip")).textContent).toContain("Challans (Coming soon)");
-    const item = screen.getByText("Challans").closest("[aria-disabled]");
+    await user.hover(screen.getByText("Purchase orders").closest("[aria-disabled]")!);
+    expect((await screen.findByRole("tooltip")).textContent).toContain("Purchase orders (Coming soon)");
+    const item = screen.getByText("Purchase orders").closest("[aria-disabled]");
     expect(item?.getAttribute("title")).toBeNull();
-    expect(item?.textContent).toBe("ChallansComing soon");
+    expect(item?.textContent).toBe("Purchase ordersComing soon");
   });
 
   it("points Quotations, Credit notes, Recurring and Payments at their real screens", () => {
@@ -137,12 +137,15 @@ describe("AppShell", () => {
     expect(link.getAttribute("aria-current")).toBe("page");
   });
 
-  it("greys out Challans with a Coming soon tag", () => {
+  it("points Challans at its real screen, and still greys out Purchase orders with a Coming soon tag", () => {
     renderShell();
-    const item = screen.getByText("Challans").closest("[aria-disabled]");
+    const nav = screen.getByRole("navigation", { name: "Sections" });
+    expect(within(nav).getByRole("link", { name: "Challans" }).getAttribute("href")).toBe("/challans");
+    expect(screen.getByText("Challans").closest("[aria-disabled]")).toBeNull();
+    const item = screen.getByText("Purchase orders").closest("[aria-disabled]");
     expect(item?.getAttribute("aria-disabled")).toBe("true");
     expect(item?.textContent).toContain("Coming soon");
-    expect(screen.queryByRole("link", { name: /Challans/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Purchase orders/ })).toBeNull();
   });
 
   it("collapses to an icon rail and back", async () => {
@@ -158,11 +161,10 @@ describe("AppShell", () => {
     act(() => invoices.focus());
     expect((await screen.findByRole("tooltip")).textContent).toContain("Invoices");
     // greyed items are left out of the rail, and come back in the full menu
-    expect(screen.queryByText("Challans")).toBeNull();
+    expect(screen.getByRole("link", { name: "Challans" })).toBeTruthy();
     expect(screen.queryByText("Purchase orders")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Expand menu" }));
-    expect(screen.getByText("Challans").closest("[aria-disabled]")?.getAttribute("aria-disabled")).toBe("true");
-    expect(screen.getByText("Purchase orders")).toBeTruthy();
+    expect(screen.getByText("Purchase orders").closest("[aria-disabled]")?.getAttribute("aria-disabled")).toBe("true");
     expect(screen.getByRole("button", { name: "Collapse menu" })).toBeTruthy();
   });
 
@@ -292,7 +294,7 @@ describe("AppShell", () => {
 
   it("greyed items carry no opacity class (contrast comes from the muted token)", () => {
     renderShell();
-    const item = screen.getByText("Challans").closest("[aria-disabled]");
+    const item = screen.getByText("Purchase orders").closest("[aria-disabled]");
     expect(item?.className).not.toMatch(/opacity/);
     expect(item?.className).toContain("text-text-muted");
   });

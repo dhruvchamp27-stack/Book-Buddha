@@ -1,6 +1,6 @@
 import { DEFAULT_FORMAT, type ReportFormat } from "./customize/format.js";
 import { PRESETS, type PresetId } from "./periods.js";
-import type { Basis } from "./types.js";
+import { SUBSCRIPTION_STATUSES, type Basis, type SubscriptionStatus } from "./types.js";
 
 /**
  * Everything that makes a customised statement (slice 9.8b): the columns, the comparison, the % columns, the
@@ -44,6 +44,8 @@ export interface ReportChoices {
   supplierId?: string;
   itemId?: string;
   basis?: Basis;
+  /** Subscription reconciliation: Open, Settled or All. */
+  status?: SubscriptionStatus;
   format?: Partial<ReportFormat>;
   /**
    * The id of the saved report this page was opened from (9.8c). It is only a page-address key: it is never
@@ -105,6 +107,7 @@ export function choicesToSearch(choices: ReportChoices): URLSearchParams {
   put("supplierId", choices.supplierId);
   put("itemId", choices.itemId);
   put("basis", choices.basis);
+  put("status", choices.status);
   put("columnsBy", choices.columnsBy);
   put("compare", choices.compare);
   put("percent", choices.percent);
@@ -148,6 +151,8 @@ export function searchToChoices(search: URLSearchParams | string): ReportChoices
   }
   const basis = oneOf<Basis>(["CASH", "ACCRUAL"], s.get("basis"));
   if (basis !== undefined) out.basis = basis;
+  const status = oneOf<SubscriptionStatus>(SUBSCRIPTION_STATUSES, s.get("status"));
+  if (status !== undefined) out.status = status;
   const columnsBy = oneOf(COLUMNS_BY_VALUES, s.get("columnsBy"));
   if (columnsBy !== undefined) out.columnsBy = columnsBy;
   const compare = oneOf(COMPARE_VALUES, s.get("compare"));
@@ -178,7 +183,7 @@ export function coerceChoices(raw: unknown): ReportChoices {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return {};
   const r = raw as Record<string, unknown>;
   const s = new URLSearchParams();
-  for (const key of ["preset", "fromDate", "toDate", "asAtDate", "businessId", "projectId", "customerId", "supplierId", "itemId", "basis", "columnsBy", "compare", "percent"]) {
+  for (const key of ["preset", "fromDate", "toDate", "asAtDate", "businessId", "projectId", "customerId", "supplierId", "itemId", "basis", "status", "columnsBy", "compare", "percent"]) {
     const v = r[key];
     if (typeof v === "string") s.set(key, v);
   }

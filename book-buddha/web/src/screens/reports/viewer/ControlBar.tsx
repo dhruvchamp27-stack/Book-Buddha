@@ -4,7 +4,7 @@ import { Select } from "../../../components/ui/select.js";
 import type { ReportDef } from "../catalogue.js";
 import type { ColumnsBy, CompareTo, PercentMode } from "./choices.js";
 import { PRESETS, type PresetId } from "./periods.js";
-import type { Basis } from "./types.js";
+import type { Basis, SubscriptionStatus } from "./types.js";
 
 export interface ControlState {
   preset: PresetId;
@@ -17,6 +17,7 @@ export interface ControlState {
   supplierId: string | null;
   itemId: string | null;
   basis: Basis;
+  status: SubscriptionStatus;
   /** 9.8b, statements only. */
   columnsBy: ColumnsBy;
   compare: CompareTo;
@@ -148,7 +149,7 @@ function ColumnsControls({ def, state, onChange }: Pick<Props, "def" | "state" |
 /** False when the bar would be empty (e.g. current stock: no date, no filters), so the viewer hides it and its toggle. */
 export function hasControls(def: ReportDef): boolean {
   const f = def.filters;
-  return def.control !== "now" || f.business || f.project || f.customer || f.supplier || f.item || def.basisToggle || def.columnsOptions !== undefined;
+  return def.control !== "now" || f.status === true || f.business || f.project || f.customer || f.supplier || f.item || def.basisToggle || def.columnsOptions !== undefined;
 }
 
 /** The report's controls (plan Q2): period or "As at", business, project, Cash | Accrual, (which rows show lives in Customize). */
@@ -209,6 +210,15 @@ export function ControlBar({ def, state, onChange, today, businesses, projects, 
       )}
       {def.filters.item && (
         <PickField id="report-item" label="Item" all="All items" value={state.itemId} options={items} onPick={(itemId) => onChange({ itemId })} />
+      )}
+      {def.filters.status === true && (
+        <Field id="report-status" label="Status">
+          <Select id="report-status" value={state.status} onChange={(e) => onChange({ status: e.target.value as SubscriptionStatus })}>
+            <option value="OPEN">Open</option>
+            <option value="SETTLED">Settled</option>
+            <option value="ALL">All</option>
+          </Select>
+        </Field>
       )}
       {def.basisToggle && (
         <div className="flex flex-col gap-1">

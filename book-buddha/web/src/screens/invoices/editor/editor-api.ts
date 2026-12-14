@@ -23,7 +23,20 @@ export interface ItemOption {
   sellingPricePaise: number | null;
   costPricePaise?: number | null;
   defaultTaxRateBasisPoints?: number | null;
+  /** Magazines: WEEKLY / FORTNIGHTLY / MONTHLY / QUARTERLY, or none. */
+  issueFrequency?: string | null;
   active: boolean;
+}
+
+/** GET /subscription-line-defaults: issues is null when the item has no frequency (Issues must then be typed). */
+export interface SubscriptionLineDefaults {
+  frequency: string | null;
+  issues: number | null;
+  ratePaise: number | null;
+}
+
+export function fetchLineDefaults(itemId: string, from: string, to: string): Promise<SubscriptionLineDefaults> {
+  return apiGet<SubscriptionLineDefaults>("/subscription-line-defaults", { itemId, from, to });
 }
 export interface BankAccountOption {
   code: string;
@@ -57,6 +70,8 @@ export interface InvoiceTotals {
   groups: TaxGroup[];
   taxPaise: number;
   preRoundTotalPaise: number;
+  /** The net of the previous subscription balances inside the total; absent when there are none. */
+  subscriptionSettlementsPaise?: number;
   roundOffPaise: number;
   totalPaise: number;
   /** One per input line, same order. */

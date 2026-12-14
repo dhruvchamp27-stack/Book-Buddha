@@ -31,6 +31,7 @@ export function buildReportExportQuery(def: ReportDef, params: ReportParams, com
   if (def.filters.customer && params.customerId !== null) q["customerId"] = params.customerId;
   if (def.filters.supplier && params.supplierId !== null) q["supplierId"] = params.supplierId;
   if (def.filters.item && params.itemId !== null) q["itemId"] = params.itemId;
+  if (def.filters.status === true && params.status !== undefined) q["status"] = params.status;
   if (def.control === "asAt") {
     // Current stock and low stock are "as of now": their datasets take no date at all.
     if (params.asAtDate !== "" && !NO_DATE_DATASETS.has(def.exportDataset ?? "")) q["asAtDate"] = params.asAtDate;

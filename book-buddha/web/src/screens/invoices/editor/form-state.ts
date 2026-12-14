@@ -1,4 +1,5 @@
 import { formatRupees, parseRupees } from "../../../lib/format.js";
+import { settlementErrors, settlementRowsFrom, usableSettlements, type SettlementBody, type SettlementRow } from "./settlements.js";
 
 export type TaxType = "NONE" | "CGST_SGST" | "IGST";
 export type TermsKey = "RECEIPT" | "NET15" | "NET30" | "NET45" | "CUSTOM";
@@ -27,6 +28,12 @@ export interface LineState {
   rate: string;
   /** Percent as typed; blank = the document rate. */
   gst: string;
+  /** Subscription lines only: copies per issue as typed. */
+  copies: string;
+  /** Subscription lines only: issues as typed; blank = let the server count them from the item's frequency. */
+  issues: string;
+  /** Subscription lines only: the server said this item has no frequency, so Issues must be typed. */
+  issuesRequired: boolean;
 }
 
 export interface FormState {
@@ -42,6 +49,12 @@ export interface FormState {
   /** Document GST rate as a percent, typed. */
   docRate: string;
   lines: LineState[];
+  /** "Previous subscription balance" rows (an invoice only; never on a quotation). */
+  settlements: SettlementRow[];
+  /** Subscription period switch, and the period it covers (ISO dates). */
+  subscription: boolean;
+  subFrom: string;
+  subTo: string;
   notes: string;
   discount: string;
   extra: string;
@@ -73,9 +86,13 @@ export interface InvoiceDetail {
   paymentMode?: string | null;
   paymentReference?: string | null;
   status: "DRAFT" | "FINALIZED" | "CANCELLED" | "QUOTATION";
+  subscriptionFrom?: string | null;
+  subscriptionTo?: string | null;
   /** Quotations only: the invoices made from it (the server's link both ways). */
   convertedInvoiceIds?: string[];
   convertedInvoiceId?: string;
+  /** Previous subscription balances the draft carries (absent when none). */
+  subscriptionSettlements?: SettlementBody[];
   lines: Array<{
     id?: string;
     itemId?: string | null;
@@ -83,6 +100,8 @@ export interface InvoiceDetail {
     quantity: number;
     unitPricePaise: number;
     taxRateBasisPoints?: number | null;
+    copiesPerIssue?: number | null;
+    issues?: number | null;
   }>;
 }
 
@@ -93,7 +112,7 @@ export function newLineKey(): string {
 }
 
 export function blankLine(): LineState {
-  return { key: newLineKey(), itemId: "", description: "", quantity: "1", rate: "", gst: "" };
+  return { key: newLineKey(), itemId: "", description: "", quantity: "1", rate: "", gst: "", copies: "1", issues: "", issuesRequired: false };
 }
 
 /** Whole days added to an ISO date (calendar arithmetic, no money). "" when the date is not valid. */
@@ -125,6 +144,10 @@ export function newForm(init: { businessId: string; customerId?: string; today: 
     taxType: "NONE",
     docRate: "",
     lines: [blankLine()],
+    settlements: [],
+    subscription: false,
+    subFrom: "",
+    subTo: "",
     notes: "",
     discount: "",
     extra: "",
@@ -167,7 +190,14 @@ export function formFromInvoice(inv: InvoiceDetail): FormState {
       quantity: String(l.quantity),
       rate: formatRupees(l.unitPricePaise),
       gst: bpToPercent(l.taxRateBasisPoints),
+      copies: l.copiesPerIssue ? String(l.copiesPerIssue) : "1",
+      issues: l.issues ? String(l.issues) : "",
+      issuesRequired: false,
     })),
+    settlements: settlementRowsFrom(inv.subscriptionSettlements),
+    subscription: Boolean(inv.subscriptionFrom),
+    subFrom: inv.subscriptionFrom ? inv.subscriptionFrom.slice(0, 10) : "",
+    subTo: inv.subscriptionTo ? inv.subscriptionTo.slice(0, 10) : "",
     notes: inv.notes ?? "",
     discount: paiseText(inv.discountPaise),
     extra: paiseText(inv.extraChargePaise),
@@ -181,9 +211,13 @@ export function formFromInvoice(inv: InvoiceDetail): FormState {
 export interface LineBody {
   itemId?: string;
   description: string;
-  quantity: number;
-  unitPricePaise: number;
+  /** Left out on a subscription line: the server works it out (copies x issues). */
+  quantity?: number;
+  /** Left out on a subscription line only when no rate is typed: the server uses the item's dated price. */
+  unitPricePaise?: number;
   taxRateBasisPoints?: number;
+  copiesPerIssue?: number;
+  issues?: number;
 }
 
 export interface InvoiceBody {
@@ -207,6 +241,9 @@ export interface InvoiceBody {
   taxType: TaxType;
   taxRateBasisPoints: number;
   lines: LineBody[];
+  subscriptionFrom?: string;
+  subscriptionTo?: string;
+  subscriptionSettlements?: SettlementBody[];
 }
 
 /** Typed percent -> basis points (0 to 10000), or null if not a valid percent. Text arithmetic only. */
@@ -218,7 +255,8 @@ export function percentToBp(text: string): number | null {
 const WHOLE = /^\d+$/;
 
 /** One line -> its request part, or null when something in it is not usable yet. */
-function lineBody(l: LineState): LineBody | null {
+function lineBody(l: LineState, subscription: boolean): LineBody | null {
+  if (subscription) return subscriptionLineBody(l);
   const description = l.description.trim();
   const qty = l.quantity.trim();
   const price = parseRupees(l.rate);
@@ -230,6 +268,20 @@ function lineBody(l: LineState): LineBody | null {
     if (bp === null) return null;
     out.taxRateBasisPoints = bp;
   }
+  return out;
+}
+
+/** A subscription line: the magazine, copies per issue, issues and rate. Quantity and amount are the server's. */
+function subscriptionLineBody(l: LineState): LineBody | null {
+  const copies = l.copies.trim();
+  const issues = l.issues.trim();
+  const price = l.rate.trim() === "" ? undefined : parseRupees(l.rate);
+  if (l.itemId === "" || !WHOLE.test(copies) || Number(copies) < 1 || price === null) return null;
+  if (issues !== "" && (!WHOLE.test(issues) || Number(issues) < 1)) return null;
+  if (issues === "" && l.issuesRequired) return null;
+  const out: LineBody = { itemId: l.itemId, description: l.description.trim() || "Subscription", copiesPerIssue: Number(copies) };
+  if (issues !== "") out.issues = Number(issues);
+  if (price !== undefined) out.unitPricePaise = price;
   return out;
 }
 
@@ -262,12 +314,28 @@ function headerBody(f: FormState, o: BuildOptions, discount: number, extra: numb
     if (f.buyerName.trim() !== "") body.buyerName = f.buyerName.trim();
     if (f.buyerContact.trim() !== "") body.buyerContact = f.buyerContact.trim();
   }
+  const settlements = o.status === "QUOTATION" ? [] : usableSettlements(f.settlements, "invoice");
+  if (settlements.length > 0) body.subscriptionSettlements = settlements;
   if (f.invoiceDate !== "") body.invoiceDate = f.invoiceDate;
   if (f.dueDate !== "") body.dueDate = f.dueDate;
   if (f.notes.trim() !== "") body.notes = f.notes;
+  if (f.subscription) {
+    // A subscription invoice carries no discount, extra charge or tax.
+    body.discountPaise = 0;
+    body.extraChargePaise = 0;
+    body.taxType = "NONE";
+    body.taxRateBasisPoints = 0;
+    body.subscriptionFrom = f.subFrom;
+    body.subscriptionTo = f.subTo;
+  }
   const label = TERMS.find((t) => t.key === f.terms)?.label;
   if (label !== undefined) body.paymentTerms = label;
   return body;
+}
+
+/** A line the person has not touched. With a previous-balance row on the document it is simply left out. */
+function untouched(l: LineState): boolean {
+  return l.itemId === "" && l.description.trim() === "" && l.rate.trim() === "" && l.issues.trim() === "" && l.gst.trim() === "" && l.quantity.trim() === "1" && l.copies.trim() === "1";
 }
 
 /** Errors keyed by the id of the field they belong to, in top-to-bottom order of the screen. */
@@ -280,15 +348,36 @@ export function validate(f: FormState, o: BuildOptions): { body: InvoiceBody } |
   if (f.dueDate !== "" && f.invoiceDate !== "" && f.dueDate < f.invoiceDate) {
     errors["inv-due"] = "The due date cannot be before the invoice date.";
   }
+  const sub = f.subscription;
+  if (sub) {
+    if (f.subFrom === "") errors["inv-sub-from"] = "Enter the date the subscription starts.";
+    if (f.subTo === "") errors["inv-sub-to"] = "Enter the date the subscription ends.";
+    else if (f.subFrom !== "" && f.subTo < f.subFrom) errors["inv-sub-to"] = "The end date cannot be before the start date.";
+  }
   let rate = 0;
-  if (f.taxType !== "NONE") {
+  if (!sub && f.taxType !== "NONE") {
     const bp = f.docRate.trim() === "" ? 0 : percentToBp(f.docRate);
     if (bp === null) errors["inv-tax-rate"] = "Enter a GST rate between 0 and 100, like 18.";
     else rate = bp;
   }
   const lines: LineBody[] = [];
+  const settling = o.status !== "QUOTATION" && f.settlements.length > 0;
+  if (settling) Object.assign(errors, settlementErrors(f.settlements, "invoice"));
   for (const l of f.lines) {
     const id = `line-${l.key}`;
+    if (settling && untouched(l)) continue;
+    if (sub) {
+      if (l.itemId === "") errors[`${id}-item`] = "Choose a magazine.";
+      if (!WHOLE.test(l.copies.trim()) || Number(l.copies) < 1) errors[`${id}-copies`] = "Enter 1 or more.";
+      const issues = l.issues.trim();
+      if (issues === "" ? l.issuesRequired : !WHOLE.test(issues) || Number(issues) < 1) {
+        errors[`${id}-issues`] = issues === "" ? "Enter how many issues this subscription covers." : "Enter 1 or more.";
+      }
+      if (l.rate.trim() !== "" && parseRupees(l.rate) === null) errors[`${id}-rate`] = "Enter a price, like 250.";
+      const sb = lineBody(l, true);
+      if (sb !== null) lines.push(sb);
+      continue;
+    }
     if (l.description.trim() === "") errors[`${id}-description`] = "Enter a description.";
     if (!WHOLE.test(l.quantity.trim()) || Number(l.quantity) < 1) errors[`${id}-quantity`] = "Enter 1 or more.";
     if (parseRupees(l.rate) === null) errors[`${id}-rate`] = "Enter a price, like 250.";
@@ -297,12 +386,12 @@ export function validate(f: FormState, o: BuildOptions): { body: InvoiceBody } |
       if (bp === null) errors[`${id}-gst`] = "Enter 0 to 100.";
       else if (bp > 0 && f.taxType === "NONE") errors[`${id}-gst`] = "Pick a GST type above.";
     }
-    const lb = lineBody(l);
+    const lb = lineBody(l, false);
     if (lb !== null) lines.push(lb);
   }
-  const discount = f.discount.trim() === "" ? 0 : parseRupees(f.discount);
+  const discount = sub || f.discount.trim() === "" ? 0 : parseRupees(f.discount);
   if (discount === null) errors["inv-discount"] = "Enter rupees, like 150 or 150.50.";
-  const extra = f.extra.trim() === "" ? 0 : parseRupees(f.extra);
+  const extra = sub || f.extra.trim() === "" ? 0 : parseRupees(f.extra);
   if (extra === null) errors["inv-extra"] = "Enter rupees, like 150 or 150.50.";
   if (o.withPayment && f.payNow && f.paymentReference.trim().length > 100) {
     errors["inv-pay-reference"] = "Keep the reference to 100 characters or fewer.";
@@ -317,19 +406,22 @@ export function validate(f: FormState, o: BuildOptions): { body: InvoiceBody } |
  */
 export function previewBody(f: FormState, o: BuildOptions): { body: InvoiceBody; keys: string[] } | null {
   if (f.businessId === "" || f.customerId === "") return null;
+  if (f.subscription && (f.subFrom === "" || f.subTo === "" || f.subTo < f.subFrom)) return null;
   const lines: LineBody[] = [];
   const keys: string[] = [];
   for (const l of f.lines) {
-    const lb = lineBody(l);
+    const lb = lineBody(l, f.subscription);
     if (lb !== null) {
       lines.push(lb);
       keys.push(l.key);
     }
   }
-  if (lines.length === 0) return null;
-  const discount = f.discount.trim() === "" ? 0 : parseRupees(f.discount);
-  const extra = f.extra.trim() === "" ? 0 : parseRupees(f.extra);
-  const rate = f.taxType === "NONE" || f.docRate.trim() === "" ? 0 : percentToBp(f.docRate);
+  // A document may carry only previous-balance rows; the server refuses one with neither.
+  if (lines.length === 0 && (o.status === "QUOTATION" || usableSettlements(f.settlements, "invoice").length === 0)) return null;
+  const plain = f.subscription;
+  const discount = plain || f.discount.trim() === "" ? 0 : parseRupees(f.discount);
+  const extra = plain || f.extra.trim() === "" ? 0 : parseRupees(f.extra);
+  const rate = plain || f.taxType === "NONE" || f.docRate.trim() === "" ? 0 : percentToBp(f.docRate);
   if (discount === null || extra === null || rate === null) return null;
   return { body: headerBody(f, o, discount, extra, rate, lines), keys };
 }

@@ -2,6 +2,7 @@ import type { ReactElement } from "react";
 import { MoneyText } from "@/components/ui/money-text";
 import { formatDateShort } from "../../../lib/date-entry.js";
 import type { InvoiceDetail } from "./api.js";
+import { settlementLabel } from "./settlement-label.js";
 import "./invoice-print.css";
 
 const percent = (basisPoints: number): string => String(basisPoints / 100);
@@ -50,6 +51,9 @@ export function InvoiceDocument(props: {
         <dl className="m-0 flex flex-wrap gap-ds-6">
           <Fact label="Invoice date">{formatDateShort(inv.invoiceDate) || "—"}</Fact>
           <Fact label="Due date">{formatDateShort(inv.dueDate) || "—"}</Fact>
+          {inv.subscriptionFrom && inv.subscriptionTo ? (
+            <Fact label="Subscription period">{`${formatDateShort(inv.subscriptionFrom)} to ${formatDateShort(inv.subscriptionTo)}`}</Fact>
+          ) : null}
           {inv.paymentTerms ? <Fact label="Terms">{inv.paymentTerms}</Fact> : null}
         </dl>
       </header>
@@ -83,6 +87,14 @@ export function InvoiceDocument(props: {
               <td className="pr-ds-2 text-right tabular-nums">{percent(line.taxRateBasisPoints ?? inv.taxRateBasisPoints)}</td>
               <td className="text-right">
                 <MoneyText paise={t?.lines[i]?.amountPaise} />
+              </td>
+            </tr>
+          ))}
+          {(inv.subscriptionSettlements ?? []).map((s, i) => (
+            <tr key={`s${s.invoiceLineId}-${i}`} className="h-9 border-b border-border">
+              <td colSpan={5} className="pr-ds-2">{settlementLabel(s)}</td>
+              <td className="text-right">
+                <MoneyText paise={s.amountPaise} />
               </td>
             </tr>
           ))}
@@ -130,6 +142,7 @@ export function InvoiceDocument(props: {
                 }
                 return [];
               })}
+              {t.subscriptionSettlementsPaise !== undefined && <Row label="Previous subscription balance" paise={t.subscriptionSettlementsPaise} />}
               <Row label="Round off" paise={t.roundOffPaise} />
               <Row label="Total" paise={t.totalPaise} strong />
               <Row label="Paid" paise={inv.paidPaise} />

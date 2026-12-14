@@ -1,0 +1,39 @@
+/* Print for the challan view page only: the :has() on the page's own marker keeps every other screen's printing untouched.
+   The challan is a delivery note: it carries copies, never rupees. */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
+  body:has(.challan-view-page) {
+    background: #fff;
+  }
+  body:has(.challan-view-page) * {
+    visibility: hidden !important;
+    box-shadow: none !important;
+  }
+  body:has(.challan-view-page) aside,
+  body:has(.challan-view-page) nav,
+  body:has(.challan-view-page) [data-print="hide"] {
+    display: none !important;
+  }
+  .challan-view-page .challan-print-doc,
+  .challan-view-page .challan-print-doc * {
+    visibility: visible !important;
+  }
+  .challan-view-page .challan-print-doc {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    background: #fff;
+    color: #000;
+  }
+  .challan-view-page .challan-print-doc tr {
+    break-inside: avoid;
+  }
+}

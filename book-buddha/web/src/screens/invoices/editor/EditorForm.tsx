@@ -22,6 +22,11 @@ import { LineItemsGrid } from "./LineItemsGrid.js";
 import { PartyPicker } from "./PartyPicker.js";
 import { projectKeys } from "../../projects/api.js";
 import { PaymentBlock } from "./PaymentBlock.js";
+import { SettlementSection } from "./SettlementSection.js";
+import { newSettlementRow, useSubscriptionLines, type SettlementRow } from "./settlements.js";
+import { SubscriptionLinesGrid } from "./SubscriptionLinesGrid.js";
+import { SubscriptionPeriod } from "./SubscriptionPeriod.js";
+import { useSubscriptionPrefill } from "./subscription-prefill.js";
 import { submitDocument, type Outcome, type Target } from "./submit.js";
 import { TermsSelect } from "./TermsSelect.js";
 import { TotalsPanel } from "./TotalsPanel.js";
@@ -73,7 +78,14 @@ export function EditorForm(props: {
   const modes = usePaymentModes(companyId).data ?? [];
   const businesses = useBusinessesQuery(companyId).data ?? [];
 
-  const patch = (p: Partial<FormState>): void => setForm((f) => ({ ...f, ...p }));
+  // Balance rows belong to one customer and one business: a different one starts them afresh.
+  const patch = (p: Partial<FormState>): void =>
+    setForm((f) => ({ ...f, ...p, ...((p.customerId !== undefined && p.customerId !== f.customerId) || (p.businessId !== undefined && p.businessId !== f.businessId) ? { settlements: [] } : {}) }));
+  const patchSettlement = (key: string, p: Partial<SettlementRow>): void =>
+    setForm((f) => ({ ...f, settlements: f.settlements.map((r) => (r.key === key ? { ...r, ...p } : r)) }));
+  const subscriptionLines = useSubscriptionLines(quotation ? "" : form.customerId, form.businessId);
+  // An invoice never settles its own subscription lines (the server refuses them).
+  const settleOptions = (subscriptionLines.data ?? []).filter((o) => o.invoiceId !== props.existing?.id);
   const patchLine = (key: string, p: Partial<LineState>): void =>
     setForm((f) => ({ ...f, lines: f.lines.map((l) => (l.key === key ? { ...l, ...p } : l)) }));
 
@@ -97,6 +109,23 @@ export function EditorForm(props: {
     pickProject(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projects]);
+
+  useSubscriptionPrefill(form, patchLine);
+  const subscription = form.subscription;
+  function toggleSubscription(on: boolean): void {
+    // A subscription invoice carries no tax, discount or extra charge.
+    // Switching on clears Rate and Issues on lines that already have an item, so the server's defaults refill them
+    // (a normal line's selling price must never go out as a subscription rate). Switching off resets Qty and Rate.
+    setForm((f) => ({
+      ...f,
+      subscription: on,
+      ...(on ? { taxType: "NONE" as const, docRate: "", discount: "", extra: "" } : {}),
+      lines: f.lines.map((l) => (on
+        ? (l.itemId === "" ? l : { ...l, rate: "", issues: "", issuesRequired: false })
+        : { ...l, quantity: "1", rate: "" })),
+    }));
+    setTaxNote(false);
+  }
 
   function setTerms(key: TermsKey): void {
     const due = dueFor(key, form.invoiceDate);
@@ -220,6 +249,7 @@ export function EditorForm(props: {
           id="inv-due" label="Due date" value={form.dueDate} today={today} min={form.invoiceDate || undefined}
           error={errors["inv-due"]} onChange={(iso) => iso !== form.dueDate && patch({ dueDate: iso, terms: "CUSTOM" })}
         />
+ {!subscription && (
         <div className="flex w-[200px] flex-col gap-1">
           <label htmlFor="inv-tax-type" className="text-small text-text-muted">GST</label>
           <Select id="inv-tax-type" value={form.taxType} onChange={(e) => { setTaxNote(false); patch({ taxType: e.target.value as TaxType }); }}>
@@ -227,7 +257,8 @@ export function EditorForm(props: {
           </Select>
           {taxNote && <p className="text-small text-text-muted">Tax type set from the item's GST rate. Change it if the customer is in another state.</p>}
         </div>
-        {form.taxType !== "NONE" && (
+        )}
+        {!subscription && form.taxType !== "NONE" && (
           <div className="flex w-[130px] flex-col gap-1">
             <label htmlFor="inv-tax-rate" className="text-small text-text-muted">Default GST %</label>
             <Input id="inv-tax-rate" inputMode="decimal" className="text-right tabular-nums" value={form.docRate}
@@ -237,6 +268,10 @@ export function EditorForm(props: {
           </div>
         )}
       </div>
+      <SubscriptionPeriod
+        on={subscription} from={form.subFrom} to={form.subTo} today={today} errors={errors}
+        onToggle={toggleSubscription} onFrom={(iso) => patch({ subFrom: iso })} onTo={(iso) => patch({ subTo: iso })}
+      />
       {lockedToProject && (
         <div className="flex flex-wrap gap-ds-4">
           <div className="flex w-[240px] flex-col gap-1">
@@ -250,6 +285,13 @@ export function EditorForm(props: {
         </div>
       )}
 
+      {subscription ? (
+        <SubscriptionLinesGrid
+          lines={form.lines} items={items} errors={errors} amounts={amounts} dimmed={loading}
+          onChange={patchLine} onAdd={addLine}
+          onRemove={(key) => setForm((f) => ({ ...f, lines: f.lines.filter((l) => l.key !== key) }))}
+        />
+      ) : (
       <LineItemsGrid
         lines={form.lines} items={items} errors={errors} amounts={amounts} dimmed={loading} allowNewItem
         onChange={patchLine} onAdd={addLine}
@@ -262,6 +304,17 @@ export function EditorForm(props: {
         }}
         onRemove={(key) => setForm((f) => ({ ...f, lines: f.lines.filter((l) => l.key !== key) }))}
       />
+      )}
+
+      {!quotation && form.customerId !== "" && (
+        <SettlementSection
+          mode="invoice" rows={form.settlements} options={settleOptions} loaded={subscriptionLines.isSuccess}
+          customerName={customers.find((c) => c.id === form.customerId)?.name ?? "—"} errors={errors}
+          onAdd={() => setForm((f) => ({ ...f, settlements: [...f.settlements, newSettlementRow()] }))}
+          onChange={patchSettlement}
+          onRemove={(key) => setForm((f) => ({ ...f, settlements: f.settlements.filter((r) => r.key !== key) }))}
+        />
+      )}
 
       <div className="grid items-start gap-ds-6 lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
         <div className="flex flex-col gap-ds-4">
@@ -269,14 +322,17 @@ export function EditorForm(props: {
             <label htmlFor="inv-notes" className="text-small text-text-muted">Notes (printed on the {quotation ? "quotation" : "invoice"})</label>
             <Textarea id="inv-notes" rows={3} value={form.notes} onChange={(e) => patch({ notes: e.target.value })} />
           </div>
-          <div className="flex flex-wrap gap-ds-4">
-            <AmountBox id="inv-discount" label="Discount (₹)" value={form.discount} error={errors["inv-discount"]} onChange={(v) => patch({ discount: v })} />
-            <AmountBox id="inv-extra" label="Extra charge (₹)" value={form.extra} error={errors["inv-extra"]} onChange={(v) => patch({ extra: v })} />
-          </div>
+          {!subscription && (
+            <div className="flex flex-wrap gap-ds-4">
+              <AmountBox id="inv-discount" label="Discount (₹)" value={form.discount} error={errors["inv-discount"]} onChange={(v) => patch({ discount: v })} />
+              <AmountBox id="inv-extra" label="Extra charge (₹)" value={form.extra} error={errors["inv-extra"]} onChange={(v) => patch({ extra: v })} />
+            </div>
+          )}
           {!quotation && <PaymentBlock form={form} patch={patch} banks={banks} modes={modes} error={errors["inv-pay-reference"]} />}
         </div>
         <TotalsPanel
-          totals={preview.data} loading={loading} state={totalsState}
+          totals={preview.data} loading={loading} state={totalsState} hideRoundOff={subscription}
+          {...(subscription ? { idleText: "Choose a customer, the period and a magazine to see the total." } : {})}
           message={previewError?.message}
         />
       </div>

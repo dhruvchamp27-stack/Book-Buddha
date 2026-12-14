@@ -51,7 +51,7 @@ const GROUPS: Group[] = [
       { label: "Invoices", to: "/invoices", icon: <InvoicesIcon motion="draw" /> },
       { label: "Quotations", to: "/quotations", icon: <QuotationsIcon motion="quote" /> },
       { label: "Credit notes", to: "/credit-notes", icon: <CreditNotesIcon motion="draw" /> },
-      { label: "Challans", icon: <ChallansIcon motion="lorry" /> },
+      { label: "Challans", to: "/challans", icon: <ChallansIcon motion="lorry" /> },
       { label: "Recurring", to: "/recurring", icon: <RecurringIcon motion="turn" /> },
       { label: "Payments", to: "/payments", icon: <PaymentsIcon motion="lift" /> },
     ],

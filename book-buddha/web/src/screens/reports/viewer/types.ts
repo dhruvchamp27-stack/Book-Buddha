@@ -4,6 +4,10 @@ import type { ColumnsOptions } from "./choices.js";
 
 export type Basis = "CASH" | "ACCRUAL";
 
+/** Subscription reconciliation only: which lines show (the server's status filter). */
+export type SubscriptionStatus = "OPEN" | "SETTLED" | "ALL";
+export const SUBSCRIPTION_STATUSES: readonly SubscriptionStatus[] = ["OPEN", "SETTLED", "ALL"];
+
 /** What the control bar has chosen. Dates are ISO; "" / null = not set. */
 export interface ReportParams {
   fromDate: string;
@@ -16,6 +20,8 @@ export interface ReportParams {
   supplierId: string | null;
   itemId: string | null;
   basis: Basis;
+  /** Only for a report whose catalogue entry has the status filter. */
+  status?: SubscriptionStatus;
   /** Hide rows whose figure is 0 (display only). */
   nonZeroOnly: boolean;
   /** Statements only (P&L, Balance Sheet, Trial Balance): the columns / compare / % / filter choices. Missing = plain report. */

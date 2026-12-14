@@ -20,6 +20,8 @@ export function item(over: Partial<ItemRow> & Pick<ItemRow, "id" | "name">): Ite
     defaultTaxRateBasisPoints: null,
     barcode: null,
     active: true,
+    issueFrequency: null,
+    currentPricePaise: null,
     ...over,
   };
 }
@@ -43,10 +45,14 @@ export interface FakeItems {
   storeBarcode: (sent: string) => string;
   /** Refusal for a write, keyed "METHOD /path". */
   refuse: Record<string, { status: number; body: Record<string, unknown> }>;
+  /** Dated prices per item id (any order; GET sorts newest first). */
+  prices: Record<string, Array<{ id: string; pricePaise: number; effectiveFrom: string }>>;
+  /** What POST /items/:id/prices answers as frozenChallans. */
+  frozenChallans: number;
 }
 
 export function newFake(rows: ItemRow[] = []): FakeItems {
-  return { rows, stock: [], low: [], calls: [], failList: false, warnings: [], storeBarcode: (s) => s, refuse: {} };
+  return { rows, stock: [], low: [], calls: [], failList: false, warnings: [], storeBarcode: (s) => s, refuse: {}, prices: {}, frozenChallans: 0 };
 }
 
 function json(body: unknown, status = 200): Response {
@@ -68,6 +74,12 @@ export function installFake(fake: FakeItems): void {
         if (path === "/items") return fake.failList ? json({ message: "boom" }, 500) : json(fake.rows);
         if (path === "/inventory/stock") return json(fake.stock);
         if (path === "/reports/low-stock") return json(fake.low);
+        if (path === "/settings/today") return json({ today: "2026-12-14", source: "system" });
+        const priceList = /^\/items\/([^/]+)\/prices$/.exec(path);
+        if (priceList !== null) {
+          const rows = [...(fake.prices[priceList[1] ?? ""] ?? [])];
+          return json(rows.sort((a, b) => b.effectiveFrom.localeCompare(a.effectiveFrom)));
+        }
         if (path === "/items/duplicates") {
           const code = url.searchParams.get("barcode") ?? "";
           const exclude = url.searchParams.get("excludeItemId");
@@ -92,6 +104,19 @@ export function installFake(fake: FakeItems): void {
           }),
         );
         return json(withWarnings({ id: "new1" }), 201);
+      }
+      const priceAdd = /^\/items\/([^/]+)\/prices$/.exec(path);
+      if (method === "POST" && priceAdd !== null && body !== undefined) {
+        const id = priceAdd[1] ?? "";
+        const created = { id: `p${(fake.prices[id]?.length ?? 0) + 1}`, pricePaise: Number(body.pricePaise), effectiveFrom: String(body.effectiveFrom) };
+        fake.prices[id] = [...(fake.prices[id] ?? []), created];
+        return json({ id: created.id, frozenChallans: fake.frozenChallans }, 201);
+      }
+      const priceDel = /^\/items\/([^/]+)\/prices\/([^/]+)$/.exec(path);
+      if (method === "DELETE" && priceDel !== null) {
+        const id = priceDel[1] ?? "";
+        fake.prices[id] = (fake.prices[id] ?? []).filter((p) => p.id !== priceDel[2]);
+        return json({ ok: true });
       }
       const patch = /^\/items\/([^/]+)$/.exec(path);
       if (method === "PATCH" && patch !== null && body !== undefined) {

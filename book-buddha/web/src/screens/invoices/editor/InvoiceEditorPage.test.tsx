@@ -27,6 +27,14 @@ interface Fake {
   previewStatus: number;
   finalize: Array<{ status: number; body: Record<string, unknown> }>;
   invoices: Record<string, Record<string, unknown>>;
+  /** GET /subscription-line-defaults answers by item id. */
+  defaults: Record<string, { frequency: string | null; issues: number | null; ratePaise: number }>;
+  /** When set, the defaults route waits for it before answering. */
+  holdDefaults?: Promise<void> | undefined;
+  /** GET /subscription-lines answers (the open subscription lines of the customer). */
+  subLines: Array<Record<string, unknown>>;
+  /** When set, GET /businesses answers with these. */
+  businesses?: Array<Record<string, unknown>>;
 }
 let fake: Fake;
 // Lists the fake serves; "+ New customer" and "+ New item" add to them, like the real server.
@@ -40,9 +48,21 @@ const TOTALS = {
   taxPaise: 36000, preRoundTotalPaise: 236000, roundOffPaise: 0, totalPaise: 236000, lines: [{ amountPaise: 200000 }],
 };
 
+// Deliberately not copies x issues x rate: the page must show the server's figures.
+const SUB_TOTALS = {
+  subtotalPaise: 123400, discountPaise: 0, extraChargePaise: 0, taxablePaise: 123400, taxType: "NONE",
+  groups: [], taxPaise: 0, preRoundTotalPaise: 123400, roundOffPaise: 0, totalPaise: 123400, lines: [{ amountPaise: 123400 }],
+};
+
+// Only a previous subscription balance: the figures are the server's, deliberately not the sum of what was typed.
+const SETTLE_TOTALS = {
+  subtotalPaise: 0, discountPaise: 0, extraChargePaise: 0, taxablePaise: 0, taxType: "NONE", groups: [], taxPaise: 0,
+  preRoundTotalPaise: 777700, subscriptionSettlementsPaise: 777700, roundOffPaise: 0, totalPaise: 777700, lines: [],
+};
+
 beforeEach(() => {
   localStorage.clear();
-  fake = { calls: [], stored: undefined, previewStatus: 200, finalize: [], invoices: {} };
+  fake = { calls: [], stored: undefined, previewStatus: 200, finalize: [], invoices: {}, defaults: {}, subLines: [] };
   customerList = [
     { id: "c1", name: "Raman", active: true }, { id: "c2", name: "Sunrise School", active: true }, { id: "c3", name: "Old Co", active: false },
   ];
@@ -54,8 +74,9 @@ beforeEach(() => {
     const body = init?.body === undefined ? undefined : (JSON.parse(String(init.body)) as Record<string, unknown>);
     fake.calls.push({ method, path: path + url.search, body });
     if (method === "GET") {
+      if (path === "/subscription-line-defaults" && fake.holdDefaults !== undefined) await fake.holdDefaults;
       if (path === "/companies") return json([{ id: "co1", name: "Lotus Books", accountingBasis: "ACCRUAL" }]);
-      if (path === "/businesses") return json([{ id: "b1", companyId: "co1", name: "Lotus Books" }]);
+      if (path === "/businesses") return json(fake.businesses ?? [{ id: "b1", companyId: "co1", name: "Lotus Books" }]);
       if (path === "/settings/today") return json({ today: "2025-10-22", source: "setting" });
       if (path === "/customers/duplicates") return json([]);
       if (path === "/customers") return json(customerList);
@@ -63,6 +84,11 @@ beforeEach(() => {
       if (path === "/items") return json(itemList);
       if (path === "/bank-accounts") return json({ bankAccounts: [{ code: "BANK", name: "Bank", type: "ASSET", active: true }] });
       if (path === "/payment-modes") return json({ paymentModes: [{ code: "UPI", label: "UPI", active: true }] });
+      if (path === "/subscription-lines") return json(fake.subLines);
+      if (path === "/subscription-line-defaults") {
+        const d = fake.defaults[url.searchParams.get("itemId") ?? ""];
+        return d === undefined ? json({ error: "none" }, 400) : json(d);
+      }
       const m = /^\/invoices\/([^/]+)$/.exec(path);
       if (m !== null) {
         const inv = fake.invoices[m[1]!] ?? (m[1] === "i1" || m[1] === "q1" ? fake.stored : undefined);
@@ -81,7 +107,11 @@ beforeEach(() => {
       });
       return json({ id: "it9" }, 201);
     }
-    if (path === "/invoices/preview") return fake.previewStatus === 200 ? json(TOTALS) : json({ error: "gone" }, fake.previewStatus);
+    if (path === "/invoices/preview") {
+      if (Array.isArray(body?.subscriptionSettlements) && (body!.lines as unknown[]).length === 0) return json(SETTLE_TOTALS);
+      if (body?.subscriptionFrom !== undefined) return json(SUB_TOTALS);
+      return fake.previewStatus === 200 ? json(TOTALS) : json({ error: "gone" }, fake.previewStatus);
+    }
     if (method === "POST" && path === "/invoices") {
       fake.stored = { ...body, id: String(body?.id ?? "i1"), number: "INV-001/25-26", roundOffPaise: 0, beforeOpening: false };
       return json({ id: "i1", number: "INV-001/25-26" }, 201);
@@ -404,5 +434,334 @@ describe("Invoice editor", () => {
     expect((screen.getByLabelText("Item, line 1") as HTMLSelectElement).value).toBe("it1");
     await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Item, line 1")));
     expect(fake.calls.some((c) => c.method === "POST" && c.path === "/items")).toBe(false);
+  });
+});
+
+describe("Invoice editor: subscription period", () => {
+  const MAG = { id: "it2", name: "Wisdom Monthly", description: null, sellingPricePaise: 1000, defaultTaxRateBasisPoints: null, issueFrequency: "MONTHLY", active: true };
+  const NOFREQ = { id: "it3", name: "Annual Digest", description: null, sellingPricePaise: 5000, defaultTaxRateBasisPoints: null, issueFrequency: null, active: true };
+
+  beforeEach(() => {
+    itemList.push(MAG, NOFREQ);
+    fake.defaults = {
+      it2: { frequency: "MONTHLY", issues: 12, ratePaise: 12000 },
+      it3: { frequency: null, issues: null, ratePaise: 5000 },
+    };
+  });
+
+  async function subscriptionOn(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(screen.getByRole("switch", { name: "Subscription period" }));
+    const from = screen.getByLabelText("From");
+    await user.type(from, "010426");
+    await user.tab();
+    const to = screen.getByLabelText("To");
+    await user.type(to, "310327");
+    await user.tab();
+  }
+
+  it("the switch shows From and To, the subscription columns, and hides discount, extra charge and GST", async () => {
+    const { user } = await ready();
+    expect(screen.queryByLabelText("From")).toBeNull();
+    expect(screen.getByLabelText("Discount (₹)")).toBeTruthy();
+    await user.click(screen.getByRole("switch", { name: "Subscription period" }));
+    expect(screen.getByLabelText("From")).toBeTruthy();
+    expect(screen.getByLabelText("To")).toBeTruthy();
+    expect(screen.getByLabelText("Magazine, line 1")).toBeTruthy();
+    expect(screen.getByLabelText("Copies per issue, line 1")).toBeTruthy();
+    expect(screen.getByLabelText("Issues, line 1")).toBeTruthy();
+    expect(screen.getByLabelText("Rate, line 1")).toBeTruthy();
+    expect(screen.queryByLabelText("Quantity, line 1")).toBeNull();
+    expect(screen.queryByLabelText("Discount (₹)")).toBeNull();
+    expect(screen.queryByLabelText("Extra charge (₹)")).toBeNull();
+    expect(screen.queryByLabelText("GST")).toBeNull();
+  });
+
+  it("picking a magazine prefills Issues and Rate from the server defaults, both still editable", async () => {
+    const { user } = await ready();
+    await subscriptionOn(user);
+    await user.selectOptions(screen.getByLabelText("Magazine, line 1"), "it2");
+    await waitFor(() => expect((screen.getByLabelText("Issues, line 1") as HTMLInputElement).value).toBe("12"));
+    expect((screen.getByLabelText("Rate, line 1") as HTMLInputElement).value).toBe("120.00");
+    const asked = fake.calls.find((c) => c.path.startsWith("/subscription-line-defaults"))!;
+    expect(asked.path).toContain("itemId=it2");
+    expect(asked.path).toContain("from=2026-04-01");
+    expect(asked.path).toContain("to=2027-03-31");
+    await user.clear(screen.getByLabelText("Issues, line 1"));
+    await user.type(screen.getByLabelText("Issues, line 1"), "6");
+    expect((screen.getByLabelText("Issues, line 1") as HTMLInputElement).value).toBe("6");
+  });
+
+  it("changing the period asks for fresh defaults", async () => {
+    const { user } = await ready();
+    await subscriptionOn(user);
+    await user.selectOptions(screen.getByLabelText("Magazine, line 1"), "it2");
+    await waitFor(() => expect((screen.getByLabelText("Issues, line 1") as HTMLInputElement).value).toBe("12"));
+    fake.defaults.it2 = { frequency: "MONTHLY", issues: 6, ratePaise: 12000 };
+    const to = screen.getByLabelText("To");
+    await user.clear(to);
+    await user.type(to, "300926");
+    await user.tab();
+    await waitFor(() => expect((screen.getByLabelText("Issues, line 1") as HTMLInputElement).value).toBe("6"));
+  });
+
+  it("Save draft sends the period and the subscription lines, with no discount, charge or tax", async () => {
+    const { user } = await ready();
+    await user.selectOptions(screen.getByLabelText(/^Customer/), "c1");
+    await subscriptionOn(user);
+    await user.selectOptions(screen.getByLabelText("Magazine, line 1"), "it2");
+    await waitFor(() => expect((screen.getByLabelText("Issues, line 1") as HTMLInputElement).value).toBe("12"));
+    await user.clear(screen.getByLabelText("Copies per issue, line 1"));
+    await user.type(screen.getByLabelText("Copies per issue, line 1"), "2");
+    await user.click(screen.getByRole("button", { name: "Save draft" }));
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    const b = writes()[0]!.body!;
+    expect(b.subscriptionFrom).toBe("2026-04-01");
+    expect(b.subscriptionTo).toBe("2027-03-31");
+    expect(b.discountPaise).toBe(0);
+    expect(b.extraChargePaise).toBe(0);
+    expect(b.taxType).toBe("NONE");
+    expect(b.lines).toEqual([{ itemId: "it2", description: "Wisdom Monthly", copiesPerIssue: 2, issues: 12, unitPricePaise: 12000 }]);
+  });
+
+  it("the totals are the server's preview, with no Round off row", async () => {
+    const { user } = await ready();
+    await user.selectOptions(screen.getByLabelText(/^Customer/), "c1");
+    await subscriptionOn(user);
+    await user.selectOptions(screen.getByLabelText("Magazine, line 1"), "it2");
+    await waitFor(() => expect((screen.getByLabelText("Issues, line 1") as HTMLInputElement).value).toBe("12"));
+    const totals = await screen.findByRole("region", { name: "Totals" });
+    await waitFor(() => expect(within(totals).getByText("Total").parentElement!.textContent).toContain("1,234.00"));
+    expect(within(totals).queryByText("Round off")).toBeNull();
+    const preview = fake.calls.filter((c) => c.path === "/invoices/preview").at(-1)!;
+    expect(preview.body!.subscriptionFrom).toBe("2026-04-01");
+    expect((preview.body!.lines as Array<Record<string, unknown>>)[0]).toMatchObject({ copiesPerIssue: 1, issues: 12 });
+  });
+
+  it("a magazine with no frequency needs Issues typed in before saving", async () => {
+    const { user } = await ready();
+    await user.selectOptions(screen.getByLabelText(/^Customer/), "c1");
+    await subscriptionOn(user);
+    await user.selectOptions(screen.getByLabelText("Magazine, line 1"), "it3");
+    await waitFor(() => expect((screen.getByLabelText("Rate, line 1") as HTMLInputElement).value).toBe("50.00"));
+    expect((screen.getByLabelText("Issues, line 1") as HTMLInputElement).value).toBe("");
+    await user.click(screen.getByRole("button", { name: "Save draft" }));
+    expect(await screen.findByText("Enter how many issues this subscription covers.")).toBeTruthy();
+    expect(writes()).toHaveLength(0);
+  });
+
+  it("changing the magazine clears the old rate; if the defaults call fails, no old rate is sent", async () => {
+    const { user } = await ready();
+    await user.selectOptions(screen.getByLabelText(/^Customer/), "c1");
+    await user.selectOptions(screen.getByLabelText("Item, line 1"), "it1"); // a normal line: rate 450.00
+    await subscriptionOn(user);
+    expect((screen.getByLabelText("Rate, line 1") as HTMLInputElement).value).toBe(""); // cleared on switch-on
+    await user.selectOptions(screen.getByLabelText("Magazine, line 1"), "it2");
+    await waitFor(() => expect((screen.getByLabelText("Rate, line 1") as HTMLInputElement).value).toBe("120.00"));
+    delete fake.defaults.it3; // the defaults call now fails (400)
+    await user.selectOptions(screen.getByLabelText("Magazine, line 1"), "it3");
+    expect((screen.getByLabelText("Rate, line 1") as HTMLInputElement).value).toBe("");
+    await user.type(screen.getByLabelText("Issues, line 1"), "4");
+    await user.click(screen.getByRole("button", { name: "Save draft" }));
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    const line = (writes()[0]!.body!.lines as Array<Record<string, unknown>>)[0]!;
+    expect(line.itemId).toBe("it3");
+    expect("unitPricePaise" in line).toBe(false);
+  });
+
+  it("a slow defaults answer does not overwrite Issues or Rate typed while it was on its way", async () => {
+    let release!: () => void;
+    fake.holdDefaults = new Promise<void>((r) => { release = r; });
+    const { user } = await ready();
+    await subscriptionOn(user);
+    await user.selectOptions(screen.getByLabelText("Magazine, line 1"), "it2");
+    await user.type(screen.getByLabelText("Issues, line 1"), "5");
+    await user.type(screen.getByLabelText("Rate, line 1"), "99");
+    release();
+    await waitFor(() => expect(fake.calls.some((c) => c.path.startsWith("/subscription-line-defaults"))).toBe(true));
+    await new Promise((r) => setTimeout(r, 100));
+    expect((screen.getByLabelText("Issues, line 1") as HTMLInputElement).value).toBe("5");
+    expect((screen.getByLabelText("Rate, line 1") as HTMLInputElement).value).toBe("99");
+  });
+
+  it("turning the switch off resets Qty and Rate, and a late defaults answer is ignored", async () => {
+    let release!: () => void;
+    fake.holdDefaults = new Promise<void>((r) => { release = r; });
+    const { user } = await ready();
+    await subscriptionOn(user);
+    await user.selectOptions(screen.getByLabelText("Magazine, line 1"), "it2");
+    await user.click(screen.getByRole("switch", { name: "Subscription period" }));
+    release();
+    await new Promise((r) => setTimeout(r, 100));
+    expect((screen.getByLabelText("Quantity, line 1") as HTMLInputElement).value).toBe("1");
+    expect((screen.getByLabelText("Rate, line 1") as HTMLInputElement).value).toBe("");
+  });
+
+  it("a saved subscription draft opens with the switch on, its period and its lines", async () => {
+    fake.invoices["i7"] = {
+      id: "i7", number: "INV-007/25-26", businessId: "b1", customerId: "c1", invoiceDate: "2025-10-22", dueDate: "2025-10-22",
+      discountPaise: 0, extraChargePaise: 0, taxType: "NONE", taxRateBasisPoints: 0, paymentAccount: "RECEIVABLES", status: "DRAFT",
+      subscriptionFrom: "2026-04-01", subscriptionTo: "2027-03-31",
+      lines: [{ id: 1, itemId: "it2", description: "Wisdom Monthly", quantity: 24, unitPricePaise: 12000, copiesPerIssue: 2, issues: 12 }],
+    };
+    setup("/invoices/i7/edit");
+    expect(((await screen.findByRole("switch", { name: "Subscription period" })) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByLabelText("Copies per issue, line 1") as HTMLInputElement).value).toBe("2");
+    expect((screen.getByLabelText("Issues, line 1") as HTMLInputElement).value).toBe("12");
+    expect((screen.getByLabelText("Rate, line 1") as HTMLInputElement).value).toBe("120.00");
+    expect((screen.getByLabelText("From") as HTMLInputElement).value).toBe("01/04/26");
+  });
+});
+
+describe("Invoice editor: previous subscription balance", () => {
+  const LINES = [
+    { invoiceLineId: 11, invoiceId: "old1", invoiceNumber: "INV-050/25-26", itemId: "it2", itemName: "Wisdom Monthly", periodFrom: "2025-04-01", periodTo: "2026-03-31", toCollectOrPayBackPaise: -12000, balancePaise: 0 },
+    { invoiceLineId: 12, invoiceId: "old1", invoiceNumber: "INV-050/25-26", itemId: "it3", itemName: "Annual Digest", periodFrom: "2025-04-01", periodTo: "2026-03-31", toCollectOrPayBackPaise: 6000, balancePaise: 0 },
+    { invoiceLineId: 13, invoiceId: "i7", invoiceNumber: "INV-007/25-26", itemId: "it2", itemName: "Own Magazine", periodFrom: "2025-04-01", periodTo: "2026-03-31", toCollectOrPayBackPaise: -500, balancePaise: 0 },
+  ];
+  beforeEach(() => {
+    fake.subLines = LINES.slice(0, 2);
+  });
+
+  const section = () => screen.getByRole("region", { name: "Previous subscription balance" });
+  async function addRow(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(within(section()).getByRole("button", { name: "Add previous subscription balance" }));
+  }
+  async function pick(user: ReturnType<typeof userEvent.setup>, line: string, row = 1) {
+    const select = screen.getByLabelText(`Subscription line, row ${row}`);
+    await waitFor(() => expect(within(select).queryAllByText(/INV-050/, { exact: false }).length).toBeGreaterThan(0));
+    await user.selectOptions(select, line);
+  }
+
+  it("is shown only once a customer is picked, and not on a quotation", async () => {
+    const { user } = await ready();
+    expect(screen.queryByRole("region", { name: "Previous subscription balance" })).toBeNull();
+    await user.selectOptions(screen.getByLabelText(/^Customer/), "c1");
+    expect(await screen.findByRole("button", { name: "Add previous subscription balance" })).toBeTruthy();
+    cleanup();
+    await ready("/quotations/new");
+    await userEvent.setup().selectOptions(screen.getByLabelText(/^Customer/), "c1");
+    expect(screen.queryByRole("button", { name: "Add previous subscription balance" })).toBeNull();
+  });
+
+  it("lists the customer's open lines with the server's wording and prefills the collect sign", async () => {
+    const { user } = await ready();
+    await user.selectOptions(screen.getByLabelText(/^Customer/), "c1");
+    await addRow(user);
+    expect(fake.calls.some((c) => c.path.startsWith("/subscription-lines?") && c.path.includes("customerId=c1"))).toBe(true);
+    await pick(user, "11");
+    const select = screen.getByLabelText("Subscription line, row 1");
+    expect(within(select).getByText("Raman · INV-050/25-26 · Wisdom Monthly · ₹120.00 to collect")).toBeTruthy();
+    expect(within(select).getByText("Raman · INV-050/25-26 · Annual Digest · ₹60.00 to pay back")).toBeTruthy();
+    expect((screen.getByLabelText("Amount (₹), row 1") as HTMLInputElement).value).toBe("120.00");
+    await user.selectOptions(select, "12");
+    expect((screen.getByLabelText("Amount (₹), row 1") as HTMLInputElement).value).toBe("-60.00");
+  });
+
+  it("an invoice with only a balance row previews and saves, carrying subscriptionSettlements", async () => {
+    const { user } = await ready();
+    await user.selectOptions(screen.getByLabelText(/^Customer/), "c1");
+    await addRow(user);
+    await pick(user, "12");
+    const totals = await screen.findByRole("region", { name: "Totals" });
+    await waitFor(() => expect(within(totals).getByText("Total").parentElement!.textContent).toContain("7,777.00"));
+    const preview = fake.calls.filter((c) => c.path === "/invoices/preview").at(-1)!;
+    expect(preview.body!.subscriptionSettlements).toEqual([{ invoiceLineId: 12, amountPaise: -6000 }]);
+    expect(preview.body!.lines).toEqual([]);
+    await user.click(screen.getByRole("button", { name: "Save draft" }));
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    expect(writes()[0]!.body!.subscriptionSettlements).toEqual([{ invoiceLineId: 12, amountPaise: -6000 }]);
+    expect(writes()[0]!.body!.lines).toEqual([]);
+  });
+
+  it("an edited amount is what is sent, and a row can be removed", async () => {
+    const { user } = await ready();
+    await user.selectOptions(screen.getByLabelText(/^Customer/), "c1");
+    await addRow(user);
+    await pick(user, "11");
+    await user.clear(screen.getByLabelText("Amount (₹), row 1"));
+    await user.type(screen.getByLabelText("Amount (₹), row 1"), "100.50");
+    await user.type(screen.getByLabelText("Description, line 1"), "Atlas");
+    await user.type(screen.getByLabelText("Rate, line 1"), "40");
+    await user.click(screen.getByRole("button", { name: "Save draft" }));
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    expect(writes()[0]!.body!.subscriptionSettlements).toEqual([{ invoiceLineId: 11, amountPaise: 10050 }]);
+    expect((writes()[0]!.body!.lines as unknown[]).length).toBe(1);
+  });
+
+  it("refuses a row with no line or a zero amount, and saves nothing", async () => {
+    const { user } = await ready();
+    await user.selectOptions(screen.getByLabelText(/^Customer/), "c1");
+    await addRow(user);
+    await user.click(screen.getByRole("button", { name: "Save draft" }));
+    expect(await screen.findByText("Choose a subscription line.")).toBeTruthy();
+    expect(writes()).toHaveLength(0);
+  });
+
+  it("changing the customer clears the rows", async () => {
+    const { user } = await ready();
+    await user.selectOptions(screen.getByLabelText(/^Customer/), "c1");
+    await addRow(user);
+    await user.selectOptions(screen.getByLabelText(/^Customer/), "c2");
+    expect(screen.queryByLabelText("Subscription line, row 1")).toBeNull();
+  });
+
+  it("a saved draft opens with its balance rows", async () => {
+    fake.invoices["i8"] = {
+      id: "i8", number: "INV-008/25-26", businessId: "b1", customerId: "c1", invoiceDate: "2025-10-22", dueDate: "2025-10-22",
+      discountPaise: 0, extraChargePaise: 0, taxType: "NONE", taxRateBasisPoints: 0, paymentAccount: "RECEIVABLES", status: "DRAFT",
+      lines: [], subscriptionSettlements: [{ invoiceLineId: 11, amountPaise: 12000 }, { invoiceLineId: 12, amountPaise: -6000 }],
+    };
+    setup("/invoices/i8/edit");
+    await waitFor(() => expect((screen.getByLabelText("Amount (₹), row 1") as HTMLInputElement).value).toBe("120.00"));
+    expect((screen.getByLabelText("Amount (₹), row 2") as HTMLInputElement).value).toBe("-60.00");
+    await waitFor(() => expect((screen.getByLabelText("Subscription line, row 1") as HTMLSelectElement).value).toBe("11"));
+    expect((screen.getByLabelText("Subscription line, row 2") as HTMLSelectElement).value).toBe("12");
+  });
+
+  it("does not offer the invoice's own subscription lines when editing it", async () => {
+    fake.subLines = [...LINES];
+    fake.invoices["i7"] = {
+      id: "i7", number: "INV-007/25-26", businessId: "b1", customerId: "c1", invoiceDate: "2025-10-22", dueDate: "2025-10-22",
+      discountPaise: 0, extraChargePaise: 0, taxType: "NONE", taxRateBasisPoints: 0, paymentAccount: "RECEIVABLES", status: "DRAFT",
+      lines: [{ id: 1, description: "Atlas", quantity: 1, unitPricePaise: 1000 }],
+    };
+    const { user } = await (async () => { setup("/invoices/i7/edit"); return { user: userEvent.setup() }; })();
+    await screen.findByLabelText("Description, line 1");
+    await user.click(await screen.findByRole("button", { name: "Add previous subscription balance" }));
+    const select = screen.getByLabelText("Subscription line, row 1");
+    await waitFor(() => expect(within(select).queryAllByText(/INV-050/, { exact: false }).length).toBeGreaterThan(0));
+    expect(within(select).queryByText(/INV-007/, { exact: false })).toBeNull();
+  });
+
+  it("changing the business clears the rows", async () => {
+    fake.businesses = [{ id: "b1", companyId: "co1", name: "Lotus Books" }, { id: "b2", companyId: "co1", name: "Lotus Press" }];
+    const { user } = await ready();
+    await user.selectOptions(screen.getByLabelText("Business"), "b1");
+    await user.selectOptions(screen.getByLabelText(/^Customer/), "c1");
+    await addRow(user);
+    expect(screen.getByLabelText("Subscription line, row 1")).toBeTruthy();
+    await user.selectOptions(screen.getByLabelText("Business"), "b2");
+    expect(screen.queryByLabelText("Subscription line, row 1")).toBeNull();
+  });
+
+  it("a line with only a quantity typed is not dropped when a balance row exists", async () => {
+    const { user } = await ready();
+    await user.selectOptions(screen.getByLabelText(/^Customer/), "c1");
+    await addRow(user);
+    await pick(user, "11");
+    await user.clear(screen.getByLabelText("Quantity, line 1"));
+    await user.type(screen.getByLabelText("Quantity, line 1"), "3");
+    await user.click(screen.getByRole("button", { name: "Save draft" }));
+    expect(await screen.findByText("Enter a description.")).toBeTruthy();
+    expect(writes()).toHaveLength(0);
+  });
+
+  it("hides the button when the customer has no open subscription lines", async () => {
+    fake.subLines = [];
+    const { user } = await ready();
+    await user.selectOptions(screen.getByLabelText(/^Customer/), "c1");
+    await waitFor(() => expect(fake.calls.some((c) => c.path.startsWith("/subscription-lines"))).toBe(true));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.queryByRole("button", { name: "Add previous subscription balance" })).toBeNull();
   });
 });

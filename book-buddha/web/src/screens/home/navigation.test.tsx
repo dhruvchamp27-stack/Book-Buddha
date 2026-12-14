@@ -21,15 +21,13 @@ describe("Home in the navigation", () => {
     expect(screen.getByRole("link", { name: "Home" }).getAttribute("href")).toBe("/home");
   });
 
-  it("Challans and Purchase orders stay in the menu, greyed, not links, saying Coming soon", () => {
+  it("Challans is a link (magazine subscriptions); Purchase orders stays greyed, not a link, saying Coming soon", () => {
     renderSidebar();
-    for (const name of ["Challans", "Purchase orders"]) {
-      expect(screen.queryByRole("link", { name })).toBeNull();
-      const label = screen.getByText(name);
-      const item = label.closest("[aria-disabled='true']");
-      expect(item).not.toBeNull();
-      expect(item?.textContent).toContain("Coming soon");
-    }
+    expect(screen.getByRole("link", { name: "Challans" }).getAttribute("href")).toBe("/challans");
+    expect(screen.queryByRole("link", { name: "Purchase orders" })).toBeNull();
+    const item = screen.getByText("Purchase orders").closest("[aria-disabled='true']");
+    expect(item).not.toBeNull();
+    expect(item?.textContent).toContain("Coming soon");
   });
 
   it("marks exactly one menu entry as the current page, also on the bank sub-pages (11.3)", () => {

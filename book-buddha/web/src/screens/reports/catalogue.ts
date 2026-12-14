@@ -36,6 +36,8 @@ export interface ReportFilters {
   customer: boolean;
   supplier: boolean;
   item: boolean;
+  /** Open | Settled | All (subscription reconciliation only). */
+  status?: boolean;
 }
 
 export interface ReportDef {
@@ -75,6 +77,8 @@ const BIZ_PROJECT: ReportFilters = { ...BIZ, project: true };
 /** Sales reports: business, project and customer. Only some also take an item (SALES_ITEM): see server.ts salesReportQuery vs creditNoteReportQuery. */
 const SALES: ReportFilters = { ...BIZ_PROJECT, customer: true };
 const SALES_ITEM: ReportFilters = { ...SALES, item: true };
+/** Subscription reconciliation: business, customer, item and status; no project (the server route takes none). */
+const SUBSCRIPTIONS: ReportFilters = { ...BIZ, customer: true, item: true, status: true };
 
 function def(
   key: string,
@@ -134,6 +138,7 @@ const BASE_REPORTS: readonly ReportDef[] = [
   def("sales-by-business", "Sales by Business", "Sales for each of your businesses side by side.", "Sales", "/reports/sales-by-business", "period", SALES, null, false),
   def("credit-notes", "Credit Notes", "Credits you gave to customers in the period.", "Sales", "/reports/credit-notes", "period", SALES_ITEM, "credit-notes-report", false),
   def("sales-returns", "Sales Returns", "Goods customers sent back in the period.", "Sales", "/reports/sales-returns", "period", SALES_ITEM, "sales-returns", false),
+  def("subscription-reconciliation", "Subscription reconciliation", "Prepaid magazine subscriptions: what is delivered, what is left, and what to collect or pay back.", "Sales", "/reports/subscription-reconciliation", "asAt", SUBSCRIPTIONS, "subscription-reconciliation", true),
   def("upcoming-recurring-invoices", "Upcoming Recurring Invoices", "Invoices that will be made automatically soon.", "Sales", "/reports/upcoming-recurring-invoices", "asAt", NONE, null, false),
 
   // Stock

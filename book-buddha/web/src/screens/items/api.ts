@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { apiGet, apiPatch, apiPost } from "../../lib/api.js";
+import { apiDelete, apiGet, apiPatch, apiPost } from "../../lib/api.js";
 import { messageOf, STATUS_LABELS, type StatusFilter } from "../customers/api.js";
 
 export { messageOf, STATUS_LABELS };
@@ -23,6 +23,49 @@ export interface ItemRow {
   defaultTaxRateBasisPoints: number | null;
   barcode: string | null;
   active: boolean;
+  /** How often a magazine comes out; null = not a periodical. */
+  issueFrequency?: IssueFrequency | null;
+  /** The price in force today, from the dated price list (server-made). */
+  currentPricePaise?: number | null;
+}
+
+export type IssueFrequency = "WEEKLY" | "FORTNIGHTLY" | "MONTHLY" | "QUARTERLY";
+export const FREQUENCY_OPTIONS: ReadonlyArray<readonly [IssueFrequency | "", string]> = [
+  ["", "None"],
+  ["WEEKLY", "Weekly"],
+  ["FORTNIGHTLY", "Fortnightly"],
+  ["MONTHLY", "Monthly"],
+  ["QUARTERLY", "Quarterly"],
+];
+
+/** One dated price of an item, as GET /items/:id/prices sends it (newest first). */
+export interface ItemPrice {
+  id: string;
+  pricePaise: number;
+  effectiveFrom: string;
+}
+
+export const itemPricesKey = (itemId: string) => ["item-prices", itemId] as const;
+
+export function useItemPrices(itemId: string) {
+  return useQuery({
+    queryKey: itemPricesKey(itemId),
+    queryFn: () => apiGet<ItemPrice[]>(`/items/${encodeURIComponent(itemId)}/prices`),
+  });
+}
+
+export const addItemPrice = (itemId: string, body: { pricePaise: number; effectiveFrom: string }): Promise<{ id: string; frozenChallans: number }> =>
+  apiPost(`/items/${encodeURIComponent(itemId)}/prices`, body);
+
+export const removeItemPrice = (itemId: string, priceId: string): Promise<unknown> =>
+  apiDelete(`/items/${encodeURIComponent(itemId)}/prices/${encodeURIComponent(priceId)}`);
+
+/** Today's date as the app keeps it (ISO). */
+export function useToday() {
+  return useQuery({
+    queryKey: ["settings", "today"],
+    queryFn: () => apiGet<{ today: string; source: string }>("/settings/today"),
+  });
 }
 
 /** One row of GET /inventory/stock: tracked items only, every company. */

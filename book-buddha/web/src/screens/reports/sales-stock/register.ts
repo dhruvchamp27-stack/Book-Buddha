@@ -21,6 +21,7 @@ import {
   stockMovementsTotalsCells,
   transactionsTotalsCells,
 } from "./models.js";
+import { subscriptionReconciliationModel } from "./subscription-reconciliation.js";
 import { asAtOnly, itemProfitPeriod, makeTableRenderer, noFilters, salesItemPeriod, salesPeriod, stockMovementPeriod } from "./makeTableRenderer.js";
 
 // Each server route accepts only its own filters (the query schemas are strict), so each report names what it sends.
@@ -40,3 +41,9 @@ registerReportRenderer("low-stock", makeTableRenderer("low-stock", noFilters, lo
 // Stock has no business dimension, so the server refuses a business filter here.
 registerReportRenderer("stock-movements", makeTableRenderer("stock-movements", stockMovementPeriod, stockMovementsModel, stockMovementsTotalsCells));
 registerReportRenderer("item-profitability", makeTableRenderer("item-profitability", itemProfitPeriod, itemProfitabilityModel));
+
+// The server names this route's date "asOf" (not asAtDate) and takes status: OPEN | SETTLED | ALL.
+registerReportRenderer(
+  "subscription-reconciliation",
+  makeTableRenderer("subscription-reconciliation", (p) => ({ asOf: p.asAtDate === "" ? undefined : p.asAtDate, businessId: p.businessId ?? undefined, customerId: p.customerId ?? undefined, itemId: p.itemId ?? undefined, status: p.status }), subscriptionReconciliationModel),
+);
