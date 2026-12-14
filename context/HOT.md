@@ -5,10 +5,10 @@ FRONTEND and BACKEND FIXES run in PARALLEL as two sessions. HOW to work fast + w
 
 ## Last session
 Session 55 (14 Dec): MAGAZINES built end to end (v52; 036f104 · 8f925a1 · 3b0c4a0 · 46dac58) + Sunrise walk on screen
-(₹120 to collect → settled → Unearned 0); final-review fixes in (2ce6934); NOT pushed. His calls answered (S55-9);
+(₹120 to collect → settled → Unearned 0); final-review fixes in (2ce6934); pushed (origin 4a543ac). His calls answered (S55-9);
 S55-10: LAN invoicing users + roles, tablet/phone layouts, bank PDF+OCR import move INTO V1 → brainstorm next.
 
-## State now — FRONTEND (this folder, branch `Prototype`, migration **v52**; S55 commits NOT yet pushed)
+## State now — FRONTEND (this folder, branch `Prototype`, migration **v52**; pushed at S55 end, origin 4a543ac)
 - Phases 1–11 committed (9, 11 await his walk). Phase 12: 12.0–12.2 DONE; 12.3 storyline, 12.4 gate, 12.5 TST left.
 - Gates S55 end: backend **2,216 / 183**, web **1,092 / 99** (1 known red AuthGate.test.tsx:276 = design drafts, B-1), tsc 0/0, vite OK.
 - S53-1 Home overdue 5,000 accepted · S53-2 no long explainer text (short messages only after an action) · S53-3 walk

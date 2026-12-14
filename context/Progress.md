@@ -3,7 +3,7 @@
 
 ## Start here next session
 - **Magazines (S55):** DONE — built, walked, Opus final review fixes in (036f104..2ce6934); gates 2,216 / 1,092 of 1,093.
-  Left: B-1/B-2 (he discards drafts by hand → cherry-pick 76629e3 → AuthGate red goes green) → push. His calls answered (S55-9).
+  Left: B-1/B-2 (he discards drafts by hand → cherry-pick 76629e3 → AuthGate red goes green). Pushed. His calls answered (S55-9).
 - **Next (S55-10):** brainstorm → spec → plan: LAN invoicing users + roles, tablet/phone layouts, bank PDF+OCR import (V1).
 - **Slice 3 (Batch A):** GST parked for MVP (S44-1); non-GST parts build on `Prototype` (S44-3) when he picks it.
 
@@ -47,7 +47,7 @@
 ## Known issues / review items
 - FIX-4 done S22; RC-6 deferred. DEF-1..4 (500-on-bad-input, error format, statement range, thin audit list) planned (backend plan Part 3).
 - PDF fonts in `book-buddha/assets/fonts`, OCR models in `assets/ocr-models`: ship both beside `dist` (SETUP.md).
-- Pushed through S52 (origin at c16f5f9, 13 Dec).
+- Pushed through S55 (origin at 4a543ac, 14 Dec).
 
 ## Last 2 sessions
 - **Session 55 (14 Dec):** magazine slice A–C (Tasks 1–14, Sonnet workers + per-task reviews, Opus final review) +
@@ -56,4 +56,4 @@
   S53-2 text sweep + GL Type/amount links; 3 workers + my checks; 4 commits, pushed. Design session (logo/loaders) started.
 <!-- END OF SUMMARY: session-start reads only above this line -->
 ## Working area (live briefs, one or two lines each)
-- S55 closed: fix wave 2ce6934 approved (scoped re-review). Next session: B-1/B-2 cherry-pick, push, then S55-10 brainstorm.
+- S55 closed: fix wave 2ce6934 approved (scoped re-review). Next session: B-1/B-2 cherry-pick, then S55-10 brainstorm.
