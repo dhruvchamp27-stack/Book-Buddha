@@ -39,6 +39,8 @@ export const PDF_REPORT_TITLES = {
   "profit-and-loss-columns": "Profit and Loss",
   "balance-sheet-columns": "Balance Sheet",
   "trial-balance-columns": "Trial Balance",
+  // Magazine subscriptions: 18 columns, landscape automatically. Filtered to one customer it is the customer's statement.
+  "subscription-reconciliation": "Subscription Reconciliation",
 } as const;
 export type PdfReportDataset = keyof typeof PDF_REPORT_TITLES;
 

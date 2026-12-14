@@ -54,6 +54,7 @@
  * and it stays exactly what is in the books.
  */
 import { getCashFlow } from "../database/cash-flow.js";
+import { subscriptionReconciliation } from "../subscriptions/reconciliation.js";
 import {
   getBalanceSheetColumns, getProfitAndLossColumns, getTrialBalanceColumns, listParam,
   type AsAtColumnsBy, type AsAtCompare, type PercentMode, type PnlColumnsBy, type PnlCompare, type ReportColumn,
@@ -73,6 +74,8 @@ export const EXPORT_DATASETS = [
   "transactions", "inventory-valuation", "low-stock", "stock-movements-report",
   // 9.8b: the statements with display columns / compare / % columns (same figures as /reports/*/columns).
   "profit-and-loss-columns", "balance-sheet-columns", "trial-balance-columns",
+  // Magazine subscriptions (spec 6.5): same figures as GET /reports/subscription-reconciliation.
+  "subscription-reconciliation",
 ] as const;
 export type ExportDataset = (typeof EXPORT_DATASETS)[number];
 
@@ -95,6 +98,8 @@ export interface ExportScope {
   readonly compare?: string;
   readonly percent?: string;
   readonly accountType?: string;
+  /** subscription-reconciliation only: OPEN, SETTLED or ALL. */
+  readonly status?: string;
 }
 
 export interface ExportTable {
@@ -378,7 +383,7 @@ function trialBalanceTable(repository: AccountingRepository, scope: ExportScope)
 // business or all of them).
 
 type ReportParam = "businessId" | "projectId" | "customerId" | "supplierId" | "itemId" | "account" | "fromDate" | "toDate" | "asAtDate" | "basis"
-  | "columnsBy" | "compare" | "percent" | "accountType";
+  | "columnsBy" | "compare" | "percent" | "accountType" | "status";
 
 const REPORT_PARAMS: Readonly<Record<string, readonly ReportParam[]>> = {
   "trial-balance": ["businessId", "projectId", "asAtDate"],
@@ -414,6 +419,7 @@ const REPORT_PARAMS: Readonly<Record<string, readonly ReportParam[]>> = {
   ],
   "balance-sheet-columns": ["businessId", "asAtDate", "columnsBy", "compare"],
   "trial-balance-columns": ["businessId", "projectId", "asAtDate", "columnsBy", "compare"],
+  "subscription-reconciliation": ["businessId", "customerId", "itemId", "asAtDate", "status"],
 };
 
 /** The filters the dataset takes, as a plain object with no undefined values. Refuses the ones it does not take. */
@@ -436,6 +442,7 @@ function reportFilter(dataset: string, scope: ExportScope, repository: Accountin
     itemId: scope.itemId, account: scope.account,
     fromDate: scope.fromDate, toDate: scope.toDate, asAtDate: scope.asAtDate, basis: scope.basis,
     columnsBy: scope.columnsBy, compare: scope.compare, percent: scope.percent, accountType: scope.accountType,
+    status: scope.status,
   };
   const out: Record<string, string> = {};
   for (const [key, value] of Object.entries(given) as Array<[ReportParam, string | undefined]>) {
@@ -740,6 +747,38 @@ function cashFlowTable(repository: AccountingRepository, scope: ExportScope): Ex
   return table(["Section", "Line", "Inflow", "Outflow", "Net"], rows, ["Inflow", "Outflow", "Net"]);
 }
 
+/** Spec 6.5: one row per subscription invoice line as at a date, then a Total row. Money as rupees like every dataset. */
+function subscriptionReconciliationTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
+  const filter = reportFilter("subscription-reconciliation", scope, repository);
+  const status = filter["status"];
+  if (status !== undefined && status !== "OPEN" && status !== "SETTLED" && status !== "ALL") {
+    throw new RepositoryValidationError("status must be OPEN, SETTLED or ALL.");
+  }
+  const rows = subscriptionReconciliation(repository.db, {
+    asOf: filter["asAtDate"] ?? repository.today(),
+    businessId: filter["businessId"], customerId: filter["customerId"], itemId: filter["itemId"],
+    status: status as "OPEN" | "SETTLED" | "ALL" | undefined,
+  });
+  const columns = [
+    "Customer", "Invoice", "Magazine", "Period", "Copies per issue", "Issues", "Ordered", "Due", "Delivered", "Short", "Still to come",
+    "Prepaid", "Delivered value", "Price effect", "Settled", "Balance", "Left to deliver", "To collect or pay back",
+  ];
+  const out: string[][] = rows.map((r) => [
+    r.customerName, r.invoiceNumber, r.itemName, `${r.periodFrom} to ${r.periodTo}`, String(r.copiesPerIssue), String(r.issues),
+    String(r.ordered), String(r.due), String(r.delivered), String(r.short), String(r.stillToCome),
+    money(r.prepaidPaise), money(r.deliveredValuePaise), money(r.priceEffectPaise), money(r.settledPaise), money(r.balancePaise),
+    money(r.leftToDeliverPaise), money(r.toCollectOrPayBackPaise),
+  ]);
+  out.push([
+    "Total", "", "", "", "", "", String(sum(rows.map((r) => r.ordered))), String(sum(rows.map((r) => r.due))),
+    String(sum(rows.map((r) => r.delivered))), String(sum(rows.map((r) => r.short))), String(sum(rows.map((r) => r.stillToCome))),
+    money(sum(rows.map((r) => r.prepaidPaise))), money(sum(rows.map((r) => r.deliveredValuePaise))),
+    money(sum(rows.map((r) => r.priceEffectPaise))), money(sum(rows.map((r) => r.settledPaise))), money(sum(rows.map((r) => r.balancePaise))),
+    money(sum(rows.map((r) => r.leftToDeliverPaise))), money(sum(rows.map((r) => r.toCollectOrPayBackPaise))),
+  ]);
+  return table(columns, out, columns.slice(4));
+}
+
 function generalLedgerTable(repository: AccountingRepository, scope: ExportScope): ExportTable {
   const ledger = repository.getGeneralLedger(reportFilter("general-ledger", scope, repository));
   const rows: string[][] = ledger.map((r) => [
@@ -922,6 +961,7 @@ export function buildExport(repository: AccountingRepository, dataset: ExportDat
     case "item-profitability": return itemProfitabilityTable(repository, scope);
     case "supplier-balance-detail": return supplierBalanceDetailTable(repository, scope);
     case "cash-flow": return cashFlowTable(repository, scope);
+    case "subscription-reconciliation": return subscriptionReconciliationTable(repository, scope);
     case "general-ledger": return generalLedgerTable(repository, scope);
     case "transaction-detail": return transactionDetailTable(repository, scope);
     case "supplier-statement": return supplierStatementTable(repository, scope);

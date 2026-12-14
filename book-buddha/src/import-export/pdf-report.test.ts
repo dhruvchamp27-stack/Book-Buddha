@@ -24,8 +24,8 @@ describe("pdf helpers", () => {
     expect(formatRs("999.00")).toBe("Rs 999.00");
     expect(pdfSafe("₹ 5.00 and ₹5")).toBe("Rs 5.00 and Rs 5");
   });
-  it("knows exactly the nineteen reports (the nine of Q16-b, the seven of Phase 9 and the three display-column statements of 9.8b)", () => {
-    expect(Object.keys(PDF_REPORT_TITLES)).toHaveLength(19);
+  it("knows exactly the twenty reports (the nine of Q16-b, the seven of Phase 9, the three display-column statements of 9.8b and the subscription reconciliation)", () => {
+    expect(Object.keys(PDF_REPORT_TITLES)).toHaveLength(20);
     expect(isPdfReport("items")).toBe(false);
     expect(isPdfReport("trial-balance")).toBe(true);
   });

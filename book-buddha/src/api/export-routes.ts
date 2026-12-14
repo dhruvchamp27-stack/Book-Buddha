@@ -37,6 +37,8 @@ const query = z.object({
   compare: z.string().trim().min(1).optional(),
   percent: z.string().trim().min(1).optional(),
   accountType: z.string().trim().min(1).optional(),
+  // subscription-reconciliation only: OPEN, SETTLED or ALL (any other dataset refuses it).
+  status: z.enum(["OPEN", "SETTLED", "ALL"]).optional(),
   // 9.8b+: PDF only. A JSON string of the report's display choices (see pdfDisplaySchema).
   display: z.string().optional(),
 });

@@ -100,7 +100,7 @@ describe("fixed headers", () => {
     const phase9 = new Set<string>([
       "supplier-balance-detail", "cash-flow", "general-ledger", "transaction-detail", "receivables", "receivables-ageing",
       "payables", "payables-ageing", "sales-by-customer", "sales-by-item", "sales-by-project", "credit-notes-report",
-      "sales-returns", "transactions", "inventory-valuation", "low-stock", "stock-movements-report",
+      "sales-returns", "transactions", "inventory-valuation", "low-stock", "stock-movements-report", "subscription-reconciliation",
     ]);
     for (const dataset of EXPORT_DATASETS) {
       if (dataset === "customer-statement" || dataset === "supplier-statement") continue;

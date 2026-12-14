@@ -22,11 +22,12 @@ import { registerStatementImportRoutes } from "./statement-import-routes.js";
 import { registerBankRuleRoutes } from "./bank-rules-routes.js";
 import { registerReviewQueueRoutes } from "./review-queue-routes.js";
 import { registerCashFlowRoutes } from "./cash-flow-routes.js";
+import { registerSubscriptionRoutes } from "./subscription-routes.js";
 import { registerDashboardRoutes } from "./dashboard-routes.js";
 import { registerDocumentReadRoutes } from "./document-read-routes.js";
 import { invoiceWithTotals, listInvoiceRows, storedCreditNoteTotals, withPaymentModes } from "../database/document-reads.js";
 import { suggestFor } from "../banking/bank-rules.js";
-import type { NewCreditNote, NewInvoice } from "../accounting/types.js";
+import type { InvoiceLine, NewCreditNote, NewInvoice } from "../accounting/types.js";
 import { ACCOUNT_TYPES } from "../database/chart-accounts-schema.js";
 import { auditActor, requireAuditActor } from "../database/audit-log.js";
 import {
@@ -134,6 +135,8 @@ const itemInput = z.object({
   reorderThreshold: z.number().int().nonnegative().optional(),
   defaultTaxRateBasisPoints: z.number().int().optional(),
   barcode: z.string().nullable().optional(),
+  /** Magazine items: how often an issue comes out. */
+  issueFrequency: z.enum(["WEEKLY", "FORTNIGHTLY", "MONTHLY", "QUARTERLY"]).nullable().optional(),
 });
 const itemPatchInput = z.object({
   name: name.optional(),
@@ -145,6 +148,7 @@ const itemPatchInput = z.object({
   reorderThreshold: z.number().int().nonnegative().nullable().optional(),
   defaultTaxRateBasisPoints: z.number().int().nullable().optional(),
   barcode: z.string().nullable().optional(),
+  issueFrequency: z.enum(["WEEKLY", "FORTNIGHTLY", "MONTHLY", "QUARTERLY"]).nullable().optional(),
 });
 const activeInput = z.object({ active: z.boolean() });
 // Chart of accounts (S2-1). No role, no normal side, no cash-view flag: control accounts are the
@@ -212,6 +216,39 @@ const openingCreditApplicationInput = z.object({ invoiceId: id, amountPaise: z.n
 const openingSupplierCreditApplicationInput = z.object({ billId: id, amountPaise: z.number().int().positive(), appliedOn: isoDate, confirmBackdatedMonth: z.boolean().optional() });
 const openingCreditReceiptInput = z.object({ amountPaise: z.number().int().positive(), receivedOn: isoDate, confirmBackdatedMonth: z.boolean().optional(), paymentAccount: z.enum(["CASH", "BANK"]).optional(), ...moneyFields });
 const activeOnlyQuery = (value: string | undefined): boolean => value === "true" || value === "1";
+/**
+ * An invoice / quotation line. A subscription line (copiesPerIssue given) may leave quantity and rate out: the
+ * repository works them out (issues from the item's frequency, quantity = copies x issues, the dated price on the
+ * start date). Any other line must state both (checked in invoiceInput's superRefine).
+ */
+const subscriptionInvoiceLine = z.object({
+  itemId: id.optional(),
+  description: name,
+  quantity: z.number().int().positive().optional(),
+  unitPricePaise: z.number().int().nonnegative().optional(),
+  taxRateBasisPoints: lineRate,
+  copiesPerIssue: z.number().int().positive().optional(),
+  issues: z.number().int().positive().optional(),
+});
+type ParsedInvoiceLine = z.infer<typeof subscriptionInvoiceLine>;
+/** Maps a parsed invoice line to what the repository takes, dropping what the client left out. */
+const invoiceLineOf = (line: ParsedInvoiceLine): InvoiceLine => ({
+  ...(line.itemId === undefined ? {} : { itemId: line.itemId }),
+  description: line.description,
+  // Absent on a subscription line only: prepareSubscriptionDocument fills them. Never defaulted to 0 here (a 0 rate would stick).
+  ...definedOnly({ quantity: line.quantity, unitPricePaise: line.unitPricePaise }),
+  ...lineRateOf(line),
+  ...(line.copiesPerIssue === undefined ? {} : { copiesPerIssue: line.copiesPerIssue }),
+  ...(line.issues === undefined ? {} : { issues: line.issues }),
+}) as unknown as InvoiceLine;
+const subscriptionFieldsOf = (input: {
+  subscriptionFrom?: string | undefined; subscriptionTo?: string | undefined;
+  subscriptionSettlements?: ReadonlyArray<{ invoiceLineId: number; amountPaise: number }> | undefined;
+}): { subscriptionFrom?: string; subscriptionTo?: string; subscriptionSettlements?: ReadonlyArray<{ invoiceLineId: number; amountPaise: number }> } => ({
+  ...(input.subscriptionFrom === undefined ? {} : { subscriptionFrom: input.subscriptionFrom }),
+  ...(input.subscriptionTo === undefined ? {} : { subscriptionTo: input.subscriptionTo }),
+  ...(input.subscriptionSettlements === undefined || input.subscriptionSettlements.length === 0 ? {} : { subscriptionSettlements: input.subscriptionSettlements }),
+});
 const invoiceInput = z.object({
   id: id.optional(),
   status: z.enum(["DRAFT", "QUOTATION"]).default("DRAFT"),
@@ -230,9 +267,17 @@ const invoiceInput = z.object({
   paymentTerms: z.string().trim().optional(),
   taxType: z.enum(["NONE", "CGST_SGST", "IGST"]).default("NONE"),
   taxRateBasisPoints: z.number().int().min(0).max(10000).default(0),
-  lines: z.array(invoiceLine),
+  lines: z.array(subscriptionInvoiceLine),
+  /** Magazine subscriptions: the period covered (the repository checks both are given and in order). */
+  subscriptionFrom: isoDate.optional(),
+  subscriptionTo: isoDate.optional(),
   subscriptionSettlements,
 }).superRefine((input, context) => {
+  input.lines.forEach((line, index) => {
+    const message = "Invalid input: expected number, received undefined";
+    if (line.quantity === undefined && line.copiesPerIssue === undefined) context.addIssue({ code: z.ZodIssueCode.custom, path: ["lines", index, "quantity"], message });
+    if (line.unitPricePaise === undefined && line.copiesPerIssue === undefined) context.addIssue({ code: z.ZodIssueCode.custom, path: ["lines", index, "unitPricePaise"], message });
+  });
   if (input.lines.length === 0 && (input.subscriptionSettlements ?? []).length === 0) {
     context.addIssue({ code: z.ZodIssueCode.custom, path: ["lines"], message: "Add at least one line or a previous subscription balance." });
   }
@@ -244,7 +289,7 @@ const invoiceInput = z.object({
     });
   }
   const subtotal = input.lines.reduce(
-    (total, line) => total + line.quantity * line.unitPricePaise,
+    (total, line) => total + (line.quantity ?? 0) * (line.unitPricePaise ?? 0),
     0,
   );
   if (input.discountPaise > subtotal) {
@@ -1360,6 +1405,7 @@ export function buildApi(
       ...(input.reorderThreshold === undefined ? {} : { reorderThreshold: input.reorderThreshold }),
       ...(input.defaultTaxRateBasisPoints === undefined ? {} : { defaultTaxRateBasisPoints: input.defaultTaxRateBasisPoints }),
       ...(input.barcode === undefined ? {} : { barcode: input.barcode }),
+      ...(input.issueFrequency === undefined ? {} : { issueFrequency: input.issueFrequency }),
     });
 
     // BF-8: a bad ISBN-10 check digit is saved as typed; the warning tells the screen to say so.
@@ -1475,13 +1521,8 @@ export function buildApi(
       paymentAccount: input.paymentAccount,
       ...definedOnly({ moneyAccount: input.moneyAccount, paymentMode: input.paymentMode, paymentReference: input.paymentReference }),
       status: input.status,
-      lines: input.lines.map((line) => ({
-        ...(line.itemId === undefined ? {} : { itemId: line.itemId }),
-        description: line.description,
-        quantity: line.quantity,
-        unitPricePaise: line.unitPricePaise,
-        ...lineRateOf(line),
-      })),
+      lines: input.lines.map(invoiceLineOf),
+      ...subscriptionFieldsOf(input),
     };
     const number = repository.saveDraft(invoice);
     const saved = repository.getInvoice(invoice.id);
@@ -1505,6 +1546,7 @@ export function buildApi(
         ...lineRateOf(line),
         ...(line.invoiceLineId === undefined ? {} : { invoiceLineId: line.invoiceLineId }),
       })),
+      ...(input.subscriptionSettlements === undefined || input.subscriptionSettlements.length === 0 ? {} : { subscriptionSettlements: input.subscriptionSettlements }),
     };
     const number = repository.saveCreditNote(note);
     return reply.code(201).send({ ...note, number });
@@ -1514,6 +1556,9 @@ export function buildApi(
   app.post("/credit-notes/return-and-refund", async (request, reply) => {
     refuseNumber(request.body);
     const input = parseBody(returnAndRefundInput, request.body);
+    if ((input.subscriptionSettlements ?? []).length > 0) {
+      throw new RepositoryValidationError("A previous subscription balance cannot be returned and refunded in one step. Save the credit note, then refund it.");
+    }
     const creditNoteId = randomUUID();
     const refundId = randomUUID();
     const result = repository.returnAndRefundNow({
@@ -1650,13 +1695,8 @@ export function buildApi(
       paymentAccount: input.paymentAccount,
       ...definedOnly({ moneyAccount: input.moneyAccount, paymentMode: input.paymentMode, paymentReference: input.paymentReference }),
       status: "QUOTATION",
-      lines: input.lines.map((line) => ({
-        ...(line.itemId === undefined ? {} : { itemId: line.itemId }),
-        description: line.description,
-        quantity: line.quantity,
-        unitPricePaise: line.unitPricePaise,
-        ...lineRateOf(line),
-      })),
+      lines: input.lines.map(invoiceLineOf),
+      ...subscriptionFieldsOf(input),
     };
     const number = repository.saveDraft(quotation);
     const saved = repository.getInvoice(quotation.id);
@@ -1692,13 +1732,8 @@ export function buildApi(
         paymentAccount: input.paymentAccount,
         ...definedOnly({ moneyAccount: input.moneyAccount, paymentMode: input.paymentMode, paymentReference: input.paymentReference }),
         status: input.status,
-        lines: input.lines.map((line) => ({
-          ...(line.itemId === undefined ? {} : { itemId: line.itemId }),
-          description: line.description,
-          quantity: line.quantity,
-          unitPricePaise: line.unitPricePaise,
-          ...lineRateOf(line),
-        })),
+        lines: input.lines.map(invoiceLineOf),
+      ...subscriptionFieldsOf(input),
       };
       repository.updateDraft(invoice);
       return repository.getInvoice(invoice.id);
@@ -2250,6 +2285,8 @@ export function buildApi(
   registerReviewQueueRoutes(app, { repository, suggest: (line) => suggestFor(repository.db, line) });
   // R13 (S17-6): direct-method Cash Flow Statement + per-account cash-flow section.
   registerCashFlowRoutes(app, { repository });
+  // Magazine subscriptions: item prices, challans, the reconciliation report and the editors' helpers.
+  registerSubscriptionRoutes(app, { repository });
   // Slice 11.0: the Home screen's figures, one read-only route.
   registerDashboardRoutes(app, { repository });
   // Read-only document reads for the invoice / credit-note screens (previews, summary, returnable, customer credits).
@@ -2267,6 +2304,7 @@ export function buildApi(
       return { billId: input.billId, ...(input.returnDate === undefined ? {} : { returnDate: input.returnDate }), lines: input.lines.map((line) => ({ ...(line.itemId === undefined ? {} : { itemId: line.itemId }), description: line.description, quantity: line.quantity, unitPricePaise: line.unitPricePaise, ...lineRateOf(line) })) };
     },
     parseCreditNoteBody: (body) => parseBody(creditNoteInput, body),
+    // The preview takes the same body as save, so the totals include any previous subscription balance.
   });
 
   return app;

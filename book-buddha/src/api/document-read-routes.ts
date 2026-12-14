@@ -24,7 +24,8 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { AccountingError } from "../accounting/engine.js";
-import type { CreditNoteLine, Invoice } from "../accounting/types.js";
+import type { CreditNoteLine, Invoice, SubscriptionSettlement } from "../accounting/types.js";
+import { prepareSubscriptionDocument } from "../subscriptions/subscription-invoice.js";
 import { customerCredits, invoiceSummary, previewCreditNoteTotals, previewExpenseTotals, previewInvoiceTotals, previewPurchaseBillTotals, returnableLines, savedBillTotals, savedExpenseTotals, supplierCredits } from "../database/document-reads.js";
 import { RepositoryNotFoundError, RepositoryValidationError } from "../database/errors.js";
 import type { PurchaseBillInput } from "../database/purchasing-types.js";
@@ -44,7 +45,14 @@ export interface ParsedInvoiceBody {
   readonly extraChargePaise: number;
   readonly taxType: "NONE" | "CGST_SGST" | "IGST";
   readonly taxRateBasisPoints: number;
-  readonly lines: ReadonlyArray<{ readonly itemId?: string | undefined; readonly description: string; readonly quantity: number; readonly unitPricePaise: number; readonly taxRateBasisPoints?: number | null | undefined }>;
+  /** A subscription line may leave quantity and rate out; prepareSubscriptionDocument fills them (see the preview below). */
+  readonly lines: ReadonlyArray<{
+    readonly itemId?: string | undefined; readonly description: string; readonly quantity?: number | undefined; readonly unitPricePaise?: number | undefined;
+    readonly taxRateBasisPoints?: number | null | undefined; readonly copiesPerIssue?: number | undefined; readonly issues?: number | undefined;
+  }>;
+  readonly subscriptionFrom?: string | undefined;
+  readonly subscriptionTo?: string | undefined;
+  readonly subscriptionSettlements?: ReadonlyArray<SubscriptionSettlement> | undefined;
 }
 export interface ParsedCreditNoteBody {
   readonly invoiceId: string;
@@ -66,7 +74,7 @@ export interface DocumentReadRoutesContext {
   readonly parseBillBody: (body: unknown) => ParsedBillBody;
   readonly parseExpenseBody: (body: unknown) => ParsedExpenseBody;
   readonly parseReturnBody: (body: unknown) => { billId: string; returnDate?: string | undefined; lines: Array<{ itemId?: string | undefined; description: string; quantity: number; unitPricePaise: number; taxRateBasisPoints?: number | null | undefined }> };
-  readonly parseCreditNoteBody: (body: unknown) => { invoiceId: string; lines: Array<{ itemId?: string | undefined; description: string; quantity: number; unitPricePaise: number; taxRateBasisPoints?: number | null | undefined; invoiceLineId?: number | undefined }> };
+  readonly parseCreditNoteBody: (body: unknown) => { invoiceId: string; subscriptionSettlements?: ReadonlyArray<SubscriptionSettlement> | undefined; lines: Array<{ itemId?: string | undefined; description: string; quantity: number; unitPricePaise: number; taxRateBasisPoints?: number | null | undefined; invoiceLineId?: number | undefined }> };
 }
 
 const summaryQuery = z.object({
@@ -116,15 +124,22 @@ export function registerDocumentReadRoutes(app: FastifyInstance, context: Docume
         taxRateBasisPoints: input.taxRateBasisPoints,
         paymentAccount: input.paymentAccount,
         status: input.status,
+        ...(input.subscriptionFrom === undefined ? {} : { subscriptionFrom: input.subscriptionFrom }),
+        ...(input.subscriptionTo === undefined ? {} : { subscriptionTo: input.subscriptionTo }),
+        ...(input.subscriptionSettlements === undefined || input.subscriptionSettlements.length === 0 ? {} : { subscriptionSettlements: input.subscriptionSettlements }),
         lines: input.lines.map((line) => ({
           ...(line.itemId === undefined ? {} : { itemId: line.itemId }),
           description: line.description,
-          quantity: line.quantity,
-          unitPricePaise: line.unitPricePaise,
+          // Left out only on a subscription line, which prepareSubscriptionDocument fills in below.
+          ...(line.quantity === undefined ? {} : { quantity: line.quantity }),
+          ...(line.unitPricePaise === undefined ? {} : { unitPricePaise: line.unitPricePaise }),
           ...(line.taxRateBasisPoints === undefined ? {} : { taxRateBasisPoints: line.taxRateBasisPoints }),
+          ...(line.copiesPerIssue === undefined ? {} : { copiesPerIssue: line.copiesPerIssue }),
+          ...(line.issues === undefined ? {} : { issues: line.issues }),
         })),
-      };
-      return previewInvoiceTotals(invoice);
+      } as Invoice;
+      // The same work saving does: issues, quantity and the dated rate. A normal invoice comes back untouched.
+      return previewInvoiceTotals(prepareSubscriptionDocument(repository.db, invoice));
     } catch (error) {
       const plain = asPlain400(error);
       if (plain === null) throw error;
@@ -142,7 +157,7 @@ export function registerDocumentReadRoutes(app: FastifyInstance, context: Docume
         unitPricePaise: line.unitPricePaise,
         ...(line.taxRateBasisPoints === undefined ? {} : { taxRateBasisPoints: line.taxRateBasisPoints }),
         ...(line.invoiceLineId === undefined ? {} : { invoiceLineId: line.invoiceLineId }),
-      })));
+      })), input.subscriptionSettlements ?? []);
     } catch (error) {
       const plain = asPlain400(error);
       if (plain === null) throw error;

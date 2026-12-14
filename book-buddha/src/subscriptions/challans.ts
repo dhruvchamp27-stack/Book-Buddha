@@ -64,6 +64,8 @@ export interface ChallanFilter {
   readonly businessId?: string | undefined;
   readonly customerId?: string | undefined;
   readonly invoiceId?: string | undefined;
+  /** Challans that deliver against this one invoice line (the report's drill-down). */
+  readonly invoiceLineId?: number | undefined;
   readonly status?: ChallanStatus | undefined;
 }
 
@@ -153,10 +155,14 @@ export function getChallan(db: Database.Database, id: string): Challan {
 
 export function listChallans(db: Database.Database, filter: ChallanFilter = {}): Challan[] {
   const where: string[] = [];
-  const params: string[] = [];
+  const params: Array<string | number> = [];
   if (filter.businessId !== undefined) { where.push("business_id = ?"); params.push(filter.businessId); }
   if (filter.customerId !== undefined) { where.push("customer_id = ?"); params.push(filter.customerId); }
   if (filter.invoiceId !== undefined) { where.push("invoice_id = ?"); params.push(filter.invoiceId); }
+  if (filter.invoiceLineId !== undefined) {
+    where.push("id IN (SELECT challan_id FROM challan_lines WHERE invoice_line_id = ?)");
+    params.push(filter.invoiceLineId);
+  }
   if (filter.status !== undefined) { where.push("status = ?"); params.push(filter.status); }
   const rows = db.prepare(
     `SELECT * FROM challans ${where.length === 0 ? "" : `WHERE ${where.join(" AND ")}`} ORDER BY challan_date, created_at, rowid`,
